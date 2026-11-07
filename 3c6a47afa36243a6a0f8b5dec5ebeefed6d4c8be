@@ -1,0 +1,14 @@
+Phase 5 verification (agent-verified under the session goal; the owner can re-run the steps).
+
+Scope: Tasks 5.1-5.3. Files: plugins/dsh-measure-guard/README.md, locale/en.json, locale/zh.json, icon.svg, bin/install-targets.tsv, plugins/dsh-measure-guard/tests/install.sh, CHANGELOG.md, measure/lessons-learned.md, measure/tech-debt.md, and two track documents corrected after the README review (spec FR-3, design §1/§4).
+- The README was checked against the code rather than the spec prose: actual test files, the real measure_status output, and two behaviour gaps recorded as known limits (setup offer has no in-band button; a path row shows the technical package id).
+- Distribution: one installer row plus one documented profile insert row; the installer test mirrors the OpenCode contract test and fails when the row is missing.
+- Closeout documents: changelog entry, curated lessons (40 lines), six open tech-debt rows.
+
+Verification commands at the checkpoint:
+`node --test 'plugins/dsh-measure-guard/tests/*.test.js'` -> 143 tests, 143 pass, 0 fail.
+`bash plugins/dsh-measure-guard/scripts/check-parity.sh` -> parity: ok.
+`bash plugins/dsh-measure-guard/tests/install.sh` -> [PASS] install.sh.
+`bash tests/spec_review_gate/run.sh` -> 10 suites, PASS=10 FAIL=0 (no regression in the repository gate).
+`diff -r skills/measure claude-skills/measure` -> equal.
+Live route re-checked after the band fix is a unit/data-path change; the running plugin instance predates it and keeps serving the previous view until the profile reloads its module root (documented in the README).
