@@ -1,0 +1,11 @@
+Tasks 1.1-1.4: Strict TDD guard (Red before Green)
+
+Red: tests/tdd.test.js was written before src/strict.js existed and failed with ERR_MODULE_NOT_FOUND ('requested module ../src/strict.js does not provide an export named tddGuardFor' once the module was added): 11 tests.
+
+Contract (src/strict.js): redOf, strictRed (core redFor + taskKey), noteRedEdit (a successful test-file write keeps testChanged), noteRedFailure (a failed test command keeps testFailed), recordRed (normalizes the finished call with normalizeMutation, reads result.isError / result.value.exitCode, and records against a fresh snapshot). The contract note names the real DSH tool result shape: a non-zero bash exit is a successful result carrying value.exitCode, not isError.
+
+Green: src/guard.js gains tddGuardFor (strict only; core tddDecision over the agent's Red record) and prepareDecision runs it after the closeout guard; index.js adds recordRed to the tools/result listener after snapshot invalidation.
+
+Green gate: 170/170 tests pass (11 new). README Modes and Guards describe the strict TDD guard; the known limits note it is name-based and blind to shell writes. CHANGELOG Unreleased Features records it.
+
+Deviation: Tasks 1.1-1.4 landed in one commit because the contract, Red tests, wiring and docs are one coherent change; the separate plan checkboxes carry this SHA.
