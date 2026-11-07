@@ -1,0 +1,3 @@
+Tasks 1.1-2.2: Finalize the registry check
+
+tests/dsh/test-registry.sh now pins the empty-description fallback to the label-stripped bold title, rejects a non-bold reason entry or an active entry inside ## Archived Tracks, and adds isolated fixtures for an empty-fallback mismatch, a reason entry in Archived, and an active entry in Archived (14 checks pass). The fix3 track's spec-review.md records F1-F7 with dispositions, its index links it, its spec carries the dated correction note (fallback string, six earlier cases, F7 wording), and measure/runs/dsh_measure_registry_fix3_20261107/evidence.md holds the PASS lines, the node/parity/CLI results, the count, and the closeout output. Node 301/301, both parity gates ok, CLI 11 passed / 0 failed.
