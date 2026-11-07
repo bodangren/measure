@@ -1,0 +1,3 @@
+Tasks 1.1-2.2: Snapshot invalidation narrowing
+
+repoMutationLikely(toolName) is exported from src/hooks.js: false for the read-only allowlist (read, grep, glob, read_image, web_search, web_fetch, todo_write), true for every other name (unknown stays conservative). index.js's tools/result listener invalidates only when it is true; the agent/pre-step invalidation and explicit status refresh are unchanged, so external edits are still seen each step. Tests: the predicate cases and a plugin-level spy showing a read result causes zero invalidations while a bash result invalidates (node 317). Row updated; CHANGELOG entry; CLI 13/13, srg 11/11; evidence in measure/runs/dsh_measure_snapshot_invalidate_20261109/evidence.md.
