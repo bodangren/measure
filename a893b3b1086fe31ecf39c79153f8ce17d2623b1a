@@ -1,0 +1,6 @@
+Phase checkpoint: Phase S7: Registry format tolerance for real projects
+
+Commits: 92d088e..a754361
+Test gate: 159/159 DSH tests, parity ok
+
+Changed files verified: mods/measure-guard/hooks/parse.ts (canonical), the OpenCode and DSH parity copies, both unknown-format detectors, the mod/DSH/OpenCode tests and fixtures, README and CHANGELOG. The real Mediarr registry parses 198 entries with 9 active; the classic format is unchanged; parity gates ok. Manual verification was not user-confirmed (the session runs with approvals disabled); the automated gate above is the recorded evidence.
