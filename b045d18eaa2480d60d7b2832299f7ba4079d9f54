@@ -1,0 +1,3 @@
+Task 1.1: The reload contract test pins the exact nonce values and edge cases
+
+Fresh install writes reloadNonce 0; reload writes 1 then 2; the unchanged install writes 3; an old patch without the nonce writes 1; a non-integer nonce reads as 0 (next write 1); a changed-block install (mode strict) keeps the value at 1; a reload on a patch without a complete managed block exits 1 with 'FAIL reload: no complete managed block' and leaves the file untouched; every non-nonce line stays byte-equal and the exact PASS/dry-run strings are asserted. The full CLI suite runs in the background.
