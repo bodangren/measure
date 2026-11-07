@@ -1,0 +1,3 @@
+Tasks 1.1-2.2: Commit guard nested fix2
+
+MAX_NESTED_DEPTH names the four-level cap; eval joins and scans all its words; a shell is recognized by basename (bash/sh/zsh incl /bin/bash) when an option cluster contains c (-c, -lc, -x -c); git stage inside substitutions fails closed like git add; unreadable inner text fails closed. Tests: zsh -c, bash -lc, /bin/bash -c, bash -x -c, eval git add ..., eval "git add" ..., X=$(git stage ...) (all true), five-level nesting (all true), unreadable inner (all true), and an untracked integration path. node 308/308; parity ok (adapter-local); CLI 13/13; srg 11/11. The fix1 review is recorded (F1-F5 dispositions) with its correction note; the residual now names only arbitrary wrapper scripts and shell functions; CHANGELOG clarified.
