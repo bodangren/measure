@@ -1,0 +1,1 @@
+Task 2.2: index.js imports workflow.js and registers the eight commands through ctx.commands.register with the existing three (eleven total, all effect-owned). plugin.test.js asserts the eleven names, non-empty descriptions, and unique names. Gate: node --test 155 pass, 0 fail; parity ok.
