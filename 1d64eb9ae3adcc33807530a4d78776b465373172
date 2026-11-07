@@ -1,0 +1,21 @@
+Phase 1 verification (agent-verified under the session goal; the owner can re-run the steps).
+
+Scope of the diff: d7b16f6..HEAD for the track documents, and the first plugin package files (Tasks 1.2-1.4). Changed paths verified against the plan bullets:
+- tech-stack.md: Distribution Formats row, Tooling Exceptions row, Architecture line (Task 1.1).
+- plugins/dsh-measure-guard/package.json: dsh.bundle.patch, dsh.client platform web, exports (incl. ./client, ./icon), engines node >=24.9.0 / dsh 0.2.2-rc.1, no dependencies, no build script, no lib/.
+- cordis.patch.yml: one self-insert row.
+- index.js: name/inject/apply, zero imports.
+- client.js: minimal valid Lazy-CJS factory (Phase 4 fills it).
+- src/core/parse.ts: byte-identical (cmp).
+- src/core/guards.ts: identical after the one ./parse -> ./parse.ts transform.
+- src/types.ts: mod types without the declare module block, DSH header.
+- scripts/check-parity.sh: parity ok; fault injection on each of the three files exits 1 with the file named.
+- tests/fixtures.js + tests/core.test.js: Red evidence before the core existed (ERR_MODULE_NOT_FOUND for src/core/parse.ts), Green after: 11 tests pass.
+- README skeleton: layout, install row, parity rule, test command.
+
+Verification commands run at the checkpoint:
+`cd plugins/dsh-measure-guard && node --run test` -> 11 tests pass, 0 fail; parity: ok; exit 0.
+`node --check index.js` and `node --check client.js` -> ok.
+`grep -rn @deepseek-ai plugins/dsh-measure-guard --include=*.js --include=*.ts` -> no matches.
+`bash scripts/check-parity.sh` -> parity: ok.
+No @deepseek-ai shim, no node_modules, no build step.
