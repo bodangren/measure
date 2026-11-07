@@ -1,0 +1,17 @@
+Task 7.1-7.3: Registry format tolerance (Mediarr shape)
+
+Red: the user reported 'cannot read the Measure files: /home/daniel-bo/Desktop/mediarr/measure/tracks.md has track lines in no known format'. Reproduction: parseTracks() on the real registry returned 0 tracks (198 track-looking lines), and plugins/dsh-measure-guard/tests/snapshot.test.js failed with parseError 'has track lines in no known format' on the Mediarr-shaped fixture.
+
+Cause: the shared parser required every track line to start with '- [' and the '*Link:*' line to follow on one of the next three lines. The Mediarr registry writes active tracks as an ordered list ('1. - [~] **Track: ...**') and puts '*Phases: ... | Link: [...]*' on the same line - and the link there is not preceded by a literal '*' directly before 'Link:'.
+
+Change (shared core, canonical in mods/measure-guard/hooks/parse.ts):
+- TRACK_BOLD, TRACK_LINKED, and ENTRY accept an optional ordered-list prefix.
+- The bold branch tests LINK_LINE on the same line first, then the next three lines.
+- LINK_LINE no longer requires a literal '*' immediately before 'Link:' (the same-line form is wrapped in an italic segment).
+- The DSH and OpenCode unknown-format detectors accept the numbered form.
+- Parity copies updated byte-identically; both parity gates print ok.
+
+Green: 159/159 DSH tests pass (2 new); the real Mediarr registry now parses 198 entries with the 9 active tracks; the classic next-line-link format and this repository's registry are unchanged (existing tests). The mod and OpenCode suites cannot run on this host (no claude CLI, no bun); their copies are verified by the parity gates and the shared DSH tests.
+
+Files: mods/measure-guard/hooks/parse.ts, mods/measure-guard/tests/{fixtures/plans.ts,parse.test.ts}, plugins/dsh-measure-guard/{src/core/parse.ts,src/snapshot.js,tests/fixtures.js,tests/snapshot.test.js}, plugins/opencode-measure-guard/{src/core/parse.ts,src/snapshot.ts,tests/snapshot.test.ts}
+Why: a real Measure project could not use the guard until the live registry shapes were read.
