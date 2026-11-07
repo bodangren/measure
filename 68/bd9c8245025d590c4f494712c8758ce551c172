@@ -1,0 +1,3 @@
+Tasks 2.1-2.2: Structural check and gates
+
+tests/dsh/test-registry.sh checks: every '- [x] **Track:' line has its *Link: within two lines; each archive directory has exactly one link line; no merged two-or-more description block; at most one active [~] track. It rejects a synthetic merged block and an unreferenced archive directory. Gates: node 301/301, both parity gates ok, CLI suite 11 passed / 0 failed (the new test included). Results appended to measure/runs/dsh_measure_registry_20261107/registry.md.
