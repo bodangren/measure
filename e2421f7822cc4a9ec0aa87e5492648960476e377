@@ -1,0 +1,5 @@
+Live-found fix: the git probe must distinguish a missing commit from a fatal error
+
+The live end-of-turn probe found that the S2 commit probe never reported: git cat-file -e <sha>^{commit} exits 128 for a missing object, not 1, so the tri-state mapped it to 'error' and shaProblems failed open (the state route showed no problem for a plan task citing deadbee). Switched to git rev-parse --verify --quiet <sha>^{commit}: exit 0 = a real commit, exit 1 = missing or not a commit, 128 = a real repository failure (fail open); git notes show on a valid commit without a note exits 1. Tests, README, docs/dsh.md, CHANGELOG, spec Decision 5, and plan Task 2.1 corrected; a Post-review live correction was appended to spec-review.md. Also fixed the test-docs changelog fixture, which removed only the old track marker while the new entries legitimately contain 'measure-dsh' (the docs contract test now passes again).
+
+Gate: 251/251 node tests pass; tests/dsh/test-docs.sh passes.
