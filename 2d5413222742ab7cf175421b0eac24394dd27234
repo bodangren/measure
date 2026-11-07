@@ -1,0 +1,3 @@
+Phase checkpoint: Phase S1: The effective mode and the mode command
+
+Commits: 0741326. Test gate: 264/264 node tests, parity ok. Contract: SessionModes + effectiveMode (repository > session > config) + /measure-mode; every guard path reads the effective mode per call; state route/band/status expose value+source. Tests: modes.test.js (precedence, command replies, usage errors), three mode-driven decision tests, view/command list updates. Docs: README Modes, docs/dsh.md. Manual verification not user-confirmed (approvals disabled).
