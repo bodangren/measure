@@ -1,0 +1,5 @@
+Tasks 6.1-6.2: Final docs and live check
+
+Docs: README Modes/Guards already described the strict guards (Task 1.4/2.4); this commit closes the Deferred section (only Windows path support remains; FR-13/FR-14 are shipped), updates the Checks count to 213, and documents the setup answer in docs/dsh.md; the Modes table there now names the TDD and commit guards. docs/dsh.md gained the 'Setup answer' section (S5) and the Modes row (S2/S1).
+
+Live check (Task 6.2): bin/measure-dsh install --no-skills + --check --live PASS (module identity matches the installed copy); the state route returns band,status,guardsOff,problems,updatedAt,goal,setup with goal null and setup {choice:null,text:null} for this measure/ project; switching the profile to strict produced one real live deny of a source edit with the shared core's tddDecision text, then guard mode was restored. A stale-instance finding was recorded: replacing installed plugin content does not HMR-reload the Host (a profile patch write does), and --check --live's module-path header cannot detect it. Evidence: measure/runs/dsh_measure_evolve_20261107/live-strict-guards.md (gitignored, per NFR-7).
