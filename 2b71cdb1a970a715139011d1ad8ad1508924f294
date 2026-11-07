@@ -1,0 +1,5 @@
+Phase checkpoint: Phase S4: Documentation, live check, and track closeout
+
+Final gates: node --test 251/251; both parity gates ok; bash tests/dsh/run.sh (11 files) passes after fixing the test-docs changelog fixture; bash tests/spec_review_gate/run.sh 10/10; bin/measure-dsh --check --live PASS with the installed-copy digest.
+
+Live evidence: live-digest.md (stale FAIL -> reload -> PASS), live-denies.md (shell registry deny, metadata mismatch deny), live-turn-problems.md (the end-of-turn git problem for a fake SHA, after the rev-parse probe fix). Closeout: track archived to measure/archive/dsh_measure_hardening_20261107/, metadata status done with 19/19 tasks and 4/4 stories, lessons-learned 49 lines, tech-debt 47 lines with the stale-instance row resolved and two new findings. Manual verification was not user-confirmed (approvals disabled); the automated gates and the three evidence files are the recorded evidence.
