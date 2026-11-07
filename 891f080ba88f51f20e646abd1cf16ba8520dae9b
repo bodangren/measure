@@ -1,0 +1,12 @@
+Phase 2 verification (agent-verified under the session goal; the owner can re-run the steps).
+
+Scope: Tasks 2.1-2.7 plus the apply wiring. Files: src/state.js, src/snapshot.js, src/roots.js, src/context.js, src/status.js, src/commands.js, src/setup.js, index.js, and one test file per module plus the wiring test.
+- Every module takes its dependencies as arguments, so the tests run without the DSH runtime; no @deepseek-ai import anywhere.
+- pre-step folding: the note and the reminder are returned from agent/pre-step as {kind: 'enter', messages}; a rejected pre-step passes through untouched; the turn baseline is captured once.
+- Design corrections recorded in git notes: session events are handled only by per-agent listeners (a global listener would double-handle and could not know the root); the wiring test asserts it.
+
+Verification commands at the checkpoint:
+`node --test 'plugins/dsh-measure-guard/tests/*.test.js'` -> 71 tests, 71 pass, 0 fail.
+`bash plugins/dsh-measure-guard/scripts/check-parity.sh` -> parity: ok.
+`bash plugins/dsh-measure-guard/tests/install.sh` -> [PASS] install.sh (the installer row from Phase 5 was already green; this confirms the copy target still works with the Phase 2 files).
+Red evidence per module: each test file first failed with ERR_MODULE_NOT_FOUND for its module before the implementation; the wiring test first failed on a zero tools-registered assertion.
