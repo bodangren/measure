@@ -1,0 +1,3 @@
+Tasks 2.1-2.2: Correct the false panel-fallback claim and the route field list
+
+README band bullet and Data route, docs/dsh.md Status band, and the CHANGELOG now say the full band text is available through the hover title (bandFull) and measure_status, and that the sidebar panel shows the status lines plus the goal line, not the active task text. The README route field list now names all fields: band, bandFull, status, guardsOff, problems, updatedAt, goal, mode, setup. The archived band track's spec carries a dated correction note for the false claim, its Out of Scope line no longer says the panel keeps the full text, and its plan notes that the exact Object.keys assertion necessarily gains bandFull.
