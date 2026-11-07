@@ -1,0 +1,5 @@
+Task 6.3: Track closeout
+
+Archived measure/tracks/dsh_measure_evolve_20261107 -> measure/archive/ with tracks.md moved from active to Archived Tracks. metadata.json: status done, actual_tasks 34, estimated_tasks 34, all six sprint stories done, retro_ref lessons-learned, deviation notes (S7 added from a live report and executed first; combined task commits; automated checkpoint verification because approvals are disabled; stale-instance finding; mod/OpenCode runners unavailable).
+
+lessons-learned.md: 46 lines, with this track's lessons (bash exit code lives on result.value and a non-zero exit is a successful result; a non-injected Cordis service must be read per call; only root agents are sessions; content replacement needs a recompose; three rounds of fresh review). tech-debt.md: 45 lines; the second-writer and setup-button rows are Resolved; two new Open rows (live-check staleness after content replacement, staged-read race for an in-same-command git add).
