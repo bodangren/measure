@@ -1,0 +1,3 @@
+Tasks 1.1-2.2: Commit guard nested fix5
+
+takesCommand is set only for a short option cluster containing c, so --norc no longer counts; --init-file is covered. Cases: bash --init-file FILE -c (path) and bash --norc -- -c (no path); node 312/312. Records: the fix4 review is recorded in its archive and linked; the fix4 spec carries the review-target and 311-count corrections; the fix2 and fix3 specs and the fix3 evidence carry dated -- corrections; the fix5 spec states 312; the CHANGELOG states node 312. Parity ok, CLI 13/13, srg 11/11; evidence in measure/runs/dsh_measure_commit_nested_fix5_20261109/evidence.md.
