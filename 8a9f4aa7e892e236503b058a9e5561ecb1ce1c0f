@@ -1,0 +1,3 @@
+Tasks 1.1-1.3: One --no-renames call and the mid-red control case
+
+committed_files() now runs the single 'git diff --name-only --no-renames -z <baseline>..HEAD' call (same rule as the spec-review scope listing), splits on NUL, and returns the sorted/deduplicated paths; the second --name-status call and the tab parser are gone. Verified that --no-renames lists both a.py and b.py for a rename under diff.renames=true. Tests: the mid-red rename case still lists the old production path and now asserts the new tests/a.py path is absent; a new control case commits only tests/b.py and expects the clean PASS with no non-test message. Checker tests 30/30; spec-review-gate suite runs in the background.
