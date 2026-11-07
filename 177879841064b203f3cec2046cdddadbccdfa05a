@@ -1,0 +1,6 @@
+Phase checkpoint: Phase S1: The live check detects stale plugin code
+
+Commits: e20cf49
+Test gate: 220/220 node tests, tests/dsh/run.sh 10 files, both parity gates, live stale->FAIL->reload->PASS sequence
+
+Contract digest, module-load capture, route header, CLI source_digest + live comparison + reload, install recompose; tests digest/client-state/live-digest/reload/install; docs README+docs/dsh.md. Live evidence: live-digest.md. Manual verification not user-confirmed (approvals disabled).
