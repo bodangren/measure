@@ -1,0 +1,3 @@
+Tasks 1.1-2.1: Skill-doc check fix4
+
+tests/dsh/test-skill-docs.sh gains a temporary skill with [top](#top) and [site](https://example.com/x) that must pass and prints a PASS line, so the fix2 review's F1 disposition (anchor-only and scheme targets pass) is now literal; the test prints 12 PASS lines. The CHANGELOG bullet gains its missing conjunction. The fix3 review is recorded with F1-F4 dispositions and its spec carries the correction note (the passing fixtures, the true PASS count, the conjunction, and the NFR-1 wording scope). CLI 13/13, srg 11/11, node 301/301, parity ok; evidence in measure/runs/dsh_measure_skill_doctor_fix4_20261109/evidence.md.
