@@ -1,0 +1,3 @@
+Phase checkpoint: Phase S2: On-demand verification
+
+Commits: a20077d. Test gate: 271/271 node tests, parity ok. Contract: src/verify.js verifyReport (git-backed problems + active metadata verdict; clean/not-applicable texts) and the read-only measure-verify command. Tests: verify.test.js with every branch; command/plugin lists extended. Docs: README commands, docs/dsh.md, CHANGELOG. Manual verification not user-confirmed.
