@@ -1,0 +1,3 @@
+Tasks 1.1-1.4 (band track): Compact band view and Client row
+
+BAND_MAX 160 + compactBand (word-boundary cut, trailing ' ·' stripped, ellipsis; null on non-string/empty); clientView returns band (sessions suffix applied first, then compacted) and bandFull; the Client band container does not wrap and the primary span ellipsizes with title=bandFull. Tests: client-state compaction cases + client-bundle style assertions (283/283 at commit time). Docs: README Client surface, docs/dsh.md Status band, CHANGELOG.
