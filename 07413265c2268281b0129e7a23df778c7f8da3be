@@ -1,0 +1,9 @@
+Tasks 1.1-1.4: Effective mode and /measure-mode
+
+Red evidence (honest record): like Task 1.x in the previous track, the implementation for this phase was written before its new tests; the existing suite then drove the expectation updates (the route gained a mode field, the command list gained measure-mode, the status text gained the Mode line). The new mode tests and the three mode-driven decision tests were added and pass; the phase's contract is recorded in the plan and src/modes.js.
+
+Contract: src/modes.js (SessionModes in-memory overrides; effectiveMode precedence repository > session > config; MODE_USAGE; measureModeCommand with the exact report/set/clear/usage texts). index.js wires deps.sessionModes, deps.configMode, deps.modeOf = effectiveMode, and passes modeOf to the client route. guard.js (guardContext, prepareDecision, tddGuardFor, commitGuardFor, onTurnStopping), context.js (task note + reminder), strict.js (Red record), status.js and commands.js (Mode line) read the effective mode per call, with the old deps.mode/configMode kept as a test/embedder fallback. client-state.js adds mode { value, source }; client.js renders a localized mode row (en/zh).
+
+Green: 264/264 node tests pass (13 new); parity ok. Docs: README Modes and docs/dsh.md.
+
+Deviation: one commit for Tasks 1.1-1.4; the plan checkboxes carry this SHA.
