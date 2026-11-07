@@ -1,0 +1,11 @@
+Tasks 5.1-5.4: In-band setup answer
+
+Red: tests/setup-route.test.js failed before the route existed (setupResponse/SETUP_PATH not exported); the client bundle had no setup actions and the view no setup field.
+
+Contract: clientView gains setup: { choice: 'off' | 'setup' | null, text: setupBandText(choice) } and only offers text where needsSetup() applies. SETUP_PATH = /measure-guard/setup and setupResponse(deps, request): 405 non-POST, 400 malformed body, missing sessionId, or an unknown choice, 404 unknown session, 200 { choice } on success; resolveSetupChoice records the answer and injectSetup (index.js) delivers the shared core's SETUP_PROMPT as an injected notice exactly once (a repeat POST does not inject again).
+
+Green: registerClientState registers both exact routes under one effect and disposes both; the band shows SetupActions while setup.choice is null and posts { sessionId, choice } then refetches; labels are localized (en/zh) and no literal colors are added.
+
+Gate: 213/213 tests pass (7 setup-route + setup view + dictionary parity + setup action tests); parity ok. Docs: README Context/Client surface/Known limits, CHANGELOG Features.
+
+Deviation: one commit for Tasks 5.1-5.4; the plan checkboxes carry this SHA.
