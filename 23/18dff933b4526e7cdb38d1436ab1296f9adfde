@@ -1,0 +1,3 @@
+Tasks 1.1-1.3: The redirect view
+
+shell.js gains redirectView: heredoc bodies (<<, <<-, quoted delimiters, tabs for <<-) are blanked through the delimiter line; '>' characters inside single/double-quoted spans are blanked (double-quote backslash escapes respected); a # at a word start blanks to end of line. redirectTargets scans that view, so a heredoc body quoting '> measure/tracks.md', 'echo "a > measure/b.md"', and '# > measure/c.md' are no longer writes, while 'cat > measure/a.md <<EOF' and a same-command later redirect still are. Red: the two new shell-grammar tests failed before the change (8/8 now); full suite 299/299, both parity gates ok.
