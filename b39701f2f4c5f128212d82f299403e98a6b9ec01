@@ -1,0 +1,3 @@
+Tasks 1.1-1.3: Disposable Measure fixture and its contract test
+
+tests/dsh/rehearsal/make-project.sh builds a temp git repo with measure/index.md, one [~] track in tracks.md, a one-phase/one-[~]-task plan, and metadata.json actual_tasks 0; it prints the canonical root and supports --cleanup <dir> with a temp-folder guard (refuses anything else). tests/dsh/test-rehearsal-fixture.sh asserts the files and commit, loads the fixture through the plugin's real loadSnapshot (active track, no parse error, exactly one [~] task), asserts cleanup removes it, and asserts cleanup refuses /. The new test is picked up by tests/dsh/run.sh's glob.
