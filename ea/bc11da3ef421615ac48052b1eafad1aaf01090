@@ -1,0 +1,3 @@
+Tasks 1.1-2.2: Snapshot invalidation fix2
+
+MUTATION_TOOLS is exported from src/guard.js and a test asserts every mutation tool is repoMutationLikely true and the read-only/mutation sets are disjoint. The snapshot-invalidation review is recorded (F1-F6 with dispositions) and linked; its spec carries a correction note (test files, node 318, per-result measure/ cost, within-step window); the perf row is Resolved with the precise wording (only the seven allowlisted names skip; unknown/write names conservative; pre-step remains; within-step window residual); the CHANGELOG states node 318. node 318/318, parity ok, CLI 13/13, srg 11/11; evidence in measure/runs/dsh_measure_snapshot_invalidate_fix2_20261109/evidence.md.
