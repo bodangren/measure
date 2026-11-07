@@ -1,0 +1,6 @@
+Phase checkpoint: Phase S5: In-band setup answer
+
+Commits: a94c3bf
+Test gate: 213/213 DSH tests, parity ok
+
+Changed files verified: src/client-state.js (setup view field + POST /measure-guard/setup + 405/400/404 handling), src/setup.js exports, index.js injectSetup, client.js SetupActions + localized labels, tests/setup-route.test.js, client-state/client-bundle tests, README, CHANGELOG. Live: the state route carries setup {choice:null,text:null} on this measure/ project (offer correctly gated). Manual verification was not user-confirmed (approvals disabled).
