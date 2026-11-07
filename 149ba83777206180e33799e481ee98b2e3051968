@@ -1,0 +1,1 @@
+Task 5.1 (part): the state route now carries x-measure-guard-module with the entry module's import.meta.url (passed from index.js through registerClientState), so the environment CLI's --check --live can prove the running host loaded the profile copy and not a working-tree copy. Two client-state tests cover the header and its absence. 157 plugin tests pass; parity ok.
