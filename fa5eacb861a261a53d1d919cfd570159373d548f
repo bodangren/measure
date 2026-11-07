@@ -1,0 +1,12 @@
+Phase 4 verification (agent-verified live in the running web profile; the owner can re-run the steps).
+
+Scope: Tasks 4.1-4.4. Files: src/client-state.js, client.js, index.js (route wiring), tests/client-state.test.js, tests/client-bundle.test.js, plus one reversible profile row outside the repository.
+- The FR-15 channel is one exact HTTP resource, GET /measure-guard/state?sessionId=..., answering the five-field JSON view or 404/500; no projection, no remote, no codegen.
+- The client half is the documented hand-written Lazy-CJS bundle (no build step): only react is required, the band and panel use theme tokens (corrected to the shipped --dsw-font-family / --ds-font-family-code pair), every own string is localized en/zh, and each slot entry has an error boundary.
+- Live verification (recorded in the Task 4.4 note): state route 200 JSON, boot graph includes dsh-measure-guard, band visible with the live band line, sidebar panel opens and shows the status of the selected session, the rule section and task note reached this session's context, measure_status appeared in the tool schemas, and the fail-open band showed a real parse error in another workspace instead of crashing.
+- Screenshots: measure/runs/dsh_measure_guard_20261107/live-band.png and live-panel.png (the runs folder is gitignored evidence).
+
+Verification commands at the checkpoint:
+`node --test 'plugins/dsh-measure-guard/tests/*.test.js'` -> 141 tests, 141 pass, 0 fail.
+`bash plugins/dsh-measure-guard/scripts/check-parity.sh` -> parity: ok.
+`curl 'http://127.0.0.1:3080/measure-guard/state?sessionId=session-cded87e3-9320-474d-8c73-f739d49c440e'` -> 200 with the band and status JSON (live plugin).
