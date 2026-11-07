@@ -1,0 +1,3 @@
+Tasks 1.1-1.3: A11 fix2 record corrections
+
+The fix2 spec/plan/correction note now pin the shipped pattern ^[A-Za-z0-9_.-]+/([A-Za-z0-9_./-]+( [A-Za-z0-9_./-]+)?)?$ with no old pattern string left; the CHANGELOG A11 bullet states 92 checks, names both A11 tracks, and records that the executable command skip ships in fix2; the fix2 spec-review.md records F1-F5 with dispositions and is linked from the fix2 index; the fix2 correction note pins the root branch (G2 contract row skipped with a note under root, 91 checks), the live count as evidence, and the dropped unobservable clause. Gates: srg 10/10, CLI 11/11, node 301/301, parity ok.
