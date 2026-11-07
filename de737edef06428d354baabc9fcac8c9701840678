@@ -1,0 +1,6 @@
+Phase checkpoint: Phase S3: Session-accurate writer detection
+
+Commits: 6d54eca
+Test gate: 186/186 DSH tests, parity ok
+
+Changed files verified: src/roots.js (claim(isRoot)), src/context.js attachAgent, index.js isRoot seam from ctx.agents.roots(), tests/roots.test.js, tests/plugin.test.js, README. One root + one child is 1 session and no note; two roots get one note naming 2. Live: the current worktree genuinely has two root sessions, and the band reports 2. Manual verification was not user-confirmed (approvals disabled).
