@@ -1,0 +1,1 @@
+Phase checkpoint: Phase 1: Rename-aware committed files. Commit 88678b4; the checker fix and the regression test (Red before, Green after). The spec-review-gate suite runs in the background. Manual verification not user-confirmed.
