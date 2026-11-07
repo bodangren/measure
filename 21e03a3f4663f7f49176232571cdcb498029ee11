@@ -1,0 +1,3 @@
+Tasks 1.1-1.3: Whole-command token scan
+
+Replaced the segment regex + substring tokenizer with shellTokens(command): words and separators (;, newline, &, &&, |, ||), single quotes literal, double-quote escapes, backslash-newline continuation, backslash escapes, # comments to end of line, unterminated quote -> null. addedPaths walks the token list and parses every 'git [-C dir]* add' run. This fixes the review's residual: a backslash-newline continuation now yields both paths (measure/a.ts and the untracked src/new.ts), and a quoted separator is one path ('a;b.ts') instead of conservative all. Red evidence: against the old extraction the two new cases fail (20/22); Green: 22/22, full node suite and both parity gates ok.
