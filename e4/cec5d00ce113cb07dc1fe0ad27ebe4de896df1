@@ -1,0 +1,3 @@
+Tasks 1.1-2.2: Skill-doc repository check
+
+tests/dsh/test-skill-docs.sh parses every skills/*/SKILL.md frontmatter description (inline or block, whitespace-collapsed) and fails above 1024 characters or on a < or > character, naming the skill and length; it also fails on any symbolic link under claude-skills/. Negative fixtures build temporary trees (oversized description, angle bracket, folder link) and assert each rule rejects, so none can regress to a vacuous pass; the real repository passes (descriptions 337/462/375, bundle has no links). CLI 13/13, srg 11/11, node 301/301, parity ok; tech-debt skill_doctor row resolved; CHANGELOG entry; evidence in measure/runs/dsh_measure_skill_doctor_check_20261109/evidence.md.
