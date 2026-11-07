@@ -1,0 +1,3 @@
+Task 2.1: Installed-plugin evidence
+
+Installed digest sha256:3d732c439b706149b (--check --live PASS). The installed addedPaths returns exact quoted paths ('src/a b.ts', 'docs/x y.md'), a -- path starting with - ('-x.ts'), -u plus a quoted path (trackedOnly + quoted path), ignores a trailing comment, and fails closed (all) on an unterminated quote; a real scratch repo staged 'file with space.ts' and the installed parser returned exactly that path. Evidence force-added: measure/runs/dsh_measure_add_quoting_20261107/live-quoting.md (measure/runs is gitignored; existing evidence files are tracked the same way).
