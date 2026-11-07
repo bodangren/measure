@@ -1,0 +1,3 @@
+Task 2.1: DSH agent-team rehearsal protocol
+
+Added section 10 to skills/measure-orchestrator/references/dsh.md (the only copy; the installer targets ~/.agents/skills from skills/): fixture, the strict repo override, the Red/Green/Review spawns with cwd, the per-agent Red record rule, the always-allowed measure/ writes, the evidence list, and cleanup. Also corrected the plan/spec, which wrongly assumed a claude-skills orchestrator copy.
