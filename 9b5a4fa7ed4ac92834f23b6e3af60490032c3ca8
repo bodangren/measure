@@ -1,0 +1,6 @@
+Phase checkpoint: Phase S3: Close the write-path bypasses
+
+Commits: 008f90f
+Test gate: 251/251 node tests, parity ok, live shell-registry deny
+
+Bounded shell grammar + guard, registry deny for apply_patch/str_replace_editor, commit file-set precision (git add paths/-A/-u, commit -a), advise/bypass gating (Round-2 fix F13), Round-2 remediation F8/F12/F17/F18; tests shell/edit-guard/commit/closeout; docs README+docs/dsh.md+CHANGELOG. Live evidence: live-denies.md. Manual verification not user-confirmed.
