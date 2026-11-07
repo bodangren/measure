@@ -1,0 +1,13 @@
+Phase 1 verification (agent-verified; the owner can re-run the steps).
+
+Scope: Tasks 1.2-1.4. Files: bin/measure-dsh, tests/dsh/run.sh, tests/dsh/lib.sh and the five contract tests (install, check, foreign-row, uninstall, atomic-write).
+- The CLI implements the design §2 contract: resolution, exit codes, PASS/FAIL/WARN/SKIP lines, WRITE/KEEP/REMOVE/MKDIR actions, the install pipeline, the eight check items, --json, and uninstall with the [] remainder.
+- Every CLI write is atomic; the copy stamp implements the source/destination/stamp rules, including kept local edits and stale-file pruning.
+- The foreign-row scan matches block and flow mappings with plain or quoted values and writes nothing.
+- A read-only run on this machine proved the real diagnostics: incomplete measure skill, missing orchestrator skill, missing plugin copy, no managed block, and the hand-written foreign row at lines 59-60 — exactly the environment this track repairs.
+
+Verification commands at the checkpoint:
+`bash tests/dsh/run.sh` -> 5 passed, 0 failed.
+`node --test 'plugins/dsh-measure-guard/tests/*.test.js'` -> 155 pass, 0 fail.
+`bash plugins/dsh-measure-guard/scripts/check-parity.sh` -> parity: ok.
+Red evidence: the test files first failed against the missing CLI and each check case.
