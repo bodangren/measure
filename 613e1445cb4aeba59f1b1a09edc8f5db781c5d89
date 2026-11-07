@@ -1,0 +1,1 @@
+Wiring: index.js adds the decisions map and closeout call notes, a guardIo adapter over the snapshot seam, deps.decide/onTurnStopping/computeProblems, the tools/pre-execute listener, the synchronous ctx.tools.guard through installToolGuard, the tools/post-execute note append, and the tools/result cleanup that also invalidates the snapshot cache.
