@@ -1,0 +1,3 @@
+Tasks 1.1-1.3: Two scan rules
+
+shellTokens now drops a backslash-newline inside a double-quoted span (POSIX continuation), and addedPaths honors a git word only at a command start (first word or directly after a separator), so 'echo git add .' contributes nothing while 'cd x && git add a.ts' and 'git -C dir add .' still do. Tests: a double-quoted continuation ('git add "src/file\' + newline + '.ts"' -> ['src/file.ts']) and the command-boundary negative/positive; Red evidence: with the previous scan both new cases fail (22/24), with the fix 24/24. Full node suite and both parity gates ok.
