@@ -1,0 +1,6 @@
+Phase checkpoint: Phase S4: Goal binding
+
+Commits: 32b7b8c
+Test gate: 202/202 DSH tests, parity ok
+
+Changed files verified: src/goal.js (new), src/guard.js goalProblems at turn-stopping, src/commands.js measure-goal, src/status.js goal line, src/client-state.js goal summary, client.js goal row, index.js per-call deps.goals getter, tests/goal.test.js, client-state/plugin/commands tests, README, docs/dsh.md, CHANGELOG. Live: the state route now carries goal (null here) and the goal line machinery; the live recompose proved the new fields load. Manual verification was not user-confirmed (approvals disabled).
