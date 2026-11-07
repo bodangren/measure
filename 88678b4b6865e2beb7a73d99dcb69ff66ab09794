@@ -1,0 +1,3 @@
+Tasks 1.1-1.3: Rename-aware committed_files and its regression test
+
+The checker's committed_files() now unions the --name-only paths with both sides of every rename from 'git diff --name-status --diff-filter=R <baseline>..HEAD', so non_test_committed_files (the mid-red gate) sees the old production path when a Red commit renames it into tests/. Red evidence: with the old function, the new test exits 0 (the gate passes, the bypass) with no feedback; with the fix it exits 1 and lists 'FAIL: - src/a.py'. Tests: tests/spec_review_gate/test_checker.py's mid-red rename case (fixture git mv src/a.py tests/a.py with diff.renames=true, RED_TEST_COMMAND=false). Other roles unchanged (the spec-review scope listing keeps its --no-renames path).
