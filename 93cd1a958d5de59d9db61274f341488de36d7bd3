@@ -1,0 +1,3 @@
+Task 3.1 + review remediation: The operator-controls docs and the reload/verify fixes
+
+README (Modes, commands table), docs/dsh.md (effective mode and Verify on demand), and CHANGELOG (operator controls entry) name the effective mode, /measure-mode, and /measure-verify. The same commit carries the Round-1 review remediation: the marker-based recompose (the trailing-newline toggle did not reliably reload the profile), /measure-verify's open-track actual_tasks: null rule, the git-unavailable reply, the snapshot refresh, the clientView mode-shape API, and the extended tests.
