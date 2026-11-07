@@ -1,0 +1,3 @@
+Tasks 3.1-3.4: Mid-red records reconciled
+
+The closeout ledger is force-added (git ls-files lists it) and read back: both archived mid-red tracks now report only the expected missing automation-supervisor manifest. The archived record track's plan is complete with SHAs (859847f, 3b6aa95, 22b3e38) and metadata says 8 tasks; its closeout-clean definition now includes 'every non-deferred task [x]' and the active-registry check, and its Overview F4 wording is corrected. The evidence track's plan tasks carry 3b6aa95/3119de8 and its spec-review.md holds Round 1 F1-F7 with one disposition each, linked from the index. Gates: node 294/294, both parity gates ok, CLI suite 10/10, srg 10/10.
