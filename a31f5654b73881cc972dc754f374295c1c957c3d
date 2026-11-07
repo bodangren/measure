@@ -1,0 +1,3 @@
+Tasks 2.1-2.2: Corrected rehearsal claim/rules and the review record
+
+Archived rehearsal spec: Overview/FR-4 now say the run proved the Red→Green→commit handoff but not the strict deny path; FR-3(b) states the measure/ exception rule (edit/TDD skip plus closeout/registry/shell denies); the acceptance and evidence define the exact fields; NFR-2 names both parity scripts. Archived plan: Phase 3 annotated, Phase 4 carries the Accepted Risk. Reference: the closing summary now says parent session's working directory and the measure/ rule is exact. The archived track's spec-review.md records Round 1 (F1-F11) with responses and the Accepted Risk for the deferred isolated-session strict path (Host session.create(cwd) exists but is GUI-auth only).
