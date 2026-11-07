@@ -1,0 +1,3 @@
+Tasks 1.1-1.3: Quote-aware git add arguments
+
+src/commit.js gains shellWords (single quotes literal, double-quote \" and \\ escapes, backslash escape outside quotes, # at a word start starts a comment, unterminated quote -> null) and addedPaths tokenizes every git add segment with it, keeping the semantics: -A/--all -> all, -u/--update -> trackedOnly, other options skipped, -- ends options, ./:/ /* -> all, empty ignored, paths unique; an unterminated quote fails closed (all). Red evidence: the three new commit.test.js cases failed on the old whitespace split (16/19); Green: 19/19, full suite  and both parity gates ok.
