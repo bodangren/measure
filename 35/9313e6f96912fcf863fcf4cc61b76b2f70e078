@@ -1,0 +1,3 @@
+Tasks 1.1-2.1: Skill-doc check fix3
+
+tests/dsh/test-skill-docs.sh gains the folded description: > fixture (1025 characters fails, a short folded description passes), so both block markers are pinned. The tech-debt skill_doctor row and the CHANGELOG bullet now name the Markdown folder-link rule (npm skill.referenced-directory, finding N3; anchor-only and scheme links pass) and keep the bundle-symlink rule separate. The fix2 review is recorded with F1-F5 dispositions and its spec carries the dated correction note (anchor/scheme exemptions, folded marker, the has-no-description message, no new test file). CLI 13/13, srg 11/11, node 301/301, parity ok; evidence in measure/runs/dsh_measure_skill_doctor_fix3_20261109/evidence.md.
