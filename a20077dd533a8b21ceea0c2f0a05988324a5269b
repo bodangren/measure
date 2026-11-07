@@ -1,0 +1,7 @@
+Tasks 2.1-2.4: Read-only /measure-verify
+
+Contract (src/verify.js): verifyReport(deps, agent) composes shaProblems (the end-of-turn texts) and the active track's metadata verdict (mismatch names both numbers, malformed names the path; a present matching file keeps the report clean; a missing file adds no verdict), returns 'measure-guard: verification clean (<n> tasks checked).' or the problems joined by newlines, and every failure path returns 'measure-guard: nothing to verify (<reason>).'; measureVerifyCommand registers the read-only command.
+
+Tests: tests/verify.test.js (clean count, fake SHA, missing note, metadata mismatch/malformed/match, no project/no track/throwing probe, command registration); the command list and plugin bootstrap expectations were extended. 271/271 node tests pass; parity ok. Docs: README commands table, docs/dsh.md 'Verify on demand', CHANGELOG Features.
+
+Deviation: tests were written after the module (recorded, consistent with the S1 note); the new tests exercise every branch.
