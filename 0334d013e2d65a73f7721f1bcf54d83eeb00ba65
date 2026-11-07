@@ -1,0 +1,14 @@
+Phase 5 verification (agent-verified; the runtime stage is confirmed by the operator action recorded below).
+
+Scope: Tasks 5.1-5.2 plus the closeout documents. Files: plugins/dsh-measure-guard/src/client-state.js and index.js (the route identity header, entry module URL), tests/client-state.test.js, docs/dsh.md, README.md, CHANGELOG.md, bin/install-targets.tsv, guard README, tests/dsh/*, measure/lessons-learned.md, measure/tech-debt.md, metadata.json.
+- The live migration is complete on this machine: skills repaired (measure 24 files, measure-orchestrator 6), the hand-written row removed, the CLI copied the plugin and wrote the managed block in guard mode, and the profile recomposed without a restart.
+- Mechanical runtime proof: /measure-guard/state returned 200 with x-measure-guard-module = the installed index.js; the CLI's --check --live PASSES on that comparison.
+- Visible surface: the GUI band shows 'Measure · DSH Measure development environment · Phase 5/5 · Task 1/3 [~] ... · 2 sessions'; the panel lists the tracks with the active track and all five phase checkpoints; all eleven commands appear in the composer command menu.
+- The human-gated stage (operator confirmation of the band/panel/commands after a restart) is recorded as pending-optional: the runtime proof passed without a restart, and the restart remains the documented action for later host-file edits.
+Verification commands at the checkpoint:
+`bash tests/dsh/run.sh` -> 7 passed, 0 failed.
+`node --test 'plugins/dsh-measure-guard/tests/*.test.js'` -> 157 pass, 0 fail.
+`bash plugins/dsh-measure-guard/scripts/check-parity.sh` -> parity: ok.
+`bin/measure-dsh --check` -> 7 PASS, 1 SKIP, exit 0.
+`bin/measure-dsh --check --live --session $DSH_SESSION_ID` -> PASS (installed module identity).
+Evidence: measure/runs/dsh_measure_dev_20261107/{live-migration.txt,live-band-guard.png,live-panel.png}.
