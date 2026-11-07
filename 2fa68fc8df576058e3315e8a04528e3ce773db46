@@ -1,0 +1,13 @@
+Phase 2 verification (agent-verified; the owner can re-run the steps).
+
+Scope: Tasks 2.1-2.2. Files: plugins/dsh-measure-guard/src/workflow.js, index.js, tests/workflow.test.js, tests/plugin.test.js.
+- The eight commands are registered through ctx.commands.register next to the existing three (eleven total, unique names, all descriptions non-empty).
+- Handler order: project rail (deps.rootOf + deps.snapshots, exact no-measure error, no steer), reference rail (skill root order with realpath dedupe, exact incomplete-skill error, no steer), then one agent.steer with the plugin's newUserMessage, then the success text.
+- Arguments: the trimmed rawInput is appended as an Arguments line; empty adds nothing.
+- measure-orchestrate loads the measure-orchestrator skill and resolves its SKILL.md.
+- No cache: a repaired reference is usable on the next call.
+
+Verification commands at the checkpoint:
+`node --test 'plugins/dsh-measure-guard/tests/*.test.js'` -> 155 tests, 155 pass, 0 fail.
+`bash plugins/dsh-measure-guard/scripts/check-parity.sh` -> parity: ok.
+Red evidence: workflow.test.js first failed with ERR_MODULE_NOT_FOUND for src/workflow.js before the module existed.
