@@ -1,0 +1,3 @@
+Tasks 1.1-2.1: Audit contract fix2
+
+The audit role doc now says Inputs #1 and the Detectors item 3 report proposals (no append or write instruction remains), and Outputs defines the candidate format: a nonblocking finding whose text starts with 'PROPOSAL:' naming the proposed path and assertion, applied by the orchestrator or a track. Tests: the measure-orchestrator-audit alias passes the role gate; the S4 doc-drift suite asserts the PROPOSAL format and the absence of 'entries get appended' and 'you may write a focused guard test' (31 checks). The Group (a) row is Resolved with the A11 path-claims limitation as the residue; CHANGELOG updated. srg 11/11, CLI 13/13, node 318/318, parity ok; evidence in measure/runs/dsh_measure_audit_contract_fix2_20261110/evidence.md.
