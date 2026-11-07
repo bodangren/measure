@@ -1,0 +1,11 @@
+Tasks 2.1-2.4: Strict commit guard and post-commit reminder
+
+Red: tests/commit.test.js failed before the wiring: postCommitListener was not exported, prepareDecision allowed every shell command, and the PostToolDecision seam carried no reminder.
+
+Contract (src/commit.js): commitShaOf parses '[main abc1234] ...'; stagedFiles reads 'git diff --cached --name-only' through deps.io.gitLines and adds changed+untracked paths (pathsOfStatus over the real git status) when the command takes changes; commitCheck calls the shared parseCommitCommand + commitDecision and returns { decision, note, commitDue } where commitDue is true only for an allowed commit of a [~] task with the guards on.
+
+Green: src/guard.js gains commitGuardFor and prepareDecision routes shell mutations to it; src/hooks.js preExecuteListener takes a commitDue Set (a denied commit is never marked), resultText reads the model-facing content, and postCommitListener appends the shared core's commitReminder(sha) from the finished result because the SHA exists only there (the existing note map is prepared before the call). index.js owns the Set, registers both post-execute listeners (reminder wraps the note append), and clears the token on tools/result.
+
+Gate: 183/183 tests pass (13 new); parity ok. Docs: the README Modes/Guards sections and the CHANGELOG Unreleased Features bullet from Task 1.4 already describe the commit guard, so Task 2.4 added no further text.
+
+Deviation: Tasks 2.1-2.4 land in one commit; the plan checkboxes carry this SHA.
