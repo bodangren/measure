@@ -1,0 +1,3 @@
+Task 2.1: Records for the single-call approach and the control case
+
+CHANGELOG and the resolved tech-debt row now name 'git diff --name-only --no-renames -z' and the control case. The archived mid-red spec carries a dated correction (the first implementation used two calls; the follow-up uses the single --no-renames call, plus the mkdir-tests fixture step), and its plan records the executed Red order and evidence (temporary copy/revert: old code exits 0 without feedback, fixed code exits 1 with '- src/a.py'). The sensitivity suite's G20 mutants were anchored to the spec-review scope line because the new committed_files uses the same flags and had made the old anchors ambiguous (srg 10/10 afterwards).
