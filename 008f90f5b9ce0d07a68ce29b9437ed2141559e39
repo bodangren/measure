@@ -1,0 +1,9 @@
+Tasks 3.1-3.4: Close the write-path bypasses (+ Round-2 review remediation)
+
+Red: tests/shell.test.js, the shell cases in tests/edit-guard.test.js, the registry deny cases in tests/closeout.test.js, and the git-add precision cases in tests/commit.test.js failed before the implementation. The Round-2 re-review then found two live defects in the new code, both fixed here: (a) the metadata closeout check and the new denies ran in advise mode / under the bypass, contradicting the documented mode contract (F13) - prepareDecision returns no deny in advise, the after-text deny checks the bypass, and closeoutMetadataCheck is gated by mode+bypass; (b) addedPaths dropped git add -A/-u, opening a new bypass (F12) - addedPaths now returns { all, trackedOnly, paths } and stagedFiles maps -A to every status path and -u to tracked paths. The git probe also peels to a commit (git cat-file -e <sha>^{commit}, F17) and a missing commit short-circuits the note probe (F18); the digest is now exported and a temp-copy test proves the load-time capture (F8).
+
+Contract: src/shell.js (bounded grammar: >, >>, tee, sed -i; relative targets; stream devices and scripts excluded); src/guard.js shellGuardFor resolves targets against the Session-effective directory, runs editDecision/tddDecision, denies registry/plan targets, and afterTextToolDeny closes apply_patch/str_replace_editor on the registry files; src/commit.js addedPaths/commitTakesAll/stagedFiles implement the precise file set.
+
+Green: 251/251 node tests pass; both parity gates ok. Docs: README Guards/Known limits, docs/dsh.md 'Bypass closure', CHANGELOG Features (three hardening entries).
+
+Deviation: one commit carries S3 and the Round-2 code remediation; the plan checkboxes carry this SHA.
