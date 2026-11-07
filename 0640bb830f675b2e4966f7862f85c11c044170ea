@@ -1,0 +1,1 @@
+Phase checkpoint: Phase 1: Fixture builder and contract test. Commit b39701f. The fixture test passes standalone; the full CLI suite runs with it in the background. Manual verification not user-confirmed.
