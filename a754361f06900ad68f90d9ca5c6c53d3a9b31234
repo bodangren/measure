@@ -1,0 +1,3 @@
+Task 7.4: Document both registry shapes
+
+README 'State and root resolution' now names both live tracks.md shapes and the fail-open parse error. CHANGELOG Unreleased Bug Fixes records the parser fix. Live evidence (real Mediarr registry before/after, installed-copy parse, bin/measure-dsh --check --live) is under measure/runs/dsh_measure_evolve_20261107/live-registry-parse.md (gitignored).
