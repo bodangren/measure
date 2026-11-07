@@ -1,0 +1,1 @@
+Phase checkpoint: Phase 3: Evidence and closeout. Commit 5bbc224; evidence extended with the subagent ids, exact commands, no-deny reason, and cleanup checks (fixture absent, no repos.json key, live check PASS after reinstall); CHANGELOG/README updated; metadata 9/9; archived. Manual verification not user-confirmed.
