@@ -1,0 +1,3 @@
+Tasks 1.1-1.3: Authenticated host-session probe
+
+Discovered the transport: POST /api/<namespace>/<method> with a client-request envelope {type:'client-request',rpcId,method,payload:{args:{request}}}; session methods include session/create (accepts cwd), session/prompt ({requestId,sessionId,mode,content}), session/events. The live run issued calls from the GUI page context (the browser holds the dsh-auth cookie; the secret was never copied to a command line or file). Added tests/dsh/rehearsal/host-api.mjs, the operator-facing helper: cookie from DSH_WEB_COOKIE, never echoed, with list/create/prompt/events and clear failures. It prints the missing-cookie error when unset.
