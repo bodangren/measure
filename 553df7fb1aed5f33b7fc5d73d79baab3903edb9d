@@ -1,0 +1,11 @@
+Phase 4 verification (agent-verified; the owner can re-run the steps).
+
+Scope: Tasks 4.1-4.3. Files: docs/dsh.md, tests/dsh/test-docs.sh, README.md, CHANGELOG.md, bin/install-targets.tsv, plugins/dsh-measure-guard/README.md, tests/dsh/test-install.sh; the guard plugin's obsolete installer test was deleted.
+- The guide covers prerequisites, install and its flags, the restart rule, check and live check, modes, the agent-team pointer, uninstall, troubleshooting, and the files the environment writes.
+- The README names three harnesses and links the guide; the CHANGELOG carries the entry; the tech stack records the CLI and the tooling exception.
+- Distribution: the installer no longer carries the DSH plugin row, so bin/measure-dsh is the only writer of that copy; the guard README leads with the CLI and documents the eleven commands.
+- The documentation tests also assert the installer row is gone and reject four fixture mutants.
+Verification commands at the checkpoint:
+`bash tests/dsh/run.sh` -> 7 passed, 0 failed.
+`node --test 'plugins/dsh-measure-guard/tests/*.test.js'` -> 155 pass, 0 fail.
+`bash plugins/dsh-measure-guard/scripts/check-parity.sh` -> parity: ok.
