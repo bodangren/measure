@@ -1,0 +1,11 @@
+Phase 3 verification (agent-verified under the session goal; the owner can re-run the steps).
+
+Scope: Tasks 3.1-3.5 plus the apply wiring. Files: src/hooks.js, src/guard.js, index.js (guard wiring), src/context.js (end-of-turn seams), and five test files (52 tests).
+- Every decision comes from the shared core (editDecision, closedTracks, trackCloseDecision, phaseStartDecision, turnProblems, changedDuringTurn, unshaTasks, MAX_BLOCKS); the adapter only builds the GuardContext, normalizes mutations and reconstructs after-texts.
+- Fail-open: a throwing preparation, an unresolvable path, an unreadable plan, a parse error, apply_patch/str_replace_editor and shell calls all allow; a denial is only ever the core's decision text.
+- Closeout notes travel by appending to the result content in tools/post-execute (not additionalContexts), and the test covers it end to end.
+
+Verification commands at the checkpoint:
+`node --test 'plugins/dsh-measure-guard/tests/*.test.js'` -> 141 tests, 141 pass, 0 fail (71 Phase 1-2 + 52 Phase 3 + 18 Phase 4 client tests already in the working tree).
+`bash plugins/dsh-measure-guard/scripts/check-parity.sh` -> parity: ok.
+Red evidence per task: 3.1 and 3.3-3.5 first failed with ERR_MODULE_NOT_FOUND for src/hooks.js/src/guard.js; 3.2/3.4/3.5 also failed on missing exports (normalizeMutation, closeoutGuardFor, onTurnStopping).
