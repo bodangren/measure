@@ -1,0 +1,13 @@
+Task 4.4: live load check in the running DSH web profile (0.2.2-rc.1, profile 'web'), with one reversible insert row in ~/.dsh/profiles/web/cordis.patch.yml pointing at /home/daniel-bo/Desktop/measure/plugins/dsh-measure-guard/index.js and config { mode: advise } (advise keeps the guard inert during the check; the row stays installed and is documented in README.md).
+
+Evidence:
+1. Host half active: the state route returned HTTP 200 with the band and the full status lines for this session: {"band":"Measure · measure-guard for the DeepSeek Harness · Phase 4/5 · Task 4/5 [ ] Task 4.4: Live load check · no task in progress", "status":"Tracks: ...", "guardsOff":null, "updatedAt":...}.
+2. Client half discovered from a path row: the page's window.__DSH_BOOT__ entries include 'dsh-measure-guard' as the last row (the modules node half resolved the nearest package.json and read dsh.client + exports['./client']).
+3. Band rendered: document.querySelector('[data-measure-guard="band"]') exists and its text is the band line above; screenshot measure/runs/dsh_measure_guard_20261107/live-band.png.
+4. Sidebar entry and panel: button[aria-label="Measure"] registers in sidebar.panellist; clicking it opens the keyed main panel 'measure', which lists sessions from ctx.sessions.list and renders the status of the selected one (screenshot live-panel.png shows 'Measure status', 'Guards: on', the full track list and the active plan with its Phase 1/2 checkpoint SHAs).
+5. Context layer live: this very session received the fixed '# Measure workflow (measure-guard)' system-prompt section, the task note naming the next task (Task 4.4) and the second-writer warning ('2 sessions are working in this git worktree') — the pre-step delivery and the root-writer detection work against a real agent.
+6. Tool live: measure_status appeared in the session's tool schemas (the tool catalog update) with the description from src/status.js.
+7. Fail-open observed on real data: the mediarr workspace (a measure/ folder with track lines in no known format) showed 'cannot read the Measure files: ...has track lines in no known format · guards allow all calls' instead of a crash.
+8. Unit/static gate at the check: node --test 'plugins/dsh-measure-guard/tests/*.test.js' -> 141 pass, 0 fail; parity: ok.
+
+The row config is advise on purpose: an armed guard would deny this session's own edits outside measure/. Switching the row to guard or strict is one config value; deleting the block unloads the plugin (the loader recomposes via HMR without a restart).
