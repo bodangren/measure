@@ -1,0 +1,3 @@
+Tasks 2.1-2.3: Records
+
+The archived token-scan follow-up plan's tasks carry their SHAs (21e03a3, 313c88a, c9eec5e, 5f4be9f), the evidence plan names the tracked evidence file, its FR-3 baseline list drops the nonexistent 'escaped case', the evidence track's Overview F4 bullet now states that F1-F3 were already named and what was actually missing, and the ledger records the follow-up gates (node 296/296, both parity, CLI 10/10, srg 10/10) plus its closeout check, which reports only the expected manifest FAIL.
