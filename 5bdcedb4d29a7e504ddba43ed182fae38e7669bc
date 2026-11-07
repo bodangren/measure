@@ -1,0 +1,7 @@
+Phase checkpoint: Phase S6: Documentation, live check, and track closeout
+
+Final gates: node --test plugins/dsh-measure-guard/tests/*.test.js -> 213/213 pass; bash plugins/dsh-measure-guard/scripts/check-parity.sh -> parity: ok; bash tests/dsh/run.sh -> 7 passed, 0 failed; bin/measure-dsh --check --live -> PASS with the installed-copy module identity (after the install stamp caught a stale README and a reinstall + profile-patch recompose fixed it).
+
+Live evidence: measure/runs/dsh_measure_evolve_20261107/live-strict-guards.md (state route with goal/setup fields; a real strict-mode deny of a source edit; mode restored to guard) and live-registry-parse.md (real Mediarr registry 198 entries / 9 active after the parser fix).
+
+Closeout: track archived to measure/archive/dsh_measure_evolve_20261107/, metadata status done with 34/34 tasks and 6/6 stories, lessons-learned 46 lines, tech-debt 45 lines with the two target rows resolved and two new findings. Manual verification was not user-confirmed (approvals are disabled in this session); the automated gates and the two evidence files are the recorded evidence.
