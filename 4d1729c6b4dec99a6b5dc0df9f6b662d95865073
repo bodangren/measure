@@ -1,0 +1,9 @@
+Tasks 2.1-2.4: Git-backed verification of the task ceremony
+
+Red: tests/git-verification.test.js (new) and the two new end-of-turn tests failed before the wiring (shaProblems/closeoutMetadataCheck did not exist); the existing closeout tests then exposed that the new metadata check denies closes without metadata.json, which is the intended behavior and was updated in the fixtures.
+
+Contract: makeIo gains gitProbe(args, cwd) -> 'ok' | 'missing' | 'error' (exit 0 / exit 1 / anything else or a spawn failure); index.js passes deps.gitProbe. src/git-verification.js adds planCompletedCount, shaProblems (an [x] task's SHA must be a real commit: 'the task "…" cites SHA <sha>, which no commit in this repository owns.'; 'git notes show' must succeed: 'the task "…" has no git note on its commit <sha>'; a probe 'error' is silent), and closeoutMetadataCheck (metadata.json must exist, parse, and have actual_tasks equal to the [x] count; the deny names both numbers).
+
+Green: guard.js appends shaProblems at agent/turn-stopping (after the core and goal problems, bypass-silenced) and runs closeoutMetadataCheck on every track a tracks.md edit closes. 231/231 node tests pass; parity ok. Docs: README Guards (closeout metadata + end-of-turn git checks) and docs/dsh.md 'Verification depth'.
+
+Note: the two S3 closeout cases (apply_patch/str_replace_editor registry deny) were written and then moved out of the S2 commit because the deny belongs to S3; they will land there.
