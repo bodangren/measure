@@ -1,0 +1,3 @@
+Tasks 1.1-2.2: A11 recipe hardening
+
+The A11 recipe (catalog + project copy, byte-identical) now: reads documents with grep -a so a NUL or invalid UTF-8 byte cannot hide claims; accepts a backticked path with a space after the first segment while commands/non-path spans stay out (anchored pattern); reports a document as 'does not exist', 'is not a regular file', or 'cannot be read'. S4 contract rows: NUL missing/existing, invalid-UTF-8 claim, space path missing/existing, trailing-extra span, directory and unreadable documents, command cases silent; sensitivity mutants retargeted to the new lines. Suite 85/85; full gate 10/10; node 301/301; parity ok; tech-debt Group (e) resolved; CHANGELOG entry; evidence in measure/runs/dsh_measure_a11_recipe_20261108/evidence.md.
