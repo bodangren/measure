@@ -1,0 +1,3 @@
+Tasks 1.1-2.2: Dispositions parser hardening
+
+dispositions_feedback() now rejects a parseable value that carries a control character (C0 except tab, DEL) or a zero-width character (U+200B/200C/200D/2060/FEFF) with 'invalid dispositions line: control or zero-width character', checked after the per-item loop so the existing invalid-item messages (CR/U+2028 separators, NUL-in-item) keep their contract. S3 probes: CONTEST(NUL), CONTEST(ESC), CONTEST(U+200B), ESCALATE(U+FEFF) are contract rejects; CONTEST(tab) passes; suite 95 checks PASS=95. Full gate 10/10, node 301/301, parity ok. Tech-debt parser row records the resolved part and keeps the scope-rule residual; CHANGELOG entry; evidence in measure/runs/dsh_measure_srg_parser_20261108/evidence.md.
