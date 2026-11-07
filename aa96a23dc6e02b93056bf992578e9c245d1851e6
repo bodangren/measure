@@ -1,0 +1,6 @@
+Phase checkpoint: Phase S2: Git-backed verification of the task ceremony
+
+Commits: 4d1729c
+Test gate: 231/231 node tests, parity ok
+
+gitProbe tri-state, shaProblems (commit peel + note), closeoutMetadataCheck; end-of-turn and closeout wiring; tests git-verification/end-of-turn/closeout; docs README+docs/dsh.md. Live evidence: live-denies.md (metadata mismatch deny). Manual verification not user-confirmed.
