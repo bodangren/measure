@@ -1,0 +1,3 @@
+Task 2.1: Installed evidence
+
+Installed digest sha256:1b7ec62570b898ed4 (--check --live PASS after reinstalling the plugin; the check also exposed a stale skill copy whose stamp referenced a stray __pycache__/pyc, fixed by removing the local generated __pycache__ and reinstalling). The installed shellWritePaths returns ['measure/tracks.md'] for a heredoc whose body quotes '> measure/plan.md'; [] for 'echo "a > measure/b.md"' and '# > measure/c.md'; ['a.md','b.md'] for a real heredoc write followed by a second redirect; and ['out.txt'] for duplicate redirects. Evidence force-added: measure/runs/dsh_measure_shell_grammar_20261107/live-shell.md.
