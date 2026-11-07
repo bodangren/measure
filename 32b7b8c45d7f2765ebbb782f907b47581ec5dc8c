@@ -1,0 +1,13 @@
+Tasks 4.1-4.4: Goal binding
+
+Red: tests/goal.test.js (14 tests) failed before the wiring: src/goal.js did not exist and the command list had no measure-goal. The second fresh reviewer (F18) then caught that a goal service captured at apply time would be invisible when it registers later; that regression is covered by the new plugin test.
+
+Contract (src/goal.js): goalService(ctx) = ctx.get('goals'); goalOf(deps, agent) fails open to null; goalSummary(goal) = { objective, phase, round: roundsStarted, maxRounds }; goalLine(goal) = 'Goal <phase> · round <n>/<max> · <objective>'; seedObjective(snapshot) = 'Measure track "<name>" (<id>).' from the [~] TrackEntry; goalProblems(goal, snapshot) = a complete goal while a task is [~], and any current goal while the registry has tracks and no task is [~].
+
+Command (measureGoalCommand): no goal (or a complete goal) -> deps.goals.create(agent, { objective }) with the exact created reply; active/paused/blocked -> report with the exact guidance sentences, no mutation; no [~] track -> the no-track text; ctx.get('goals') undefined -> the no-service text; a throwing create -> the refused text. The service is read per call behind a deps.goals getter (Object.defineProperty) so a later registration is seen; tests/plugin.test.js covers that.
+
+Surfaces: statusText appends the goal line (measure_status tool and /measure-status); the end-of-turn check appends goalProblems; clientView carries goal and appends the goal line to status; the band renders a localized goal row (en 'Goal', zh '目标').
+
+Gate: 202/202 tests pass (14 goal tests + the later-registration plugin test). Docs: README commands table + goal binding paragraph, docs/dsh.md 'Goal binding', CHANGELOG Features bullet.
+
+Deviation: one commit for Tasks 4.1-4.4; the plan checkboxes carry this SHA.
