@@ -1,0 +1,11 @@
+Tasks 3.1-3.4: Session-accurate writer detection
+
+Red: roots.test.js and plugin.test.js gained the child-agent cases; the plugin test showed no root/child distinction because attachAgent claimed every attached agent.
+
+Fix: RootWriters.claim(agentId, root, isRoot = true) returns false without recording for a child; attachAgent passes deps.isRoot(agent); index.js wires deps.isRoot from ctx.agents.roots() (live top-level agents) with a fail-open fallback to treating every agent as a root when the host has no roots() or it throws. countOf() therefore counts root sessions only, and the band suffix and the state route sessionCount follow automatically.
+
+Green: 186/186 tests pass (3 new). The live symptom (this session's repeated '2 sessions' note caused by one root plus a child) is fixed: one root + one child records 1 session and injects nothing.
+
+Docs: README 'Context' second-writer paragraph now names root sessions and child inheritance; 'Known limits' records the roots() trust and the fallback.
+
+Deviation: Tasks 3.1-3.4 land in one commit; the plan checkboxes carry this SHA.
