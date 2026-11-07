@@ -1,0 +1,3 @@
+Task 2.1: Quoting record corrections
+
+Archived quoting spec: the Overview now states the old split accurately (src/file, with, space.ts), and a dated note records the segment-regex truncation (continuations, quoted separators) and that '--' handling is new, not preserved. The plan's tasks carry their SHAs (f263480, d7977eb, 6cc0346). The tracked evidence names the installed module path and the exact node invocation. README and the resolved tech-debt row name only wrapper scripts and command substitution as the residual (continuations and quoted separators are exact now).
