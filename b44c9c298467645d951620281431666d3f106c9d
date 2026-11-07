@@ -1,0 +1,3 @@
+Tasks 2.1-2.2: Corrected record and lesson
+
+Archived reload spec: the live proof now names GET /measure-guard/state?sessionId=<live id> (404 without one), the JSON mode shape, the repos.json store path, the post-run key deletion (pre-run 'no entry'), the evidence file live-reload.md, the digest, and the three pinned edge cases (no complete block -> exit 1 writes nothing; changed-mode install keeps the nonce; non-integer nonce reads 0). The plan gained the Phase 3 post-docs gate task (run tests/dsh/run.sh after the docs edits). Overview now says 'incremented'. The lessons file no longer tells the reader to toggle a comment marker: the corrected lesson records that a comment/trailing-newline change composes nothing and names reloadNonce as the worked fix.
