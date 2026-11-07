@@ -1,0 +1,3 @@
+Tasks 1.1-1.2: The fixture contract test asserts a real commit
+
+The test replaced the .git/HEAD existence check (which git init creates) with assert_committed: git rev-parse --verify --quiet HEAD must succeed and git log --oneline must list exactly one commit, on the fixture and negatively on a fresh empty repo (which must fail the assertion). The CLI suite runs the updated test alongside the existing contract tests.
