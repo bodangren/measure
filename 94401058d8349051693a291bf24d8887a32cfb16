@@ -1,0 +1,3 @@
+Phase checkpoint: Phase S3: Documentation, live check, and track closeout
+
+Commits: 93cd1a9, a55c1fd, 19f3947. Gates: 278/278 node tests, both parity gates ok, the CLI contract suite and the spec-review-gate suite were run in the final gate batch (results recorded in the session; the CLI suite includes the updated reload/install marker tests). Live evidence: measure/runs/dsh_measure_ops_20261107/live-mode-verify.md (repository override strict with config advise -> route strict/repository -> a real strict deny; restore -> guard/config; /measure-verify clean output). Closeout: archive, metadata 13/13, lessons 50 lines, tech-debt 49 lines. Manual verification not user-confirmed (approvals disabled).
