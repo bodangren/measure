@@ -1,0 +1,3 @@
+Tasks 1.1-2.2: Commit guard nested-command coverage
+
+addedPaths() now treats a command-position git stage like git add (paths, -A/--all, -u/--update, ., pathspecs, wildcards, git -C) and recursively scans the inner text of bash/sh/zsh -c and eval (depth cap 4, unreadable inner fails closed, results merged). Tests: git stage path/-A/-u, bash -c, sh -c, eval, doubly nested bash -c, no-add inner commands stay empty, and a commitCheck no-task integration case denying a hidden src/app.js; node 306/306. The commit-race tech-debt residual now names only arbitrary wrapper scripts and shell functions. Parity ok (adapter-local), CLI 13/13, srg 11/11; evidence in measure/runs/dsh_measure_commit_nested_20261109/evidence.md.
