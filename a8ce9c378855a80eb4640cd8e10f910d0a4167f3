@@ -1,0 +1,6 @@
+Phase checkpoint: Phase S1: Strict TDD guard (Red before Green)
+
+Commits: 1baeb84
+Test gate: 170/170 DSH tests, parity ok
+
+Changed files verified: src/strict.js (new), src/guard.js (tddGuardFor + prepareDecision), index.js (tools/result -> recordRed), tests/tdd.test.js, README, CHANGELOG. The Red record is per task; advise/guard/bypass inert; the deny text is the shared core tddDecision. Manual verification was not user-confirmed (approvals disabled); the automated gate is the recorded evidence.
