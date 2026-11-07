@@ -1,0 +1,3 @@
+Task 1.4 (review F3): Option-bearing prefixes
+
+atCommandStart now scans forward from the command start, accepting env assignments and the wrapper set along with a wrapper's option words and the arguments of -u/-n/-C/--user/--nice/--chdir/--unset, so 'sudo -u root git add u.ts', 'env -i git add i.ts', and 'nice -n 5 git add n.ts' contribute their paths instead of failing open; 'echo -n git add .' still contributes none. Red: the previous scanner fails the extended prefix test (24/25); Green: 25/25, full suite 297/297, both parity gates ok. Phase 1's checkpoint bda9226 predates this addendum (recorded in metadata).
