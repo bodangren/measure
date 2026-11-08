@@ -1,0 +1,3 @@
+Tasks 2.2: archive and closeout
+
+Archived at 84f863d; the plan records Tasks 1.1-1.3 (6166091), Task 2.1 (30539db), and Task 2.2 (84f863d) with SHAs; metadata is done with 7/7 tasks matching the plan and the registry entry. The route-identity tech-debt row is Resolved, and a new Medium row records the live finding that the setup route is a webServer resource (GET/HEAD only) so a POST never reaches setupResponse — carried forward as the next track. closeout reports only the expected missing-manifest FAIL. README's latest-archived line names this track. Live evidence: install + reload (nonce 23) recomposed; the state 404 carries the identity headers on the running Host (digest sha256:cf3a5ac2c6152810a); node 344/344. Gates: srg 11/11, CLI 13/13, parity ok both.
