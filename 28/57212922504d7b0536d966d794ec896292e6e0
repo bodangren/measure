@@ -1,0 +1,3 @@
+Tasks 2.2: archive and closeout
+
+Archived at c50f6bc; the plan records Tasks 1.1-1.3 (6c17bca), Task 2.1 (a41debf), and Task 2.2 (c50f6bc) with SHAs; metadata is done with 7/7 tasks matching the plan and the registry entry. The known-limits row for the browser bundle is Resolved with the render-test evidence, the README tree lists tests/client-render.test.js, and CHANGELOG records the harness. closeout reports only the expected missing-manifest FAIL. README's latest-archived line names this track. Live evidence: install re-synced the copies and reload (nonce 19) recomposed; the live check passed (digest sha256:b165cc649f4e31f96). Gates: node 342/342, parity ok both, srg 11/11, CLI 13/13.
