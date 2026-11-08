@@ -1,0 +1,3 @@
+Tasks 2.2: archive and closeout
+
+Archived at c0c5436; the plan records Tasks 1.1-1.3 (e0ca7fd), Task 2.1 (8b043b8), and Task 2.2 (c0c5436) with SHAs; metadata is done with 7/7 tasks matching the plan task-line count and the registry entry. Six constraint rows are Resolved against the documented limits (root resolution, name rules, three OpenCode 2.0.32 runtime rows, allow-list memory); only the concurrent Red-gate Medium row remains open. The live check first reported 'FAIL plugin: stale README.md' after the README edits and passed after install — the copy check detected the drift. closeout reports only the expected missing-manifest FAIL. README's latest-archived line names this track. Gates: CLI 14/14 (limits checks included), srg 12/12, node 354/354, parity ok both.
