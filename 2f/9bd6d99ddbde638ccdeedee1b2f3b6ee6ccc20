@@ -1,0 +1,3 @@
+Tasks 2.2: archive and closeout
+
+The track is archived with baseline 7e90b25 and the plan records Task 1.1 (8999bbb), Task 2.1 (6f0d76f), and Task 2.2 (7e90b25) with SHAs; metadata is done with 7/7 tasks matching the plan lines and the registry description. closeout reports only the expected missing-manifest FAIL. README's latest-archived line names this track. Live evidence: install + reload (nonce 9) recomposed the running Host and the check passed (digest sha256:66ae3f7c65bbb0151 matches the installed copy). Gates: node 327/327, both parity ok, srg 11/11, CLI 13/13.
