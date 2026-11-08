@@ -1,0 +1,3 @@
+Tasks 1.1-1.2: noclobber redirect and ln destinations
+
+shell.js: the redirect regex now accepts the noclobber override >| (and 2>|) with the same stream-device and fd-duplication exclusions; the destination family includes ln beside cp/mv/install. Before the fix, echo hi >| measure/tracks.md and >| on a plan returned no write targets, so the closeout shell deny, edit guard, and strict TDD guard never saw the write; the grammar comment and the tests now cover it. Tests: shell.test.js gains the >| forms (plain, attached, registry, 2>|, /dev/null excluded) and the ln destinations (-t stays a residual), and the edit-guard shell-deny test adds a >| plan write; suite 331 -> 333. Gates: node 333/333, both parity ok, srg 11/11, CLI 13/13.
