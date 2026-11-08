@@ -1,0 +1,3 @@
+Tasks 2.2: archive and closeout
+
+Archived at 7850933; the plan records Tasks 1.1-1.2 (f410697), Task 2.1 (5fee09e), and Task 2.2 (7850933) with SHAs; metadata is done with 6/6 tasks matching the plan task-line count and the registry entry. Five accepted rows are Resolved with their rationale (core duplication, managed-block textual edit, cron-free writer, pre-run staged read, GUI-only mode setting), and the read-only agent tool surface is pinned by plugin.test.js (no registered tool takes a parameter). closeout reports only the expected missing-manifest FAIL. README's latest-archived line names this track. Live check passes (no plugin code change; digest sha256:a430b66932b86b5cc). Gates: node 354/354, parity ok both, srg 12/12, CLI 14/14.
