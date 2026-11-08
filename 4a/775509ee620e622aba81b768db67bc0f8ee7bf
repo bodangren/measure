@@ -1,0 +1,3 @@
+Tasks 1.1-1.3: read-only verify and mode tools
+
+The plugin registers three tools now: measure_status (unchanged), measure_verify (returns verifyReport for the calling agent: git-backed problems, metadata verdict, or the clean line), and measure_mode (reports the effective mode and source from effectiveMode; read-only, no set path). Both use the same functions as the GUI commands, so the text is one implementation. Tests: plugin.test.js asserts the three registered names; verify.test.js asserts the tool shape and the clean/problem output; modes.test.js asserts the shape and the repository/session/config sources plus that no write happens; node suite 349 -> 351. Gates: node 351/351, parity ok both, srg 11/11, CLI 13/13.
