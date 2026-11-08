@@ -1,0 +1,3 @@
+Tasks 2.2: archive and closeout
+
+Archived at 84788f7; the plan records Tasks 1.1-1.2 (925e44f), Task 2.1 (c074654), and Task 2.2 (84788f7) with SHAs; metadata is done with 6/6 tasks matching the plan and the registry entry. The Medium tech-debt row for the setup-route transport is Resolved. Live proof on the running Host (install + reload nonce 25, digest sha256:6160f004bce180b6d): POST with a malformed body is 400, POST with an unknown session is 404, POST with an oversized body is 413, each carrying the identity headers — before the fix all three were the web server's 405 allow GET, HEAD. closeout reports only the expected missing-manifest FAIL. README's latest-archived line names this track. Gates: node 346/346, parity ok both, srg 11/11, CLI 13/13.
