@@ -1,0 +1,3 @@
+Tasks 2.2: archive and closeout
+
+Archived at 5f13bac; the plan records Tasks 1.1-1.3 (5f61bf5), Task 2.1 (2795e2a), and Task 2.2 (5f13bac) with SHAs; metadata is done with 7/7 tasks matching the plan and the registry entry. The GUI-only-commands tech-debt row records the new read-only agent tools (setting a mode remains the command). Live proof: the reloaded plugin registered measure_verify and measure_mode in the running session (their schemas appeared immediately), and the live check passed with digest sha256:5133f1d25ed97daf9. closeout reports only the expected missing-manifest FAIL. README's latest-archived line names this track. Gates: node 351/351, parity ok both, srg 11/11, CLI 13/13.
