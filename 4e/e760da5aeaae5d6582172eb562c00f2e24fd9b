@@ -1,0 +1,3 @@
+Tasks 2.2: archive and closeout
+
+Archived at 39f1497; the plan records Tasks 1.1-1.3 (c254390), Task 2.1 (8a2c9d7), and Task 2.2 (39f1497) with SHAs; metadata is done with 7/7 tasks matching the plan and the registry entry. The Group (e) tech-debt row is Resolved: a claim containing a '..' segment is skipped (S4 dotdot_outside and dotdot_inside prove it), and the catalog paragraph states the candidates are reports, not confirmed drift. closeout reports only the expected missing-manifest FAIL. README's latest-archived line names this track. Live evidence: install re-synced the skill copies and reload (nonce 21) recomposed; the live check passed (digest sha256:b165cc649f4e31f96). Gates: srg 11/11 (S4 94 checks), CLI 13/13, node 342/342, parity ok both.
