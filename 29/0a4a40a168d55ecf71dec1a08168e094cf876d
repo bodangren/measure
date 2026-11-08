@@ -1,0 +1,3 @@
+Tasks 2.2: archive and closeout
+
+Archived at 7c4c938; the plan records Tasks 1.1-1.3 (742bf2b), Task 2.1 (c46a607), and Task 2.2 (7c4c938) with SHAs; metadata is done with 7/7 tasks matching the plan and the registry entry. The name-rule tech-debt row notes the widened coverage (nested test-directory paths and node --test) with the name-based residual stated. closeout reports only the expected missing-manifest FAIL. README's latest-archived line names this track. Live evidence: install + reload (the entry touch included) recomposed the running Host; the live check passed with digest sha256:37bb91fd5db36d24f. Gates: node 349/349, parity ok both, srg 11/11, CLI 13/13.
