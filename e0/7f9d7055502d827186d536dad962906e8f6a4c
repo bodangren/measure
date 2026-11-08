@@ -1,0 +1,3 @@
+Tasks 2.2: archive and closeout
+
+Archived at 9852571; the plan records Tasks 1.1-1.3 (9cf2c2e), Task 2.1 (19c3bf7), and Task 2.2 (9852571) with SHAs; metadata is done with 7/7 tasks matching the plan and the registry entry. The Group (b) tech-debt row is Resolved completely (committed corpus, pipefail tolerance, release-proof changelog credit, derived anti-pattern counts; the per-suite totals are printed, not asserted). closeout reports only the expected missing-manifest FAIL. README's latest-archived line names this track. Live evidence: install re-synced the skill copies, reload recomposed, and the live check passed (digest sha256:5133f1d25ed97daf9). Gates: srg 11/11, CLI 13/13, node 351/351, parity ok both.
