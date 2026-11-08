@@ -1,0 +1,3 @@
+Tasks 2.2: archive and closeout
+
+Archived at e8d8a44; the plan records Tasks 1.1-1.3 (cdb2b36), Task 2.1 (0ace434), and Task 2.2 (e8d8a44) with SHAs; metadata is done with 7/7 tasks matching the plan and the registry entry. The name-rule row stays Open with the further improvement recorded (five additions, the pre-fix rules miss them, /measure-off remains the bypass); the fixture-path row is Resolved (archive paths, every read verified to exist and parse with jq, real.ts not regenerated). closeout reports only the expected missing-manifest FAIL. README's latest-archived line names this track. Live evidence: install + reload with the changed core; digest sha256:a430b66932b86b5cc. Gates: node 354/354, parity ok both, srg 12/12, CLI 14/14.
