@@ -1,0 +1,3 @@
+Tasks 1.1-1.2: the read-only surface pin
+
+The plugin registration test now asserts that every registered agent tool (measure_status, measure_verify, measure_mode) has an empty parameters.properties, so adding a parameter — in particular a mode setter — turns the gate red and needs a design decision. The commit-union claim for the pre-run staged read is already pinned by commit.test.js 'an in-command git add contributes exactly its paths' (staged empty, command adds src/app.js, the deny names src/app.js and not the untracked file), and the stale-plugin claim by test-check.sh case 3c. No plugin code changed. Gates: node 354/354, parity ok both, srg 12/12, CLI 14/14.
