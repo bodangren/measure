@@ -1,0 +1,3 @@
+Tasks 2.1-2.2: records, archive, and closeout
+
+F1-F5 from the fix2 review are recorded in measure/archive/dsh_measure_audit_contract_fix2_20261110/spec-review.md with dispositions; the fix2 index links it and the fix2 spec carries the dated correction note for F4 (the baseline already had file-wide negatives; only the audit-outputs assertion was positive-only). The Group (a) tech-debt row is Resolved with the fix3 note (F5), CHANGELOG records the status rule and the whole-file/format-complete checks, README names the latest archive, and metadata is done with 7/7 tasks matching the plan. Gates: node 318/318, both parity gates ok, srg 11/11, CLI 13/13. closeout reports only the expected missing-manifest FAIL.
