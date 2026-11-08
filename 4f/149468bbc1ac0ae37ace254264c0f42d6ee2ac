@@ -1,0 +1,3 @@
+Tasks 2.2: archive and closeout
+
+Archived at 39a5a9f; the plan records Task 1.1 (ab8029e), Task 1.2 (ab8029e), Task 1.3 (ab8029e), Task 2.1 (2b2de72), and Task 2.2 (39a5a9f) with SHAs; metadata is done with 7/7 tasks matching the plan and the registry entry. closeout reports only the expected missing-manifest FAIL. README's latest-archived line names this track; contracts.md pins the commit-detection rule and the S3 docs test covers it (87 -> 88 checks). Live evidence: install + reload (nonce 11) recomposed the running Host and the check passed (digest sha256:364937c00b1a9f1ed matches the installed copy). Gates: node 331/331, parity ok both, srg 11/11, CLI 13/13.
