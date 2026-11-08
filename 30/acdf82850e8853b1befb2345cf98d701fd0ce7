@@ -1,0 +1,3 @@
+Tasks 2.2: archive and closeout
+
+Archived at 487f334; the plan records Task 1.1 (8793c78), Task 1.2 (8793c78), Task 1.3 (8793c78), Task 2.1 (f51a64e), and Task 2.2 (487f334) with SHAs; metadata is done with 7/7 tasks matching the plan and the registry entry. Group (d), (f), and (g) tech-debt rows are Resolved with evidence, Group (b) states its refined remaining scope and stays open, and Group (e) keeps its recipe residual. closeout reports only the expected missing-manifest FAIL. README's latest-archived line names this track. Live evidence: install re-synced the skill copies and reload (nonce 15) recomposed; the check passed (digest sha256:b165cc649f4e31f96 matches the installed copy). Gates: srg 11/11 (S3 98 checks), CLI 13/13, node 333/333, parity ok both.
