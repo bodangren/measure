@@ -1,0 +1,3 @@
+Tasks 1.1-1.3: more TDD names and the fixture paths
+
+The shared core now treats _test.dart and _test.rb as test files, and node --run test, cargo nextest run, dart test, and flutter test as test commands; node --run build and cargo nextest list stay non-test. The pre-fix rules miss all five additions (mutation probe printed false), and core.test.js pins the new positives and negatives. mods/measure-guard/tests/fixtures/sync-real.sh reads the benchmarking and measure-guard plans from measure/archive/ now; every path it reads exists and parses with jq, and real.ts was not regenerated (frozen snapshot). Gates: node 354/354, parity ok both, srg 12/12, CLI 14/14.
