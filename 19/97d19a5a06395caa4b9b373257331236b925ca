@@ -1,0 +1,9 @@
+Task 2.2: live proof.
+
+Main profile (temporary 3 s window): the recomposed profile bound a live idle session
+and wrote a standalone compaction transaction (start seq 329 turn null, summary 331,
+end 333 no error) — the mount proof on the real profile. Isolated proof on a scratch
+DSH home (port 3099, fresh session): one prompt then idle → compaction (31/33/35);
+12 s more idle no new activity → still exactly 1 compaction and an unchanged log;
+one new prompt then idle → exactly one more compaction (59/61/63), no third. The final
+profile is restored to 55 / 60; the evidence names the temporary-window side effect.
