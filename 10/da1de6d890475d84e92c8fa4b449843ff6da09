@@ -1,0 +1,7 @@
+Task 2.1: install record.
+
+The package copy and the single preset-standard compaction-group row are applied to
+the running web profile; a separate `dsh --profile web --dump-config` proves the
+composed row resolves with idleMinutes 55 / checkSeconds 60; bin/measure-dsh reload
+bumped reloadNonce to 48. The record includes the upgrade hazard (refresh the pinned
+preset from the shipped patch).
