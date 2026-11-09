@@ -1,0 +1,17 @@
+Spec review round 1 (F1-F9) applied.
+
+F1: the one-time history read now uses the supported async ctx.sessionQuery.listEvents
+(injected) instead of the deprecated synchronous readers; a tick never runs before the read
+settles, live events merge by highest seq, and a failed read degrades to live-only with a
+log line. F2: the spec and plan name the install writer (manual package copy plus one
+preset-standard compaction-group row; bin/measure-dsh is not extended) and the reload
+command. F3: the tooling exception is now plan Task 1.0 (committed 909ab46); the metadata
+deviation note records that it landed after the Phase 1 code. F4: the acceptance criterion
+and live proof require at least two non-system surface nodes, and the sparse-history no-op
+is explicit. F5: the speculative includeSubagents option was removed; only root agents are
+ever bound. F6: plan Task 1.1 and the README fix the policy signatures and IdleState shape.
+F7: the ignorable record is defined (event.ignorable === true, the plugin: record namespace
+from appendPluginRecord). F8: busy is described as "not idle, another maintenance, or
+another compaction owns it", and the log text matches. F9: estimated_tasks is 13 with
+Task 1.0. Suite 32/32; parity gates ok; the revised code was re-proven live on the isolated
+instance (compaction seq 31/33/35, turn null).
