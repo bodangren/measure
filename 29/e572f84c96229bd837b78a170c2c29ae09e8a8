@@ -1,0 +1,8 @@
+Task 1.4: watcher wiring tests.
+
+A fake Cordis context (listeners, one effect, captured timer, fake agent
+registry and backend) proves: binding from agents.list() and agent/created, a
+child agent skipped unless includeSubagents, one compaction per idle window and
+re-arming only after new activity, the running-agent gate, no-op/failure
+backoff, busy retry, abort+drain on disposal, agent disposal dropping state,
+and invalid/disabled config. 29 tests green across the package.
