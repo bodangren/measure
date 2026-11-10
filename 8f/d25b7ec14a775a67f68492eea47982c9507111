@@ -1,0 +1,1 @@
+Task 1.2 (Green): the band container is a 28 px nowrap row with hidden overflow; the problem list becomes a 'Problems: <n>' chip whose title carries the full list and whose click opens the Measure panel; setup buttons render only for the host setup offer; the panel gains the full problem section. Render suite 14/14, package 356/356, both parity gates ok.
