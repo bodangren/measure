@@ -1,0 +1,8 @@
+Task 2.3: records.
+
+measure/tech-stack.md gains the dsh_idle_compaction_20261110 tooling exception row
+(node --test over the pure policy plus a fake Cordis context, and the live short-idle
+proof); CHANGELOG.md records the feature with its behavior, mount placement, settings,
+and test counts. No tech-debt row is needed: the known limits are documented in the
+plugin README (live sessions only, one global window, host-log failures, model cost,
+path-loaded import rule, preset-scoped watcher, pinned-preset upgrade hazard).
