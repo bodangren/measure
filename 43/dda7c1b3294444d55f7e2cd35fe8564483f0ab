@@ -1,0 +1,20 @@
+Task 1.1-1.3: contract, policy, and the Host watcher.
+
+The new package plugins/dsh-idle-compaction/ documents the behavior (idle window,
+activity classification, last-successful-compaction rule, one-per-window rule,
+settings, install, known limits) in README.md, declares the path-loaded package
+in package.json, implements the pure policy in src/policy.js (createState,
+isActivityEvent, isSuccessfulCompactionEnd, observe, compactGate,
+parseSettings), and the preset-scoped Host watcher in index.js (agent binding
+from agents.list() and agent/created, session/event feed, timer tick,
+ctx.compaction.compactNow with abort/drain, logger containment).
+
+Tests: tests/policy.test.js (17 tests) pin every policy decision; the full
+suite is 17 policy + 12 wiring tests. Red was observed first: the policy
+module's stub threw 'not implemented yet' and all 17 policy tests failed with
+that error before the implementation landed.
+
+Why: a session left idle keeps its full history until the next prompt; the
+watcher compacts it once per idle window through the backend's own standalone
+idle transaction, but never when nothing new was recorded since the last
+successful compaction.
