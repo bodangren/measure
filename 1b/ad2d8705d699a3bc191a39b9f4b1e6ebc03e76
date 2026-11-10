@@ -1,0 +1,1 @@
+Task 1.1 (Red): the render suite now pins the 28 px one-row band, the Problems: <n> chip (full list in title, click selects the measure panel), no setup buttons in a measure/ project, setup offer rendering and POST, the panel problem section, and the zh labels. 6 of 14 render tests fail against the current client.js.
