@@ -1,0 +1,1 @@
+Task 2.1: copied client.js into the Web profile, bumped reloadNonce to 51, and proved live: the reported band went from 1079x503 to 1079x28 with no setup buttons, and an isolated live session shows the Problems: 1 chip with the full list in its title.
