@@ -1,0 +1,1 @@
+Task 4.2 (review finding 4): the eight audit roles replace the blanket *>* shell deny with narrower write-redirect denies (* > *, * >*, *>>*), so 2>&1 pipelines run while file redirection stays denied; two S2 checks pin the absence of the blanket pattern and the presence of the narrowed deny.
