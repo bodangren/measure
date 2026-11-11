@@ -1,0 +1,1 @@
+Task 3.1 (review improvement 3): measure/gates.json carries the six gate commands; load_gates reads it and gate_value prefers an environment variable; a malformed file prints one INFO line and reads as empty; five new checker unit tests cover the file, the override, the malformed file, and a non-string value.
