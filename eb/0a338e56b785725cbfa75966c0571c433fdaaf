@@ -1,0 +1,1 @@
+Task 1.1: PR #9 diff matches the described 31-file scope; extension tests 43/43 (vitest; bun absent), the 5 doc tests and registry test pass, dsh 14/14, srg 13/13 suites. The 'cmp against installed role files' claim is not reproducible on this host (source path absent; installed copies are pre-edit).
