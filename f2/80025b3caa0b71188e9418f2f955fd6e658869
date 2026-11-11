@@ -1,0 +1,1 @@
+Task 1.2: five new S2 checks pin agent: "build" in the dispatch paragraph, the forbidden agent-less dispatch, the progress rule, and the deny default (the pre-change file has effect: ask and no agent: "build"). S2 now 56 checks, all pass.
