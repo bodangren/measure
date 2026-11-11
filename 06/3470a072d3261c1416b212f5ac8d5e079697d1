@@ -1,0 +1,1 @@
+Task 2.3: the registry test lists active _fix3+ tracks with no non-empty metadata escalation reason and rejects a fixture _fix3 track without it; a _fix2 track and a _fix3 track with the reason pass. The suite passes.
