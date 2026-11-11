@@ -1,0 +1,1 @@
+Task 1.1 (review improvement 1): dispatch now names agent: "build" and forbids an agent-less session; the default shell effect is deny (all allow rules kept); Progress And Recovery adds the command-class list, the post-dispatch session.status read, and the stop/report rule for a session waiting on a permission.
