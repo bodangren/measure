@@ -1,0 +1,1 @@
+Task 1.2: merged PR #9 with a merge commit 62a9a56, deleted the head branch, fast-forwarded local main, confirmed the PR commits are on main, and ran the post-merge doc/registry tests (pass).
