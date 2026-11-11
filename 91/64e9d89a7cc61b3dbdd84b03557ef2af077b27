@@ -1,0 +1,1 @@
+Task 3.3: the DSH reference result block now mirrors contracts.md (role/status/track/phase/commits/tests_run/files_changed/plan_updates/known_failures/handoff) and ends with END_MEASURE_AGENT_RESULT, so has_agent_result accepts a role that follows it; test-reference.sh still passes.
