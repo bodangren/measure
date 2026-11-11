@@ -1,0 +1,1 @@
+Task 4.1 (review finding 2): resolved_baseline() resolves --baseline to a full commit; Mid Red and Jr Green compare HEAD with the resolved SHA, so a short baseline no longer makes 'HEAD did not advance' pass; two checker tests use a 7-character baseline.
