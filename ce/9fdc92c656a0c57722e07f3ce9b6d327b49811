@@ -1,0 +1,1 @@
+Task 1.1: agents/measure-orchestrator.md now folds the accepted live orchestrator route rules into the repo source; the S2 role-doc pin tests stay green. The track files and tracks.md entry are added with it (PR #26).
