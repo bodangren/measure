@@ -1,0 +1,1 @@
+Task 1.1: measure-phase-acceptance now maps to its own phase-acceptance pick role in the three guards.ts copies (mods/measure-guard plus both plugins); role-spawn tests added in each package, the parity copies kept identical, CHANGELOG and track files added (PR #25).
