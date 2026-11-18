@@ -1,0 +1,1 @@
+Task 1.4: the new file ran 10/10 and the spec_review_gate suite 16/16 through the heavy-run wrapper; the installer --check was run for report only; branch chore/role-gate-heavy-run was pushed and PR #27 opened. This commit marks tasks 1.1-1.3 complete in the plan (task 1.4 is marked in the next commit).
