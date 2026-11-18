@@ -1,0 +1,1 @@
+Task 1.2: the dispositions checker in skills/measure-orchestrator/scripts/measure_interphase_checks.py now accepts any uppercase letter finding ID (M1, A1, B2, F3) while the old F-ID behavior stays; tests/spec_review_gate/test_checker.py gains Red cases for M1 and mixed IDs (PR #29).
