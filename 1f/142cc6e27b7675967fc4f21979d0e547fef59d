@@ -1,0 +1,5 @@
+measure(red): CI workflow contract test
+
+Task 1.1 (ci_workflow_20261123): added tests/ci/test-workflow.sh - the local contract test for .github/workflows/ci.yml (pull_request plus push-to-main triggers, the four commands in spec order, one job, read-only permissions, pinned action versions, no absolute path outside the repo, no heavy-run wrapper) - and wired it into its own runner tests/ci/run.sh, which runs tests/ci/test-*.sh and exits 0 only when all pass.
+
+Red evidence: bash tests/ci/run.sh exits 1 before Green (16 checks FAIL on the missing workflow file) and exits 0 after Green. Breakage proof ran on /tmp fixtures only (no .github file was created): the good fixture passes, and five mutants each fail - second trigger (schedule), missing 4th command, swapped command order, heavy-run wrapper, unpinned actions/checkout@main. Commit 1f142cc holds the immutable Red tests; plan Task 1.1 is marked [x] with this SHA.
