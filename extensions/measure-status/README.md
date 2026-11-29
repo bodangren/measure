@@ -1,11 +1,11 @@
 # measure-status
 
-OpenChamber extension that shows a read-only Measure board for eight
+OpenChamber extension that shows a read-only Measure board for nine
 Reading Advantage repos. It needs OpenChamber 2.7.1 or newer.
 
 ## What it shows
 
-The extension reads the Measure files of eight repos under `~/Desktop`.
+The extension reads the Measure files of nine repos under `~/Desktop`.
 It shows one accordion section for each repo. Each section holds a
 read-only board of the Measure tracks of that repo.
 
@@ -16,7 +16,7 @@ last file change, and the reason line.
 
 The rail panel and the full page show the same board. The Work Status
 section keeps its one-line band. The rail icon shows a badge with the
-count of Waits for Daniel cards across the eight repos. A Waits for PM
+count of Waits for Daniel cards across the nine repos. A Waits for PM
 card does not count.
 
 The extension reads files and writes no file. It sends one message only,
@@ -29,7 +29,7 @@ and only when the user writes a comment on a Waits for Daniel card.
    folder of this repo.
 3. Approve the file access and the service grant.
 
-The approval dialog lists these eight `filesystem` globs:
+The approval dialog lists these nine `filesystem` globs:
 
 ```
 ~/Desktop/reading-advantage-monorepo/measure/**
@@ -37,9 +37,11 @@ The approval dialog lists these eight `filesystem` globs:
 ~/Desktop/advantage-pr/measure/**
 ~/Desktop/advantage-forge/measure/**
 ~/Desktop/mastery-advantage/measure/**
-~/Desktop/ra-math-advantage/measure/**
 ~/Desktop/lending-desk-bench/measure/**
+~/Desktop/advantage-mmorpg/measure/**
+~/Desktop/repo-graph/measure/**
 ~/Desktop/measure/measure/**
+```
 ```
 
 The `files` capability covers read and write. The extension code only
@@ -47,7 +49,7 @@ reads.
 
 The dialog also lists the `service` grant and the `sessionControl`
 grant. The plain sentence for the dialog is: "This extension reads the
-Measure files of eight repos. It sends one message to the Measure PM
+Measure files of nine repos. It sends one message to the Measure PM
 session when you write a comment on a Waits for Daniel card."
 
 The grant names no session. The constant `PM_SESSION_ID` in
@@ -290,11 +292,11 @@ The tests use invented fixtures. The send tests never reach the network.
 
 ```
 extensions/measure-status/
-  package.json           manifest, grants, and the eight globs
+  package.json           manifest, grants, and the nine globs
   README.md
   tsconfig.json
   src/
-    roster.ts            the eight repos and their measure globs
+    roster.ts            the nine repos and their measure globs
     registry.ts          the reader of tracks.md and the folder rules
     parse.ts             the reader of plan.md
     board.ts             the column rules, the card, the sort, the cap, the counts

@@ -11,11 +11,12 @@ const IDS = [
   'mastery-advantage',
   'lending-desk-bench',
   'advantage-mmorpg',
+  'repo-graph',
   'measure',
 ]
 
 describe('ROSTER', () => {
-  test('lists the eight active repos in the assignment order (ra-math-advantage parked)', () => {
+  test('lists the nine active repos in the assignment order (ra-math-advantage parked, repo-graph added)', () => {
     expect(ROSTER.map(repo => repo.id)).toEqual(IDS)
   })
 

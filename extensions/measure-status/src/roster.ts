@@ -14,6 +14,7 @@ export const ROSTER: readonly RosterRepo[] = [
   // ra-math-advantage: parked by Daniel 2026-11-27; add back when he unparks it.
   rosterRepo('lending-desk-bench'),
   rosterRepo('advantage-mmorpg'),
+  rosterRepo('repo-graph'),
   rosterRepo('measure'),
 ]
 
