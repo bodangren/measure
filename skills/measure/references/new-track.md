@@ -111,6 +111,8 @@ Verify that the Measure environment is properly set up.
    - If relevant items are found, present them: "There are open tech debt items that may relate to this track. Would you like to address any of them?"
    - If the file does not exist, skip silently.
 
+   - For a feature track only (not a bug, a chore, or a track whose approach Daniel already set), call the move-37 skill once before you draft the spec; an unattended session records the moves in spec.md under "## Approaches considered", takes the recommendation, and never waits.
+
 6. Draft **Specification** (`spec.md`) with:
    - Overview
    - **If `spec_mode = story`:** `## Stories` section (one `### Story S<n>: <title>` block per story — see schema below)
