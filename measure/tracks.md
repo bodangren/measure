@@ -18,7 +18,7 @@ This file tracks all major tracks for the Measure project.
 
 - [~] **Track: Call move-37 before the spec for feature tracks**
   *Link: [./tracks/measure_skill_move37_20261129/](./tracks/measure_skill_move37_20261129/)*
-  *measure skill: call move-37 before the spec for feature tracks.*
+  *measure skill: call move-37 before the spec for feature tracks — 0389e97.*
 
 - (none)
 
