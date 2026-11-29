@@ -1,0 +1,332 @@
+claim_id,location,text,CSV_file,row_or_cell,formula_or_derivation,value
+C0001,Overview,commits_total,overview.csv,commits_total,six dated git windows,8439
+C0002,Overview,commits_git_marked,overview.csv,commits_git_marked,"trailer, role author or plan evidence",2742
+C0003,Overview,commits_any_marker,overview.csv,commits_any_marker,git marker or active agent session,8284
+C0004,Overview,commits_session_marker,overview.csv,commits_session_marker,"session-time match, SQL only",5542
+C0005,Overview,commits_no_marker,overview.csv,commits_no_marker,"unknown, not proof of human work",155
+C0006,Overview,commits_git_no_marker,overview.csv,commits_git_no_marker,"no trailer, role author or plan evidence",5697
+C0007,Overview,likely_human,overview.csv,likely_human,no git marker and no active agent session,155
+C0008,Overview,agent_share_git_pct,overview.csv,agent_share_git_pct,Wilson 95 percent interval,32.5
+C0009,Overview,agent_share_any_pct,overview.csv,agent_share_any_pct,Wilson 95 percent interval,98.2
+C0010,Overview,repositories,overview.csv,repositories,three source labels,3
+C0011,Overview,phases,overview.csv,phases,dated phase windows,6
+C0012,Overview,relevant_tracks,overview.csv,relevant_tracks,task tags and plans,11
+C0013,Phases,P1_forge_origin any,commits_by_phase.csv,P1_forge_origin,any marker / commits,87.6
+C0014,Phases,P2_forge_sync any,commits_by_phase.csv,P2_forge_sync,any marker / commits,97.7
+C0015,Phases,P3_mono_wave any,commits_by_phase.csv,P3_mono_wave,any marker / commits,100.0
+C0016,Phases,P4_mono_later any,commits_by_phase.csv,P4_mono_later,any marker / commits,100.0
+C0017,Phases,P5_workbooks_look any,commits_by_phase.csv,P5_workbooks_look,any marker / commits,100.0
+C0018,Phases,P6_forge_cast any,commits_by_phase.csv,P6_forge_cast,any marker / commits,100.0
+C0019,Tracks,accounting_drive_intake_20261109,commits_by_track.csv,accounting_drive_intake_20261109/dir_01,commits,195
+C0020,Tracks,apk3d_games_port_20261003,commits_by_track.csv,apk3d_games_port_20261003/dir_01,commits,22
+C0021,Tracks,apk_catalog_ux_remediation_20260820,commits_by_track.csv,apk_catalog_ux_remediation_20260820/dir_01,commits,1
+C0022,Tracks,apk_common_look_enforcement_20260822,commits_by_track.csv,apk_common_look_enforcement_20260822/dir_01,commits,1
+C0023,Tracks,apk_existing_core_cutover_20260727,commits_by_track.csv,apk_existing_core_cutover_20260727/dir_01,commits,1
+C0024,Tracks,apk_legacy_traversal_cutover_20260727,commits_by_track.csv,apk_legacy_traversal_cutover_20260727/dir_01,commits,2
+C0025,Tracks,architecture_ci_input_pin_20261110,commits_by_track.csv,architecture_ci_input_pin_20261110/dir_01,commits,74
+C0026,Tracks,architecture_identity_provider_debt_20261111,commits_by_track.csv,architecture_identity_provider_debt_20261111/dir_01,commits,1
+C0027,Tracks,asset_scenes_civic_20260928,commits_by_track.csv,asset_scenes_civic_20260928/dir_02,commits,3
+C0028,Tracks,board_cleanup_20261127,commits_by_track.csv,board_cleanup_20261127/dir_03,commits,3
+C0029,Tracks,book_covers_20261007,commits_by_track.csv,book_covers_20261007/dir_03,commits,1
+C0030,Tracks,chibi_sprouts_cast,commits_by_track.csv,chibi_sprouts_cast/dir_02,commits,3
+C0031,Tracks,chibi_sprouts_cast_20261125,commits_by_track.csv,chibi_sprouts_cast_20261125/dir_02,commits,54
+C0032,Tracks,chibi_sprouts_redesign_20261123,commits_by_track.csv,chibi_sprouts_redesign_20261123/dir_02,commits,14
+C0033,Tracks,ci_green_master_20261115,commits_by_track.csv,ci_green_master_20261115/dir_01,commits,47
+C0034,Tracks,ci_typecheck_alignment_20260603,commits_by_track.csv,ci_typecheck_alignment_20260603/dir_01,commits,1
+C0035,Tracks,codecamp_pr_review_recovery_20260820,commits_by_track.csv,codecamp_pr_review_recovery_20260820/dir_01,commits,7
+C0036,Tracks,deps_refresh_20261121,commits_by_track.csv,deps_refresh_20261121/dir_03,commits,6
+C0037,Tracks,doctor_gate_repair_20261112,commits_by_track.csv,doctor_gate_repair_20261112/dir_01,commits,34
+C0038,Tracks,legacy_games_removal_20261006,commits_by_track.csv,legacy_games_removal_20261006/dir_01,commits,25
+C0039,Tracks,master_push_readiness_20261111,commits_by_track.csv,master_push_readiness_20261111/dir_01,commits,1
+C0040,Tracks,master_push_readiness_20261112,commits_by_track.csv,master_push_readiness_20261112/dir_01,commits,23
+C0041,Tracks,math_advantage_program_20261006,commits_by_track.csv,math_advantage_program_20261006/dir_01,commits,2
+C0042,Tracks,monorepo_package_review_20260907,commits_by_track.csv,monorepo_package_review_20260907/dir_01,commits,2
+C0043,Tracks,per_app_cicd_20261107,commits_by_track.csv,per_app_cicd_20261107/dir_01,commits,117
+C0044,Tracks,primary_avatar_shop_20261005,commits_by_track.csv,primary_avatar_shop_20261005/dir_01,commits,6
+C0045,Tracks,primary_class_code_six_hours_20261112,commits_by_track.csv,primary_class_code_six_hours_20261112/dir_01,commits,3
+C0046,Tracks,primary_class_quest_20261005,commits_by_track.csv,primary_class_quest_20261005/dir_01,commits,13
+C0047,Tracks,primary_class_session_lifetime_20261111,commits_by_track.csv,primary_class_session_lifetime_20261111/dir_01,commits,20
+C0048,Tracks,primary_core_interaction_quality_20261005,commits_by_track.csv,primary_core_interaction_quality_20261005/dir_01,commits,1
+C0049,Tracks,primary_cutover_blockers_20261003,commits_by_track.csv,primary_cutover_blockers_20261003/dir_01,commits,4
+C0050,Tracks,primary_expedition_loop_20261005,commits_by_track.csv,primary_expedition_loop_20261005/dir_01,commits,1
+C0051,Tracks,primary_experience_demo_20261002,commits_by_track.csv,primary_experience_demo_20261002/dir_01,commits,1
+C0052,Tracks,primary_guild_hall_20261005,commits_by_track.csv,primary_guild_hall_20261005/dir_01,commits,3
+C0053,Tracks,primary_in_app_help_20261023,commits_by_track.csv,primary_in_app_help_20261023/dir_01,commits,32
+C0054,Tracks,primary_injector_20261001,commits_by_track.csv,primary_injector_20261001/dir_03,commits,1
+C0055,Tracks,primary_knowledge_state_20261007,commits_by_track.csv,primary_knowledge_state_20261007/dir_01,commits,1
+C0056,Tracks,primary_legacy_data_migration_20261004,commits_by_track.csv,primary_legacy_data_migration_20261004/dir_01,commits,39
+C0057,Tracks,primary_mastery_evidence_20261006,commits_by_track.csv,primary_mastery_evidence_20261006/dir_01,commits,23
+C0058,Tracks,primary_objective_tags_20261006,commits_by_track.csv,primary_objective_tags_20261006/dir_01,commits,17
+C0059,Tracks,primary_parity_acceptance_20261011,commits_by_track.csv,primary_parity_acceptance_20261011/dir_01,commits,15
+C0060,Tracks,primary_parity_admin_dashboard_20261011,commits_by_track.csv,primary_parity_admin_dashboard_20261011/dir_01,commits,17
+C0061,Tracks,primary_parity_class_books_20261011,commits_by_track.csv,primary_parity_class_books_20261011/dir_01,commits,22
+C0062,Tracks,primary_parity_cleanup_20261011,commits_by_track.csv,primary_parity_cleanup_20261011/dir_01,commits,17
+C0063,Tracks,primary_parity_lesson_games_20261011,commits_by_track.csv,primary_parity_lesson_games_20261011/dir_01,commits,17
+C0064,Tracks,primary_parity_lesson_repeat_20261011,commits_by_track.csv,primary_parity_lesson_repeat_20261011/dir_01,commits,25
+C0065,Tracks,primary_parity_print_lesson_20261011,commits_by_track.csv,primary_parity_print_lesson_20261011/dir_01,commits,22
+C0066,Tracks,primary_parity_pwa_20261011,commits_by_track.csv,primary_parity_pwa_20261011/dir_01,commits,24
+C0067,Tracks,primary_parity_qr_path_20261011,commits_by_track.csv,primary_parity_qr_path_20261011/dir_01,commits,18
+C0068,Tracks,primary_parity_quick_fixes_20261011,commits_by_track.csv,primary_parity_quick_fixes_20261011/dir_01,commits,79
+C0069,Tracks,primary_parity_read_along_20261011,commits_by_track.csv,primary_parity_read_along_20261011/dir_01,commits,20
+C0070,Tracks,primary_parity_records_20261011,commits_by_track.csv,primary_parity_records_20261011/dir_01,commits,9
+C0071,Tracks,primary_parity_rehearsal3_20261011,commits_by_track.csv,primary_parity_rehearsal3_20261011/dir_01,commits,12
+C0072,Tracks,primary_parity_school_management_20261011,commits_by_track.csv,primary_parity_school_management_20261011/dir_01,commits,37
+C0073,Tracks,primary_parity_staff_student_view_20261011,commits_by_track.csv,primary_parity_staff_student_view_20261011/dir_01,commits,33
+C0074,Tracks,primary_parity_stories_20261011,commits_by_track.csv,primary_parity_stories_20261011/dir_01,commits,42
+C0075,Tracks,primary_parity_system_dashboard_20261011,commits_by_track.csv,primary_parity_system_dashboard_20261011/dir_01,commits,13
+C0076,Tracks,primary_parity_teacher_home_20261011,commits_by_track.csv,primary_parity_teacher_home_20261011/dir_01,commits,14
+C0077,Tracks,primary_public_pages_20261007,commits_by_track.csv,primary_public_pages_20261007/dir_01,commits,8
+C0078,Tracks,primary_quest_reskins_20261005,commits_by_track.csv,primary_quest_reskins_20261005/dir_01,commits,1
+C0079,Tracks,primary_reedy_preview_20261003,commits_by_track.csv,primary_reedy_preview_20261003/dir_01,commits,16
+C0080,Tracks,primary_reward_pieces_20261006,commits_by_track.csv,primary_reward_pieces_20261006/dir_01,commits,3
+C0081,Tracks,primary_rpg_skin_20261006,commits_by_track.csv,primary_rpg_skin_20261006/dir_01,commits,32
+C0082,Tracks,primary_storytime_removal_20261107,commits_by_track.csv,primary_storytime_removal_20261107/dir_01,commits,13
+C0083,Tracks,primary_student_login_20261003,commits_by_track.csv,primary_student_login_20261003/dir_01,commits,8
+C0084,Tracks,primary_teacher_books_lesson_support_20261003,commits_by_track.csv,primary_teacher_books_lesson_support_20261003/dir_01,commits,28
+C0085,Tracks,primary_ux_rework_20261003,commits_by_track.csv,primary_ux_rework_20261003/dir_01,commits,40
+C0086,Tracks,primary_v2_look_20261020,commits_by_track.csv,primary_v2_look_20261020/dir_03,commits,2
+C0087,Tracks,print_layout_audit_20261001,commits_by_track.csv,print_layout_audit_20261001/dir_03,commits,1
+C0088,Tracks,reading_content_tags_20261127,commits_by_track.csv,reading_content_tags_20261127/dir_03,commits,20
+C0089,Tracks,reading_phase_1_20261127,commits_by_track.csv,reading_phase_1_20261127/dir_01,commits,1
+C0090,Tracks,sales_advantage_golive_20260701,commits_by_track.csv,sales_advantage_golive_20260701/dir_01,commits,1
+C0091,Tracks,sales_mastery_consumer_20260810,commits_by_track.csv,sales_mastery_consumer_20260810/dir_01,commits,4
+C0092,Tracks,sales_traffic_source_binding_20261108,commits_by_track.csv,sales_traffic_source_binding_20261108/dir_01,commits,38
+C0093,Tracks,sales_training_2027_20261015,commits_by_track.csv,sales_training_2027_20261015/dir_01,commits,82
+C0094,Tracks,science_advantage_relaunch_20261006,commits_by_track.csv,science_advantage_relaunch_20261006/dir_01,commits,2
+C0095,Tracks,security_upgrade_20261026,commits_by_track.csv,security_upgrade_20261026/dir_01,commits,59
+C0096,Tracks,shadcn_lint_ratchet_20261115,commits_by_track.csv,shadcn_lint_ratchet_20261115/dir_01,commits,9
+C0097,Tracks,storytime_advantage_program_20261021,commits_by_track.csv,storytime_advantage_program_20261021/dir_01,commits,22
+C0098,Tracks,storytime_app_rebuild_20261025,commits_by_track.csv,storytime_app_rebuild_20261025/dir_01,commits,523
+C0099,Tracks,storytime_at_home_release_20261106,commits_by_track.csv,storytime_at_home_release_20261106/dir_01,commits,227
+C0100,Tracks,storytime_l2_unit2_20261106,commits_by_track.csv,storytime_l2_unit2_20261106/dir_03,commits,24
+C0101,Tracks,storytime_look_20261107,commits_by_track.csv,storytime_look_20261107/dir_01,commits,172
+C0102,Tracks,storytime_print_r1_20261025,commits_by_track.csv,storytime_print_r1_20261025/dir_03,commits,3
+C0103,Tracks,storytime_song_video_20261022,commits_by_track.csv,storytime_song_video_20261022/dir_03,commits,2
+C0104,Tracks,storytime_speed_hill_climb_20261123,commits_by_track.csv,storytime_speed_hill_climb_20261123/dir_01,commits,10
+C0105,Tracks,typescript7_native_migration_20260710,commits_by_track.csv,typescript7_native_migration_20260710/dir_01,commits,19
+C0106,Tracks,workbooks_sso_onboarding_20260803,commits_by_track.csv,workbooks_sso_onboarding_20260803/dir_01,commits,2
+C0107,Tracks,www_app_directory_20260517,commits_by_track.csv,www_app_directory_20260517/dir_01,commits,1
+C0108,Tracks,www_bare_domain_redirect_20261022,commits_by_track.csv,www_bare_domain_redirect_20261022/dir_01,commits,1
+C0109,Tracks,www_batch_20261116,commits_by_track.csv,www_batch_20261116/dir_01,commits,10
+C0110,Tracks,www_blog_rich_format_20261115,commits_by_track.csv,www_blog_rich_format_20261115/dir_01,commits,5
+C0111,Tracks,www_change_list_20261027,commits_by_track.csv,www_change_list_20261027/dir_01,commits,50
+C0112,Tracks,www_copy_truth_pass_20261002,commits_by_track.csv,www_copy_truth_pass_20261002/dir_01,commits,3
+C0113,Tracks,www_daily_blog_posts_20261115,commits_by_track.csv,www_daily_blog_posts_20261115/dir_01,commits,30
+C0114,Tracks,www_features_pricing_20261120,commits_by_track.csv,www_features_pricing_20261120/dir_01,commits,43
+C0115,Tracks,www_gse_guard_20261116,commits_by_track.csv,www_gse_guard_20261116/dir_01,commits,5
+C0116,Tracks,www_primary_page_revamp_20261030,commits_by_track.csv,www_primary_page_revamp_20261030/dir_01,commits,23
+C0117,Tracks,www_products_images_20261115,commits_by_track.csv,www_products_images_20261115/dir_01,commits,11
+C0118,Tracks,www_products_photos_20261115,commits_by_track.csv,www_products_photos_20261115/dir_01,commits,17
+C0119,Tracks,www_real_logos_20261008,commits_by_track.csv,www_real_logos_20261008/dir_01,commits,21
+C0120,Tracks,www_stem_date_line_20261116,commits_by_track.csv,www_stem_date_line_20261116/dir_01,commits,4
+C0121,Tracks,www_storytime_page_revamp_20261103,commits_by_track.csv,www_storytime_page_revamp_20261103/dir_01,commits,19
+C0122,Tracks,www_storytime_song_embed_20261104,commits_by_track.csv,www_storytime_song_embed_20261104/dir_01,commits,12
+C0123,Tracks,www_test_audit_pilot_20261122,commits_by_track.csv,www_test_audit_pilot_20261122/dir_01,commits,116
+C0124,Tracks,www_tutor_calculator_20261117,commits_by_track.csv,www_tutor_calculator_20261117/dir_01,commits,82
+C0125,Tracks,www_tutor_followups_20261118,commits_by_track.csv,www_tutor_followups_20261118/dir_01,commits,20
+C0126,Tracks,zhongwen_advantage_program_20261006,commits_by_track.csv,zhongwen_advantage_program_20261006/dir_01,commits,2
+C0127,Method,coauthor_trailer,marker_method.csv,coauthor_trailer,marker commits,2443
+C0128,Method,none,marker_method.csv,none,marker commits,155
+C0129,Method,plan_evidence,marker_method.csv,plan_evidence,marker commits,244
+C0130,Method,role_author,marker_method.csv,role_author,marker commits,55
+C0131,Method,session_active,marker_method.csv,session_active,marker commits,5542
+C0132,No git marker,asset,no_marker_by_kind.csv,asset,no git marker commits,153
+C0133,No git marker,config,no_marker_by_kind.csv,config,no git marker commits,4518
+C0134,No git marker,merge,no_marker_by_kind.csv,merge,no git marker commits,63
+C0135,No git marker,other,no_marker_by_kind.csv,other,no git marker commits,785
+C0136,No git marker,revert,no_marker_by_kind.csv,revert,no git marker commits,11
+C0137,No git marker,small_fix,no_marker_by_kind.csv,small_fix,no git marker commits,167
+C0138,Likely human,asset,likely_human_by_kind.csv,asset,no marker and no active session,16
+C0139,Likely human,config,likely_human_by_kind.csv,config,no marker and no active session,100
+C0140,Likely human,other,likely_human_by_kind.csv,other,no marker and no active session,34
+C0141,Likely human,small_fix,likely_human_by_kind.csv,small_fix,no marker and no active session,5
+C0142,Path prefixes,measure,path_prefixes_no_marker.csv,measure,no git marker commits that touch this prefix,3739
+C0143,Path prefixes,apps,path_prefixes_no_marker.csv,apps,no git marker commits that touch this prefix,796
+C0144,Path prefixes,dashboard,path_prefixes_no_marker.csv,dashboard,no git marker commits that touch this prefix,478
+C0145,Path prefixes,docs,path_prefixes_no_marker.csv,docs,no git marker commits that touch this prefix,270
+C0146,Path prefixes,tests,path_prefixes_no_marker.csv,tests,no git marker commits that touch this prefix,208
+C0147,Path prefixes,packages,path_prefixes_no_marker.csv,packages,no git marker commits that touch this prefix,172
+C0148,Path prefixes,content,path_prefixes_no_marker.csv,content,no git marker commits that touch this prefix,147
+C0149,Path prefixes,scripts,path_prefixes_no_marker.csv,scripts,no git marker commits that touch this prefix,131
+C0150,Path prefixes,(no files),path_prefixes_no_marker.csv,(no files),no git marker commits that touch this prefix,106
+C0151,Path prefixes,src,path_prefixes_no_marker.csv,src,no git marker commits that touch this prefix,88
+C0152,Session check,78993bc,sha_session_check.csv,78993bc,SQL instr count,0
+C0153,Session check,7008cce,sha_session_check.csv,7008cce,SQL instr count,4
+C0154,Session check,6c65cdb,sha_session_check.csv,6c65cdb,SQL instr count,24
+C0155,Session check,8568a8f,sha_session_check.csv,8568a8f,SQL instr count,108
+C0156,Session check,a4462fd,sha_session_check.csv,a4462fd,SQL instr count,126
+C0157,Session check,f44e9bc,sha_session_check.csv,f44e9bc,SQL instr count,172
+C0158,Session check,17b92c3,sha_session_check.csv,17b92c3,SQL instr count,16
+C0159,Session check,aa4ce5e,sha_session_check.csv,aa4ce5e,SQL instr count,6
+C0160,Session check,1738305,sha_session_check.csv,1738305,SQL instr count,40
+C0161,Session check,c7610c9,sha_session_check.csv,c7610c9,SQL instr count,66
+C0162,Session check,b18d281,sha_session_check.csv,b18d281,SQL instr count,16
+C0163,Session check,2a40ac9,sha_session_check.csv,2a40ac9,SQL instr count,41
+C0164,Tool calls,dir_03,git_commit_tool_sessions.csv,dir_03,SQL count of sessions,646
+C0165,Tool calls,dir_02,git_commit_tool_sessions.csv,dir_02,SQL count of sessions,513
+C0166,Tool calls,dir_01,git_commit_tool_sessions.csv,dir_01,SQL count of sessions,966
+C0167,Tokens all,Green,tokens_by_role.csv,Green,SQL sum of token columns,8805310630
+C0168,Tokens all,Build,tokens_by_role.csv,Build,SQL sum of token columns,2449056092
+C0169,Tokens all,Coder,tokens_by_role.csv,Coder,SQL sum of token columns,1377227685
+C0170,Tokens all,Red,tokens_by_role.csv,Red,SQL sum of token columns,4293352253
+C0171,Tokens all,Review A,tokens_by_role.csv,Review A,SQL sum of token columns,1542399238
+C0172,Tokens all,Review C,tokens_by_role.csv,Review C,SQL sum of token columns,536632012
+C0173,Tokens all,Review B,tokens_by_role.csv,Review B,SQL sum of token columns,802273172
+C0174,Tokens all,Phase Accept,tokens_by_role.csv,Phase Accept,SQL sum of token columns,969378212
+C0175,Tokens all,(other),tokens_by_role.csv,(other),SQL sum of token columns,9712581675
+C0176,Tokens all,Adversarial,tokens_by_role.csv,Adversarial,SQL sum of token columns,1002856194
+C0177,Tokens all,Strategy,tokens_by_role.csv,Strategy,SQL sum of token columns,459737507
+C0178,Tokens all,Spec Review,tokens_by_role.csv,Spec Review,SQL sum of token columns,218823717
+C0179,Tokens all,UX Browser,tokens_by_role.csv,UX Browser,SQL sum of token columns,579960660
+C0180,Tokens all,Judge,tokens_by_role.csv,Judge,SQL sum of token columns,40987804
+C0181,Tokens all,Closeout,tokens_by_role.csv,Closeout,SQL sum of token columns,250565618
+C0182,Tokens all,Final Accept,tokens_by_role.csv,Final Accept,SQL sum of token columns,320612186
+C0183,Tokens all,Print Audit,tokens_by_role.csv,Print Audit,SQL sum of token columns,22702660
+C0184,Tokens all,Fact gate,tokens_by_role.csv,Fact gate,SQL sum of token columns,528728
+C0185,Tokens chibi,Green,tokens_by_role_chibi.csv,Green,SQL sum of token columns,965666449
+C0186,Tokens chibi,Build,tokens_by_role_chibi.csv,Build,SQL sum of token columns,151550223
+C0187,Tokens chibi,Phase Accept,tokens_by_role_chibi.csv,Phase Accept,SQL sum of token columns,120707348
+C0188,Tokens chibi,Judge,tokens_by_role_chibi.csv,Judge,SQL sum of token columns,1476791
+C0189,Tokens chibi,UX Browser,tokens_by_role_chibi.csv,UX Browser,SQL sum of token columns,35195779
+C0190,Tokens chibi,Red,tokens_by_role_chibi.csv,Red,SQL sum of token columns,208520276
+C0191,Tokens chibi,Adversarial,tokens_by_role_chibi.csv,Adversarial,SQL sum of token columns,164949957
+C0192,Tokens chibi,Spec Review,tokens_by_role_chibi.csv,Spec Review,SQL sum of token columns,8719707
+C0193,Tokens chibi,Review A,tokens_by_role_chibi.csv,Review A,SQL sum of token columns,39103955
+C0194,Tokens chibi,Review C,tokens_by_role_chibi.csv,Review C,SQL sum of token columns,12857485
+C0195,Tokens chibi,Review B,tokens_by_role_chibi.csv,Review B,SQL sum of token columns,12046470
+C0196,Tokens chibi,Final Accept,tokens_by_role_chibi.csv,Final Accept,SQL sum of token columns,15132949
+C0197,Tokens chibi,Coder,tokens_by_role_chibi.csv,Coder,SQL sum of token columns,12096998
+C0198,Tokens chibi,Closeout,tokens_by_role_chibi.csv,Closeout,SQL sum of token columns,4859440
+C0199,Tokens chibi,Strategy,tokens_by_role_chibi.csv,Strategy,SQL sum of token columns,3501847
+C0200,3D assets,.glb/dir_01,assets_by_type.csv,dir_01/.glb,commits that change this file type,5
+C0201,3D assets,.glb/dir_02,assets_by_type.csv,dir_02/.glb,commits that change this file type,28
+C0202,Plans,primary_rpg_skin_20261006,plan_remediation.csv,primary_rpg_skin_20261006,plan lines,1
+C0203,Plans,primary_quest_reskins_20261005,plan_remediation.csv,primary_quest_reskins_20261005,plan lines,0
+C0204,Plans,primary_class_quest_20261005,plan_remediation.csv,primary_class_quest_20261005,plan lines,0
+C0205,Plans,apk3d_games_port_20261003,plan_remediation.csv,apk3d_games_port_20261003,plan lines,0
+C0206,Plans,legacy_games_removal_20261006,plan_remediation.csv,legacy_games_removal_20261006,plan lines,1
+C0207,Plans,asset_chibi_sprouts_r1_20261022,plan_remediation.csv,asset_chibi_sprouts_r1_20261022,plan lines,61
+C0208,Plans,chibi_sprouts_redesign_20261123,plan_remediation.csv,chibi_sprouts_redesign_20261123,plan lines,26
+C0209,Plans,chibi_sprouts_cast_20261125,plan_remediation.csv,chibi_sprouts_cast_20261125,plan lines,129
+C0210,Plans,primary_v2_look_20261020,plan_remediation.csv,primary_v2_look_20261020,plan lines,27
+C0211,Process,tracks_total,process_numbers.csv,tracks_total,11 named process tracks,11
+C0212,Process,plans_read,process_numbers.csv,plans_read,plan files parsed,11
+C0213,Process,phases_total,process_numbers.csv,phases_total,## Phase headers over the 11 plans,66
+C0214,Process,tasks_total,process_numbers.csv,tasks_total,task lines over the 11 plans,308
+C0215,Process,tasks_done,process_numbers.csv,tasks_done,[x] task lines,264
+C0216,Process,tasks_open,process_numbers.csv,tasks_open,[ ] task lines,42
+C0217,Process,tasks_active,process_numbers.csv,tasks_active,[~] task lines,0
+C0218,Process,tasks_blocked,process_numbers.csv,tasks_blocked,[b] and [>] task lines,2
+C0219,Process,tasks_with_evidence,process_numbers.csv,tasks_with_evidence,task block holds Evidence: or a 7-40 hex sha,143
+C0220,Process,tasks_evidence_pct,process_numbers.csv,tasks_evidence_pct,evidence tasks over all tasks,46.4
+C0221,Process,red_log_files,process_numbers.csv,red_log_files,red-*.log run records,37
+C0222,Process,green_log_files,process_numbers.csv,green_log_files,green-*.log run records,57
+C0223,Process,review_log_files,process_numbers.csv,review_log_files,review-a/b/c-*.log run records,52
+C0224,Process,result_json_files,process_numbers.csv,result_json_files,result JSONs under runs/<track>,155
+C0225,Process,result_json_pass,process_numbers.csv,result_json_pass,status or verdict pass,100
+C0226,Process,result_json_fail,process_numbers.csv,result_json_fail,status or verdict fail,49
+C0227,Process,runs_sql_tag_total,process_numbers.csv,runs_sql_tag_total,quota runs with one of the 11 task tags,106
+C0228,Process,red_runs_sql_tag,process_numbers.csv,red_runs_sql_tag,quota red runs on the 11 tags,0
+C0229,Process,green_runs_sql_tag,process_numbers.csv,green_runs_sql_tag,quota green runs on the 11 tags,0
+C0230,Process,not_family_runs,process_numbers.csv,not_family_runs,routes with an explicit --not-family pick,6
+C0231,Process,tracks_multi_family_review,process_numbers.csv,tracks_multi_family_review,tracks with 2+ distinct known reviewer families,4
+C0232,Process,review_families_known,process_numbers.csv,review_families_known,result-JSON reviews with a known model family,44
+C0233,Process,failed_gates,process_numbers.csv,failed_gates,"fail verdicts in gate roles, SQL tags plus result JSONs",78
+C0234,Process,failed_gates_sql,process_numbers.csv,failed_gates_sql,fail verdicts in gate roles on the 11 tags,29
+C0235,Process,remediation_cycles,process_numbers.csv,remediation_cycles,"fail verdicts that a later pass closes, per track and role",22
+C0236,Process,reverted_commits,process_numbers.csv,reverted_commits,subjects that name a revert in the 6 windows,13
+C0237,Process,rework_commits,process_numbers.csv,rework_commits,track commits dated after a fail and at or before the next pass,0
+C0238,Process,runs_sql_acceptance,process_numbers.csv,runs_sql_acceptance,"pass 8, fail 1, other 0",9
+C0239,Process,runs_sql_adversarial,process_numbers.csv,runs_sql_adversarial,"pass 18, fail 8, other 0",26
+C0240,Process,runs_sql_phase-acceptance,process_numbers.csv,runs_sql_phase-acceptance,"pass 14, fail 5, other 0",19
+C0241,Process,runs_sql_review-a,process_numbers.csv,runs_sql_review-a,"pass 15, fail 9, other 0",24
+C0242,Process,runs_sql_review-b,process_numbers.csv,runs_sql_review-b,"pass 15, fail 3, other 1",19
+C0243,Process,runs_sql_review-c,process_numbers.csv,runs_sql_review-c,"pass 6, fail 3, other 0",9
+C0244,Process,review_family_claude,process_numbers.csv,review_family_claude,result-JSON reviews by reviewer model family,11
+C0245,Process,review_family_glm,process_numbers.csv,review_family_glm,result-JSON reviews by reviewer model family,2
+C0246,Process,review_family_kimi,process_numbers.csv,review_family_kimi,result-JSON reviews by reviewer model family,7
+C0247,Process,review_family_mimo,process_numbers.csv,review_family_mimo,result-JSON reviews by reviewer model family,2
+C0248,Process,review_family_minimax,process_numbers.csv,review_family_minimax,result-JSON reviews by reviewer model family,2
+C0249,Process,review_family_openai,process_numbers.csv,review_family_openai,result-JSON reviews by reviewer model family,20
+C0250,Process,review_family_unknown,process_numbers.csv,review_family_unknown,result-JSON reviews by reviewer model family,31
+C0251,Process phase,P1_forge_origin cycles,process_by_phase.csv,P1_forge_origin,closed fail-to-pass loops,0
+C0252,Process phase,P1_forge_origin gates,process_by_phase.csv,P1_forge_origin,fail verdicts in gate roles,0
+C0253,Process phase,P2_forge_sync cycles,process_by_phase.csv,P2_forge_sync,closed fail-to-pass loops,0
+C0254,Process phase,P2_forge_sync gates,process_by_phase.csv,P2_forge_sync,fail verdicts in gate roles,0
+C0255,Process phase,P3_mono_wave cycles,process_by_phase.csv,P3_mono_wave,closed fail-to-pass loops,0
+C0256,Process phase,P3_mono_wave gates,process_by_phase.csv,P3_mono_wave,fail verdicts in gate roles,0
+C0257,Process phase,P4_mono_later cycles,process_by_phase.csv,P4_mono_later,closed fail-to-pass loops,94
+C0258,Process phase,P4_mono_later gates,process_by_phase.csv,P4_mono_later,fail verdicts in gate roles,146
+C0259,Process phase,P5_workbooks_look cycles,process_by_phase.csv,P5_workbooks_look,closed fail-to-pass loops,60
+C0260,Process phase,P5_workbooks_look gates,process_by_phase.csv,P5_workbooks_look,fail verdicts in gate roles,90
+C0261,Process phase,P6_forge_cast cycles,process_by_phase.csv,P6_forge_cast,closed fail-to-pass loops,78
+C0262,Process phase,P6_forge_cast gates,process_by_phase.csv,P6_forge_cast,fail verdicts in gate roles,97
+C0263,Speed month,agent_chibi_month 2026-10 dir_01,speed_by_month.csv,agent_chibi_month/2026-10,user-visible feat/fix commits that touch app code or assets,523
+C0264,Speed month,agent_chibi_month 2026-11 dir_01,speed_by_month.csv,agent_chibi_month/2026-11,user-visible feat/fix commits that touch app code or assets,36
+C0265,Speed month,agent_chibi_month 2026-10 dir_02,speed_by_month.csv,agent_chibi_month/2026-10,user-visible feat/fix commits that touch app code or assets,170
+C0266,Speed month,agent_chibi_month 2026-11 dir_02,speed_by_month.csv,agent_chibi_month/2026-11,user-visible feat/fix commits that touch app code or assets,22
+C0267,Speed month,agent_chibi_month 2026-10 dir_03,speed_by_month.csv,agent_chibi_month/2026-10,user-visible feat/fix commits that touch app code or assets,105
+C0268,Speed month,agent_chibi_month 2026-11 dir_03,speed_by_month.csv,agent_chibi_month/2026-11,user-visible feat/fix commits that touch app code or assets,54
+C0269,Speed month,agent_windows 2026-10 dir_01,speed_by_month.csv,agent_windows/2026-10,user-visible feat/fix commits that touch app code or assets,523
+C0270,Speed month,agent_windows 2026-11 dir_01,speed_by_month.csv,agent_windows/2026-11,user-visible feat/fix commits that touch app code or assets,394
+C0271,Speed month,agent_windows 2026-07 dir_02,speed_by_month.csv,agent_windows/2026-07,user-visible feat/fix commits that touch app code or assets,22
+C0272,Speed month,agent_windows 2026-08 dir_02,speed_by_month.csv,agent_windows/2026-08,user-visible feat/fix commits that touch app code or assets,3
+C0273,Speed month,agent_windows 2026-09 dir_02,speed_by_month.csv,agent_windows/2026-09,user-visible feat/fix commits that touch app code or assets,682
+C0274,Speed month,agent_windows 2026-10 dir_02,speed_by_month.csv,agent_windows/2026-10,user-visible feat/fix commits that touch app code or assets,388
+C0275,Speed month,agent_windows 2026-11 dir_02,speed_by_month.csv,agent_windows/2026-11,user-visible feat/fix commits that touch app code or assets,165
+C0276,Speed month,agent_windows 2026-10 dir_03,speed_by_month.csv,agent_windows/2026-10,user-visible feat/fix commits that touch app code or assets,105
+C0277,Speed month,agent_windows 2026-11 dir_03,speed_by_month.csv,agent_windows/2026-11,user-visible feat/fix commits that touch app code or assets,191
+C0278,Speed month,human_full 2023-07 dir_06,speed_by_month.csv,human_full/2023-07,user-visible feat/fix commits that touch app code or assets,0
+C0279,Speed month,human_full 2023-08 dir_06,speed_by_month.csv,human_full/2023-08,user-visible feat/fix commits that touch app code or assets,2
+C0280,Speed month,human_full 2023-09 dir_06,speed_by_month.csv,human_full/2023-09,user-visible feat/fix commits that touch app code or assets,1
+C0281,Speed month,human_full 2023-10 dir_06,speed_by_month.csv,human_full/2023-10,user-visible feat/fix commits that touch app code or assets,25
+C0282,Speed month,human_full 2023-11 dir_06,speed_by_month.csv,human_full/2023-11,user-visible feat/fix commits that touch app code or assets,12
+C0283,Speed month,human_full 2023-12 dir_06,speed_by_month.csv,human_full/2023-12,user-visible feat/fix commits that touch app code or assets,23
+C0284,Speed month,human_full 2024-01 dir_06,speed_by_month.csv,human_full/2024-01,user-visible feat/fix commits that touch app code or assets,28
+C0285,Speed month,human_full 2024-02 dir_06,speed_by_month.csv,human_full/2024-02,user-visible feat/fix commits that touch app code or assets,44
+C0286,Speed month,human_full 2024-03 dir_06,speed_by_month.csv,human_full/2024-03,user-visible feat/fix commits that touch app code or assets,41
+C0287,Speed month,human_full 2024-04 dir_06,speed_by_month.csv,human_full/2024-04,user-visible feat/fix commits that touch app code or assets,68
+C0288,Speed month,human_full 2024-05 dir_06,speed_by_month.csv,human_full/2024-05,user-visible feat/fix commits that touch app code or assets,116
+C0289,Speed month,human_full 2024-06 dir_06,speed_by_month.csv,human_full/2024-06,user-visible feat/fix commits that touch app code or assets,44
+C0290,Speed month,human_full 2024-07 dir_06,speed_by_month.csv,human_full/2024-07,user-visible feat/fix commits that touch app code or assets,61
+C0291,Speed month,human_full 2024-08 dir_06,speed_by_month.csv,human_full/2024-08,user-visible feat/fix commits that touch app code or assets,110
+C0292,Speed month,human_full 2024-09 dir_06,speed_by_month.csv,human_full/2024-09,user-visible feat/fix commits that touch app code or assets,12
+C0293,Speed month,human_full 2024-10 dir_06,speed_by_month.csv,human_full/2024-10,user-visible feat/fix commits that touch app code or assets,14
+C0294,Speed month,human_full 2024-11 dir_06,speed_by_month.csv,human_full/2024-11,user-visible feat/fix commits that touch app code or assets,14
+C0295,Speed month,human_full 2024-12 dir_06,speed_by_month.csv,human_full/2024-12,user-visible feat/fix commits that touch app code or assets,15
+C0296,Speed month,human_full 2025-01 dir_06,speed_by_month.csv,human_full/2025-01,user-visible feat/fix commits that touch app code or assets,12
+C0297,Speed month,human_full 2025-02 dir_06,speed_by_month.csv,human_full/2025-02,user-visible feat/fix commits that touch app code or assets,43
+C0298,Speed month,human_full 2025-03 dir_06,speed_by_month.csv,human_full/2025-03,user-visible feat/fix commits that touch app code or assets,70
+C0299,Speed month,human_full 2025-04 dir_06,speed_by_month.csv,human_full/2025-04,user-visible feat/fix commits that touch app code or assets,51
+C0300,Speed month,human_full 2025-05 dir_06,speed_by_month.csv,human_full/2025-05,user-visible feat/fix commits that touch app code or assets,63
+C0301,Speed month,human_full 2025-06 dir_06,speed_by_month.csv,human_full/2025-06,user-visible feat/fix commits that touch app code or assets,26
+C0302,Speed month,human_full 2025-07 dir_06,speed_by_month.csv,human_full/2025-07,user-visible feat/fix commits that touch app code or assets,63
+C0303,Speed month,human_full 2025-08 dir_06,speed_by_month.csv,human_full/2025-08,user-visible feat/fix commits that touch app code or assets,35
+C0304,Speed month,human_full 2025-09 dir_06,speed_by_month.csv,human_full/2025-09,user-visible feat/fix commits that touch app code or assets,47
+C0305,Speed month,human_full 2025-10 dir_06,speed_by_month.csv,human_full/2025-10,user-visible feat/fix commits that touch app code or assets,34
+C0306,Speed month,human_full 2025-11 dir_06,speed_by_month.csv,human_full/2025-11,user-visible feat/fix commits that touch app code or assets,19
+C0307,Speed month,human_full 2025-12 dir_06,speed_by_month.csv,human_full/2025-12,user-visible feat/fix commits that touch app code or assets,24
+C0308,Speed month,human_full 2026-01 dir_06,speed_by_month.csv,human_full/2026-01,user-visible feat/fix commits that touch app code or assets,61
+C0309,Speed month,human_full 2026-02 dir_06,speed_by_month.csv,human_full/2026-02,user-visible feat/fix commits that touch app code or assets,30
+C0310,Speed month,human_full 2026-03 dir_06,speed_by_month.csv,human_full/2026-03,user-visible feat/fix commits that touch app code or assets,17
+C0311,Speed month,human_full 2026-04 dir_06,speed_by_month.csv,human_full/2026-04,user-visible feat/fix commits that touch app code or assets,28
+C0312,Speed month,human_full 2026-06 dir_06,speed_by_month.csv,human_full/2026-06,user-visible feat/fix commits that touch app code or assets,5
+C0313,Speed month,human_full 2026-07 dir_06,speed_by_month.csv,human_full/2026-07,user-visible feat/fix commits that touch app code or assets,4
+C0314,Speed month,human_year 2025-07 dir_06,speed_by_month.csv,human_year/2025-07,user-visible feat/fix commits that touch app code or assets,63
+C0315,Speed month,human_year 2025-08 dir_06,speed_by_month.csv,human_year/2025-08,user-visible feat/fix commits that touch app code or assets,35
+C0316,Speed month,human_year 2025-09 dir_06,speed_by_month.csv,human_year/2025-09,user-visible feat/fix commits that touch app code or assets,47
+C0317,Speed month,human_year 2025-10 dir_06,speed_by_month.csv,human_year/2025-10,user-visible feat/fix commits that touch app code or assets,34
+C0318,Speed month,human_year 2025-11 dir_06,speed_by_month.csv,human_year/2025-11,user-visible feat/fix commits that touch app code or assets,19
+C0319,Speed month,human_year 2025-12 dir_06,speed_by_month.csv,human_year/2025-12,user-visible feat/fix commits that touch app code or assets,24
+C0320,Speed month,human_year 2026-01 dir_06,speed_by_month.csv,human_year/2026-01,user-visible feat/fix commits that touch app code or assets,61
+C0321,Speed month,human_year 2026-02 dir_06,speed_by_month.csv,human_year/2026-02,user-visible feat/fix commits that touch app code or assets,30
+C0322,Speed month,human_year 2026-03 dir_06,speed_by_month.csv,human_year/2026-03,user-visible feat/fix commits that touch app code or assets,17
+C0323,Speed month,human_year 2026-04 dir_06,speed_by_month.csv,human_year/2026-04,user-visible feat/fix commits that touch app code or assets,28
+C0324,Speed month,human_year 2026-06 dir_06,speed_by_month.csv,human_year/2026-06,user-visible feat/fix commits that touch app code or assets,5
+C0325,Speed,human_full,speed_comparison.csv,human_full,user-visible changes per month,35.60
+C0326,Speed,human_year,speed_comparison.csv,human_year,user-visible changes per month,30.25
+C0327,Speed,agent_windows,speed_comparison.csv,agent_windows,user-visible changes per month,561.78
+C0328,Speed,agent_chibi_month,speed_comparison.csv,agent_chibi_month,user-visible changes per month,923.35
+C0329,Speed,school_requests,speed_comparison.csv,school_requests,no school-request issue data on disk; requests with dates,0
+C0330,Speed,agent_vs_human_rate,speed_comparison.csv,agent_chibi_month/human_year,chibi-month rate over human-year monthly mean,30.5
+C0331,Speed,agent_vs_human_interval,speed_comparison.csv,agent_chibi_month/human_year,chibi-month rate over human-year max month to min month,14.7 to 184.7

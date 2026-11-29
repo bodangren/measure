@@ -1,0 +1,4 @@
+period,start,end,days,months,commits,user_visible,user_visible_per_month,app_code,app_code_per_month,asset_workbook,asset_workbook_per_month,app_repo,app_repo_per_month,code_lines,lines_per_month,method
+human_year,2025-07-01,2026-06-30,365,12.0000,509,363,30.25,361,30.08,2,0.17,363,30.25,357634,29802.8,qualifying feat/fix commits; app_code is the primary comparison
+agent_windows,2026-07-17,2026-11-27,134,4.4021,8506,2504,568.82,925,210.13,1579,358.69,944,214.44,2094519,475799.7,qualifying feat/fix commits; app_code is the primary comparison
+agent_chibi_month,2026-10-05,2026-11-04,31,1.0184,2919,936,919.09,586,575.41,350,343.68,586,575.41,880599,864691.4,qualifying feat/fix commits; app_code is the primary comparison

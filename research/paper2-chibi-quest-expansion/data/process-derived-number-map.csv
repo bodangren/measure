@@ -1,0 +1,70 @@
+claim_id,location,text,CSV_file,formula_or_derivation,value
+P0001,Process,share of tasks marked done pct,process_numbers.csv,tasks_done / tasks_total,85.7
+P0002,Process,done tasks with recorded evidence,process_numbers.csv,done_tasks_with_evidence,162
+P0003,Process,done tasks with recorded evidence pct,process_numbers.csv,done_tasks_with_evidence / tasks_done,61.4
+P0004,Process,all tasks with recorded evidence pct,process_numbers.csv,tasks_with_evidence / tasks_total,58.1
+P0005,Process,"failed gates, deduped across JSON and run records",process_numbers.csv,failed_gates,31
+P0006,Process,failed gates deduplication rule,process_numbers.csv,failed_gates_rule,gate roles only; exact measure/runs path match across JSON and SQL
+P0007,Process,rework status after track-id trailers stop,process_numbers.csv,rework_after_2026_10_26,not measurable
+P0008,Process,reverted subject commits share of all window commits pct,process_numbers.csv,revert_subject_commits / window commits,0.05
+P0009,Process,reviewer families with a known name,process_numbers.csv,count of review_family rows other than unknown,6
+P0010,Process,result-file reviews with an unknown family,process_numbers.csv,review_family_unknown,4
+P0011,Process,result-file reviews in total,process_numbers.csv,review_families_known + review_family_unknown,43
+P0012,Phases P4 to P6,red_runs in the windows,process_by_phase.csv,sum over phases,184
+P0013,Phases P4 to P6,green_runs in the windows,process_by_phase.csv,sum over phases,306
+P0014,Phases P4 to P6,review_runs in the windows,process_by_phase.csv,sum over phases,1322
+P0015,Phases P4 to P6,acceptance_runs in the windows,process_by_phase.csv,sum over phases,318
+P0016,Phases P4 to P6,failed_gates in the windows,process_by_phase.csv,sum over phases,325
+P0017,Phases P4 to P6,fail_to_pass_sequences in the windows,process_by_phase.csv,sum over phases,232
+P0018,Phases P4 to P6,reviews with a paired implementer,review_family_pairs.csv,sum of paired,911
+P0019,Phases P4 to P6,paired reviews with a different family,review_family_pairs.csv,sum of different_family,858
+P0020,Phases P4 to P6,reviews not pairable without an implementer run,review_family_pairs.csv,sum of not_pairable_no_green,310
+P0021,Phases P4 to P6,reviews not pairable with an unknown family,review_family_pairs.csv,sum of not_pairable_unknown_family,101
+P0022,Phases P4 to P6,reviews not pairable in total,review_family_pairs.csv,sum of not_pairable_no_green + not_pairable_unknown_family,411
+P0023,Phases P4 to P6,different-family share among paired reviews pct,review_family_pairs.csv,different_family / paired,94.2
+P0024,Phases P4 to P6,lowest phase paired different-family share pct,review_family_pairs.csv,min of different_family_paired_pct,92.5
+P0025,Phases P4 to P6,highest phase paired different-family share pct,review_family_pairs.csv,max of different_family_paired_pct,97.8
+P0026,Speed,agent month calendar days,speed_comparison.csv,inclusive dates 2026-10-05 to 2026-11-04,31
+P0027,Speed,"human year, 12 times the all-change monthly rate",speed_comparison.csv,12 x user_visible_per_month,363
+P0028,Speed,agent month all-change rate per month,speed_comparison.csv,user_visible / (31 / 30.44),919.09
+P0029,Speed,agent month app-code rate per month,speed_comparison.csv,app_code / (31 / 30.44),575.41
+P0030,Speed,agent app-code rate over human-year app-code rate,speed_comparison.csv,chibi app_code rate / human_year app_code rate,19.1
+P0031,Speed,agent all-change rate over human-year all-change rate,speed_comparison.csv,chibi user_visible rate / human_year user_visible rate,30.4
+P0032,Speed,agent app-repository rate over human-year app-repository rate,speed_comparison.csv,chibi app_repo rate / human_year app_repo rate,19.0
+P0033,Speed,agent month app-code changes,speed_comparison.csv,chibi app_code,586
+P0034,Speed,human year app-code changes,speed_comparison.csv,human_year app_code,361
+P0035,Speed,agent month code lines over human year code lines per month,speed_comparison.csv,chibi lines_per_month / human_year lines_per_month,29.0
+P0036,Speed,"human year, all-change share of commits pct",speed_comparison.csv,user_visible / commits,71.3
+P0037,Speed,"agent month, all-change share of commits pct",speed_comparison.csv,user_visible / commits,32.1
+P0038,Speed,human year months with a record,speed_by_month.csv,rows,11
+P0039,Speed,"human year busiest month, app-code changes",speed_by_month.csv,max over 2025-07,63
+P0040,Speed,human year months with no recorded commits,speed_by_month.csv,12 minus rows with a record,1
+P0041,Speed,human year recorded-month app-code mean,speed_by_month.csv,app-code sum / months with a record,32.82
+P0042,Speed,agent app-code rate over the busiest human-year app-code month,speed_by_month.csv,chibi app-code rate / max month,9.1
+P0043,Speed,agent app-code rate over the human-year recorded-month mean,speed_by_month.csv,chibi app-code rate / recorded-month mean,17.5
+P0044,Speed,lowest app-code month from 2026-10 over the busiest human-year month,speed_by_month.csv,min of agent app-code months from 2026-10 / max human month,5.95
+P0045,Speed,"dir_01 alone, qualifying feat or fix changes in the agent month",speed_by_month.csv,sum of dir_01 rows,586
+P0046,Speed,"dir_01 alone, rate per month",speed_by_month.csv,dir_01 changes / (31 days / 30.44),575.4
+P0047,Speed,"dir_01 alone, changes against the human-year all-change count",speed_by_month.csv,dir_01 changes / human_year user_visible,1.61
+P0048,Speed,"dir_01 alone, rate over the human-year all-change rate",speed_by_month.csv,dir_01 rate / human_year user_visible rate,19.0
+P0049,Speed,agent windows qualifying changes in 2026-07,speed_by_month.csv,sum over repositories,22
+P0050,Speed,agent windows app-code changes in 2026-07,speed_by_month.csv,sum of app_code over repositories,0
+P0051,Speed,agent windows asset or workbook changes in 2026-07,speed_by_month.csv,sum of asset_workbook over repositories,22
+P0052,Speed,agent windows qualifying changes in 2026-08,speed_by_month.csv,sum over repositories,3
+P0053,Speed,agent windows app-code changes in 2026-08,speed_by_month.csv,sum of app_code over repositories,0
+P0054,Speed,agent windows asset or workbook changes in 2026-08,speed_by_month.csv,sum of asset_workbook over repositories,3
+P0055,Speed,agent windows qualifying changes in 2026-09,speed_by_month.csv,sum over repositories,685
+P0056,Speed,agent windows app-code changes in 2026-09,speed_by_month.csv,sum of app_code over repositories,0
+P0057,Speed,agent windows asset or workbook changes in 2026-09,speed_by_month.csv,sum of asset_workbook over repositories,685
+P0058,Speed,agent windows qualifying changes in 2026-10,speed_by_month.csv,sum over repositories,1044
+P0059,Speed,agent windows app-code changes in 2026-10,speed_by_month.csv,sum of app_code over repositories,550
+P0060,Speed,agent windows asset or workbook changes in 2026-10,speed_by_month.csv,sum of asset_workbook over repositories,494
+P0061,Speed,agent windows qualifying changes in 2026-11,speed_by_month.csv,sum over repositories,750
+P0062,Speed,agent windows app-code changes in 2026-11,speed_by_month.csv,sum of app_code over repositories,375
+P0063,Speed,agent windows asset or workbook changes in 2026-11,speed_by_month.csv,sum of asset_workbook over repositories,375
+P0064,Speed,agent windows qualifying changes in all months,speed_by_month.csv,sum,2504
+P0065,No marker,"commits with no marker, count",commit_population.csv,rows with marker none,156
+P0066,No marker,"commits with no marker, latest commit date",commit_population.csv,max of day over rows with marker none,2026-10-06
+P0067,No marker,commits with no marker dated on or after the first session of their folder,commit_population.csv + session_store_start.csv,rows with marker none and day >= first_session_date,0
+P0068,Process,"done tasks without recorded evidence, listed",tasks_without_evidence.csv,rows,102
+P0069,Request to release,dated requests on disk,request_to_release.csv,rows,0

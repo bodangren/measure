@@ -1,0 +1,13 @@
+metric,value,share,lower,upper,denominator,method
+commits_total,8506,,,,8506,six dated git windows
+commits_git_marked,2599,0.3055,29.6,31.5,8506,"trailer, role author or plan evidence"
+commits_any_marker,8350,0.9817,97.9,98.4,8506,git marker or active agent session
+commits_session_marker,5751,0.6761,66.6,68.6,8506,"session-time match, SQL only"
+commits_no_marker,156,0.0183,,,8506,"unknown, not proof of human work"
+commits_git_no_marker,5907,0.6945,,,8506,"no trailer, role author or plan evidence"
+likely_human,156,0.0183,,,8506,no git marker and no active agent session
+agent_share_git_pct,30.6,,29.6,31.5,8506,Wilson 95 percent interval
+agent_share_any_pct,98.2,,97.9,98.4,8506,Wilson 95 percent interval
+repositories,3,,,,8506,three source labels
+phases,6,,,,8506,dated phase windows
+relevant_tracks,11,,,,8506,task tags and plans

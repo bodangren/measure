@@ -1,0 +1,94 @@
+{
+  "run_date": "2026-11-28T02:08:44.965041Z",
+  "until": "2026-11-27T16:59:59Z",
+  "cutoff": "2026-11-27T16:59:59Z",
+  "cutoff_ict": "2026-11-27T23:59:59+07:00",
+  "source_labels": [
+    "dir_01",
+    "dir_02",
+    "dir_03",
+    "dir_04",
+    "dir_05"
+  ],
+  "source_kinds": {
+    "dir_01": "git",
+    "dir_02": "git",
+    "dir_03": "git",
+    "dir_04": "sqlite",
+    "dir_05": "sqlite"
+  },
+  "speed_source_labels": [
+    "dir_06"
+  ],
+  "speed_source_kinds": {
+    "dir_06": "git"
+  },
+  "pinned": true,
+  "process": {
+    "tracks": 11,
+    "tasks": 308,
+    "tasks_evidence": 143,
+    "failed_gates": 78,
+    "remediation_cycles": 22,
+    "rework_commits": 0,
+    "reverts": 13,
+    "different_family_tracks": 4
+  },
+  "speed": {
+    "human_commits": 3117,
+    "human_markers": 0,
+    "human_year_visible": 363,
+    "chibi_visible": 910,
+    "headline": {
+      "ratio": "30.5",
+      "interval": "14.7 to 184.7",
+      "human_min": 5,
+      "human_max": 63,
+      "human_months": 11
+    }
+  },
+  "head_shas": {
+    "dir_01": "190c3825288c7737b1e73830dfbfe1f51e1a4a7b",
+    "dir_02": "5ec6bd066541f205fe82137ae089f195d8f49d2b",
+    "dir_03": "8132a1c58c2ce9dd3faf65d5f5497c95fe1e794d",
+    "dir_06": "a2b38df95adf803bf1a598916390201652f9e965"
+  },
+  "source_row_counts": {
+    "dir_04": {
+      "runs": 6090
+    },
+    "dir_05": {
+      "sessions": 9912
+    }
+  },
+  "csv_row_counts": {
+    "assets_by_type.csv": 97,
+    "tokens_by_role_chibi.csv": 15,
+    "runs_by_role_route.csv": 306,
+    "author_identity_by_phase.csv": 16,
+    "speed_by_month.csv": 62,
+    "overview.csv": 12,
+    "process_by_phase.csv": 6,
+    "sha_session_check.csv": 12,
+    "request_to_release.csv": 0,
+    "commits_by_track.csv": 108,
+    "plan_remediation.csv": 9,
+    "number-map.csv": 331,
+    "path_prefixes_no_marker.csv": 30,
+    "speed_comparison.csv": 5,
+    "commits_by_phase.csv": 6,
+    "git_commit_tool_sessions.csv": 3,
+    "no_marker_by_kind.csv": 6,
+    "per_month.csv": 9,
+    "marker_method.csv": 5,
+    "likely_human_by_kind.csv": 4,
+    "runs_by_phase.csv": 44,
+    "process_numbers.csv": 40,
+    "tokens_by_role.csv": 18,
+    "human_by_hand.csv": 1
+  },
+  "commits_total": 8439,
+  "commits_git_marked": 2742,
+  "commits_any_marker": 8284,
+  "commits_no_marker": 155
+}

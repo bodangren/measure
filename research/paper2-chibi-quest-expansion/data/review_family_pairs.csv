@@ -1,0 +1,7 @@
+phase,review_runs,paired,different_family,same_family,not_pairable_no_green,not_pairable_unknown_family,paired_share_pct,different_family_paired_pct,rule
+P1_forge_origin,0,0,0,0,0,0,,,"same task tag first, else latest Green at or before review time in the same phase and repository; unknown families not paired"
+P2_forge_sync,0,0,0,0,0,0,,,"same task tag first, else latest Green at or before review time in the same phase and repository; unknown families not paired"
+P3_mono_wave,0,0,0,0,0,0,,,"same task tag first, else latest Green at or before review time in the same phase and repository; unknown families not paired"
+P4_mono_later,660,494,457,37,126,40,74.8,92.5,"same task tag first, else latest Green at or before review time in the same phase and repository; unknown families not paired"
+P5_workbooks_look,342,229,224,5,99,14,67.0,97.8,"same task tag first, else latest Green at or before review time in the same phase and repository; unknown families not paired"
+P6_forge_cast,320,188,177,11,85,47,58.8,94.1,"same task tag first, else latest Green at or before review time in the same phase and repository; unknown families not paired"

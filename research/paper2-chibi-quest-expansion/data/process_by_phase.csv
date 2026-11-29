@@ -1,0 +1,7 @@
+phase,dir_id,commits,red_runs,green_runs,review_runs,acceptance_runs,pass,fail,failed_gates,remediation_cycles,reverts,rework_commits,review_known_family,review_different_family,different_family_pct,implementer_family
+P1_forge_origin,dir_02,1207,0,0,0,0,0,0,0,0,1,0,0,0,,unknown
+P2_forge_sync,dir_02,216,0,0,0,0,0,0,0,0,1,0,0,0,,unknown
+P3_mono_wave,dir_01,1078,0,0,0,0,0,0,0,0,0,0,0,0,,unknown
+P4_mono_later,dir_01,2298,90,112,660,128,618,154,146,94,10,0,529,443,83.7,deepseek
+P5_workbooks_look,dir_03,2139,69,117,342,78,379,96,90,60,1,0,261,244,93.5,deepseek
+P6_forge_cast,dir_02,1501,25,77,320,112,350,106,97,78,0,0,212,203,95.8,muse

@@ -1,0 +1,7 @@
+dir_id,period,commits,git_marked,any_marker,git_share_pct,git_ci_low,git_ci_high,any_share_pct
+dir_01,before,1229,1078,1229,87.7,85.8,89.4,100.0
+dir_01,from,2201,8,2201,0.4,0.2,0.7,100.0
+dir_02,before,1353,1311,1332,96.9,95.8,97.7,98.4
+dir_02,from,1446,29,1446,2.0,1.4,2.9,100.0
+dir_03,before,125,111,125,88.8,82.1,93.2,100.0
+dir_03,from,2017,62,2017,3.1,2.4,3.9,100.0

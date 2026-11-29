@@ -1,0 +1,233 @@
+claim_id,location,text,CSV_file,row_or_cell,formula_or_derivation,value
+D0001,Reproduction,commits_total from the saved population,reproduction_check.csv,commits_total,population_value,8506
+D0002,Reproduction,commits_total overview minus population,reproduction_check.csv,commits_total,difference,0
+D0003,Reproduction,commits_git_marked from the saved population,reproduction_check.csv,commits_git_marked,population_value,2599
+D0004,Reproduction,commits_git_marked overview minus population,reproduction_check.csv,commits_git_marked,difference,0
+D0005,Reproduction,commits_any_marker from the saved population,reproduction_check.csv,commits_any_marker,population_value,8350
+D0006,Reproduction,commits_any_marker overview minus population,reproduction_check.csv,commits_any_marker,difference,0
+D0007,Repos,dir_01 commits,commits_by_phase.csv,dir_01,sum of phase commits,3430
+D0008,Repos,dir_01 git marker share pct,commits_by_phase.csv,dir_01,git_marked / commits,31.7
+D0009,Repos,dir_01 git marker share Wilson low,commits_by_phase.csv,dir_01,Wilson 95 percent,30.1
+D0010,Repos,dir_01 git marker share Wilson high,commits_by_phase.csv,dir_01,Wilson 95 percent,33.2
+D0011,Repos,dir_01 any marker share pct,commits_by_phase.csv,dir_01,any_marker / commits,100.0
+D0012,Repos,dir_02 commits,commits_by_phase.csv,dir_02,sum of phase commits,2934
+D0013,Repos,dir_02 git marker share pct,commits_by_phase.csv,dir_02,git_marked / commits,45.7
+D0014,Repos,dir_02 git marker share Wilson low,commits_by_phase.csv,dir_02,Wilson 95 percent,43.9
+D0015,Repos,dir_02 git marker share Wilson high,commits_by_phase.csv,dir_02,Wilson 95 percent,47.5
+D0016,Repos,dir_02 any marker share pct,commits_by_phase.csv,dir_02,any_marker / commits,94.7
+D0017,Repos,dir_03 commits,commits_by_phase.csv,dir_03,sum of phase commits,2142
+D0018,Repos,dir_03 git marker share pct,commits_by_phase.csv,dir_03,git_marked / commits,8.1
+D0019,Repos,dir_03 git marker share Wilson low,commits_by_phase.csv,dir_03,Wilson 95 percent,7.0
+D0020,Repos,dir_03 git marker share Wilson high,commits_by_phase.csv,dir_03,Wilson 95 percent,9.3
+D0021,Repos,dir_03 any marker share pct,commits_by_phase.csv,dir_03,any_marker / commits,100.0
+D0022,Phases,P1_forge_origin commits,commits_by_phase.csv,P1_forge_origin,commits,1208
+D0023,Phases,P1_forge_origin git share pct,commits_by_phase.csv,P1_forge_origin,git_marked / commits,87.5
+D0024,Phases,P1_forge_origin no marker,commits_by_phase.csv,P1_forge_origin,commits without any marker,151
+D0025,Phases,P2_forge_sync commits,commits_by_phase.csv,P2_forge_sync,commits,223
+D0026,Phases,P2_forge_sync git share pct,commits_by_phase.csv,P2_forge_sync,git_marked / commits,97.3
+D0027,Phases,P2_forge_sync no marker,commits_by_phase.csv,P2_forge_sync,commits without any marker,5
+D0028,Phases,P3_mono_wave commits,commits_by_phase.csv,P3_mono_wave,commits,1111
+D0029,Phases,P3_mono_wave git share pct,commits_by_phase.csv,P3_mono_wave,git_marked / commits,87.4
+D0030,Phases,P3_mono_wave no marker,commits_by_phase.csv,P3_mono_wave,commits without any marker,0
+D0031,Phases,P4_mono_later commits,commits_by_phase.csv,P4_mono_later,commits,2319
+D0032,Phases,P4_mono_later git share pct,commits_by_phase.csv,P4_mono_later,git_marked / commits,5.0
+D0033,Phases,P4_mono_later no marker,commits_by_phase.csv,P4_mono_later,commits without any marker,0
+D0034,Phases,P5_workbooks_look commits,commits_by_phase.csv,P5_workbooks_look,commits,2142
+D0035,Phases,P5_workbooks_look git share pct,commits_by_phase.csv,P5_workbooks_look,git_marked / commits,8.1
+D0036,Phases,P5_workbooks_look no marker,commits_by_phase.csv,P5_workbooks_look,commits without any marker,0
+D0037,Phases,P6_forge_cast commits,commits_by_phase.csv,P6_forge_cast,commits,1503
+D0038,Phases,P6_forge_cast git share pct,commits_by_phase.csv,P6_forge_cast,git_marked / commits,4.4
+D0039,Phases,P6_forge_cast no marker,commits_by_phase.csv,P6_forge_cast,commits without any marker,0
+D0040,Identity,commits by the most common author label,author_identity_by_phase.csv,A1,sum over phases,8431
+D0041,Identity,commits by other author labels,author_identity_by_phase.csv,not A1,total minus A1,75
+D0042,Identity,most common author label share pct,author_identity_by_phase.csv,A1,A1 / commits,99.1
+D0043,Identity,author labels,author_identity_by_phase.csv,all,distinct author labels,9
+D0044,Sessions,sessions with a git commit tool message,git_commit_tool_sessions.csv,all,sum over repositories,2125
+D0045,Session check,sampled commits,sha_session_check.csv,all,rows,12
+D0046,Session check,sampled commits found in a session message,sha_session_check.csv,all,rows with count above zero,11
+D0047,No marker,no marker commits in dir_02 in 2026-07,per_month.csv,dir_02/2026-07,no_marker,127
+D0048,No marker,no marker commits outside dir_02,per_month.csv,dir_01 and dir_03,sum of no_marker,0
+D0049,Session store,dir_01 first session date,session_store_start.csv,dir_01,min start of a session with tokens,2026-09-21
+D0050,Session store,dir_01 sessions with tokens,session_store_start.csv,dir_01,count,1520
+D0051,Session store,dir_02 first session date,session_store_start.csv,dir_02,min start of a session with tokens,2026-10-16
+D0052,Session store,dir_02 sessions with tokens,session_store_start.csv,dir_02,count,1014
+D0053,Session store,dir_03 first session date,session_store_start.csv,dir_03,min start of a session with tokens,2026-10-24
+D0054,Session store,dir_03 sessions with tokens,session_store_start.csv,dir_03,count,954
+D0055,No marker,no marker commits before the session store starts in dir_02,commits_by_phase.csv,P1_forge_origin,no_marker,151
+D0056,Session time,P1_forge_origin active session hours,session_time_coverage.csv,P1_forge_origin,union seconds / 3600,0.00
+D0057,Session time,P1_forge_origin active session share pct,session_time_coverage.csv,P1_forge_origin,union seconds / window seconds,0.0
+D0058,Session time,P2_forge_sync active session hours,session_time_coverage.csv,P2_forge_sync,union seconds / 3600,128.79
+D0059,Session time,P2_forge_sync active session share pct,session_time_coverage.csv,P2_forge_sync,union seconds / window seconds,29.8
+D0060,Session time,P3_mono_wave active session hours,session_time_coverage.csv,P3_mono_wave,union seconds / 3600,408.00
+D0061,Session time,P3_mono_wave active session share pct,session_time_coverage.csv,P3_mono_wave,union seconds / window seconds,100.0
+D0062,Session time,P4_mono_later active session hours,session_time_coverage.csv,P4_mono_later,union seconds / 3600,888.00
+D0063,Session time,P4_mono_later active session share pct,session_time_coverage.csv,P4_mono_later,union seconds / window seconds,100.0
+D0064,Session time,P5_workbooks_look active session hours,session_time_coverage.csv,P5_workbooks_look,union seconds / 3600,819.68
+D0065,Session time,P5_workbooks_look active session share pct,session_time_coverage.csv,P5_workbooks_look,union seconds / window seconds,87.6
+D0066,Session time,P6_forge_cast active session hours,session_time_coverage.csv,P6_forge_cast,union seconds / 3600,888.00
+D0067,Session time,P6_forge_cast active session share pct,session_time_coverage.csv,P6_forge_cast,union seconds / window seconds,100.0
+D0068,Sources,runs in the run database,snapshot.json,source_row_counts.dir_04.runs,count,6107
+D0069,Sources,sessions in the session database,snapshot.json,source_row_counts.dir_05.sessions,count,9969
+D0070,Sources,fixed cutoff UTC,snapshot.json,cutoff,value,2026-11-27T16:59:59Z
+D0071,Sources,fixed cutoff ICT,snapshot.json,cutoff_ict,value,2026-11-27T23:59:59+07:00
+D0072,Sources,human full-history start,snapshot.json,human_full_start,value,2023-07-19
+D0073,Sources,dir_01 pinned head,snapshot.json,head_shas.dir_01,value,190c3825288c7737b1e73830dfbfe1f51e1a4a7b
+D0074,Sources,dir_02 pinned head,snapshot.json,head_shas.dir_02,value,5ec6bd066541f205fe82137ae089f195d8f49d2b
+D0075,Sources,dir_03 pinned head,snapshot.json,head_shas.dir_03,value,8132a1c58c2ce9dd3faf65d5f5497c95fe1e794d
+D0076,Sources,dir_06 pinned head,snapshot.json,head_shas.dir_06,value,a2b38df95adf803bf1a598916390201652f9e965
+D0077,Tokens all,sessions,tokens_by_role.csv,all,sum,3461
+D0078,Tokens all,tokens total,tokens_by_role.csv,all,sum,33416291075
+D0079,Tokens all,tokens output,tokens_by_role.csv,all,sum,95080634
+D0080,Tokens all,cache read share pct,tokens_by_role.csv,all,cache read / total,95.9
+D0081,Tokens all,other role tokens,tokens_by_role.csv,(other),sum,9733464519
+D0082,Tokens all,other role token share pct,tokens_by_role.csv,(other),other / total,29.1
+D0083,Tokens all,producer role tokens,tokens_by_role.csv,producer roles,sum,17395106355
+D0084,Tokens all,gate role tokens,tokens_by_role.csv,gate roles,sum,5392974731
+D0085,Tokens all,producer role sessions,tokens_by_role.csv,producer roles,sum,2139
+D0086,Tokens all,gate role sessions,tokens_by_role.csv,gate roles,sum,1020
+D0087,Tokens quest,sessions,tokens_by_role_chibi.csv,all,sum,160
+D0088,Tokens quest,tokens total,tokens_by_role_chibi.csv,all,sum,1756385674
+D0089,Tokens quest,tokens output,tokens_by_role_chibi.csv,all,sum,3626221
+D0090,Tokens quest,cache read share pct,tokens_by_role_chibi.csv,all,cache read / total,96.0
+D0091,Tokens quest,other role tokens,tokens_by_role_chibi.csv,(other),sum,0
+D0092,Tokens quest,other role token share pct,tokens_by_role_chibi.csv,(other),other / total,0.0
+D0093,Tokens quest,producer role tokens,tokens_by_role_chibi.csv,producer roles,sum,1341335793
+D0094,Tokens quest,gate role tokens,tokens_by_role_chibi.csv,gate roles,sum,373517871
+D0095,Tokens quest,producer role sessions,tokens_by_role_chibi.csv,producer roles,sum,92
+D0096,Tokens quest,gate role sessions,tokens_by_role_chibi.csv,gate roles,sum,35
+D0097,Tokens quest,share of all tokens pct,tokens_by_role_chibi.csv,all,quest tokens / all tokens,5.3
+D0098,Tokens quest,share of all sessions pct,tokens_by_role_chibi.csv,all,quest sessions / all sessions,4.6
+D0099,Gates,producer runs,gates_by_role.csv,producer_total,sum of roles,646
+D0100,Gates,producer pass,gates_by_role.csv,producer_total,sum of roles,250
+D0101,Gates,producer fail,gates_by_role.csv,producer_total,sum of roles,23
+D0102,Gates,producer no verdict,gates_by_role.csv,producer_total,sum of roles,372
+D0103,Gates,producer error,gates_by_role.csv,producer_total,sum of roles,1
+D0104,Gates,producer verdicts,gates_by_role.csv,producer_total,sum of roles,273
+D0105,Gates,producer pass rate pct,gates_by_role.csv,producer_total,sum of roles,91.6
+D0106,Gates,producer Wilson low,gates_by_role.csv,producer_total,sum of roles,87.7
+D0107,Gates,producer Wilson high,gates_by_role.csv,producer_total,sum of roles,94.3
+D0108,Gates,decision runs,gates_by_role.csv,decision_total,sum of roles,1664
+D0109,Gates,decision pass,gates_by_role.csv,decision_total,sum of roles,1097
+D0110,Gates,decision fail,gates_by_role.csv,decision_total,sum of roles,333
+D0111,Gates,decision no verdict,gates_by_role.csv,decision_total,sum of roles,204
+D0112,Gates,decision error,gates_by_role.csv,decision_total,sum of roles,30
+D0113,Gates,decision verdicts,gates_by_role.csv,decision_total,sum of roles,1430
+D0114,Gates,decision pass rate pct,gates_by_role.csv,decision_total,sum of roles,76.7
+D0115,Gates,decision Wilson low,gates_by_role.csv,decision_total,sum of roles,74.5
+D0116,Gates,decision Wilson high,gates_by_role.csv,decision_total,sum of roles,78.8
+D0117,Gates,runs in producer and decision roles,gates_by_role.csv,totals,sum,2310
+D0118,Gates,green fail,gates_by_role.csv,green,fail,16
+D0119,Gates,red fail,gates_by_role.csv,red,fail,4
+D0120,Gates,coder fail,gates_by_role.csv,coder,fail,0
+D0121,Gates,record fail,gates_by_role.csv,record,fail,2
+D0122,Gates,small fail,gates_by_role.csv,small,fail,1
+D0123,Gates,strategy fail,gates_by_role.csv,strategy,fail,0
+D0124,Gates,build fail,gates_by_role.csv,build,fail,0
+D0125,Gates,review-a fail,gates_by_role.csv,review-a,fail,116
+D0126,Gates,review-b fail,gates_by_role.csv,review-b,fail,39
+D0127,Gates,review-c fail,gates_by_role.csv,review-c,fail,43
+D0128,Gates,adversarial fail,gates_by_role.csv,adversarial,fail,74
+D0129,Gates,spec-review fail,gates_by_role.csv,spec-review,fail,3
+D0130,Gates,vision-review fail,gates_by_role.csv,vision-review,fail,0
+D0131,Gates,acceptance fail,gates_by_role.csv,acceptance,fail,5
+D0132,Gates,phase-acceptance fail,gates_by_role.csv,phase-acceptance,fail,52
+D0133,Gates,final-acceptance fail,gates_by_role.csv,final-acceptance,fail,1
+D0134,Selected tracks,runs error,runs_by_role_route.csv,selected_tracks,sum,1
+D0135,Selected tracks,runs fail,runs_by_role_route.csv,selected_tracks,sum,29
+D0136,Selected tracks,runs no_verdict,runs_by_role_route.csv,selected_tracks,sum,0
+D0137,Selected tracks,runs pass,runs_by_role_route.csv,selected_tracks,sum,75
+D0138,Selected tracks,runs runs,runs_by_role_route.csv,selected_tracks,sum,105
+D0139,Window repos,runs error,runs_by_role_route.csv,window_repos,sum,31
+D0140,Window repos,runs fail,runs_by_role_route.csv,window_repos,sum,356
+D0141,Window repos,runs no_verdict,runs_by_role_route.csv,window_repos,sum,576
+D0142,Window repos,runs pass,runs_by_role_route.csv,window_repos,sum,1347
+D0143,Window repos,runs runs,runs_by_role_route.csv,window_repos,sum,2310
+D0144,Plans,plans read,plan_remediation.csv,all,rows,9
+D0145,Plans,round_lines in nine plans,plan_remediation.csv,all,sum,245
+D0146,Plans,remediation_lines in nine plans,plan_remediation.csv,all,sum,25
+D0147,Plans,acceptance_lines in nine plans,plan_remediation.csv,all,sum,71
+D0148,Plans,evidence_shas in nine plans,plan_remediation.csv,all,sum,42
+D0149,Tracks,commits that carry a track id,commits_by_track.csv,all,sum,3141
+D0150,Tracks,track ids,commits_by_track.csv,all,distinct ids,108
+D0151,Tracks,tagged commit share pct,commits_by_track.csv,all,tagged / commits,36.9
+D0152,Expansion,Quest look for every student page,expansion_tracks.csv,Quest look for every student page,commits,32
+D0153,Expansion,Quest frame for daily activities,expansion_tracks.csv,Quest frame for daily activities,commits,1
+D0154,Expansion,Class quest and boss battle,expansion_tracks.csv,Class quest and boss battle,commits,13
+D0155,Expansion,Port of the 3D story games,expansion_tracks.csv,Port of the 3D story games,commits,22
+D0156,Expansion,Removal of the earlier games,expansion_tracks.csv,Removal of the earlier games,commits,25
+D0157,Expansion,Quest look for the workbooks,expansion_tracks.csv,Quest look for the workbooks,commits,2
+D0158,Expansion,Character redesign,expansion_tracks.csv,Character redesign,commits,14
+D0159,Expansion,Character cast,expansion_tracks.csv,Character cast,commits,54
+D0160,Expansion,commits in the eight expansion tracks,expansion_tracks.csv,all,sum,163
+D0161,3D assets,unique .glb files changed,assets_by_type.csv,all,sum over repositories,1609
+D0162,3D assets,commits that change .glb files,assets_by_type.csv,all,sum over repositories,33
+D0163,3D assets,dir_01 unique .glb files,assets_by_type.csv,dir_01/.glb,unique_files,450
+D0164,3D assets,dir_02 unique .glb files,assets_by_type.csv,dir_02/.glb,unique_files,1159
+D0165,2D assets,unique image files changed,assets_by_type.csv,all,"png, webp, jpg, gif, svg, ico",14871
+D0166,Audio,unique audio files changed,assets_by_type.csv,all,"mp3, ogg, wav",2041
+D0167,Selected tracks,verdicts,runs_by_role_route.csv,selected_tracks,pass / (pass + fail),104
+D0168,Selected tracks,pass rate pct,runs_by_role_route.csv,selected_tracks,pass / (pass + fail),72.1
+D0169,Selected tracks,Wilson low,runs_by_role_route.csv,selected_tracks,pass / (pass + fail),62.8
+D0170,Selected tracks,Wilson high,runs_by_role_route.csv,selected_tracks,pass / (pass + fail),79.8
+D0171,Before and after,dir_01/before commits,marker_before_after.csv,dir_01/before,saved population from 2026-09-21; cut at 2026-10-26,1229
+D0172,Before and after,dir_01/before git marked,marker_before_after.csv,dir_01/before,saved population from 2026-09-21; cut at 2026-10-26,1078
+D0173,Before and after,dir_01/before git share pct,marker_before_after.csv,dir_01/before,saved population from 2026-09-21; cut at 2026-10-26,87.7
+D0174,Before and after,dir_01/before git Wilson low,marker_before_after.csv,dir_01/before,saved population from 2026-09-21; cut at 2026-10-26,85.8
+D0175,Before and after,dir_01/before git Wilson high,marker_before_after.csv,dir_01/before,saved population from 2026-09-21; cut at 2026-10-26,89.4
+D0176,Before and after,dir_01/before any share pct,marker_before_after.csv,dir_01/before,saved population from 2026-09-21; cut at 2026-10-26,100.0
+D0177,Before and after,dir_01/from commits,marker_before_after.csv,dir_01/from,saved population from 2026-09-21; cut at 2026-10-26,2201
+D0178,Before and after,dir_01/from git marked,marker_before_after.csv,dir_01/from,saved population from 2026-09-21; cut at 2026-10-26,8
+D0179,Before and after,dir_01/from git share pct,marker_before_after.csv,dir_01/from,saved population from 2026-09-21; cut at 2026-10-26,0.4
+D0180,Before and after,dir_01/from git Wilson low,marker_before_after.csv,dir_01/from,saved population from 2026-09-21; cut at 2026-10-26,0.2
+D0181,Before and after,dir_01/from git Wilson high,marker_before_after.csv,dir_01/from,saved population from 2026-09-21; cut at 2026-10-26,0.7
+D0182,Before and after,dir_01/from any share pct,marker_before_after.csv,dir_01/from,saved population from 2026-09-21; cut at 2026-10-26,100.0
+D0183,Before and after,dir_02/before commits,marker_before_after.csv,dir_02/before,saved population from 2026-09-21; cut at 2026-10-26,1353
+D0184,Before and after,dir_02/before git marked,marker_before_after.csv,dir_02/before,saved population from 2026-09-21; cut at 2026-10-26,1311
+D0185,Before and after,dir_02/before git share pct,marker_before_after.csv,dir_02/before,saved population from 2026-09-21; cut at 2026-10-26,96.9
+D0186,Before and after,dir_02/before git Wilson low,marker_before_after.csv,dir_02/before,saved population from 2026-09-21; cut at 2026-10-26,95.8
+D0187,Before and after,dir_02/before git Wilson high,marker_before_after.csv,dir_02/before,saved population from 2026-09-21; cut at 2026-10-26,97.7
+D0188,Before and after,dir_02/before any share pct,marker_before_after.csv,dir_02/before,saved population from 2026-09-21; cut at 2026-10-26,98.4
+D0189,Before and after,dir_02/from commits,marker_before_after.csv,dir_02/from,saved population from 2026-09-21; cut at 2026-10-26,1446
+D0190,Before and after,dir_02/from git marked,marker_before_after.csv,dir_02/from,saved population from 2026-09-21; cut at 2026-10-26,29
+D0191,Before and after,dir_02/from git share pct,marker_before_after.csv,dir_02/from,saved population from 2026-09-21; cut at 2026-10-26,2.0
+D0192,Before and after,dir_02/from git Wilson low,marker_before_after.csv,dir_02/from,saved population from 2026-09-21; cut at 2026-10-26,1.4
+D0193,Before and after,dir_02/from git Wilson high,marker_before_after.csv,dir_02/from,saved population from 2026-09-21; cut at 2026-10-26,2.9
+D0194,Before and after,dir_02/from any share pct,marker_before_after.csv,dir_02/from,saved population from 2026-09-21; cut at 2026-10-26,100.0
+D0195,Before and after,dir_03/before commits,marker_before_after.csv,dir_03/before,saved population from 2026-09-21; cut at 2026-10-26,125
+D0196,Before and after,dir_03/before git marked,marker_before_after.csv,dir_03/before,saved population from 2026-09-21; cut at 2026-10-26,111
+D0197,Before and after,dir_03/before git share pct,marker_before_after.csv,dir_03/before,saved population from 2026-09-21; cut at 2026-10-26,88.8
+D0198,Before and after,dir_03/before git Wilson low,marker_before_after.csv,dir_03/before,saved population from 2026-09-21; cut at 2026-10-26,82.1
+D0199,Before and after,dir_03/before git Wilson high,marker_before_after.csv,dir_03/before,saved population from 2026-09-21; cut at 2026-10-26,93.2
+D0200,Before and after,dir_03/before any share pct,marker_before_after.csv,dir_03/before,saved population from 2026-09-21; cut at 2026-10-26,100.0
+D0201,Before and after,dir_03/from commits,marker_before_after.csv,dir_03/from,saved population from 2026-09-21; cut at 2026-10-26,2017
+D0202,Before and after,dir_03/from git marked,marker_before_after.csv,dir_03/from,saved population from 2026-09-21; cut at 2026-10-26,62
+D0203,Before and after,dir_03/from git share pct,marker_before_after.csv,dir_03/from,saved population from 2026-09-21; cut at 2026-10-26,3.1
+D0204,Before and after,dir_03/from git Wilson low,marker_before_after.csv,dir_03/from,saved population from 2026-09-21; cut at 2026-10-26,2.4
+D0205,Before and after,dir_03/from git Wilson high,marker_before_after.csv,dir_03/from,saved population from 2026-09-21; cut at 2026-10-26,3.9
+D0206,Before and after,dir_03/from any share pct,marker_before_after.csv,dir_03/from,saved population from 2026-09-21; cut at 2026-10-26,100.0
+D0207,Process corrected,done_tasks_with_evidence,process_numbers.csv,done_tasks_with_evidence,"done task block holds Evidence:, sha, file path or link",162
+D0208,Process corrected,done_tasks_evidence_pct,process_numbers.csv,done_tasks_evidence_pct,done tasks with evidence / done tasks,61.4
+D0209,Process corrected,tasks_with_evidence,process_numbers.csv,tasks_with_evidence,"all task blocks hold Evidence:, sha, file path or link",179
+D0210,Process corrected,tasks_evidence_pct,process_numbers.csv,tasks_evidence_pct,all tasks with evidence / all tasks,58.1
+D0211,Process corrected,failed_gates,process_numbers.csv,failed_gates,deduped gate-role fail events across JSON and run records,31
+D0212,Process corrected,failed_gates_json,process_numbers.csv,failed_gates_json,gate-role fail JSONs,21
+D0213,Process corrected,failed_gates_sql,process_numbers.csv,failed_gates_sql,gate-role fail run records,28
+D0214,Process corrected,failed_gates_duplicates,process_numbers.csv,failed_gates_duplicates,exact result-path matches removed from the run-record part,18
+D0215,Process corrected,fail_to_pass_sequences,process_numbers.csv,fail_to_pass_sequences,fail-to-next-pass sequences per track and role; not verified remediation,22
+D0216,Process corrected,revert_subject_commits,process_numbers.csv,revert_subject_commits,"subjects matching ^Revert "" or revert: in the six windows",4
+D0217,Process corrected,rework_commits_through_2026_10_25,process_numbers.csv,rework_commits_through_2026_10_25,tracked commits in fail-to-next-pass windows before track-id trailers stop,0
+D0218,Process corrected,rework_after_2026_10_26,process_numbers.csv,rework_after_2026_10_26,track-id trailers stop; later rework cannot be linked by this method,not measurable
+D0219,Process corrected,plan_evidence_shas_unique,process_numbers.csv,plan_evidence_shas_unique,distinct repository and full-sha pairs on explicit Evidence lines,56
+D0220,Review families,P1_forge_origin paired reviews,review_family_pairs.csv,P1_forge_origin,paired,0
+D0221,Review families,P1_forge_origin different-family paired share pct,review_family_pairs.csv,P1_forge_origin,different / paired,
+D0222,Review families,P2_forge_sync paired reviews,review_family_pairs.csv,P2_forge_sync,paired,0
+D0223,Review families,P2_forge_sync different-family paired share pct,review_family_pairs.csv,P2_forge_sync,different / paired,
+D0224,Review families,P3_mono_wave paired reviews,review_family_pairs.csv,P3_mono_wave,paired,0
+D0225,Review families,P3_mono_wave different-family paired share pct,review_family_pairs.csv,P3_mono_wave,different / paired,
+D0226,Review families,P4_mono_later paired reviews,review_family_pairs.csv,P4_mono_later,paired,494
+D0227,Review families,P4_mono_later different-family paired share pct,review_family_pairs.csv,P4_mono_later,different / paired,92.5
+D0228,Review families,P5_workbooks_look paired reviews,review_family_pairs.csv,P5_workbooks_look,paired,229
+D0229,Review families,P5_workbooks_look different-family paired share pct,review_family_pairs.csv,P5_workbooks_look,different / paired,97.8
+D0230,Review families,P6_forge_cast paired reviews,review_family_pairs.csv,P6_forge_cast,paired,188
+D0231,Review families,P6_forge_cast different-family paired share pct,review_family_pairs.csv,P6_forge_cast,different / paired,94.1
+D0232,Weeks,weeks with commits,git_share_by_week.csv,all,distinct,13

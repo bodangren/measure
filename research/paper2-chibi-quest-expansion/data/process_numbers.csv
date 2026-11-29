@@ -1,0 +1,48 @@
+metric,value,denominator,method
+tracks_total,11,,11 named process tracks
+plans_read,11,,plan paths read at pinned heads
+phases_total,66,,## Phase headers over the 11 plans
+tasks_total,308,,task lines over the 11 plans
+tasks_done,264,308,[x] task lines
+tasks_open,42,308,[ ] task lines
+tasks_active,0,308,[~] task lines
+tasks_blocked,2,308,[b] and [>] task lines
+done_tasks_with_evidence,162,264,"done task block holds Evidence:, sha, file path or link"
+done_tasks_evidence_pct,61.4,,done tasks with evidence / done tasks
+tasks_with_evidence,179,308,"all task blocks hold Evidence:, sha, file path or link"
+tasks_evidence_pct,58.1,,all tasks with evidence / all tasks
+red_log_files,37,,red-*.log run records
+green_log_files,48,,green-*.log run records
+review_log_files,52,,review-a/b/c-*.log run records
+result_json_files,137,,result JSONs under runs/<track>
+result_json_pass,94,137,status or verdict pass
+result_json_fail,40,137,status or verdict fail
+runs_sql_tag_total,105,,run records with one of the 11 task tags
+red_runs_sql_tag,0,,run records for red on the 11 tags
+green_runs_sql_tag,0,,run records for green on the 11 tags
+not_family_runs,6,105,routes with an explicit --not-family pick
+tracks_multi_family_review,2,11,tracks with 2+ distinct known reviewer families
+review_families_known,39,,result-JSON reviews with a known model family
+failed_gates,31,,deduped gate-role fail events across JSON and run records
+failed_gates_json,21,,gate-role fail JSONs
+failed_gates_sql,28,,gate-role fail run records
+failed_gates_duplicates,18,,exact result-path matches removed from the run-record part
+failed_gates_rule,gate roles only; exact measure/runs path match across JSON and SQL,,deduplication rule
+fail_to_pass_sequences,22,,fail-to-next-pass sequences per track and role; not verified remediation
+revert_subject_commits,4,8506,"subjects matching ^Revert "" or revert: in the six windows"
+rework_commits_through_2026_10_25,0,845,tracked commits in fail-to-next-pass windows before track-id trailers stop
+rework_after_2026_10_26,not measurable,,track-id trailers stop; later rework cannot be linked by this method
+plan_evidence_shas_unique,56,,distinct repository and full-sha pairs on explicit Evidence lines
+runs_sql_acceptance,9,,"pass 8, fail 1, other 0"
+runs_sql_adversarial,26,,"pass 18, fail 8, other 0"
+runs_sql_phase-acceptance,18,,"pass 13, fail 5, other 0"
+runs_sql_review-a,24,,"pass 15, fail 9, other 0"
+runs_sql_review-b,19,,"pass 15, fail 3, other 1"
+runs_sql_review-c,9,,"pass 6, fail 3, other 0"
+review_family_claude,7,,result-JSON reviews by reviewer model family
+review_family_glm,4,,result-JSON reviews by reviewer model family
+review_family_kimi,4,,result-JSON reviews by reviewer model family
+review_family_mimo,2,,result-JSON reviews by reviewer model family
+review_family_minimax,2,,result-JSON reviews by reviewer model family
+review_family_openai,20,,result-JSON reviews by reviewer model family
+review_family_unknown,4,,result-JSON reviews by reviewer model family

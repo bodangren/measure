@@ -20,6 +20,10 @@ This file tracks all major tracks for the Measure project.
   *Link: [./tracks/measure_skill_move37_20261129/](./tracks/measure_skill_move37_20261129/)*
   *measure skill: call move-37 before the spec for feature tracks — 0389e97.*
 
+- [~] **Track: Research paper 2 v0.3 publication**
+  *Link: [./tracks/research_paper2_20261129/](./tracks/research_paper2_20261129/)*
+  *research paper 2 v0.3 publication.*
+
 - (none)
 
 ---
