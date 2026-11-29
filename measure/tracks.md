@@ -12,6 +12,10 @@ This file tracks all major tracks for the Measure project.
   *Link: [./tracks/measure_status_daniel_gate_20261127/](./tracks/measure_status_daniel_gate_20261127/)*
   *measure-status: Waits for Daniel only for the four gates with a Task id.*
 
+- [~] **Track: Add repo-graph to the roster**
+  *Link: [./tracks/measure_status_repo_graph_20261129/](./tracks/measure_status_repo_graph_20261129/)*
+  *measure-status: add repo-graph to the roster after advantage-mmorpg (PM 2026-11-29) — bfb015f, bundle 3a6c9d0.*
+
 - (none)
 
 ---
