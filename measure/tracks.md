@@ -22,7 +22,7 @@ This file tracks all major tracks for the Measure project.
 
 - [~] **Track: Research paper 2 v0.3 publication**
   *Link: [./tracks/research_paper2_20261129/](./tracks/research_paper2_20261129/)*
-  *research paper 2 v0.3 publication.*
+  *research paper 2 v0.3 publication — 02e033d https://github.com/bodangren/measure/tree/main/research/paper2-chibi-quest-expansion.*
 
 - (none)
 

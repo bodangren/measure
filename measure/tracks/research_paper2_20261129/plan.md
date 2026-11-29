@@ -13,4 +13,4 @@ Track: `research_paper2_20261129`
 - [x] Task 5 PDF/figures clean and metadata clean: Creator/Producer blanked byte-exact (same file length, PDFs still parse); PNGs carry no text chunks; page counts 6 and 1. — PENDING_SHA
 - [x] Task 6 README lines: `research/README.md` paper-2 line with PDF and Markdown links; main README already links research/README.md (paper 1). Evidence: `research/README.md`.
 - [x] Task 7 Scan clean: strict key/session/URL/home patterns return no hit; money, student-row, and private-name sweeps clean. Evidence: grep commands in the report.
-- [~] Task 8 Push: commit 1 publication copy, verify; commit 2 sha+link on the card.
+- [x] Task 8 Push: commit 1 publication copy, verify; commit 2 sha+link on the card. — 02e033d
