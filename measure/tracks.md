@@ -12,15 +12,15 @@ This file tracks all major tracks for the Measure project.
   *Link: [./tracks/measure_status_daniel_gate_20261127/](./tracks/measure_status_daniel_gate_20261127/)*
   *measure-status: Waits for Daniel only for the four gates with a Task id.*
 
-- [~] **Track: Add repo-graph to the roster**
+- [x] **Track: Add repo-graph to the roster** — completed 2026-11-30
   *Link: [./tracks/measure_status_repo_graph_20261129/](./tracks/measure_status_repo_graph_20261129/)*
   *measure-status: add repo-graph to the roster after advantage-mmorpg (PM 2026-11-29) — bfb015f, bundle 3a6c9d0.*
 
-- [~] **Track: Call move-37 before the spec for feature tracks**
+- [x] **Track: Call move-37 before the spec for feature tracks** — completed 2026-11-30
   *Link: [./tracks/measure_skill_move37_20261129/](./tracks/measure_skill_move37_20261129/)*
   *measure skill: call move-37 before the spec for feature tracks — 0389e97.*
 
-- [~] **Track: Research paper 2 v0.3 publication**
+- [x] **Track: Research paper 2 v0.3 publication** — completed 2026-11-30
   *Link: [./tracks/research_paper2_20261129/](./tracks/research_paper2_20261129/)*
   *research paper 2 v0.3 publication — 02e033d https://github.com/bodangren/measure/tree/main/research/paper2-chibi-quest-expansion.*
 
