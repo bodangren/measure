@@ -141,7 +141,9 @@ agent file keeps the role-to-model table, because plans and quotas differ per ho
   record the assumption as a deviation.
 - An auditor uses a family other than the family whose work it audits.
 - Review A and Review B use different families.
-- Phase acceptance uses a family other than Red. Final acceptance uses a family other
+- Acceptance (phase and final) never uses a family that wrote product code in the
+  change (Green, Green-owned coder). A family that wrote only tests (Red) is not an
+  author and may accept (Daniel, 2026-12-03). Final acceptance uses a family other
   than Review A and phase acceptance.
 - Put planning, review, and acceptance roles on the strongest models. Put Green and
   mechanical roles on high-quota models.

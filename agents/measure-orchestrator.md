@@ -228,8 +228,10 @@ The role table follows these rules. Keep them when you substitute a model.
 1. Red and Green use different model families.
 2. An auditor uses a family other than the family whose work it audits.
 3. Review A and Review B use different families.
-4. Phase acceptance uses a family other than Red. Final acceptance uses a family
-   other than Review A and phase acceptance.
+4. Acceptance (phase and final) never uses a family that wrote product code in the
+   change (Green, Green-owned coder). A family that wrote only tests (Red) is not an
+   author and may accept (Daniel, 2026-12-03). Final acceptance uses a family other
+   than Review A and phase acceptance.
 5. Never spawn Green, or a Green-owned `coder`, on the Red model family.
 6. The spec reviewer uses a family other than the family that wrote `spec.md` and
    `plan.md`. Read the `Author model:` line of `measure/tracks/<track>/spec-review.md`.
