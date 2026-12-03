@@ -24,6 +24,10 @@ This file tracks all major tracks for the Measure project.
   *Link: [./tracks/research_paper2_20261129/](./tracks/research_paper2_20261129/)*
   *research paper 2 v0.3 publication — 02e033d https://github.com/bodangren/measure/tree/main/research/paper2-chibi-quest-expansion.*
 
+- [x] **Track: Acceptance family rule, tests are not authorship** — completed 2026-12-03
+  *Link: [./tracks/measure_orchestrator_accept_family_20261203/](./tracks/measure_orchestrator_accept_family_20261203/)*
+  *Acceptance family rule: a family that wrote only tests (Red) is not an author and may accept — 0db4b17.*
+
 - (none)
 
 ---

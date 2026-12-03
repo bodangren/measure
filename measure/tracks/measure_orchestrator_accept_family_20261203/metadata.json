@@ -1,0 +1,9 @@
+{
+  "track_id": "measure_orchestrator_accept_family_20261203",
+  "type": "chore",
+  "status": "in-progress",
+  "lane": "light",
+  "description": "Acceptance family rule: a family that wrote only tests (Red) is not an author and may accept (Daniel, 2026-12-03).",
+  "created_at": "2026-12-03T00:00:00Z",
+  "updated_at": "2026-12-03T00:00:00Z"
+}
