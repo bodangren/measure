@@ -72,6 +72,40 @@ test('parsePlan finds two phases, the checkpoint, and every task', () => {
   assert.equal(second.checkpoint, null)
 })
 
+const shaOf = suffix => parsePlan(`## Phase 1: Work\n\n- [x] Task: Work ${suffix}\n`).phases[0].tasks[0].sha
+
+test('a 7-character SHA plain is the sha', () => {
+  assert.equal(shaOf('abcdef0'), 'abcdef0')
+})
+
+test('a 7-character SHA in backticks is the sha', () => {
+  assert.equal(shaOf('`abcdef0`'), 'abcdef0')
+})
+
+test('an 8-character SHA plain after Code commit is the sha', () => {
+  assert.equal(shaOf('Code commit: 80ac5763'), '80ac5763')
+})
+
+test('an 8-character SHA in backticks is the sha', () => {
+  assert.equal(shaOf('Code commit: `80ac5763`'), '80ac5763')
+})
+
+test('a 40-character SHA plain after Records commit is the sha', () => {
+  assert.equal(shaOf('Records commit: fc4b12038b2f06c4998c7caa69725ca545da4dcd'), 'fc4b12038b2f06c4998c7caa69725ca545da4dcd')
+})
+
+test('a 40-character SHA in backticks is the sha', () => {
+  assert.equal(shaOf('Records commit: `fc4b12038b2f06c4998c7caa69725ca545da4dcd`'), 'fc4b12038b2f06c4998c7caa69725ca545da4dcd')
+})
+
+test('6 hex characters at the end give a null sha', () => {
+  assert.equal(shaOf('abcdef'), null)
+})
+
+test('41 hex characters at the end give a null sha', () => {
+  assert.equal(shaOf('0123456789abcdef0123456789abcdef012345678'), null)
+})
+
 test('currentTask, nextTask, and position follow the markers', () => {
   const plan = parsePlan(PLAN)
   assert.equal(currentTask(plan).text, 'Task: Guard the edits')

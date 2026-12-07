@@ -58,6 +58,24 @@ test('a bad SHA and a missing note each produce one problem naming the task', as
   assert.match(problems[1], /the task "Task: No note" has no git note on its commit abcdef1/)
 })
 
+test('an 8-character and a 40-character SHA that no commit owns name the task without the SHA', async () => {
+  const plan = planOf([
+    { marker: 'x', text: 'Eight char bad', sha: '80ac5763' },
+    { marker: 'x', text: 'Forty char bad', sha: 'fc4b12038b2f06c4998c7caa69725ca545da4dcd' },
+  ])
+  const deps = depsOf({
+    answers: {
+      'rev-parse --verify --quiet 80ac5763^{commit}': 'missing',
+      'rev-parse --verify --quiet fc4b12038b2f06c4998c7caa69725ca545da4dcd^{commit}': 'missing',
+    },
+  })
+  const problems = await shaProblems(deps, snapshotOf(plan))
+
+  assert.equal(problems.length, 2)
+  assert.match(problems[0], /the task "Task: Eight char bad" cites SHA 80ac5763, which no commit in this repository owns/)
+  assert.match(problems[1], /the task "Task: Forty char bad" cites SHA fc4b12038b2f06c4998c7caa69725ca545da4dcd, which no commit in this repository owns/)
+})
+
 test('a verified task is silent and a probe error fails open', async () => {
   const plan = planOf([
     { marker: 'x', text: 'Good', sha: 'abcdef0' },
