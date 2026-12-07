@@ -150,6 +150,32 @@ describe('parsePlan', () => {
     expect(currentTask(plan)?.text).toBe('Task: Write the parser')
   })
 
+  test('reads 7, 8, and 40 character SHAs and gives null for 6 and 41', () => {
+    const plan = parsePlan(
+      [
+        '## Phase 1: Work',
+        '',
+        '- [x] Task: Seven plain abcdef0',
+        '- [x] Task: Seven backticks `abcdef0`',
+        '- [x] Task: Run the scoped lint of Phase 1. Code commit: 80ac5763',
+        '- [x] Task: Eight backticks Code commit: `80ac5763`',
+        '- [x] Task: Forty plain Records commit: fc4b12038b2f06c4998c7caa69725ca545da4dcd',
+        '- [x] Task: Forty backticks Records commit: `fc4b12038b2f06c4998c7caa69725ca545da4dcd`',
+        '- [x] Task: Six hex abcdef',
+        '- [x] Task: Forty-one hex 0123456789abcdef0123456789abcdef012345678',
+      ].join('\n'),
+    )
+    const tasks = allTasks(plan)
+    expect(tasks[0]?.sha).toBe('abcdef0')
+    expect(tasks[1]?.sha).toBe('abcdef0')
+    expect(tasks[2]?.sha).toBe('80ac5763')
+    expect(tasks[3]?.sha).toBe('80ac5763')
+    expect(tasks[4]?.sha).toBe('fc4b12038b2f06c4998c7caa69725ca545da4dcd')
+    expect(tasks[5]?.sha).toBe('fc4b12038b2f06c4998c7caa69725ca545da4dcd')
+    expect(tasks[6]?.sha).toBeNull()
+    expect(tasks[7]?.sha).toBeNull()
+  })
+
   test('a [b] task is open until it has a deferred:<owner> field', () => {
     const tasks = allTasks(parsePlan(EDGE_PLAN))
     expect(tasks.map(isOpen)).toEqual([false, false, false, true, true, true])
@@ -231,6 +257,18 @@ describe('taskLabel', () => {
     expect(taskLabel('Task: Do the work aa591f4')).toBe('Task: Do the work')
     expect(taskLabel('Task: Do the work `aa591f4`')).toBe('Task: Do the work')
     expect(taskLabel('Task: Do the work [checkpoint: aa591f4]')).toBe('Task: Do the work')
+  })
+
+  test('removes an 8-character and a 40-character SHA and keeps a 6-character hex word', () => {
+    expect(taskLabel('Task: Do the work Code commit: 80ac5763')).toBe('Task: Do the work Code commit:')
+    expect(taskLabel('Task: Do the work Code commit: `80ac5763`')).toBe('Task: Do the work Code commit:')
+    expect(taskLabel('Task: Do the work Records commit: fc4b12038b2f06c4998c7caa69725ca545da4dcd')).toBe(
+      'Task: Do the work Records commit:',
+    )
+    expect(taskLabel('Task: Do the work Records commit: `fc4b12038b2f06c4998c7caa69725ca545da4dcd`')).toBe(
+      'Task: Do the work Records commit:',
+    )
+    expect(taskLabel('Task: Do the work abcdef')).toBe('Task: Do the work abcdef')
   })
 
   test('collapses runs of white space', () => {
