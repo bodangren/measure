@@ -7,7 +7,7 @@ import { dirname, joinPath, tasksOf } from './core/parse.ts'
 import { readOrEmpty } from './snapshot.js'
 
 /** The task text without its trailing SHA, for the problem messages. */
-const labelOf = task => task.text.replace(/\s*`?[0-9a-f]{7}`?\s*$/, '').trim()
+const labelOf = task => task.text.replace(/\s*`?[0-9a-f]{7,40}`?\s*$/, '').trim()
 
 /** The number of completed (`[x]`) top-level tasks in a plan. */
 export const planCompletedCount = plan => tasksOf(plan).filter(task => task.marker === 'x').length

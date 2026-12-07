@@ -16,7 +16,7 @@ const MD_LINK = /\]\(([^)\s]+)\)/
 const PHASE = /^## Phase\b/
 const SECTION = /^#{1,2} /
 const TASK = /^- \[([ ~xb])\] (.*)$/
-const SHA = /(?:^|\s)`?([0-9a-f]{7})`?\s*$/
+const SHA = /(?:^|\s)`?([0-9a-f]{7,40})`?\s*$/
 const CHECKPOINT = /\s*\[checkpoint: ([0-9a-f]{7,40})\]/
 const DEFERRED = /\bdeferred:([^\s`]+)/
 
