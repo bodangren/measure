@@ -13,10 +13,10 @@ const SECTION = /^#{1,2} /
 const TASK = /^- \[([ ~xb])\] (.*)$/
 const SUB_BULLET = /^\s*[-*+]\s/
 const INDENTED = /^\s+\S/
-const SHA = /(?:^|\s)`?([0-9a-f]{7})`?\s*$/
+const SHA = /(?:^|\s)`?([0-9a-f]{7,40})`?\s*$/
 const CHECKPOINT = /\s*\[checkpoint: ([0-9a-f]{7,40})\]/
 const OWNER = /\bdeferred:([A-Za-z0-9._;-]*)/
-const LABEL_SHA = /\s`?[0-9a-f]{7}`?\s*$/
+const LABEL_SHA = /\s`?[0-9a-f]{7,40}`?\s*$/
 
 /** FR-10: the text after `deferred:`, keeping `-`, `_`, `.`, and `;`. */
 export const ownerToken = (text: string): string | null => {

@@ -22,7 +22,7 @@ export type Task = {
   line: number
   marker: Marker
   text: string
-  /** The 7-character commit SHA at the end of the line, with or without backticks. */
+  /** The commit SHA at the end of the line (7 to 40 hex characters), with or without backticks. */
   sha: string | null
   /** The owner in a `deferred:<owner>` field, which closes a `[b]` task. */
   deferredOwner: string | null
