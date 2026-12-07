@@ -1990,10 +1990,10 @@ ${GUEST_UI_LOOK_CSS}`;
   var TASK = /^- \[([ ~xb])\] (.*)$/;
   var SUB_BULLET = /^\s*[-*+]\s/;
   var INDENTED = /^\s+\S/;
-  var SHA = /(?:^|\s)`?([0-9a-f]{7})`?\s*$/;
+  var SHA = /(?:^|\s)`?([0-9a-f]{7,40})`?\s*$/;
   var CHECKPOINT = /\s*\[checkpoint: ([0-9a-f]{7,40})\]/;
   var OWNER = /\bdeferred:([A-Za-z0-9._;-]*)/;
-  var LABEL_SHA = /\s`?[0-9a-f]{7}`?\s*$/;
+  var LABEL_SHA = /\s`?[0-9a-f]{7,40}`?\s*$/;
   var ownerToken = (text) => {
     const match = OWNER.exec(text);
     if (match === null) return null;
