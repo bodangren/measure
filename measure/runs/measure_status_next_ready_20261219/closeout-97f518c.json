@@ -7,6 +7,8 @@
   "audited_head_sha": "3c5a6ee7b37ff1408bb7a42ea489fc8b916ac764",
   "closeout_commit_sha": "1b0775d5879d59eb60bd021e62293babdbb5ee57",
   "plan_sha_commit_sha": "368b9091b3a7904f616e1988bf838f964f79f1c2",
+  "pushed_sha": "6f454edfa38c047ed42734224938f1647b7d66ef",
+  "pushed_sha_note": "git push origin main (plain, no force) exited 0; git ls-remote origin main matched git rev-parse HEAD at 6f454ed. The commit that adds this record follows it and is pushed after it, so origin/main ends at that commit.",
   "status": "pass",
   "summary": "The closeout of measure_status_next_ready_20261219 passes. The final acceptance result final-acceptance-3c5a6ee.json (run 12579) passes at 3c5a6ee, and the path diff 3c5a6ee..97f518c holds only the plan of this track. Tasks 1.1 to 1.9 are [x] with resolving SHAs, the track is archived with git mv, the metadata holds status done and the completion date 2026-12-19, the registry holds one archived entry whose description equals the metadata description, and the closeout manifest names the audits, the commands, the SHAs and the retained evidence. The project test gate passes through the heavy-run wrapper after the move.",
   "blocking_findings": [],
