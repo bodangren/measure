@@ -1,0 +1,39 @@
+Review C UX/API contract audit (measure_status_next_ready_20261219, Phase 1: Next ready line)
+Route: opencode/iceman-free (ra-quota pick review-c; OpenRouter free routes hit their daily limit; Red family opencode/mimo and Green family hy4 excluded)
+ra-quota run_id: 12512
+
+HEAD check:
+- git rev-parse HEAD => f2b322fac4ee030dd483aea8bcebb00edcacc863 (matches audited_head_sha / role_base_sha)
+
+Diff scope:
+- git diff --name-only 72e9ce1..f2b322f => extensions/measure-status/README.md, extensions/measure-status/panel/main.js, extensions/measure-status/src/board.test.ts, extensions/measure-status/src/board.ts, extensions/measure-status/src/render.test.ts, extensions/measure-status/src/render.ts, extensions/measure-status/src/styles.ts, measure/tracks.md, measure/tracks/measure_status_next_ready_20261219/plan.md
+
+Contract checks (applicable):
+- API: export function nextReady(board: RepoBoard): Card | null in board.ts (line ~356). Selects first card where registered===true, state==='next', position!==null, taskText!==null. Returns null otherwise. Matches FR-1/F5.
+- FR-2 line: renderSection computes ready = nextReady(state.board); nextText is "Next ready: none" or "Next ready: <title> · <taskText ?? ''>"; nextLine is <span class="next-ready">${escapeHtml(nextText)}</span> (render.ts:338-341). Uses middle dot separator.
+- Closed/open: nextLine added to header for ready sections regardless of open/closed; board div hidden separately.
+- F2: loading/error sections return early and call headerOf without nextLine (render.ts:323-331).
+- Plain element/no action: span.next-ready only, no button, no data-action.
+- Markup/a11y: span is inside h2.repo-head after toggle button. Button remains only focusable control (focus order unchanged). Heading accessible name includes the line text (verbose but informative). Color uses var(--oc-muted), consistent with existing muted text; wrap uses overflow-wrap:anywhere (styles.ts:36).
+- CSS wrap/width: .next-ready is block with overflow-wrap:anywhere; no fixed width; page max-width 1400px and responsive columns. No browser run (Task 1.5 pending).
+- README: "The board" documents FR-1/FR-2 line, registry order/current task/no-input rule, exclusions, Next ready: none, closed/open visibility, no loading/error line, plain text no button/message.
+
+Commands:
+- cd extensions/measure-status && bunx vitest run src/board.test.ts src/render.test.ts src/source.test.ts
+  Result: PASS (Test Files 3 passed, Tests 111 passed)
+
+Blocking findings: none.
+Nonblocking findings: F1 [Nit] heading accessible name includes Next ready line because span is inside h2 after button.
+
+MEASURE_AGENT_RESULT
+role: review-c-ux-api
+status: pass
+track: measure_status_next_ready_20261219
+phase: Phase 1: Next ready line
+commits: f2b322f (audited HEAD, range 72e9ce1..f2b322f)
+tests_run: cd extensions/measure-status && bunx vitest run src/board.test.ts src/render.test.ts src/source.test.ts (pass, 3 files / 111 tests)
+files_changed: none (audit-only; wrote measure/runs/measure_status_next_ready_20261219/review-c-f2b322f.json and .log)
+plan_updates: none
+known_failures: role-gate fails with "current phase still has 1 non-deferred incomplete tasks" (Task 1.5 [~], orchestrator look check pending; not an audit finding)
+handoff: ra-quota run_id 12512. Contract applicable. No blocking contract finding. F1 [Nit] review-c: next-ready span inside h2 makes heading name include the status line (focus order ok, no action). Task 1.5 browser look check at 390/980/1280 remains for orchestrator. Gate fails only on incomplete Task 1.5.
+END_MEASURE_AGENT_RESULT

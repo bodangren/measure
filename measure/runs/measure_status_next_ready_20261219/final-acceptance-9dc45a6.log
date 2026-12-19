@@ -1,0 +1,79 @@
+Role: measure-final-acceptance (re-run after the Task 1.7 registry repair). ra-quota run_id 12572. Route: claude-agent/sonnet#xhigh.
+Track: measure_status_next_ready_20261219. Phase: "Phase 1: Next ready line" (the only phase).
+track_base_sha: ab06d796e0dff5d80939a5944ff1bad79dec4133
+phase_base_sha: 72e9ce1978ba54aa28d4636acf1f71404fdd19f0
+role_base_sha: 9dc45a6c9ae00a808ce6f50110dd7e85a0e30219
+audited_head_sha: 9dc45a6c9ae00a808ce6f50110dd7e85a0e30219 (equals current HEAD)
+Result JSON: measure/runs/measure_status_next_ready_20261219/final-acceptance-9dc45a6.json
+
+Verdict: FAIL. One rule blocks the pass. All configured gates exit 0.
+
+Blocking finding
+- F1 [Blocker]: later commit 2faa161 is not covered.
+  The latest phase-acceptance result (phase-acceptance-11e6602.json) audited 11e6602. HEAD is 9dc45a6.
+  git -c core.quotepath=off diff --no-renames -z --name-only 11e6602 HEAD lists measure/tracks.md.
+  track-scope (ab06d79..11e6602) gives "PATH measure/tracks.md", so the file is a path of the track.
+  The file is not plan.md and not an evidence file. Commit 2faa161 changed it (it archived six other cards).
+  The six other later commits (aeef343, 6db47dd, 1e9bce8, 1aae677, 28140d8, 9dc45a6) change only the track
+  plan.md plus paths of other cards, so they are covered.
+  The role rule says that an uncovered later commit blocks final acceptance. A gate-only role cannot waive it.
+  Facts that bound the risk (not a waiver): the entry of this track in measure/tracks.md is identical at
+  11e6602 and HEAD, and git diff --stat 11e6602..HEAD shows no change in extensions/, tests/, plugins/, scripts/.
+  Fix: run phase-acceptance again at the current HEAD, then run final acceptance again. Later commits then
+  change only plan and evidence files. The PM can also decide the coverage question.
+
+What passed (all at HEAD 9dc45a6)
+- Item 1, the first final acceptance still holds. git diff --stat 11e6602..9dc45a6 -- extensions plugins tests
+  scripts is empty. FR-1 board.ts:360-372; FR-2 render.ts renderSection; FR-3 only nextReady, the headerOf
+  parameter, and one CSS rule; FR-4 README four fixed-string greps OK. NFR-1 no SDK, document., or window. in
+  board.ts and render.ts. NFR-2 var(--oc-muted) and overflow-wrap: anywhere. NFR-3 panel/main.js and
+  service/main.js equal a fresh build in the scratchpad (PANEL_MATCH, SERVICE_MATCH).
+- Independent bun -e probe: the spec acceptance line, variants A, B, and C match the spec text.
+- Item 2, the Task 1.7 repair. git diff -M: the six plan.md files are renames (R100, or R086 to R097 with
+  only SHA text appended). The only D line is the old accept_family metadata.json, which has a new file in
+  measure/archive/. git log --follow shows the old commits. Tests, plugins, and scripts have no diff since
+  ab06d79. Closure SHAs d3c6b6f, 0903570, 2ed7c5b, 8ecf90c, 02e033d resolve and touch the files of their
+  tasks. The closeout check exits 0 for all six cards.
+- Item 3, the gates through heavy-run.sh:
+  PROJECT_LINT: parity: ok (x2), exit 0.
+  PROJECT_CHECKS (bash tests/dsh/run.sh): 15 passed, 0 failed, exit 0 (run 12553: 14 passed, 1 failed).
+  PROJECT_TESTS: spec_review_gate run exit 0, node --test 393 pass, 0 fail, exit 0.
+  Extension gate: tsc clean, Test Files 26 passed, Tests 563 passed, exit 0.
+- Item 4: A5 no PASS=N or all-pass claim in plan.md; Task 1.7 claims match my reruns. A6 no overstatement
+  for this track in measure/tracks.md. A9 no test, script, or plugin names a moved path.
+- Plan: Tasks 1.1 to 1.7 are [x] with resolving SHAs. Task 1.8 is [b] deferred:final-acceptance (this run).
+
+Nonblocking
+- F2 [Nit] closeout: "planned, not funded" text stays in plan.md:3, spec.md:3, metadata.json, and
+  measure/tracks.md:9 while the work is done. This text understates the work.
+- F3 [Nit] closeout: track-scope skips 0bbaf4a and 0a077d8 (no tag, no `- Paths:` line in plan.md).
+- F4 [Nit] carried: Review C F1 and UX-1, Review A F1, adversarial F1 to F3.
+- F5 [Nit] closeout: the six closeout manifests say closeout_commit_sha "pending; recorded in ...registry-repair-aeef343.json".
+  The accept_family registry line now has the metadata description in place of the "— 0db4b17" form.
+
+Route note: this role runs on the route of the adversarial role (run 12517), which committed only a test
+file (0a077d8). The rule of 0db4b17 lets a family that wrote only tests accept.
+
+Role-gate output (python3 measure_interphase_checks.py role-gate --role final-acceptance ... --baseline 9dc45a6c...):
+exit 1 as expected: "FAIL: audit status must be pass, got 'fail'" (this is F1). The gate has no other failure
+line. The gate script does not check later-commit coverage itself. The role rule does, and F1 applies it.
+
+Recommended next step (orchestrator)
+- Run phase-acceptance at the current HEAD. The result file goes to measure/runs/measure_status_next_ready_20261219/.
+- Then run final acceptance again. The later commits then touch only plan.md and files under
+  measure/runs/measure_status_next_ready_20261219/, so each one is covered.
+- Do not change measure/tracks.md or another track path between those two runs.
+- Then route to measure-closeout, which also fixes F2.
+
+MEASURE_AGENT_RESULT
+role: measure-final-acceptance
+status: fail
+track: measure_status_next_ready_20261219
+phase: Phase 1: Next ready line
+commits: none
+tests_run: heavy-run.sh PROJECT_LINT (two check-parity.sh) -> exit 0; PROJECT_CHECKS (bash tests/dsh/run.sh) -> exit 0, 15 passed, 0 failed; PROJECT_TESTS (tests/spec_review_gate/run.sh && node --test plugins/dsh-measure-guard/tests/*.test.js) -> exit 0, 393 pass, 0 fail; extension gate (cd extensions/measure-status && bunx tsc -p . --noEmit && bunx vitest run) -> exit 0, 26 files, 563 tests passed; closeout check for six archived cards -> exit 0 each; bundles equal a fresh build (PANEL_MATCH, SERVICE_MATCH)
+files_changed: measure/runs/measure_status_next_ready_20261219/final-acceptance-9dc45a6.json, measure/runs/measure_status_next_ready_20261219/final-acceptance-9dc45a6.log (gate-only role; no code, tests, bundles, README, plan.md, metadata, registry, or archive changed)
+plan_updates: none; Tasks 1.1 to 1.7 are [x] with SHA evidence, Task 1.8 is [b] deferred:final-acceptance (this run)
+known_failures: F1 Blocker: later commit 2faa161 changed measure/tracks.md, a track path that is not a plan or evidence file, and the latest phase-acceptance result audited 11e6602 not HEAD 9dc45a6, so the later commit is not covered
+handoff: ra-quota run_id 12572. The work of the track and the registry repair are correct at 9dc45a6c9ae00a808ce6f50110dd7e85a0e30219, and every configured gate exits 0. Final acceptance fails only on the coverage rule (F1). Run phase-acceptance at the current HEAD, then run final acceptance again, then route to measure-closeout, which must also fix the stale "planned, not funded" text (F2) and the pending SHA text in the six manifests (F5). Facts changed: none.
+END_MEASURE_AGENT_RESULT

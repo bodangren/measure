@@ -1,0 +1,30 @@
+Closeout track: measure_status_next_ready_20261219 (Board names the next ready card), lane standard.
+Pre-closeout HEAD: 97f518c2083d3abb817847681485a693979fe6cb, clean tree.
+Provenance: the final acceptance result final-acceptance-3c5a6ee.json (run 12579) has status pass and audited_head_sha 3c5a6ee7b37ff1408bb7a42ea489fc8b916ac764. The path diff 3c5a6ee..HEAD holds only measure/tracks/measure_status_next_ready_20261219/plan.md, so the audited HEAD is covered by the final acceptance head scope rule.
+Phase acceptance: phase-acceptance-3c5a6ee.json (run 12573) passes at the same HEAD 3c5a6ee.
+History kept: final-acceptance-11e6602.json (run 12553, fail) and final-acceptance-9dc45a6.json (run 12572, fail) stay in measure/runs/.
+
+Closeout work:
+- spec.md line 3 and plan.md line 3 now state the funded and accepted state.
+- metadata.json holds status done, completed 2026-12-19, updated_at 2026-12-19, actual_tasks 9 and a true description and deviation note.
+- measure/tracks.md holds the track entry at the end of Archived Tracks; Active Tracks holds the placeholder line as before this track was created.
+- The six archived light-card manifests record the archive commit 2faa161, and the closure SHA amendment 1e9bce8 for measure_status_daniel_gate_20261127 and research_paper2_20261129.
+- git mv moved measure/tracks/measure_status_next_ready_20261219 to measure/archive/measure_status_next_ready_20261219.
+- A9: grep for measure/tracks/measure_status_next_ready_20261219/ over tests/ and scripts/ gives no hit before and after the move (the repository has no scripts/ folder).
+- The closeout manifest is measure/archive/measure_status_next_ready_20261219/automation-supervisor-closeout-manifest.json.
+
+Closeout command: python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py closeout --repo /home/daniebo/Desktop/measure --track measure_status_next_ready_20261219
+Post-move project test gate through heavy-run: exit 0; bash tests/dsh/test-registry.sh passes; bash tests/dsh/run.sh passes with the summary 15 passed, 0 failed.
+
+MEASURE_AGENT_RESULT
+role: closeout
+status: complete
+track: measure_status_next_ready_20261219
+phase: Phase 1: Next ready line
+commits: closeout commit pending at log write; reported to the orchestrator in the final message
+tests_run: heavy-run 'bash tests/dsh/test-registry.sh' exit 0; heavy-run 'bash tests/dsh/run.sh' exit 0, summary 15 passed, 0 failed; measure_interphase_checks.py closeout exit 0
+files_changed: measure/archive/measure_status_next_ready_20261219/, measure/archive/<six light cards>/automation-supervisor-closeout-manifest.json, measure/tracks.md, measure/runs/measure_status_next_ready_20261219/
+plan_updates: Task 1.8 marked done with 3c5a6ee; Task 1.9 marked done with the closeout commit; the status lines of spec.md and plan.md now state the funded and accepted state
+known_failures: none
+handoff: The track is archived, the registry and the metadata agree, and the run artifacts are committed. The pushed SHA is reported to the orchestrator in the final message.
+END_MEASURE_AGENT_RESULT

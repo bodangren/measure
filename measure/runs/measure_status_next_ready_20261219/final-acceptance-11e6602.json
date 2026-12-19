@@ -1,0 +1,124 @@
+{
+  "schema_version": 1,
+  "role": "final-acceptance",
+  "track": "measure_status_next_ready_20261219",
+  "phase": "Phase 1: Next ready line",
+  "track_base_sha": "ab06d796e0dff5d80939a5944ff1bad79dec4133",
+  "phase_base_sha": "72e9ce1978ba54aa28d4636acf1f71404fdd19f0",
+  "baseline_sha": "11e6602d023bae554e267b2f4b8f7460fa193c49",
+  "role_base_sha": "11e6602d023bae554e267b2f4b8f7460fa193c49",
+  "audited_head_sha": "11e6602d023bae554e267b2f4b8f7460fa193c49",
+  "run_id": 12553,
+  "status": "fail",
+  "summary": "The work of the track is correct and complete at HEAD 11e6602, but final acceptance fails on one configured gate. PROJECT_CHECKS (bash tests/dsh/run.sh) exits 1 because test-registry.sh rejects six completed cards that sit under Active Tracks in measure/tracks.md. The same six violations occur at the track base ab06d79, so the track did not cause them, and the entry of the track is not among them. Every other check passes: FR-1 to FR-4 and NFR-1 to NFR-3 hold, both bundles equal a fresh build, the extension gate passes (tsc clean, 26 files, 563 tests), PROJECT_LINT and PROJECT_TESTS exit 0, all six tasks are [x] with SHA evidence, and A5, A6, and A9 show no failure that this track owns. This role cannot waive a configured gate.",
+  "blocking_findings": [
+    "F1 [Blocker] final-acceptance: PROJECT_CHECKS (`bash tests/dsh/run.sh`, from measure/gates.json) exits 1 at HEAD 11e6602 (summary: 14 passed, 1 failed; failed: test-registry.sh). test-registry.sh reports `archived entry outside the Archived Tracks section` and `description differs from metadata` for six completed [x] cards under `## Active Tracks` in measure/tracks.md at lines 7, 11, 15, 19, 23, and 27: research_paper1_20261127, measure_status_daniel_gate_20261127, measure_status_repo_graph_20261129, measure_skill_move37_20261129, research_paper2_20261129, and measure_orchestrator_accept_family_20261203. Rationale: the configured gates must exit 0 for final acceptance. The failure is not caused by this track: the same six violations occur at the track base ab06d79 (test-registry.sh run on the registry and archive of ab06d79), the registry was structurally sound at ab06d79~30, the track edits only its own entry from [ ] to [~], and that entry is not listed. The owner is the PM or the closeout of those six cards. A gate-only role cannot waive the gate."
+  ],
+  "nonblocking_findings": [
+    "F2 [Nit] closeout: Stale status text names the track as planning only. plan.md:3 (`Status: planned, not funded. Planning only (PM 2026-12-19). No code before funding.`), spec.md:3 (`Status: planned, not funded`), metadata.json (`status: planned`, `deviation_notes: Planning only ... No code before funding`, `estimated_tasks: 5` against six tasks), and measure/tracks.md:33 (`Planned, planning only, not funded.` on a [~] entry) no longer match the state: six tasks are [x] and the code is committed. This is an understatement, not an A5 or A6 overstatement. Rationale: the closeout role updates status, actual_tasks, and the registry description when it archives the track; no false success claim exists in the plan or the registry.",
+    "F3 [Nit] closeout: scripts/jobs/track-scope marks the implementation commit 0bbaf4a and the adversarial test commit 0a077d8 as SKIPPED (`no tag, no path`), because their subjects carry no track tag and plan.md has no `- Paths:` line. The PATH lines therefore omit board.ts, render.ts, styles.ts, README.md, panel/main.js, and adversarial-next-ready.test.ts. Rationale: no later commit exists (audited HEAD equals HEAD, empty path diff), so coverage is not affected here; a later commit on those files would not be seen as a track path.",
+    "F4 [Nit] carried: Review C F1 and UX-1: span.next-ready sits inside h2.repo-head, so the heading name is about 250 characters. FR-2 and FR-3 allow the plain element. Review A F1: render.ts:339 `ready.taskText ?? ''` is a harmless defensive fallback. Adversarial F1 (empty task text gives a trailing separator), F2 (taskLabel can split a surrogate pair at index 139, in the unchanged parse.ts:52), and F3 (no age rule, so a stale ready card is named). Rationale: each item was judged nonblocking by its own role; I re-read the cited lines and agree."
+  ],
+  "evidence": [
+    "HEAD: git rev-parse HEAD => 11e6602d023bae554e267b2f4b8f7460fa193c49, equal to role_base_sha and audited_head_sha; git status --short is empty before the result files were written.",
+    "Prior results: exactly one passing phase-acceptance result for the one phase: phase-acceptance-11e6602.json (status pass, baseline_sha and audited_head_sha both 11e6602). git merge-base --is-ancestor 11e6602 HEAD => exit 0, so the audited HEAD is an ancestor of (equal to) current HEAD. Audited HEAD of the latest result equals current HEAD, so no later commit exists.",
+    "Later-commit coverage: git -c core.quotepath=off diff --no-renames -z --name-only 11e6602d023bae554e267b2f4b8f7460fa193c49 HEAD => empty output (no later commit, no path to cover).",
+    "scripts/jobs/track-scope measure_status_next_ready_20261219 ab06d796e0dff5d80939a5944ff1bad79dec4133..11e6602d023bae554e267b2f4b8f7460fa193c49 => IN SCOPE 72e9ce1, 3b36d8b, f764ae5, 1bf3e73, f2b322f, 59c51d1, ec000e8, 4a130cf, 11e6602; SKIPPED 0bbaf4a and 0a077d8 (no tag, no path; see F3).",
+    "PATH lines of track-scope: measure/tracks/measure_status_next_ready_20261219/test-strategy.md; extensions/measure-status/src/board.test.ts; extensions/measure-status/src/render.test.ts; measure/tracks.md; measure/tracks/measure_status_next_ready_20261219/plan.md. The diff command and the PATH lines hold the same strings (the diff is empty, so no path needs a match).",
+    "FR-1: extensions/measure-status/src/board.ts:360-372 nextReady(board) returns the first card of board.cards (registry order, buildBoard at board.ts:349-352) with registered === true, state === 'next', position !== null, and taskText !== null, else null. A shelved card has state next with null position and taskText (board.ts:237-252), so it never wins.",
+    "FR-2: render.ts renderSection builds `Next ready: <title> · <taskText>` or `Next ready: none` in a plain span.next-ready, escaped with escapeHtml, inside the h2 header after the toggle button; the span sits outside the board div, so it shows on a closed section. taskText is taskLabel(current.text) (board.ts:264, parse.ts:48-53), 140 characters then an ellipsis. The loading and error branches (render.ts:323-331) call headerOf with no line (F2 of the strategy).",
+    "FR-3: git diff 72e9ce1..HEAD on board.ts, render.ts, styles.ts adds only nextReady, the nextLine parameter of headerOf, and one `.mb .next-ready` rule; classifyTrack, columnView, sortCards, counts, rail badge, and comment flow are untouched. The only removed lines in board.test.ts and render.test.ts are two import lines that gain `nextReady`. The span has no button and no data-action.",
+    "FR-4: README.md 'The board' (lines 77-84 of the diff) states the rule and the line; awk of the section plus four grep -F checks (`Next ready: <track title> · <task label>`, `Next ready: none`, `registry order`, `current task`) => all four OK.",
+    "NFR-1: nextReady is a pure export of board.ts; grep for SDK import, document., and window. in board.ts and render.ts => no hit; source.test.ts is in the passing suite. NFR-2: styles.ts adds `.mb .next-ready { ... color: var(--oc-muted); overflow-wrap: anywhere; }`; no colour literal or URL in styles.ts; git diff 72e9ce1..HEAD touches no registry.ts, parse.ts, load.ts, roster.ts, or service file; the UX browser review shows no sideways scroll at 390, 980, and 1280 px.",
+    "NFR-3: bunx esbuild panel/main.ts --bundle --format=iife --platform=browser --outfile=<scratchpad>/panel-main.js and bunx openchamber-guest-bundle --node service/main.ts <scratchpad>/service-main.js, both outside the repo: cmp with the committed files => PANEL_MATCH and SERVICE_MATCH. grep -Fc 'Next ready:' panel/main.js => 1. git status stays clean.",
+    "Independent probe (bun -e, no file written): the spec acceptance example gives a Waits for PM reel card (reason starts `Waits for PM: Task: Daily routine`), Blended in Planned with `Next in line: Task: Decide and fix …`, and the header line equal to the spec text byte for byte (141-character label). Variant A (reel task [~]) gives Running and the same line. Variant B gives Primary Local Demo Content. Variant C gives `Next ready: none`. An unregistered entry 2 gives Primary Local Demo Content.",
+    "Scope: git diff --name-only ab06d79..HEAD lists only extensions/measure-status/{README.md, panel/main.js, src/adversarial-next-ready.test.ts, src/board.test.ts, src/board.ts, src/render.test.ts, src/render.ts, src/styles.ts}, measure/tracks.md, and the track plan.md and test-strategy.md. No path outside this repo and no column sort change (sortCards is unchanged). service/main.js has no diff.",
+    "Plan tasks: Tasks 1.1 to 1.6 are all [x] with SHA evidence 3b36d8b, 3b36d8b, 0bbaf4a, 0bbaf4a, 4a130cf, 0a077d8; each SHA resolves with git log -1. No pending or [~] task remains. Red claim `19 failed | 92 passed (111)` is in mid-red-72e9ce1.log lines 327-328 and jr-green-1bf3e73.log:24; 12 new board tests plus 7 new render tests equal 19. 467 + 96 adversarial tests = 563, equal to my full run.",
+    "Test quality: no .skip, .only, or .todo in board.test.ts, render.test.ts, or adversarial-next-ready.test.ts; the committed adversarial file has sha256 7ac917c47c765b65... and equals the checked draft adversarial-next-ready.test.ts.draft; the new tests assert exact strings, the 140/141 boundary, escaping, and null; existing tests are unchanged.",
+    "A5: rg for `PASS=N.*FAIL=0` and `all checks pass` in this plan.md => no hit; each count in the plan matches a rerun (563 tests, 26 files). A6: rg for resolved, completely fixed, fully solved, and all-pass wording in measure/tracks.md => no hit; the entry of this track is [~] and claims no outcome (stale understatement noted in F2). A9: no tests/**/*.sh references a path of this track; the one archived-id reference in tests (tests/spec_review_gate/test_audit_role_gate_allow.sh:3, comment text, track audit_role_gate_allow_20261123) predates this track and this track changed no file under tests/.",
+    "Reviews: spec-review-ab06d79 pass; review-a-f2b322f pass; review-c-f2b322f pass and review-c-duel-f2b322f pass; adversarial-59c51d1 pass (suite committed in 0a077d8); ux-browser-4a130cf pass; phase-acceptance-11e6602 pass. Review B is not applicable (test-strategy 3.5). The commits after the review HEAD f2b322f change only plan.md (59c51d1, ec000e8, 4a130cf, 11e6602) or add one test file (0a077d8). Implementation content is unchanged since 0bbaf4a.",
+    "Route note: this role runs on claude-agent/sonnet#xhigh, the route of the adversarial role (run 12517). The adversarial role committed only a test file (0a077d8), and measure/tracks.md records the rule that a family that wrote only tests is not an author and may accept (0db4b17). The orchestrator chose the route.",
+    "PROJECT_CHECKS root cause: tests/dsh/test-registry.sh run against the registry and archive of ab06d79 (git archive into the scratchpad, then `bash tests/dsh/test-registry.sh <registry> <archive>`) prints the same six `archived entry outside the Archived Tracks section` and six `description differs from metadata` violations; the same run at ab06d79~30 (3c694b5) passes its registry checks.",
+    "measure/doctor.sh does not exist in this repo, so the configured gates stand in for it (PM 2026-11-25)."
+  ],
+  "commands": [
+    "git rev-parse HEAD => 11e6602d023bae554e267b2f4b8f7460fa193c49 (exit 0)",
+    "git merge-base --is-ancestor 11e6602d023bae554e267b2f4b8f7460fa193c49 HEAD => exit 0",
+    "git -c core.quotepath=off diff --no-renames -z --name-only 11e6602d023bae554e267b2f4b8f7460fa193c49 HEAD => empty (exit 0)",
+    "/home/daniebo/Desktop/advantage-pr/scripts/jobs/track-scope measure_status_next_ready_20261219 ab06d796e0dff5d80939a5944ff1bad79dec4133..11e6602d023bae554e267b2f4b8f7460fa193c49 => 9 IN SCOPE, 2 SKIPPED, 5 PATH lines (exit 0)",
+    "heavy-run.sh -c \"cd extensions/measure-status && bunx tsc -p . --noEmit && bunx vitest run\" => tsc clean; Test Files 26 passed (26); Tests 563 passed (563); exit 0",
+    "PROJECT_LINT: heavy-run.sh -c \"bash plugins/dsh-measure-guard/scripts/check-parity.sh && bash plugins/opencode-measure-guard/scripts/check-parity.sh\" => `parity: ok` twice; exit 0",
+    "PROJECT_CHECKS: heavy-run.sh -c \"bash tests/dsh/run.sh\" => summary: 14 passed, 1 failed; failed: test-registry.sh; Exit code: 1 (FAIL, see F1)",
+    "PROJECT_TESTS: heavy-run.sh -c \"bash tests/spec_review_gate/run.sh && node --test plugins/dsh-measure-guard/tests/*.test.js\" => every spec_review_gate suite PASS; node --test tests 393, pass 393, fail 0; exit 0",
+    "bunx esbuild panel/main.ts --bundle --format=iife --platform=browser --outfile=<scratchpad>/panel-main.js; bunx openchamber-guest-bundle --node service/main.ts <scratchpad>/service-main.js; cmp panel/main.js and cmp service/main.js against the scratch builds => PANEL_MATCH, SERVICE_MATCH (exit 0)",
+    "README gate: awk '/^## The board$/{f=1;next} /^## /{f=0} f' README.md, then four grep -F checks => OK x4",
+    "cd extensions/measure-status && bun -e <acceptance example and variants A, B, C probe> => lines equal the spec text (exit 0)",
+    "bash tests/dsh/test-registry.sh <ab06d79 registry> <ab06d79 archive> => same six violations as HEAD; same script on ab06d79~30 => registry checks PASS",
+    "sha256sum extensions/measure-status/src/adversarial-next-ready.test.ts and the .draft file => both 7ac917c47c765b65...",
+    "rg A5, A6, and A9 detections from references/anti-pattern-catalog.md (with -e patterns) => no hit owned by this track",
+    "python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py role-gate --repo /home/daniebo/Desktop/measure --role final-acceptance --track measure_status_next_ready_20261219 --phase \"Phase 1: Next ready line\" --baseline 11e6602d023bae554e267b2f4b8f7460fa193c49 --result-file measure/runs/measure_status_next_ready_20261219/final-acceptance-11e6602.json --log-file measure/runs/measure_status_next_ready_20261219/final-acceptance-11e6602.log => expected exit 1 (audit status is fail; PROJECT_CHECKS exits 1); see the log for the recorded output"
+  ],
+  "changed_files": [
+    "measure/runs/measure_status_next_ready_20261219/final-acceptance-11e6602.json",
+    "measure/runs/measure_status_next_ready_20261219/final-acceptance-11e6602.log"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "create_remediation_track",
+  "confidence": "high",
+  "route": "claude-agent/sonnet#xhigh",
+  "ratings": [
+    {
+      "axis": "correctness",
+      "score": 5,
+      "evidence": "board.ts:360-372 and render.ts renderSection match FR-1 to FR-4; my bun -e probe reproduces the spec acceptance line byte for byte and variants A, B, and C, and the extension gate shows 563 tests passed."
+    },
+    {
+      "axis": "test_meaning",
+      "score": 5,
+      "evidence": "Red log shows 19 failed | 92 passed before the code (mid-red-72e9ce1.log:328), the new tests assert exact strings and null, and 96 adversarial tests are committed unchanged from the checked draft (sha256 7ac917c4)."
+    },
+    {
+      "axis": "scope_discipline",
+      "score": 5,
+      "evidence": "git diff --name-only ab06d79..HEAD lists only the extension source, tests, README, panel/main.js, and the track files; service/main.js has no diff and sortCards is unchanged."
+    },
+    {
+      "axis": "evidence_quality",
+      "score": 5,
+      "evidence": "Every plan task cites a resolving SHA and a log line, and each count in the plan matches my rerun (26 files, 563 tests; 19 = 12 + 7; 467 + 96 = 563)."
+    }
+  ],
+  "reviewer_ratings": [
+    {
+      "reviewer_role": "review-a",
+      "reviewer_route": "opencode/iceman-free",
+      "agreed": true,
+      "score": 5,
+      "evidence": "review-a-f2b322f.json passed the implementation; I re-read board.ts:360-372 and render.ts and rebuilt panel/main.js byte-identical, and its one Nit about `taskText ?? ''` is real and harmless."
+    },
+    {
+      "reviewer_role": "review-c",
+      "reviewer_route": "opencode/iceman-free (ra-quota pick review-c)",
+      "agreed": true,
+      "score": 5,
+      "evidence": "review-c-f2b322f.json passed FR-2 and the F2 loading/error rule; I re-checked renderSection (render.ts:323-341) and its h2 accessible-name Nit F1, which the later UX browser review confirmed."
+    },
+    {
+      "reviewer_role": "review-c",
+      "reviewer_route": "opencode/big-pickle (duel second side of the pick)",
+      "agreed": true,
+      "score": 4,
+      "evidence": "review-c-duel-f2b322f.json reached the right pass verdict, but it lists extensions/measure-status/service/main.js as changed and as reviewed, while git diff --name-only 72e9ce1..HEAD has no service/main.js."
+    },
+    {
+      "reviewer_role": "adversarial",
+      "reviewer_route": "claude-agent/sonnet#xhigh",
+      "agreed": true,
+      "score": 5,
+      "evidence": "adversarial-59c51d1.json found no blocker; I confirmed the committed suite has sha256 7ac917c4 like the draft and that the full run passes 563 tests, and its Nits F1 to F3 match the code I read (parse.ts:52, board.ts:360-372)."
+    }
+  ]
+}

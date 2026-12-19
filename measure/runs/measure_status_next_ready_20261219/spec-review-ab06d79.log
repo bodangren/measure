@@ -1,0 +1,34 @@
+Spec review of measure_status_next_ready_20261219 at audited HEAD ab06d79.
+HEAD confirmed equal to audited_head_sha (ab06d796e0dff5d80939a5944ff1bad79dec4133); baseline matches.
+Standard: ~/.agents/skills/measure/references/spec-review.md.
+Author model deviation: spec-review.md has no Author model line; orchestrator states a Claude-family orchestrator drafted the text, committed by openrouter/nvidia/nemotron. This role: opencode-go/deepseek-v4.1-flash, ra-quota run_id 12467.
+Verdict: pass. Zero Blocker findings, five Nit findings.
+
+What this track proposes:
+This track adds one line to each repo section header of the measure-status board that names the next ready card in registry order. A new pure function nextReady(board) in board.ts returns the first registered, non-shelved card whose state is next and that has a current task. render.ts shows Next ready: <track title> · <task label> under the repo id and counts, even when the section is closed, and Next ready: none when no card qualifies. The README states the rule and the line, and the extension bundles are rebuilt; column order, states, counts, and the comment flow stay unchanged.
+
+How the current system works, per this spec:
+Per the spec, the measure-status board classifies each track into one of five columns with one card state and one reason line. buildBoard keeps the registry order of cards, but a column sorts its cards by file time, newest first, so registry order is lost in the columns. A [b] task with a non-gate owner gives Waits for PM, a [ ] task gives Next in line, and the section header shows only the repo id and the column counts. No line names the next ready card.
+
+Findings:
+F1 [Nit] FR-1: the condition it is not shelved has no direct Card field; classifyTrack (board.ts:237-252) gives a shelved card state next with taskText and position null, so has a current task already excludes it. Rationale: the redundant condition changes no test outcome and cannot be checked from Card fields alone.
+F2 [Nit] FR-2: the line behavior in a loading or error section header is not stated; renderSection calls headerOf for ready, loading, and error states (render.ts:319-327). Rationale: showing Next ready: none on every header and showing the line only on ready boards are both readable; the loading and error headers are an edge case with no named test.
+F3 [Nit] Problem and Evidence outside this repo: the dated external fixture drifted after the draft; at commit 7934e73 (10:08 +0700) reading-advantage-monorepo listed www_blended_levels_20261218 as [ ] and reel task 3 as [~], while commits 4e314444e (10:33) archived blended levels and 813550d60 (11:34) set reel task 3 to [ ]. Rationale: the acceptance example is self-contained and changes no implementation, but the dated fixture claims no longer match that repo today.
+F4 [Nit] NFR-3: service/main.ts imports src/pm-target and src/send, not board.ts or render.ts, so rebuilding service/main.js leaves it unchanged. Rationale: the README build command still runs; only panel/main.js changes and commits.
+F5 [Nit] FR-2 and plan Task 1.1: the return shape of nextReady is implicit; the spec names the next ready card and the plan names nextReady(board), but neither states Card | null. Rationale: the Card type and its title and taskText fields make the shape inferable, and naming it removes the Red role's choice.
+
+Gate validation:
+python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py role-gate --repo /home/daniebo/Desktop/measure --role spec-review --track measure_status_next_ready_20261219 --phase "track setup" --baseline ab06d796e0dff5d80939a5944ff1bad79dec4133 --result-file measure/runs/measure_status_next_ready_20261219/spec-review-ab06d79.json --log-file measure/runs/measure_status_next_ready_20261219/spec-review-ab06d79.log -> PASS: spec-review gate passed, exit 0
+
+MEASURE_AGENT_RESULT
+role: spec-review
+status: complete
+track: measure_status_next_ready_20261219
+phase: track setup
+commits: none
+tests_run: none
+files_changed: measure/runs/measure_status_next_ready_20261219/spec-review-ab06d79.json, measure/runs/measure_status_next_ready_20261219/spec-review-ab06d79.log
+plan_updates: none
+known_failures: none
+handoff: pass with zero Blocker and five Nit findings; ra-quota run_id 12467; author model deviation recorded (no Author model line in spec-review.md; Claude-family draft per orchestrator)
+END_MEASURE_AGENT_RESULT

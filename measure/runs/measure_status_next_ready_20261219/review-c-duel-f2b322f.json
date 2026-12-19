@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "role": "measure-review-c-ux-api",
+  "track": "measure_status_next_ready_20261219",
+  "phase": "Phase 1: Next ready line",
+  "baseline_sha": "72e9ce1978ba54aa28d4636acf1f71404fdd19f0",
+  "phase_base_sha": "72e9ce1978ba54aa28d4636acf1f71404fdd19f0",
+  "role_base_sha": "f2b322fac4ee030dd483aea8bcebb00edcacc863",
+  "audited_head_sha": "f2b322fac4ee030dd483aea8bcebb00edcacc863",
+  "status": "pass",
+  "contract_applicability": "applicable",
+  "summary": "The phase adds a pure nextReady(board) API and a plain Next ready header line that match FR-1 to FR-4. The line shows only on ready sections, shows none when no card qualifies, has no button or data-action, escapes title and task text, and uses theme variables with wrapping CSS.",
+  "blocking_findings": [],
+  "nonblocking_findings": [
+    "F1 [Nit] review-c: The Next ready text is a <span> inside the <h2> after the toggle button, so heading navigation reads the full next-ready line as part of the heading name. Rationale: This can make screen-reader heading announcements long, but the button remains the only focusable control and the text is informative plain content."
+  ],
+  "evidence": [
+    "HEAD confirmed as f2b322fac4ee030dd483aea8bcebb00edcacc863 (git rev-parse HEAD).",
+    "Diff scope reviewed: 72e9ce1..f2b322f touched extensions/measure-status/src/board.ts, board.test.ts, render.ts, render.test.ts, styles.ts, README.md, panel/main.js, service/main.js, plus track plan/tracks registry.",
+    "API: nextReady(board: RepoBoard): Card | null exported in extensions/measure-status/src/board.ts; it returns first registry-order card with registered===true, state==='next', position!==null, taskText!==null, else null.",
+    "FR-2 line: render.ts builds `Next ready: ${ready.title} · ${ready.taskText ?? ''}` or `Next ready: none` and renders `<span class=\"next-ready\">${escapeHtml(nextText)}</span>` inside the ready-section header only.",
+    "F2/loading-error: loading and error section render paths return headerOf without nextLine; render tests cover loading and NOT_GRANTED/ENOENT error cases with no `Next ready:` text.",
+    "Interaction/a11y: next-ready element is a plain span with no button and no data-action; toggle remains the only button in header. Focus order unchanged (button only). Color uses var(--oc-muted), same token family as counts.",
+    "Wrap/CSS: styles.ts adds `.mb .next-ready { display: block; padding: 0 12px 8px; font-size: 0.85rem; color: var(--oc-muted); overflow-wrap: anywhere; }` (theme vars, no color literal). No fixed width added; mobile board stacks columns under 640px.",
+    "README: The board section states registry-order pick, current-task/no-input rule, exact line format, Next ready: none, closed/open visibility, and no line on loading/error; plain active sentences.",
+    "Targeted tests: cd extensions/measure-status && bunx vitest run src/render.test.ts => 1 file passed, 25 tests passed."
+  ],
+  "commands": [
+    {
+      "command": "git rev-parse HEAD",
+      "result": "pass",
+      "output": "f2b322fac4ee030dd483aea8bcebb00edcacc863"
+    },
+    {
+      "command": "git diff --name-only 72e9ce1..f2b322f",
+      "result": "pass",
+      "output": "extensions/measure-status/README.md, panel/main.js, src/board.test.ts, src/board.ts, src/render.test.ts, src/render.ts, src/styles.ts, measure/tracks.md, measure/tracks/measure_status_next_ready_20261219/plan.md"
+    },
+    {
+      "command": "cd extensions/measure-status && bunx vitest run src/render.test.ts",
+      "result": "pass",
+      "output": "Test Files 1 passed (1); Tests 25 passed (25)"
+    }
+  ],
+  "changed_files": [
+    "extensions/measure-status/src/board.ts",
+    "extensions/measure-status/src/board.test.ts",
+    "extensions/measure-status/src/render.ts",
+    "extensions/measure-status/src/render.test.ts",
+    "extensions/measure-status/src/styles.ts",
+    "extensions/measure-status/README.md",
+    "extensions/measure-status/panel/main.js",
+    "extensions/measure-status/service/main.js",
+    "measure/tracks/measure_status_next_ready_20261219/plan.md",
+    "measure/tracks.md"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "none",
+  "confidence": "high",
+  "route": "opencode/big-pickle (duel second side of ra-quota pick review-c, duel d-12512)",
+  "ratings": [
+    {
+      "axis": "correctness",
+      "score": 5,
+      "evidence": "nextReady in extensions/measure-status/src/board.ts returns first registry-order next card with position/taskText and render.ts shows exact `Next ready: <title> · <task>` or `Next ready: none` only for ready sections."
+    },
+    {
+      "axis": "test_meaning",
+      "score": 4,
+      "evidence": "render.test.ts covers closed/open, none, loading/error exclusion, escaping, truncation, no-button/no-data-action, and CSS rule; I reran `bunx vitest run src/render.test.ts` (25 passed) but did not rerun board/source or full gate."
+    },
+    {
+      "axis": "scope_discipline",
+      "score": 5,
+      "evidence": "Diff is limited to the named extension files, rebuilt bundles, and track bookkeeping (git diff --name-only 72e9ce1..f2b322f); no unrelated product files changed."
+    },
+    {
+      "axis": "evidence_quality",
+      "score": 4,
+      "evidence": "Audit cites git rev-parse HEAD, diff names, source lines in board.ts/render.ts/styles.ts/README.md, and a passing vitest command; Task 1.5 browser look check was not run by this role as instructed."
+    }
+  ]
+}

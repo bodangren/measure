@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "role": "review-a-correctness",
+  "track": "measure_status_next_ready_20261219",
+  "phase": "Phase 1: Next ready line",
+  "phase_base_sha": "72e9ce1978ba54aa28d4636acf1f71404fdd19f0",
+  "baseline_sha": "72e9ce1978ba54aa28d4636acf1f71404fdd19f0",
+  "role_base_sha": "f2b322fac4ee030dd483aea8bcebb00edcacc863",
+  "audited_head_sha": "f2b322fac4ee030dd483aea8bcebb00edcacc863",
+  "status": "pass",
+  "summary": "The 72e9ce1..f2b322f diff adds nextReady and the FR-2 header line as specified. The FR-1 predicate, taskLabel use, F2 loading/error exclusion, FR-3 no-change scope, and panel bundle match the source. Targeted tests pass (111/111). No blocking code finding. The role-gate command fails on plan state because Task 1.5 acceptance look check is still [~].",
+  "blocking_findings": [],
+  "nonblocking_findings": [
+    "F1 [Nit] render: nextText uses `ready.taskText ?? ''` after nextReady already guarantees taskText is non-null (render.ts:339). Rationale: The fallback is harmless and defensive, but it hides a type-level assumption that nextReady already enforces."
+  ],
+  "evidence": [
+    "HEAD confirmed as f2b322fac4ee030dd483aea8bcebb00edcacc863 (git rev-parse HEAD).",
+    "Diff 72e9ce1..f2b322f covers Red (3b36d8b), implementation (0bbaf4a), and plan/track updates (f764ae5,1bf3e73,f2b322f); 9 files changed.",
+    "FR-1: nextReady(board) in board.ts:360-372 iterates board.cards in registry order and returns first card with registered===true, state==='next', position!==null, taskText!==null; matches spec FR-1 and test-strategy F1/F5.",
+    "FR-2: render.ts:338-341 computes `Next ready: ${ready.title} · ${ready.taskText ?? ''}` or `Next ready: none`; card.taskText is set by classifyTrack as taskLabel(current.text) (board.ts:264,286), satisfying the 140-char taskLabel requirement.",
+    "F2: loading and error sections return headerOf with no nextLine (render.ts:325,330); ready sections always pass nextLine (render.ts:341). render.test.ts covers loading and NOT_GRANTED/ENOENT error cases.",
+    "FR-3: no changes to columnView/sortCards/classifyTrack states/counts/rail badge/comment flow; headerOf callers are only the 3 in render.ts and 3 in panel/main.js, all updated compatibly.",
+    "panel/main.js matches source: `bunx esbuild panel/main.ts --bundle --format=iife --platform=browser --outfile=/tmp/opencode/panel-main-check.js` produced a bundle identical to committed panel/main.js (diff empty).",
+    "Targeted tests: `cd extensions/measure-status && bunx vitest run src/board.test.ts src/render.test.ts src/source.test.ts` exited 0 (3 files, 111 tests passed).",
+    "Plan evidence records Red failure before implementation (19 failed | 92 passed) and Green/full gate pass (467 passed) at 1bf3e73->0bbaf4a.",
+    "Role-gate command exited 1 because plan phase still has one non-deferred incomplete task (Task 1.5 [~]); not a code defect in the audited diff."
+  ],
+  "commands": [
+    "git -C /home/daniebo/Desktop/measure rev-parse HEAD => exit 0 (f2b322fac4ee030dd483aea8bcebb00edcacc863)",
+    "git -C /home/daniebo/Desktop/measure diff --name-only 72e9ce1..f2b322f => exit 0 (9 files)",
+    "cd extensions/measure-status && bunx vitest run src/board.test.ts src/render.test.ts src/source.test.ts => exit 0 (3 files, 111 tests passed)",
+    "cd extensions/measure-status && bunx esbuild panel/main.ts --bundle --format=iife --platform=browser --outfile=/tmp/opencode/panel-main-check.js => exit 0 (bundle identical to committed panel/main.js)",
+    "python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py role-gate --repo /home/daniebo/Desktop/measure --role review-a-correctness --track measure_status_next_ready_20261219 --phase \"Phase 1: Next ready line\" --baseline f2b322fac4ee030dd483aea8bcebb00edcacc863 --result-file measure/runs/measure_status_next_ready_20261219/review-a-f2b322f.json --log-file measure/runs/measure_status_next_ready_20261219/review-a-f2b322f.log => exit 1 (FAIL: current phase still has 1 non-deferred incomplete tasks; Task 1.5 [~] acceptance look check pending)"
+  ],
+  "changed_files": [
+    "extensions/measure-status/README.md",
+    "extensions/measure-status/panel/main.js",
+    "extensions/measure-status/src/board.test.ts",
+    "extensions/measure-status/src/board.ts",
+    "extensions/measure-status/src/render.test.ts",
+    "extensions/measure-status/src/render.ts",
+    "extensions/measure-status/src/styles.ts",
+    "measure/tracks.md",
+    "measure/tracks/measure_status_next_ready_20261219/plan.md"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "none",
+  "confidence": "high",
+  "route": "opencode/iceman-free",
+  "ratings": [
+    {
+      "axis": "correctness",
+      "score": 5,
+      "evidence": "nextReady (board.ts:360-372) returns the first registry-named next card with a current task, and render.ts:338-341 renders the exact FR-2 line or 'Next ready: none' only on ready sections."
+    },
+    {
+      "axis": "test_meaning",
+      "score": 5,
+      "evidence": "Red commit 3b36d8b failed 19/111 targeted tests before implementation (plan evidence), and the new tests cover acceptance variants A/B/C, all FR-1 exclusions, hostile HTML escaping, 140-char truncation, and F2 loading/error absence."
+    },
+    {
+      "axis": "scope_discipline",
+      "score": 5,
+      "evidence": "The diff changes only board/render/styles/tests/README/panel bundle plus track plan/registry status (git diff --name-only 72e9ce1..f2b322f); no sort/count/state/rail/comment logic changed."
+    },
+    {
+      "axis": "evidence_quality",
+      "score": 4,
+      "evidence": "HEAD was verified, targeted vitest run exited 0 (111 passed), and a scratch rebuild matched panel/main.js; Task 1.5 look-check evidence remains pending outside this code diff."
+    }
+  ]
+}

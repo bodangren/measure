@@ -7,7 +7,7 @@
   "repair_track": "measure_status_next_ready_20261219",
   "repair_task": "Task 1.7 (registry repair, PM 2026-12-19)",
   "repair_baseline_sha": "aeef343",
-  "closeout_commit_sha": "pending; recorded in measure/runs/measure_status_next_ready_20261219/registry-repair-aeef343.json",
+  "closeout_commit_sha": "2faa161",
   "lane": "light",
   "light_lane_roles_not_required": ["spec-review", "review-a", "review-b", "review-c", "phase-acceptance", "adversarial-testing", "ux-browser-review", "final-acceptance"],
   "closure_checks": [

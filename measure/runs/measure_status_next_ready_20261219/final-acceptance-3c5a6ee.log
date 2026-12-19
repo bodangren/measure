@@ -1,0 +1,37 @@
+Final acceptance run 12579 (third run) at HEAD 3c5a6ee7b37ff1408bb7a42ea489fc8b916ac764.
+Track: measure_status_next_ready_20261219. Phase: "Phase 1: Next ready line".
+Route: deepseek/deepseek-flash#high (ra-quota --fresh pick final-acceptance, excluding Green hy4, Review A iceman, and Claude; official DeepSeek API credit, PM approval 2026-12-19).
+Role base / baseline / audited HEAD: 3c5a6ee7b37ff1408bb7a42ea489fc8b916ac764. Track base: ab06d79. Phase base: 72e9ce1.
+
+Checks:
+- HEAD confirmed 3c5a6ee; git status clean. git diff 3c5a6ee..HEAD is empty (no later commit).
+- Latest phase-acceptance: phase-acceptance-3c5a6ee.json (run 12573), pass, baseline and audited HEAD 3c5a6ee. Earlier phase-acceptance-11e6602.json (pass at 11e6602) is superseded; its audited HEAD is an ancestor of HEAD.
+- track-scope ab06d79..3c5a6ee: 17 IN SCOPE, 3 SKIPPED (0bbaf4a, 0a077d8, 2faa161: no tag, no path). PATH lines: test-strategy.md, board.test.ts, render.test.ts, measure/tracks.md, plan.md, two archive cards (daniel_gate, research_paper2). Diff 3c5a6ee..HEAD is empty, so the diff and PATH lines match trivially.
+- Gates (via heavy-run.sh):
+  - PROJECT_LINT -> parity: ok x2, exit 0.
+  - PROJECT_CHECKS -> bash tests/dsh/run.sh: 15 passed, 0 failed, exit 0 (test-registry.sh all PASS).
+  - PROJECT_TESTS -> bash tests/spec_review_gate/run.sh (all suites PASS) and node --test: 393 tests, 393 pass, 0 fail, exit 0.
+  - Extension gate -> tsc clean, Test Files 26 passed, Tests 563 passed, exit 0.
+  - Bundles rebuilt in /tmp/opencode/final-acceptance-3c5a6ee/: PANEL_MATCH, SERVICE_MATCH.
+  - README FR-4 greps: OK x4.
+  - Closeout check: PASS, exit 0 for all six moved cards.
+  - History: git log --follow shows pre-move commits for all six moved cards.
+- Scope: since ab06d79 outside measure/ only the planned extension files; no change in tests/plugins/scripts/skills; service/main.js unchanged.
+- No .skip/.only/.todo. Adversarial suite sha256 7ac917c4 equals the checked draft.
+- A5: no hit in plan.md. A6: track entry in measure/tracks.md makes no outcome claim (understates, closeout Nit). A9: no test/script/plugin references the six moved cards or this track.
+- Plan: Tasks 1.1-1.7 [x] with resolving SHAs (3b36d8b, 3b36d8b, 0bbaf4a, 0bbaf4a, 4a130cf, 0a077d8, 2faa161 + 1e9bce8); Task 1.8 [b] deferred:final-acceptance.
+
+Nonblocking (closeout Nits): F1 stale planning-only status text; F2 pending closeout_commit_sha text in six manifests; F3 accept_family registry description equals metadata (SHA 0db4b17 kept); F4 track-scope skips untagged commits; F5 carried reviewer/adversarial Nits.
+
+MEASURE_AGENT_RESULT
+role: measure-final-acceptance
+status: complete
+track: measure_status_next_ready_20261219
+phase: Phase 1: Next ready line
+commits: none (gate-only role); audited 3c5a6ee7b37ff1408bb7a42ea489fc8b916ac764
+tests_run: heavy-run.sh PROJECT_LINT -> pass, exit 0; PROJECT_CHECKS -> pass, 15 passed 0 failed; PROJECT_TESTS -> pass, 393 pass 0 fail; extension tsc + vitest -> pass, 26 files 563 tests; bundle rebuild cmp -> pass; closeout check for six moved cards -> pass
+files_changed: measure/runs/measure_status_next_ready_20261219/final-acceptance-3c5a6ee.json, measure/runs/measure_status_next_ready_20261219/final-acceptance-3c5a6ee.log (gate-only role; no code, tests, bundles, README, plan.md, metadata, registry, or archive changed)
+plan_updates: none by this role; Tasks 1.1-1.7 are [x] with SHA evidence and Task 1.8 is [b] deferred:final-acceptance
+known_failures: none
+handoff: Final acceptance passes at HEAD 3c5a6ee7b37ff1408bb7a42ea489fc8b916ac764 (run 12579). All configured gates exit 0 and the latest phase-acceptance (run 12573) audits the same HEAD. Route to measure-closeout for the archive move; closeout should refresh the stale status text (F1), the pending manifest closeout_commit_sha text (F2), and record actual_tasks.
+END_MEASURE_AGENT_RESULT

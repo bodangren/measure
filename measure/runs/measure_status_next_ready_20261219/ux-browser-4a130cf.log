@@ -1,0 +1,70 @@
+ux-browser-review log, track measure_status_next_ready_20261219, Phase 1: Next ready line, Task 1.5
+ra-quota run_id 12526. Route claude-agent/sonnet#xhigh.
+phase_base_sha 72e9ce1978ba54aa28d4636acf1f71404fdd19f0
+audited HEAD / role_base_sha 4a130cf9a76c408a18ae28c21d48980154e0fede (git rev-parse HEAD confirmed, status clean at the start)
+Code under review: 0bbaf4a (render.ts header line, styles.ts `.mb .next-ready`, panel/main.js)
+
+VERDICT: pass. 0 blocking findings. 1 nonblocking Nit (UX-1).
+
+1. FR-1 expected card (computed from the live files, not from the spec fixture)
+   Time: 2026-12-19T08:22Z. tracks.md, the Auth Adapter plan, and the Visit Lesson Demo plan were unchanged since 07:17Z.
+   - Registry #1 Visit Lesson Demo (registry [~]): the first not-done task is [b] with deferred:advantage-pr -> Waits for PM. It does not win.
+   - Registry #2 Auth Adapter With Two Modes: registered, not shelved, one [ ] task, no earlier [b] or [~] task -> state next with a current task. It wins.
+   - Registry #5 WWW Reel Posts: task 3 is now [ ] (state next) but it comes after #2. It does not win.
+   Independent rebuild without the board code (scripts/indep-fr1.py, scripts/indep-line.py): title + `Next ready:` + 140 character label + `…` gives a 183 character line.
+   The rebuilt line equals the loader line (nextReady of the real loader over a file-system host): True.
+
+2. The line text (exact, header of reading-advantage-monorepo; the same at 390, 980, and 1280 px, section closed and open)
+   Next ready: Auth Adapter With Two Modes · Task: Author spec.md and plan phases from the sources above (scope: the adapter in packages/auth/src/account-adapter and the directory port …
+   The probe compared the DOM text with the expected line in each state: equalsExpected True at 390, 980, 1280.
+
+3. Checks at each width (light theme; dark theme also run on the invented data)
+   - Sideways scroll: documentElement.scrollWidth == innerWidth (390/390, 980/980, 1280/1280) on the real-data page (initial, closed, reopened), the invented-data page, and the states harness. body.scrollWidth also equals innerWidth. The preview debug line agrees.
+   - Wrap: real-data line is 5 lines at 390 px, 2 lines at 980 px, 1 line at 1280 px. scrollWidth == clientWidth on the line (no cut text). The line is inside the section left and right edges and below the toggle. The count chips wrap inside the toggle and never touch the line.
+   - Long input (states harness): a 150 character unbroken token in the title and in the task wraps to 9 lines at 390 px, 5 lines at 980 px, 3 lines at 1280 px. No sideways scroll.
+   - Closed and open: the line shows with the section closed (board hidden) and open.
+   - Loading and error sections show no Next ready line. A ready section with no card shows `Next ready: none`.
+   - Contrast of --oc-muted on --oc-elevated: 5.9:1 light, 6.08:1 dark (at least 4.5:1). Font size 13.6px.
+   - Focus order: 12 Tab presses at each width; no stop inside .next-ready. The span has tabIndex -1, no tabindex attribute, no role, no focusable child, no button, no data-action.
+   - Accessibility snapshot (390 px): h2 level 2 holds the toggle button (expanded) and a text node with the Next ready line. The heading name is the repo id, the six counts, and the line (UX-1 Nit; same as review-c F1).
+   - Visual look: the focus ring of the toggle ends about 6 px above the first text line, so the ring and the line do not touch. The hover shade covers the toggle only; the line sits on the section surface. FR-3 asks for plain text, so this is as the spec says.
+
+4. Screenshot paths
+   Real data (private folder, not in the repo): /home/daniebo/.local/share/measure-board-private/shots-next-ready/
+     real-390-light-open-cli.png, real-390-light-open.png, real-980-light-open.png, real-1280-light-open.png
+     real-390-light-closed.png, real-980-light-closed.png, real-1280-light-closed.png
+     real-{390,980,1280}-light-header-open.png, real-{390,980,1280}-light-header-closed.png
+     probe-real-light.json, a11y-real-390.txt
+   Real-data page: /home/daniebo/.local/share/measure-board-private/preview-next-ready/preview.html (board captured 2026-12-19T08:22:54Z)
+   Invented data (in the repo): measure/runs/measure_status_next_ready_20261219/shots/
+     invented-{390,980,1280}-light-open.png, invented-{390,980,1280}-{light,dark}-closed.png
+     invented-{390,980,1280}-{light,dark}-header-{open,closed}.png
+     states-{390,980,1280}-{light,dark}-closed.png, states-{390,980,1280}-{light,dark}-header-closed.png
+     probe-invented-{light,dark}.json, probe-states-{light,dark}.json, a11y-invented-390.txt
+   Scripts (throwaway): measure/runs/measure_status_next_ready_20261219/scripts/
+
+5. Tool note
+   The Playwright CLI full-page capture of the real-data page at 390 px failed twice (`Unable to capture screenshot`, page height 2931 px). It passed with --wait-for-timeout=500 and with the Node API. The 980 and 1280 px CLI captures passed at the first run. This is not a product defect.
+   The browser was headless Chromium through Playwright 1.61.0 (the method of the brief), not the Kimi WebBridge.
+
+6. Findings
+   blocking: none
+   nonblocking: UX-1 [Nit] ux-browser-review: the span sits inside h2.repo-head, so the heading name holds the whole line. Same point as review-c F1. No change is required by FR-2 or FR-3.
+
+7. Gate
+   Command: python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py role-gate --repo /home/daniebo/Desktop/measure --role ux-browser-review --track measure_status_next_ready_20261219 --phase "Phase 1: Next ready line" --baseline 72e9ce1978ba54aa28d4636acf1f71404fdd19f0 --result-file measure/runs/measure_status_next_ready_20261219/ux-browser-4a130cf.json --log-file measure/runs/measure_status_next_ready_20261219/ux-browser-4a130cf.log
+   Environment: PROJECT_DEV_URL=file:///home/daniebo/Desktop/measure/extensions/measure-status/preview/preview.html (the invented-data preview; PROJECT_DEV_URL is empty in measure/gates.json)
+   Result: PASS: ux-browser-review gate passed (exit 0)
+
+MEASURE_AGENT_RESULT
+role: ux-browser-review
+status: complete
+track: measure_status_next_ready_20261219
+phase: Phase 1: Next ready line
+commits: none
+tests_run: browser probes of 390, 980, 1280 px on real and invented data (pass: no sideways scroll, line equals FR-1 card); role-gate ux-browser-review with PROJECT_DEV_URL set to the invented-data preview (pass)
+files_changed: measure/runs/measure_status_next_ready_20261219/ux-browser-4a130cf.json, ux-browser-4a130cf.log, shots/ (38 files), scripts/ (8 throwaway files)
+plan_updates: none
+known_failures: none
+handoff: ra-quota run_id 12526. Pass at 4a130cf. The header line names Auth Adapter With Two Modes, the FR-1 card of the live monorepo board. Task 1.5 can close with the line text and the screenshot paths in this log. Nit UX-1 (heading name includes the line) is the same point as review-c F1; no change required. The orchestrator commits the shots/ and scripts/ files; real-data images stay in /home/daniebo/.local/share/measure-board-private/shots-next-ready/. The shots/ folder is about 6.5 MB.
+END_MEASURE_AGENT_RESULT

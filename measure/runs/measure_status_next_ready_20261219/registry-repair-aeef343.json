@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "role": "measure-closeout",
+  "status": "pass",
+  "ra_quota_run_id": 12566,
+  "track": "measure_status_next_ready_20261219",
+  "task": "Task 1.7 registry repair (final acceptance F1, run 12553)",
+  "pre_closeout_head": "aeef343",
+  "commits": {
+    "archive": "2faa161 measure(registry): archive six closed light cards (final acceptance F1)",
+    "task_1_7_sha_line": "6db47dd measure(plan): Task 1.7 records registry repair commit 2faa161",
+    "closure_shas": "1e9bce8 measure(registry): record closure SHAs of two archived light cards",
+    "task_1_7_closure_sha_line": "1aae677 measure(plan): Task 1.7 records closure commit 1e9bce8"
+  },
+  "closure_sha_checks": [
+    {"card": "research_paper1_20261127", "task": "Task 8", "sha": "d3c6b6f", "resolves": true},
+    {"card": "research_paper1_20261127", "task": "Task 9", "sha": "0903570", "resolves": true},
+    {"card": "measure_status_daniel_gate_20261127", "task": "Task 4", "sha": "2ed7c5b", "resolves": true},
+    {"card": "measure_status_daniel_gate_20261127", "task": "Task 5", "sha": "d3c6b6f", "resolves": true},
+    {"card": "measure_status_daniel_gate_20261127", "task": "Task 6", "sha": "8ecf90c", "resolves": true},
+    {"card": "research_paper2_20261129", "task": "Tasks 1, 2, 3, 4, 6, 7", "sha": "02e033d", "resolves": true}
+  ],
+  "a9_hits": {
+    "before_move": "git grep for measure/tracks/<id>/ over tracked files: none in tests/ or scripts/",
+    "after_move": "git grep for measure/tracks/<id>/ over tracked files: none"
+  },
+  "commands": [
+    {"command": "heavy-run.sh -c 'bash tests/dsh/test-registry.sh'", "exit": 0, "rerun": true},
+    {"command": "heavy-run.sh -c 'bash tests/dsh/run.sh'", "exit": 0, "summary": "15 passed, 0 failed", "rerun": true},
+    {"command": "heavy-run.sh -c 'python3 .../measure_interphase_checks.py closeout --repo /home/daniebo/Desktop/measure --track research_paper1_20261127'", "exit": 0},
+    {"command": "heavy-run.sh -c 'python3 .../measure_interphase_checks.py closeout --repo /home/daniebo/Desktop/measure --track measure_status_daniel_gate_20261127'", "exit": 0},
+    {"command": "heavy-run.sh -c 'python3 .../measure_interphase_checks.py closeout --repo /home/daniebo/Desktop/measure --track measure_status_repo_graph_20261129'", "exit": 0},
+    {"command": "heavy-run.sh -c 'python3 .../measure_interphase_checks.py closeout --repo /home/daniebo/Desktop/measure --track measure_skill_move37_20261129'", "exit": 0},
+    {"command": "heavy-run.sh -c 'python3 .../measure_interphase_checks.py closeout --repo /home/daniebo/Desktop/measure --track research_paper2_20261129'", "exit": 0},
+    {"command": "heavy-run.sh -c 'python3 .../measure_interphase_checks.py closeout --repo /home/daniebo/Desktop/measure --track measure_orchestrator_accept_family_20261203'", "exit": 0}
+  ],
+  "handoff": "none; not pushed"
+}

@@ -1,0 +1,14 @@
+Step 2 (after the unblock): the suite is committed in 0a077d8 and the result JSON is pass.
+
+MEASURE_AGENT_RESULT
+role: adversarial-testing
+status: complete
+track: measure_status_next_ready_20261219
+phase: Phase 1: Next ready line
+commits: 0a077d8
+tests_run: bunx vitest run src/adversarial-next-ready.test.ts exit 0 (96 passed); bunx tsc -p . --noEmit via heavy-run.sh exit 0; full bunx vitest run via heavy-run.sh exit 0 (26 files, 563 tests); 23 of 23 out-of-tree mutants fail at least one test; role-gate result in the final message
+files_changed: extensions/measure-status/src/adversarial-next-ready.test.ts (new, 897 lines, sha256 7ac917c47c765b655f727f36817f7166872e777380e503524424cb00c133cf7b)
+plan_updates: none (plan markers untouched)
+known_failures: none; nonblocking Nits F1 (empty task text gives a trailing separator), F2 (taskLabel can split a surrogate pair), F3 (FR-1 has no age rule) in the result JSON
+handoff: ra-quota run_id 12517. The code under test has no blocking defect. The audited HEAD is 0a077d8238e8816f84f407e7cc1034f146e45dca. Three report rows record F1, F2, and F3 and stay valid until the code changes. Task 1.6 can close with this commit.
+END_MEASURE_AGENT_RESULT

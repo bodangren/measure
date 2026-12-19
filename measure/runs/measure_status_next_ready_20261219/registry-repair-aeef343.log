@@ -1,0 +1,13 @@
+MEASURE_AGENT_RESULT
+role: measure-closeout
+status: pass
+track: measure_status_next_ready_20261219
+phase: Phase 1: Task 1.7 registry repair (final acceptance F1, run 12553)
+ra_quota_run_id: 12566
+commits: 2faa161 measure(registry): archive six closed light cards (final acceptance F1); 6db47dd measure(plan): Task 1.7 records registry repair commit 2faa161; 1e9bce8 measure(registry): record closure SHAs of two archived light cards; 1aae677 measure(plan): Task 1.7 records closure commit 1e9bce8; pre-closeout HEAD aeef343
+tests_run: bash tests/dsh/test-registry.sh via heavy-run.sh exit 0 (rerun); bash tests/dsh/run.sh via heavy-run.sh exit 0 (rerun, summary 15 passed, 0 failed); closeout check via heavy-run.sh exit 0 for all six cards: research_paper1_20261127, measure_status_daniel_gate_20261127, measure_status_repo_graph_20261129, measure_skill_move37_20261129, research_paper2_20261129, measure_orchestrator_accept_family_20261203; A9 git grep before and after the moves: no hits in tracked tests/ or scripts/
+files_changed: six folders git mv to measure/archive/; metadata.json for five cards (new) and accept_family (done, completed 2026-12-03); closeout manifest in each archive folder; measure/tracks.md (six entries moved to Archived); research_paper1 plan Tasks 8 and 9 (SHAs d3c6b6f, 0903570); daniel_gate plan Tasks 4, 5, 6 (SHAs 2ed7c5b, d3c6b6f, 8ecf90c); paper2 plan Tasks 1, 2, 3, 4, 6, 7 (SHA 02e033d)
+plan_updates: Task 1.7 of measure_status_next_ready_20261219 set to [x] with Evidence and SHAs 2faa161, 1e9bce8 (guard: [~] set for the edits and returned to [x])
+known_failures: none. Closeout for daniel_gate and paper2 passes after the PM answer (option a); the SHAs were verified by the orchestrator against each commit's files.
+handoff: none. Not pushed.
+END_MEASURE_AGENT_RESULT

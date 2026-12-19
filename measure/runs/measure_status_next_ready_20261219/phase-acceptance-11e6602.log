@@ -1,0 +1,32 @@
+Role: measure-phase-acceptance. ra-quota run_id 12541. Route: opencode-go/deepseek-v4.1-flash.
+Track: measure_status_next_ready_20261219. Phase: "Phase 1: Next ready line" (P1).
+phase_base_sha: 72e9ce1978ba54aa28d4636acf1f71404fdd19f0
+role_base_sha: 11e6602d023bae554e267b2f4b8f7460fa193c49
+audited_head_sha: 11e6602d023bae554e267b2f4b8f7460fa193c49
+Result JSON: measure/runs/measure_status_next_ready_20261219/phase-acceptance-11e6602.json
+
+Verdict: PASS.
+
+Checks run:
+- git rev-parse HEAD => 11e6602d023bae554e267b2f4b8f7460fa193c49 (current, clean tree).
+- Commits after review HEAD f2b322f: 59c51d1, ec000e8, 11e6602 change only plan.md; 0a077d8 adds only extensions/measure-status/src/adversarial-next-ready.test.ts. Implementation content unchanged since 0bbaf4a.
+- Gate command via heavy-run.sh: cd extensions/measure-status && bunx tsc -p . --noEmit && bunx vitest run => 26 files, 563 tests passed, exit 0.
+- Bundles: rebuild panel/main.ts and service/main.ts to /tmp/opencode; cmp against committed files => PANEL_MATCH, SERVICE_MATCH.
+- README gate: four fixed-string greps in "The board" => all exit 0.
+- FR-1 nextReady (board.ts:360-372); FR-2 line and none and 140+ellipsis (render.ts:338-341, board.ts:264); F2 loading/error filled with no nextLine (render.ts:323-331); FR-3 scope diff; FR-4 README; NFR-1 purity; NFR-2 CSS var(--oc-muted) and overflow-wrap:anywhere; NFR-3 bundles.
+- Plan Tasks 1.1-1.6 all [x] with SHA evidence: 3b36d8b, 3b36d8b, 0bbaf4a, 0bbaf4a, 4a130cf, 0a077d8.
+- Prerequisites: spec-review pass; review-a pass; review-c pass and duel tie; adversarial pass (96 tests, 23/23 mutants); ux-browser-review pass at 390/980/1280 px; Review B not applicable per test-strategy 3.5.
+- Role-gate: PASS: phase-acceptance gate passed, GATE_EXIT=0.
+
+MEASURE_AGENT_RESULT
+role: measure-phase-acceptance
+status: pass
+track: measure_status_next_ready_20261219
+phase: Phase 1: Next ready line
+commits: 3b36d8b, f764ae5, 1bf3e73, 0bbaf4a, f2b322f, 59c51d1, ec000e8, 0a077d8, 4a130cf, 11e6602
+tests_run: heavy-run.sh -c "cd extensions/measure-status && bunx tsc -p . --noEmit && bunx vitest run" -> exit 0, 26 files, 563 tests passed
+files_changed: measure/runs/measure_status_next_ready_20261219/phase-acceptance-11e6602.json, measure/runs/measure_status_next_ready_20261219/phase-acceptance-11e6602.log (gate-only role; no code, tests, README, bundles, or plan.md changed)
+plan_updates: none by this role; all Phase 1 tasks 1.1-1.6 are [x] with SHA evidence
+known_failures: none
+handoff: Phase 1 accepted at HEAD 11e6602d023bae554e267b2f4b8f7460fa193c49 (phase_base_sha 72e9ce1978ba54aa28d4636acf1f71404fdd19f0). Allowed test-only commit after prior reviews: 0a077d8 (src/adversarial-next-ready.test.ts only). Plan-only commits 59c51d1, ec000e8, 11e6602 do not change implementation. Every FR and NFR of spec.md verified against code and rerun commands. Next: closeout.
+END_MEASURE_AGENT_RESULT

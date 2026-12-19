@@ -1,0 +1,17 @@
+ARIA snapshot of the monorepo section header (invented, 390 px):
+- 'heading "reading-advantage-monorepo 24 Planned 53 In progress 25 Waits for PM 6 Not archived 4 Waits for Daniel 236 Done Next ready: Fig wicker an walnut urn kelp ferry ox loam · Fig marsh urn bramble urn meadow jasmine tassel gull fjord an harrow garret urn urn elm fig elm reed tinker jerkin orchard hazel cedar of urn" [level=2]':
+  - button "reading-advantage-monorepo 24 Planned 53 In progress 25 Waits for PM 6 Not archived 4 Waits for Daniel 236 Done" [expanded]
+  - text: "Next ready: Fig wicker an walnut urn kelp ferry ox loam · Fig marsh urn bramble urn meadow jasmine tassel gull fjord an harrow garret urn urn elm fig elm reed tinker jerkin orchard hazel cedar of urn"
+
+DOM facts:
+{
+  "h2Children": [
+    "button.repo-toggle",
+    "span.next-ready"
+  ],
+  "spanTag": "SPAN",
+  "spanTabIndex": -1,
+  "spanRole": null,
+  "spanAriaHidden": null,
+  "toggleAriaExpanded": "true"
+}

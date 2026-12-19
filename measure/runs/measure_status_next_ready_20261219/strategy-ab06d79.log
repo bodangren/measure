@@ -1,0 +1,26 @@
+Role: measure-strategy. ra-quota run_id 12477. Route: opencode-go/deepseek-v4.1-flash.
+Track: measure_status_next_ready_20261219. Phase: "Phase 1: Next ready line" (P1).
+Role base: ab06d79. Strategy commit: 72e9ce1 (docs(measure): test strategy for the next ready card track).
+Strategy file: measure/tracks/measure_status_next_ready_20261219/test-strategy.md.
+
+Decisions settled for Red/Green:
+- F2: the Next ready line shows in the header of a ready repo board only; loading and error headers keep current markup and show no Next ready text.
+- F4: both bundles are rebuilt with the README Build commands and committed with source; only panel/main.js is expected to change, and service/main.js may show no diff.
+- F5: nextReady(board: RepoBoard) returns Card or null; null when no card qualifies.
+- F1: shelved cards are excluded by position !== null && taskText !== null, with a test case.
+- F3: unit tests use invented fixtures; Task 1.5 looks at reading-advantage-monorepo for the live browser check.
+
+Commands verified: extensions/measure-status/package.json and tsconfig.json exist; vite/vitest, tsc, esbuild, and openchamber-guest-bundle binaries exist; targeted baseline command ran 3 files and 90 passing tests.
+
+MEASURE_AGENT_RESULT
+role: strategy
+status: complete
+track: measure_status_next_ready_20261219
+phase: Phase 1: Next ready line
+commits: 72e9ce1
+tests_run: cd extensions/measure-status && bunx vitest run src/board.test.ts src/render.test.ts src/source.test.ts -> 3 files, 90 tests passed (targeted baseline; full suite, tsc, and rebuild not run by strategy)
+files_changed: measure/tracks/measure_status_next_ready_20261219/test-strategy.md (committed 72e9ce1); measure/runs/measure_status_next_ready_20261219/strategy-ab06d79.log (untracked)
+plan_updates: none
+known_failures: none
+handoff: ra-quota run_id 12477. Strategy committed as 72e9ce1. Capture immutable phase_base_sha immediately after 72e9ce1 lands and before Task 1.1 edits: run git rev-parse HEAD; do not use ab06d79. Phase 1 risk is low. Settled F2 (line on ready boards only), F4 (both bundles rebuilt; service/main.js may have no diff), F5 (nextReady returns Card or null), F1 shelved exclusion. Review B security not applicable; Review C UX/API and UX browser review apply via Task 1.5 look check at 390/980/1280 px; adversarial scope covers HTML escaping, long titles, empty board, and excluded cards. A1-A11 coverage recorded in test-strategy.md.
+END_MEASURE_AGENT_RESULT

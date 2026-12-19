@@ -1,6 +1,6 @@
 # Spec: Board names the next ready card
 
-Track: measure_status_next_ready_20261219. Type: feature. Status: planned, not funded. Source: PM assignment for Daniel, 2026-12-19.
+Track: measure_status_next_ready_20261219. Type: feature. Status: funded 2026-12-19; Phase 1 accepted at 3c5a6ee by runs 12573 and 12579. Source: PM assignment for Daniel, 2026-12-19.
 
 ## Problem
 

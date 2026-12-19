@@ -1,0 +1,691 @@
+=== measure-mid-red RED run 2026-12-19T14:26:32+07:00
+phase_base_sha=72e9ce1978ba54aa28d4636acf1f71404fdd19f0
+RED_TEST_COMMAND: cd extensions/measure-status && bunx vitest run src/board.test.ts src/render.test.ts src/source.test.ts
+HEAD=72e9ce1978ba54aa28d4636acf1f71404fdd19f0
+
+ RUN  v5.1.1 /home/daniebo/Desktop/measure/extensions/measure-status
+
+ ❯ src/board.test.ts (81 tests | 12 failed) 29ms
+   ❯ nextReady (FR-1) (12)
+     × returns the second entry of the acceptance example, with its task label 3ms
+     × variant A: a running first entry does not win, the second entry still does 1ms
+     × variant B: a Done second entry does not win, the third entry does 0ms
+     × variant C: no entry qualifies and an empty board gives null 0ms
+     × skips a shelved card that keeps the state next 2ms
+     × skips a Done card 0ms
+     × skips a Waits for PM card 0ms
+     × skips a Waits for Daniel card 0ms
+     × skips a card with no plan 0ms
+     × skips a card the registry does not name 0ms
+     × keeps registry order when the later entry has the newer file time 0ms
+     × rejects a state next card with no current task, even with done tasks in the plan 0ms
+ ❯ src/render.test.ts (25 tests | 7 failed) 28ms
+   ❯ the Next ready line of a ready section (6)
+     × shows the exact FR-2 line when the section is closed 9ms
+     × shows the exact FR-2 line when the section is open 2ms
+     × shows Next ready: none when no card qualifies 1ms
+     × keeps the line plain text: no button and no data-action in the element 1ms
+     × escapes a hostile title and a hostile task text on the line 1ms
+     × truncates a long task label at 140 characters plus the ellipsis 4ms
+   ❯ the Next ready style rule (1)
+     × holds a .mb .next-ready rule with theme variables and a wrap rule 0ms
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 19 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/board.test.ts > nextReady (FR-1) > returns the second entry of the acceptance example, with its task label
+TypeError: nextReady is not a function
+ ❯ src/board.test.ts:789:19
+    787|   test('returns the second entry of the acceptance example, with its t…
+    788|     const board = buildBoard('invented-repo', [standing(), ready(), la…
+    789|     const found = nextReady(board)
+       |                   ^
+    790|     expect(found).not.toBeNull()
+    791|     expect(found?.title).toBe('Invented Ready Track')
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/19]⎯
+
+ FAIL  src/board.test.ts > nextReady (FR-1) > variant A: a running first entry does not win, the second entry still does
+TypeError: nextReady is not a function
+ ❯ src/board.test.ts:802:12
+    800|     const board = buildBoard('invented-repo', [first, ready(), later()…
+    801|     expect(classifyTrack(first).state).toBe('running')
+    802|     expect(nextReady(board)?.title).toBe('Invented Ready Track')
+       |            ^
+    803|   })
+    804|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/19]⎯
+
+ FAIL  src/board.test.ts > nextReady (FR-1) > variant B: a Done second entry does not win, the third entry does
+TypeError: nextReady is not a function
+ ❯ src/board.test.ts:809:12
+    807|     const board = buildBoard('invented-repo', [standing(), closed, lat…
+    808|     expect(classifyTrack(closed).state).toBe('done')
+    809|     expect(nextReady(board)?.title).toBe('Invented Later Track')
+       |            ^
+    810|   })
+    811|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/19]⎯
+
+ FAIL  src/board.test.ts > nextReady (FR-1) > variant C: no entry qualifies and an empty board gives null
+TypeError: nextReady is not a function
+ ❯ src/board.test.ts:813:12
+    811|
+    812|   test('variant C: no entry qualifies and an empty board gives null', …
+    813|     expect(nextReady(buildBoard('invented-repo', [standing()]))).toBeN…
+       |            ^
+    814|     expect(nextReady(buildBoard('invented-repo', []))).toBeNull()
+    815|     expect(nextReady(buildBoard('invented-repo', [standing(), ready({ …
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/19]⎯
+
+ FAIL  src/board.test.ts > nextReady (FR-1) > skips a shelved card that keeps the state next
+AssertionError: expected undefined to be 'next' // Object.is equality
+
+- Expected:
+"next"
+
++ Received:
+undefined
+
+ ❯ src/board.test.ts:820:27
+    818|   test('skips a shelved card that keeps the state next', () => {
+    819|     const shelved = ready({ shelved: 'shelved, not done' })
+    820|     expect(shelved.state).toBe('next')
+       |                           ^
+    821|     expect(shelved.position).toBeNull()
+    822|     expect(shelved.taskText).toBeNull()
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/19]⎯
+
+ FAIL  src/board.test.ts > nextReady (FR-1) > skips a Done card
+AssertionError: expected undefined to be 'done' // Object.is equality
+
+- Expected:
+"done"
+
++ Received:
+undefined
+
+ ❯ src/board.test.ts:828:26
+    826|   test('skips a Done card', () => {
+    827|     const closed = ready({ registryMarker: 'x', folder: 'archive/ready…
+    828|     expect(closed.state).toBe('done')
+       |                          ^
+    829|     expect(winner([closed, later()])?.title).toBe('Invented Later Trac…
+    830|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/19]⎯
+
+ FAIL  src/board.test.ts > nextReady (FR-1) > skips a Waits for PM card
+TypeError: nextReady is not a function
+ ❯ winner src/board.test.ts:785:53
+    783|     })
+    784|
+    785|   const winner = (inputs: readonly TrackInput[]) => nextReady(buildBoa…
+       |                                                     ^
+    786|
+    787|   test('returns the second entry of the acceptance example, with its t…
+ ❯ src/board.test.ts:835:12
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/19]⎯
+
+ FAIL  src/board.test.ts > nextReady (FR-1) > skips a Waits for Daniel card
+TypeError: nextReady is not a function
+ ❯ winner src/board.test.ts:785:53
+    783|     })
+    784|
+    785|   const winner = (inputs: readonly TrackInput[]) => nextReady(buildBoa…
+       |                                                     ^
+    786|
+    787|   test('returns the second entry of the acceptance example, with its t…
+ ❯ src/board.test.ts:841:12
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/19]⎯
+
+ FAIL  src/board.test.ts > nextReady (FR-1) > skips a card with no plan
+AssertionError: expected undefined to be 'next' // Object.is equality
+
+- Expected:
+"next"
+
++ Received:
+undefined
+
+ ❯ src/board.test.ts:846:26
+    844|   test('skips a card with no plan', () => {
+    845|     const noPlan = ready({ plan: { kind: 'missing' } })
+    846|     expect(noPlan.state).toBe('next')
+       |                          ^
+    847|     expect(noPlan.position).toBeNull()
+    848|     expect(noPlan.taskText).toBeNull()
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/19]⎯
+
+ FAIL  src/board.test.ts > nextReady (FR-1) > skips a card the registry does not name
+AssertionError: expected undefined to be false // Object.is equality
+
+- Expected:
+false
+
++ Received:
+undefined
+
+ ❯ src/board.test.ts:854:37
+    852|   test('skips a card the registry does not name', () => {
+    853|     const unregistered = ready({ registryMarker: null })
+    854|     expect(unregistered.registered).toBe(false)
+       |                                     ^
+    855|     expect(unregistered.state).toBe('next')
+    856|     expect(unregistered.position).not.toBeNull()
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/19]⎯
+
+ FAIL  src/board.test.ts > nextReady (FR-1) > keeps registry order when the later entry has the newer file time
+TypeError: nextReady is not a function
+ ❯ src/board.test.ts:863:12
+    861|   test('keeps registry order when the later entry has the newer file t…
+    862|     const board = buildBoard('invented-repo', [standing(), ready(), la…
+    863|     expect(nextReady(board)?.title).toBe('Invented Ready Track')
+       |            ^
+    864|     const view = columnView(board, 'planned', true, false, NOW)
+    865|     expect(view.shown.map(one => one.title)).toEqual(['Invented Later …
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/19]⎯
+
+ FAIL  src/board.test.ts > nextReady (FR-1) > rejects a state next card with no current task, even with done tasks in the plan
+AssertionError: expected undefined to be 'next' // Object.is equality
+
+- Expected:
+"next"
+
++ Received:
+undefined
+
+ ❯ src/board.test.ts:873:27
+    871|       plan: { kind: 'plan', plan: plan('## Phase 1: Work\n\n- [x] Task…
+    872|     })
+    873|     expect(shelved.state).toBe('next')
+       |                           ^
+    874|     expect(shelved.position).toBeNull()
+    875|     expect(shelved.taskText).toBeNull()
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/19]⎯
+
+ FAIL  src/render.test.ts > the Next ready line of a ready section > shows the exact FR-2 line when the section is closed
+AssertionError: expected '<h2 class="repo-head"><button type="b…' to contain 'Next ready: Invented Ready Track · Ta…'
+
+Expected: "Next ready: Invented Ready Track · Task: Fix the invented level list of the demo page."
+Received: "<h2 class="repo-head"><button type="button" class="repo-toggle" data-action="toggle-section" data-repo="invented-repo" aria-expanded="false"><span class="repo-id"><span class="chev" aria-hidden="true">▸</span><span class="repo-name">invented-repo</span></span><span class="counts"><span class="count" data-zero="false"><b>1</b> Planned</span><span class="count" data-zero="true"><b>0</b> In progress</span><span class="count" data-zero="true"><b>0</b> Waits for PM</span><span class="count" data-zero="true"><b>0</b> Waits for Daniel</span><span class="count" data-zero="true"><b>0</b> Done</span></span></button></h2>"
+
+ ❯ src/render.test.ts:240:31
+    238|     const html = renderSection(readyState(readyBoard()), ui(), NOW)
+    239|     expect(html).toContain('aria-expanded="false"')
+    240|     expect(sectionHead(html)).toContain('Next ready: Invented Ready Tr…
+       |                               ^
+    241|     expect(html).toContain('class="next-ready"')
+    242|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[13/19]⎯
+
+ FAIL  src/render.test.ts > the Next ready line of a ready section > shows the exact FR-2 line when the section is open
+AssertionError: expected '<h2 class="repo-head"><button type="b…' to contain 'Next ready: Invented Ready Track · Ta…'
+
+Expected: "Next ready: Invented Ready Track · Task: Fix the invented level list of the demo page."
+Received: "<h2 class="repo-head"><button type="button" class="repo-toggle" data-action="toggle-section" data-repo="invented-repo" aria-expanded="true"><span class="repo-id"><span class="chev" aria-hidden="true">▸</span><span class="repo-name">invented-repo</span></span><span class="counts"><span class="count" data-zero="false"><b>1</b> Planned</span><span class="count" data-zero="true"><b>0</b> In progress</span><span class="count" data-zero="true"><b>0</b> Waits for PM</span><span class="count" data-zero="true"><b>0</b> Waits for Daniel</span><span class="count" data-zero="true"><b>0</b> Done</span></span></button></h2>"
+
+ ❯ src/render.test.ts:247:31
+    245|     const html = renderSection(readyState(readyBoard()), ui({ open: { …
+    246|     expect(html).toContain('aria-expanded="true"')
+    247|     expect(sectionHead(html)).toContain('Next ready: Invented Ready Tr…
+       |                               ^
+    248|   })
+    249|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[14/19]⎯
+
+ FAIL  src/render.test.ts > the Next ready line of a ready section > shows Next ready: none when no card qualifies
+AssertionError: expected '<h2 class="repo-head"><button type="b…' to contain 'Next ready: none'
+
+Expected: "Next ready: none"
+Received: "<h2 class="repo-head"><button type="button" class="repo-toggle" data-action="toggle-section" data-repo="invented-repo" aria-expanded="false"><span class="repo-id"><span class="chev" aria-hidden="true">▸</span><span class="repo-name">invented-repo</span></span><span class="counts"><span class="count" data-zero="true"><b>0</b> Planned</span><span class="count" data-zero="true"><b>0</b> In progress</span><span class="count" data-zero="true"><b>0</b> Waits for PM</span><span class="count" data-zero="true"><b>0</b> Waits for Daniel</span><span class="count" data-zero="false"><b>1</b> Done</span></span></button></h2>"
+
+ ❯ src/render.test.ts:255:31
+    253|     ])
+    254|     const html = renderSection(readyState(board), ui(), NOW)
+    255|     expect(sectionHead(html)).toContain('Next ready: none')
+       |                               ^
+    256|   })
+    257|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[15/19]⎯
+
+ FAIL  src/render.test.ts > the Next ready line of a ready section > keeps the line plain text: no button and no data-action in the element
+AssertionError: expected '<section class="repo" data-repo="inve…' to contain 'class="next-ready"'
+
+Expected: "class="next-ready""
+Received: "<section class="repo" data-repo="invented-repo"><h2 class="repo-head"><button type="button" class="repo-toggle" data-action="toggle-section" data-repo="invented-repo" aria-expanded="false"><span class="repo-id"><span class="chev" aria-hidden="true">▸</span><span class="repo-name">invented-repo</span></span><span class="counts"><span class="count" data-zero="false"><b>1</b> Planned</span><span class="count" data-zero="true"><b>0</b> In progress</span><span class="count" data-zero="true"><b>0</b> Waits for PM</span><span class="count" data-zero="true"><b>0</b> Waits for Daniel</span><span class="count" data-zero="true"><b>0</b> Done</span></span></button></h2><div class="board" hidden><div class="column" data-column="planned"><div class="col-head"><span class="col-name">Planned</span><span class="col-count">1</span></div><ul class="cards"><li class="card" data-card data-tone="none"><div class="card-title" title="Invented Ready Track">Invented Ready Track</div><div class="card-pos">Phase 1/1 · Task 1/1</div><div class="card-task" title="Task: Fix the invented level list of the demo page."><span class="marker">[ ]</span> Task: Fix the invented level list of the demo page.</div><div class="card-line">Next in line: Task: Fix the invented level list of the demo page.</div><div class="card-foot" title="Time of the last change to plan.md or metadata.json (file time, not a commit time).">Updated 1d</div></li></ul></div><div class="column" data-column="in-progress"><div class="col-head"><span class="col-name">In progress</span><span class="col-count">0</span></div><p class="empty">None</p></div><div class="column" data-column="blocked"><div class="col-head"><span class="col-name">Waits for PM</span><span class="col-count">0</span></div><p class="empty">None</p></div><div class="column" data-column="waiting"><div class="col-head"><span class="col-name">Waits for Daniel</span><span class="col-count">0</span></div><p class="empty">None</p></div><div class="column" data-column="done"><button type="button" class="col-toggle" data-action="toggle-done" data-repo="invented-repo" aria-expanded="false"><span class="col-name"><span class="chev" aria-hidden="true">▸</span>Done</span><span class="col-count">0</span></button></div></div></section>"
+
+ ❯ src/render.test.ts:260:18
+    258|   test('keeps the line plain text: no button and no data-action in the…
+    259|     const html = renderSection(readyState(readyBoard()), ui(), NOW)
+    260|     expect(html).toContain('class="next-ready"')
+       |                  ^
+    261|     const element = nextReadyElement(html)
+    262|     expect(element).not.toBe('')
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[16/19]⎯
+
+ FAIL  src/render.test.ts > the Next ready line of a ready section > escapes a hostile title and a hostile task text on the line
+AssertionError: expected '' to contain '&lt;img src=x onerror=alert(1)&gt;'
+
+- Expected
++ Received
+
+- &lt;img src=x onerror=alert(1)&gt;
+
+ ❯ src/render.test.ts:277:21
+    275|     const html = renderSection(readyState(board), ui(), NOW)
+    276|     const element = nextReadyElement(html)
+    277|     expect(element).toContain('&lt;img src=x onerror=alert(1)&gt;')
+       |                     ^
+    278|     expect(element).toContain('&quot;&gt;&lt;script&gt;')
+    279|     expect(element).not.toContain('<img')
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[17/19]⎯
+
+ FAIL  src/render.test.ts > the Next ready line of a ready section > truncates a long task label at 140 characters plus the ellipsis
+AssertionError: expected '<h2 class="repo-head"><button type="b…' to contain 'Next ready: Invented Ready Track With…'
+
+Expected: "Next ready: Invented Ready Track With A Very Long Invented Title · Task: Decide and fix the invented level list of the test page so no MISSING_MESSAGE is logged in en and th; record the commit sha and a serv…"
+Received: "<h2 class="repo-head"><button type="button" class="repo-toggle" data-action="toggle-section" data-repo="invented-repo" aria-expanded="false"><span class="repo-id"><span class="chev" aria-hidden="true">▸</span><span class="repo-name">invented-repo</span></span><span class="counts"><span class="count" data-zero="false"><b>1</b> Planned</span><span class="count" data-zero="true"><b>0</b> In progress</span><span class="count" data-zero="true"><b>0</b> Waits for PM</span><span class="count" data-zero="true"><b>0</b> Waits for Daniel</span><span class="count" data-zero="true"><b>0</b> Done</span></span></button></h2>"
+
+ ❯ src/render.test.ts:293:31
+    291|     expect(label.length).toBe(141)
+    292|     expect(label.endsWith('…')).toBe(true)
+    293|     expect(sectionHead(html)).toContain(
+       |                               ^
+    294|       'Next ready: Invented Ready Track With A Very Long Invented Titl…
+    295|     )
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[18/19]⎯
+
+ FAIL  src/render.test.ts > the Next ready style rule > holds a .mb .next-ready rule with theme variables and a wrap rule
+AssertionError: expected -1 to be greater than or equal to 0
+ ❯ src/render.test.ts:323:16
+    321|   test('holds a .mb .next-ready rule with theme variables and a wrap r…
+    322|     const at = BOARD_CSS.indexOf('.mb .next-ready')
+    323|     expect(at).toBeGreaterThanOrEqual(0)
+       |                ^
+    324|     const close = BOARD_CSS.indexOf('}', at)
+    325|     expect(close).toBeGreaterThan(at)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[19/19]⎯
+
+
+ Test Files  2 failed | 1 passed (3)
+      Tests  19 failed | 92 passed (111)
+   Start at  14:26:32
+   Duration  244ms (transform 48%, tests 25%, import 22%, worker 4%)
+
+EXIT=1
+
+=== measure-mid-red RED run 2 2026-12-19T14:28:01+07:00 (fixture fix: classifyTrack on TrackInput)
+RED_TEST_COMMAND: cd extensions/measure-status && bunx vitest run src/board.test.ts src/render.test.ts src/source.test.ts
+
+ RUN  v5.1.1 /home/daniebo/Desktop/measure/extensions/measure-status
+
+ ❯ src/board.test.ts (81 tests | 12 failed) 28ms
+   ❯ nextReady (FR-1) (12)
+     × returns the second entry of the acceptance example, with its task label 4ms
+     × variant A: a running first entry does not win, the second entry still does 0ms
+     × variant B: a Done second entry does not win, the third entry does 0ms
+     × variant C: no entry qualifies and an empty board gives null 0ms
+     × skips a shelved card that keeps the state next 0ms
+     × skips a Done card 0ms
+     × skips a Waits for PM card 0ms
+     × skips a Waits for Daniel card 0ms
+     × skips a card with no plan 0ms
+     × skips a card the registry does not name 0ms
+     × keeps registry order when the later entry has the newer file time 0ms
+     × rejects a state next card with no current task, even with done tasks in the plan 0ms
+ ❯ src/render.test.ts (25 tests | 7 failed) 30ms
+   ❯ the Next ready line of a ready section (6)
+     × shows the exact FR-2 line when the section is closed 9ms
+     × shows the exact FR-2 line when the section is open 3ms
+     × shows Next ready: none when no card qualifies 1ms
+     × keeps the line plain text: no button and no data-action in the element 1ms
+     × escapes a hostile title and a hostile task text on the line 1ms
+     × truncates a long task label at 140 characters plus the ellipsis 6ms
+   ❯ the Next ready style rule (1)
+     × holds a .mb .next-ready rule with theme variables and a wrap rule 0ms
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 19 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/board.test.ts > nextReady (FR-1) > returns the second entry of the acceptance example, with its task label
+TypeError: nextReady is not a function
+ ❯ src/board.test.ts:789:19
+    787|   test('returns the second entry of the acceptance example, with its t…
+    788|     const board = buildBoard('invented-repo', [standing(), ready(), la…
+    789|     const found = nextReady(board)
+       |                   ^
+    790|     expect(found).not.toBeNull()
+    791|     expect(found?.title).toBe('Invented Ready Track')
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/19]⎯
+
+ FAIL  src/board.test.ts > nextReady (FR-1) > variant A: a running first entry does not win, the second entry still does
+TypeError: nextReady is not a function
+ ❯ src/board.test.ts:802:12
+    800|     const board = buildBoard('invented-repo', [first, ready(), later()…
+    801|     expect(classifyTrack(first).state).toBe('running')
+    802|     expect(nextReady(board)?.title).toBe('Invented Ready Track')
+       |            ^
+    803|   })
+    804|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/19]⎯
+
+ FAIL  src/board.test.ts > nextReady (FR-1) > variant B: a Done second entry does not win, the third entry does
+TypeError: nextReady is not a function
+ ❯ src/board.test.ts:809:12
+    807|     const board = buildBoard('invented-repo', [standing(), closed, lat…
+    808|     expect(classifyTrack(closed).state).toBe('done')
+    809|     expect(nextReady(board)?.title).toBe('Invented Later Track')
+       |            ^
+    810|   })
+    811|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/19]⎯
+
+ FAIL  src/board.test.ts > nextReady (FR-1) > variant C: no entry qualifies and an empty board gives null
+TypeError: nextReady is not a function
+ ❯ src/board.test.ts:813:12
+    811|
+    812|   test('variant C: no entry qualifies and an empty board gives null', …
+    813|     expect(nextReady(buildBoard('invented-repo', [standing()]))).toBeN…
+       |            ^
+    814|     expect(nextReady(buildBoard('invented-repo', []))).toBeNull()
+    815|     expect(nextReady(buildBoard('invented-repo', [standing(), ready({ …
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/19]⎯
+
+ FAIL  src/board.test.ts > nextReady (FR-1) > skips a shelved card that keeps the state next
+TypeError: nextReady is not a function
+ ❯ winner src/board.test.ts:785:53
+    783|     })
+    784|
+    785|   const winner = (inputs: readonly TrackInput[]) => nextReady(buildBoa…
+       |                                                     ^
+    786|
+    787|   test('returns the second entry of the acceptance example, with its t…
+ ❯ src/board.test.ts:824:12
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/19]⎯
+
+ FAIL  src/board.test.ts > nextReady (FR-1) > skips a Done card
+TypeError: nextReady is not a function
+ ❯ winner src/board.test.ts:785:53
+    783|     })
+    784|
+    785|   const winner = (inputs: readonly TrackInput[]) => nextReady(buildBoa…
+       |                                                     ^
+    786|
+    787|   test('returns the second entry of the acceptance example, with its t…
+ ❯ src/board.test.ts:831:12
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/19]⎯
+
+ FAIL  src/board.test.ts > nextReady (FR-1) > skips a Waits for PM card
+TypeError: nextReady is not a function
+ ❯ winner src/board.test.ts:785:53
+    783|     })
+    784|
+    785|   const winner = (inputs: readonly TrackInput[]) => nextReady(buildBoa…
+       |                                                     ^
+    786|
+    787|   test('returns the second entry of the acceptance example, with its t…
+ ❯ src/board.test.ts:837:12
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/19]⎯
+
+ FAIL  src/board.test.ts > nextReady (FR-1) > skips a Waits for Daniel card
+TypeError: nextReady is not a function
+ ❯ winner src/board.test.ts:785:53
+    783|     })
+    784|
+    785|   const winner = (inputs: readonly TrackInput[]) => nextReady(buildBoa…
+       |                                                     ^
+    786|
+    787|   test('returns the second entry of the acceptance example, with its t…
+ ❯ src/board.test.ts:843:12
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/19]⎯
+
+ FAIL  src/board.test.ts > nextReady (FR-1) > skips a card with no plan
+TypeError: nextReady is not a function
+ ❯ winner src/board.test.ts:785:53
+    783|     })
+    784|
+    785|   const winner = (inputs: readonly TrackInput[]) => nextReady(buildBoa…
+       |                                                     ^
+    786|
+    787|   test('returns the second entry of the acceptance example, with its t…
+ ❯ src/board.test.ts:852:12
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/19]⎯
+
+ FAIL  src/board.test.ts > nextReady (FR-1) > skips a card the registry does not name
+TypeError: nextReady is not a function
+ ❯ winner src/board.test.ts:785:53
+    783|     })
+    784|
+    785|   const winner = (inputs: readonly TrackInput[]) => nextReady(buildBoa…
+       |                                                     ^
+    786|
+    787|   test('returns the second entry of the acceptance example, with its t…
+ ❯ src/board.test.ts:862:12
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/19]⎯
+
+ FAIL  src/board.test.ts > nextReady (FR-1) > keeps registry order when the later entry has the newer file time
+TypeError: nextReady is not a function
+ ❯ src/board.test.ts:867:12
+    865|   test('keeps registry order when the later entry has the newer file t…
+    866|     const board = buildBoard('invented-repo', [standing(), ready(), la…
+    867|     expect(nextReady(board)?.title).toBe('Invented Ready Track')
+       |            ^
+    868|     const view = columnView(board, 'planned', true, false, NOW)
+    869|     expect(view.shown.map(one => one.title)).toEqual(['Invented Later …
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/19]⎯
+
+ FAIL  src/board.test.ts > nextReady (FR-1) > rejects a state next card with no current task, even with done tasks in the plan
+TypeError: nextReady is not a function
+ ❯ winner src/board.test.ts:785:53
+    783|     })
+    784|
+    785|   const winner = (inputs: readonly TrackInput[]) => nextReady(buildBoa…
+       |                                                     ^
+    786|
+    787|   test('returns the second entry of the acceptance example, with its t…
+ ❯ src/board.test.ts:881:12
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/19]⎯
+
+ FAIL  src/render.test.ts > the Next ready line of a ready section > shows the exact FR-2 line when the section is closed
+AssertionError: expected '<h2 class="repo-head"><button type="b…' to contain 'Next ready: Invented Ready Track · Ta…'
+
+Expected: "Next ready: Invented Ready Track · Task: Fix the invented level list of the demo page."
+Received: "<h2 class="repo-head"><button type="button" class="repo-toggle" data-action="toggle-section" data-repo="invented-repo" aria-expanded="false"><span class="repo-id"><span class="chev" aria-hidden="true">▸</span><span class="repo-name">invented-repo</span></span><span class="counts"><span class="count" data-zero="false"><b>1</b> Planned</span><span class="count" data-zero="true"><b>0</b> In progress</span><span class="count" data-zero="true"><b>0</b> Waits for PM</span><span class="count" data-zero="true"><b>0</b> Waits for Daniel</span><span class="count" data-zero="true"><b>0</b> Done</span></span></button></h2>"
+
+ ❯ src/render.test.ts:240:31
+    238|     const html = renderSection(readyState(readyBoard()), ui(), NOW)
+    239|     expect(html).toContain('aria-expanded="false"')
+    240|     expect(sectionHead(html)).toContain('Next ready: Invented Ready Tr…
+       |                               ^
+    241|     expect(html).toContain('class="next-ready"')
+    242|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[13/19]⎯
+
+ FAIL  src/render.test.ts > the Next ready line of a ready section > shows the exact FR-2 line when the section is open
+AssertionError: expected '<h2 class="repo-head"><button type="b…' to contain 'Next ready: Invented Ready Track · Ta…'
+
+Expected: "Next ready: Invented Ready Track · Task: Fix the invented level list of the demo page."
+Received: "<h2 class="repo-head"><button type="button" class="repo-toggle" data-action="toggle-section" data-repo="invented-repo" aria-expanded="true"><span class="repo-id"><span class="chev" aria-hidden="true">▸</span><span class="repo-name">invented-repo</span></span><span class="counts"><span class="count" data-zero="false"><b>1</b> Planned</span><span class="count" data-zero="true"><b>0</b> In progress</span><span class="count" data-zero="true"><b>0</b> Waits for PM</span><span class="count" data-zero="true"><b>0</b> Waits for Daniel</span><span class="count" data-zero="true"><b>0</b> Done</span></span></button></h2>"
+
+ ❯ src/render.test.ts:247:31
+    245|     const html = renderSection(readyState(readyBoard()), ui({ open: { …
+    246|     expect(html).toContain('aria-expanded="true"')
+    247|     expect(sectionHead(html)).toContain('Next ready: Invented Ready Tr…
+       |                               ^
+    248|   })
+    249|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[14/19]⎯
+
+ FAIL  src/render.test.ts > the Next ready line of a ready section > shows Next ready: none when no card qualifies
+AssertionError: expected '<h2 class="repo-head"><button type="b…' to contain 'Next ready: none'
+
+Expected: "Next ready: none"
+Received: "<h2 class="repo-head"><button type="button" class="repo-toggle" data-action="toggle-section" data-repo="invented-repo" aria-expanded="false"><span class="repo-id"><span class="chev" aria-hidden="true">▸</span><span class="repo-name">invented-repo</span></span><span class="counts"><span class="count" data-zero="true"><b>0</b> Planned</span><span class="count" data-zero="true"><b>0</b> In progress</span><span class="count" data-zero="true"><b>0</b> Waits for PM</span><span class="count" data-zero="true"><b>0</b> Waits for Daniel</span><span class="count" data-zero="false"><b>1</b> Done</span></span></button></h2>"
+
+ ❯ src/render.test.ts:255:31
+    253|     ])
+    254|     const html = renderSection(readyState(board), ui(), NOW)
+    255|     expect(sectionHead(html)).toContain('Next ready: none')
+       |                               ^
+    256|   })
+    257|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[15/19]⎯
+
+ FAIL  src/render.test.ts > the Next ready line of a ready section > keeps the line plain text: no button and no data-action in the element
+AssertionError: expected '<section class="repo" data-repo="inve…' to contain 'class="next-ready"'
+
+Expected: "class="next-ready""
+Received: "<section class="repo" data-repo="invented-repo"><h2 class="repo-head"><button type="button" class="repo-toggle" data-action="toggle-section" data-repo="invented-repo" aria-expanded="false"><span class="repo-id"><span class="chev" aria-hidden="true">▸</span><span class="repo-name">invented-repo</span></span><span class="counts"><span class="count" data-zero="false"><b>1</b> Planned</span><span class="count" data-zero="true"><b>0</b> In progress</span><span class="count" data-zero="true"><b>0</b> Waits for PM</span><span class="count" data-zero="true"><b>0</b> Waits for Daniel</span><span class="count" data-zero="true"><b>0</b> Done</span></span></button></h2><div class="board" hidden><div class="column" data-column="planned"><div class="col-head"><span class="col-name">Planned</span><span class="col-count">1</span></div><ul class="cards"><li class="card" data-card data-tone="none"><div class="card-title" title="Invented Ready Track">Invented Ready Track</div><div class="card-pos">Phase 1/1 · Task 1/1</div><div class="card-task" title="Task: Fix the invented level list of the demo page."><span class="marker">[ ]</span> Task: Fix the invented level list of the demo page.</div><div class="card-line">Next in line: Task: Fix the invented level list of the demo page.</div><div class="card-foot" title="Time of the last change to plan.md or metadata.json (file time, not a commit time).">Updated 1d</div></li></ul></div><div class="column" data-column="in-progress"><div class="col-head"><span class="col-name">In progress</span><span class="col-count">0</span></div><p class="empty">None</p></div><div class="column" data-column="blocked"><div class="col-head"><span class="col-name">Waits for PM</span><span class="col-count">0</span></div><p class="empty">None</p></div><div class="column" data-column="waiting"><div class="col-head"><span class="col-name">Waits for Daniel</span><span class="col-count">0</span></div><p class="empty">None</p></div><div class="column" data-column="done"><button type="button" class="col-toggle" data-action="toggle-done" data-repo="invented-repo" aria-expanded="false"><span class="col-name"><span class="chev" aria-hidden="true">▸</span>Done</span><span class="col-count">0</span></button></div></div></section>"
+
+ ❯ src/render.test.ts:260:18
+    258|   test('keeps the line plain text: no button and no data-action in the…
+    259|     const html = renderSection(readyState(readyBoard()), ui(), NOW)
+    260|     expect(html).toContain('class="next-ready"')
+       |                  ^
+    261|     const element = nextReadyElement(html)
+    262|     expect(element).not.toBe('')
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[16/19]⎯
+
+ FAIL  src/render.test.ts > the Next ready line of a ready section > escapes a hostile title and a hostile task text on the line
+AssertionError: expected '' to contain '&lt;img src=x onerror=alert(1)&gt;'
+
+- Expected
++ Received
+
+- &lt;img src=x onerror=alert(1)&gt;
+
+ ❯ src/render.test.ts:277:21
+    275|     const html = renderSection(readyState(board), ui(), NOW)
+    276|     const element = nextReadyElement(html)
+    277|     expect(element).toContain('&lt;img src=x onerror=alert(1)&gt;')
+       |                     ^
+    278|     expect(element).toContain('&quot;&gt;&lt;script&gt;')
+    279|     expect(element).not.toContain('<img')
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[17/19]⎯
+
+ FAIL  src/render.test.ts > the Next ready line of a ready section > truncates a long task label at 140 characters plus the ellipsis
+AssertionError: expected '<h2 class="repo-head"><button type="b…' to contain 'Next ready: Invented Ready Track With…'
+
+Expected: "Next ready: Invented Ready Track With A Very Long Invented Title · Task: Decide and fix the invented level list of the test page so no MISSING_MESSAGE is logged in en and th; record the commit sha and a serv…"
+Received: "<h2 class="repo-head"><button type="button" class="repo-toggle" data-action="toggle-section" data-repo="invented-repo" aria-expanded="false"><span class="repo-id"><span class="chev" aria-hidden="true">▸</span><span class="repo-name">invented-repo</span></span><span class="counts"><span class="count" data-zero="false"><b>1</b> Planned</span><span class="count" data-zero="true"><b>0</b> In progress</span><span class="count" data-zero="true"><b>0</b> Waits for PM</span><span class="count" data-zero="true"><b>0</b> Waits for Daniel</span><span class="count" data-zero="true"><b>0</b> Done</span></span></button></h2>"
+
+ ❯ src/render.test.ts:293:31
+    291|     expect(label.length).toBe(141)
+    292|     expect(label.endsWith('…')).toBe(true)
+    293|     expect(sectionHead(html)).toContain(
+       |                               ^
+    294|       'Next ready: Invented Ready Track With A Very Long Invented Titl…
+    295|     )
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[18/19]⎯
+
+ FAIL  src/render.test.ts > the Next ready style rule > holds a .mb .next-ready rule with theme variables and a wrap rule
+AssertionError: expected -1 to be greater than or equal to 0
+ ❯ src/render.test.ts:323:16
+    321|   test('holds a .mb .next-ready rule with theme variables and a wrap r…
+    322|     const at = BOARD_CSS.indexOf('.mb .next-ready')
+    323|     expect(at).toBeGreaterThanOrEqual(0)
+       |                ^
+    324|     const close = BOARD_CSS.indexOf('}', at)
+    325|     expect(close).toBeGreaterThan(at)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[19/19]⎯
+
+
+ Test Files  2 failed | 1 passed (3)
+      Tests  19 failed | 92 passed (111)
+   Start at  14:28:01
+   Duration  267ms (transform 57%, tests 20%, import 19%, worker 3%)
+
+EXIT=1
+
+=== commits
+3b36d8bb2674a0f4f4cf19609c1ad4d2d6da4d26 test(measure-status): failing tests for the next ready line
+f764ae5 measure(plan): mark Tasks 1.1 and 1.2 complete with Red evidence
+=== files changed vs phase_base 72e9ce1
+extensions/measure-status/src/board.test.ts
+extensions/measure-status/src/render.test.ts
+measure/tracks.md
+measure/tracks/measure_status_next_ready_20261219/plan.md
+=== gate run 1 (before result block)
+INFO: no heavy-run wrapper found; running gate commands directly
+FAIL: missing MEASURE_AGENT_RESULT block
+FAIL: expected at least one current phase task marked [~]
+GATE_EXIT=1
+MEASURE_AGENT_RESULT
+role: mid-red
+status: blocked
+track: measure_status_next_ready_20261219
+phase: Phase 1: Next ready line
+baseline_sha: 72e9ce1978ba54aa28d4636acf1f71404fdd19f0
+ra-quota_run_id: 12481
+head: f764ae5
+commits: 3b36d8b (tests + plan + tracks.md), f764ae5 (plan [x] markers)
+tests_run: cd extensions/measure-status && bunx vitest run src/board.test.ts src/render.test.ts src/source.test.ts -> exit 1, Tests 19 failed | 92 passed (111)
+files_changed: extensions/measure-status/src/board.test.ts, extensions/measure-status/src/render.test.ts, measure/tracks/measure_status_next_ready_20261219/plan.md, measure/tracks.md
+plan_updates: Tasks 1.1 and 1.2 marked [x] with 3b36d8b and evidence lines; measure/tracks.md track marker set to [~] for the guard
+known_failures: 12 new board tests fail with TypeError: nextReady is not a function (missing export); 7 new render tests fail on the missing Next ready line, the missing class=next-ready element, the missing escaped line, the missing 140+ellipsis label line, and the missing .mb .next-ready style rule; 2 new F2 guard tests (loading, error) pass now by design; 90 baseline tests still pass; RED_TEST_COMMAND exit 1 as required
+handoff: Gate conflict: the orchestrator brief step 6 sets Tasks 1.1 and 1.2 to [x] and commits plan.md, but the mid-red role-gate fails with "expected at least one current phase task marked [~]" because Phase 1 then has in_progress=0 and incomplete=3 (Tasks 1.3-1.5 are [ ]). Question: which wins? Option A (recommended): the orchestrator or Green marks Task 1.3 [~] when Green starts, and the orchestrator runs or re-runs the gate after that; no further edit from me. Option B: I leave Task 1.2 as [~] instead of [x] and commit plan.md again, then re-run the gate. Option C: I mark Task 1.3 [~] now (queued-next convention) and re-run the gate, and Green keeps the marker. Red work itself is complete and evidenced; the only gate failures are the missing result block (fixed in this block) and the missing [~] marker.
+END_MEASURE_AGENT_RESULT
+
+=== gate run 2 (with result block)
+INFO: no heavy-run wrapper found; running gate commands directly
+FAIL: expected at least one current phase task marked [~]
+GATE_EXIT=1
+=== only remaining gate failure: Phase 1 has no [~] task. Red scope, committed test change, non-test file check, result block, and the expected RED_TEST_COMMAND failure all pass.
+
+=== orchestrator answer: Option C. Task 1.3 marked [~], plan.md committed alone.
+1bf3e73e4d53269bf00a9874dbb192aa3828986b docs(measure): Task 1.3 is next for Green
+=== gate run 3 (after Option C)
+INFO: no heavy-run wrapper found; running gate commands directly
+PASS: mid-red gate passed
+GATE_EXIT=0
+=== final result block (supersedes the block above)
+MEASURE_AGENT_RESULT
+role: mid-red
+status: pass
+track: measure_status_next_ready_20261219
+phase: Phase 1: Next ready line
+baseline_sha: 72e9ce1978ba54aa28d4636acf1f71404fdd19f0
+ra-quota_run_id: 12481
+head: 1bf3e73
+commits: 3b36d8b (tests + plan + tracks.md), f764ae5 (plan [x] markers for Tasks 1.1 and 1.2), 1bf3e73 (Task 1.3 marked [~] for Green, orchestrator Option C)
+tests_run: cd extensions/measure-status && bunx vitest run src/board.test.ts src/render.test.ts src/source.test.ts -> exit 1, Tests 19 failed | 92 passed (111)
+files_changed: extensions/measure-status/src/board.test.ts, extensions/measure-status/src/render.test.ts, measure/tracks/measure_status_next_ready_20261219/plan.md, measure/tracks.md
+plan_updates: Tasks 1.1 and 1.2 marked [x] with 3b36d8b and Red evidence; Task 1.3 marked [~] for Green with 1bf3e73; measure/tracks.md track marker set to [~] for the guard
+known_failures: 12 new board tests fail with TypeError: nextReady is not a function (missing export); 7 new render tests fail on the missing Next ready line, the missing class=next-ready element, the missing escaped line, the missing 140+ellipsis label line, and the missing .mb .next-ready style rule; 2 new F2 guard tests (loading, error) pass now by design; 90 baseline tests still pass; RED_TEST_COMMAND exit 1 as required by the Red phase
+handoff: mid-red role-gate run 3 PASS (GATE_EXIT=0) at head 1bf3e73 with baseline 72e9ce1 and RED_TEST_COMMAND set. Red is done. Green (Task 1.3) keeps the [~] marker, implements nextReady in board.ts, the header line in render.ts, and the .mb .next-ready style rule with --oc-* variables only, then runs the Green gate (bunx tsc -p . --noEmit && bunx vitest run), the bundle rebuild, and the README gate of test-strategy.md section 3.2. Fixture rule for Green: invented titles only, no real reading-advantage-monorepo titles in committed tests (task-strategy 3.4 and the Red brief).
+END_MEASURE_AGENT_RESULT

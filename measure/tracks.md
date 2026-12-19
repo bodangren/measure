@@ -4,9 +4,7 @@ This file tracks all major tracks for the Measure project.
 
 ## Active Tracks
 
-- [~] **Track: Board names the next ready card** — *created 2026-12-19*
-  *Link: [./tracks/measure_status_next_ready_20261219/](./tracks/measure_status_next_ready_20261219/)*
-  *measure-status: each repo section names its next ready card, in registry order (PM 2026-12-19, for Daniel). Planned, planning only, not funded.*
+- (none)
 
 ---
 
@@ -593,3 +591,7 @@ Cancelled on 2026-10-05. Each `metadata.json` has the reason in `cancel_reason`.
 - [x] **Track: Acceptance family rule, tests are not authorship** — completed 2026-12-03
   *Link: [./archive/measure_orchestrator_accept_family_20261203/](./archive/measure_orchestrator_accept_family_20261203/)*
   *Acceptance family rule: a family that wrote only tests (Red) is not an author and may accept (Daniel, 2026-12-03).*
+
+- [x] **Track: Board names the next ready card** — completed 2026-12-19
+  *Link: [./archive/measure_status_next_ready_20261219/](./archive/measure_status_next_ready_20261219/)*
+  *measure-status: each repo section names its next ready card, in registry order (PM 2026-12-19, for Daniel).*

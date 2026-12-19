@@ -1,0 +1,76 @@
+Role: measure-final-acceptance. ra-quota run_id 12553. Route: claude-agent/sonnet#xhigh.
+Track: measure_status_next_ready_20261219. Phase: "Phase 1: Next ready line" (the only phase).
+track_base_sha: ab06d796e0dff5d80939a5944ff1bad79dec4133
+phase_base_sha: 72e9ce1978ba54aa28d4636acf1f71404fdd19f0
+role_base_sha: 11e6602d023bae554e267b2f4b8f7460fa193c49
+audited_head_sha: 11e6602d023bae554e267b2f4b8f7460fa193c49 (equals current HEAD)
+Result JSON: measure/runs/measure_status_next_ready_20261219/final-acceptance-11e6602.json
+
+Verdict: FAIL. One configured gate exits 1 for a cause outside this track.
+
+Blocking finding
+- F1 [Blocker]: PROJECT_CHECKS (bash tests/dsh/run.sh) exits 1. tests/dsh/test-registry.sh rejects six completed
+  [x] cards under "Active Tracks" in measure/tracks.md (lines 7, 11, 15, 19, 23, 27):
+  research_paper1_20261127, measure_status_daniel_gate_20261127, measure_status_repo_graph_20261129,
+  measure_skill_move37_20261129, research_paper2_20261129, measure_orchestrator_accept_family_20261203.
+  The same six violations occur at the track base ab06d79. The registry was sound at ab06d79~30 (3c694b5).
+  The entry of this track is not listed. This role cannot waive a configured gate.
+
+What passed (all at HEAD 11e6602)
+- Prior results: exactly one passing phase-acceptance result (phase-acceptance-11e6602.json). Its baseline and
+  audited HEAD both equal 11e6602, which is an ancestor of (equal to) HEAD. The path diff
+  `git -c core.quotepath=off diff --no-renames -z --name-only 11e6602 HEAD` is empty: no later commit exists.
+- track-scope (ab06d79..11e6602): 9 IN SCOPE commits, 2 SKIPPED (0bbaf4a, 0a077d8: no tag, no path).
+  PATH lines: measure/tracks/measure_status_next_ready_20261219/test-strategy.md,
+  extensions/measure-status/src/board.test.ts, extensions/measure-status/src/render.test.ts,
+  measure/tracks.md, measure/tracks/measure_status_next_ready_20261219/plan.md.
+- FR-1 board.ts:360-372; FR-2 render.ts renderSection and board.ts:264; FR-3 diff only adds nextReady, the
+  headerOf parameter, and one CSS rule; FR-4 README "The board" with four fixed-string greps OK.
+- NFR-1 pure function, no SDK, no document., no window.; NFR-2 var(--oc-muted) and overflow-wrap: anywhere,
+  no new file read, UX review shows no sideways scroll at 390, 980, 1280 px; NFR-3 panel/main.js and
+  service/main.js equal a fresh scratch build (PANEL_MATCH, SERVICE_MATCH).
+- Independent bun -e probe: acceptance example, variants A, B, C, and an unregistered entry give the spec text.
+- Extension gate via heavy-run.sh: tsc clean; Test Files 26 passed; Tests 563 passed; exit 0.
+- PROJECT_LINT: parity: ok (x2); exit 0.
+- PROJECT_TESTS: spec_review_gate suites PASS; node --test 393 pass, 0 fail; exit 0.
+- PROJECT_CHECKS: 14 passed, 1 failed (test-registry.sh); exit 1. See F1.
+- Plan: Tasks 1.1 to 1.6 are [x] with SHAs 3b36d8b, 3b36d8b, 0bbaf4a, 0bbaf4a, 4a130cf, 0a077d8. No pending task.
+- A5: no "PASS=N, FAIL=0" or "all checks pass" claim in plan.md; plan counts match the rerun.
+- A6: no "resolved" overstatement in measure/tracks.md.
+- A9: no test references a path of this track; the one archived-id mention in tests (a comment in
+  tests/spec_review_gate/test_audit_role_gate_allow.sh:3) predates this track.
+
+Nonblocking
+- F2 [Nit] closeout: plan.md:3, spec.md:3, metadata.json, and measure/tracks.md:33 still say "planned, planning
+  only, not funded" while six tasks are [x]. This is an understatement, not an A5 or A6 overstatement.
+  Closeout updates it on archive.
+- F3 [Nit] closeout: track-scope skips 0bbaf4a and 0a077d8 (no tag, no `- Paths:` line in plan.md).
+- F4 [Nit] carried: review-c F1 / UX-1 (h2 accessible name), review-a F1, adversarial F1 to F3.
+
+Role-gate output (python3 measure_interphase_checks.py role-gate --role final-acceptance ...): exit 1.
+- FAIL: audit status must be pass, got 'fail' (this is the F1 Blocker above).
+- FAIL: PROJECT_CHECKS failed (expected success, exit 1): bash tests/dsh/run.sh (test-registry.sh, summary 14 passed, 1 failed).
+- No other gate failure: no open task, no missing result block, no disposition error, PROJECT_LINT and PROJECT_TESTS gave no failure.
+
+Route note: this role runs on the route of the adversarial role (run 12517). That role committed only a test
+file (0a077d8). The rule of 0db4b17 in measure/tracks.md lets a family that wrote only tests accept.
+
+Recommended next step (orchestrator)
+- Open a small remediation track for the registry: move the six completed cards to "Archived Tracks" with the
+  metadata description, or fix their metadata. Owner: PM or the closeout of those six cards.
+- Then run final acceptance again at the new HEAD. measure/tracks.md is a path of this track, so a later commit
+  on it is not covered and needs a new audit. No code change of this track is needed.
+- Or the PM can decide to waive F1. This role cannot.
+
+MEASURE_AGENT_RESULT
+role: measure-final-acceptance
+status: fail
+track: measure_status_next_ready_20261219
+phase: Phase 1: Next ready line
+commits: none
+tests_run: heavy-run.sh -c "cd extensions/measure-status && bunx tsc -p . --noEmit && bunx vitest run" -> exit 0, 26 files, 563 tests passed; PROJECT_LINT (two check-parity.sh) -> exit 0; PROJECT_TESTS (tests/spec_review_gate/run.sh && node --test plugins/dsh-measure-guard/tests/*.test.js) -> exit 0, 393 pass, 0 fail; PROJECT_CHECKS (bash tests/dsh/run.sh) -> exit 1, 14 passed, 1 failed (test-registry.sh)
+files_changed: measure/runs/measure_status_next_ready_20261219/final-acceptance-11e6602.json, measure/runs/measure_status_next_ready_20261219/final-acceptance-11e6602.log (gate-only role; no code, tests, bundles, README, plan.md, metadata, or registry changed)
+plan_updates: none; all Phase 1 tasks 1.1-1.6 are [x] with SHA evidence
+known_failures: PROJECT_CHECKS exits 1: tests/dsh/test-registry.sh rejects six completed cards under Active Tracks in measure/tracks.md (lines 7, 11, 15, 19, 23, 27); the same six violations occur at the track base ab06d79; the entry of this track is not listed
+handoff: ra-quota run_id 12553. The work of the track is correct and complete at 11e6602d023bae554e267b2f4b8f7460fa193c49 (audited HEAD equals HEAD, no later commit). Final acceptance fails only on PROJECT_CHECKS (F1), a record-drift failure of six other cards in measure/tracks.md that predates the track. Open a registry remediation track (PM or closeout owner) or let the PM waive F1, then run final acceptance again at the new HEAD, then route to measure-closeout. Closeout must also fix the stale "planned, not funded" text (F2). Facts changed: none.
+END_MEASURE_AGENT_RESULT

@@ -1,0 +1,41 @@
+Measure Review A (correctness/architecture)
+Track: measure_status_next_ready_20261219
+Phase: Phase 1: Next ready line
+phase_base_sha: 72e9ce1978ba54aa28d4636acf1f71404fdd19f0
+role_base_sha: f2b322fac4ee030dd483aea8bcebb00edcacc863
+audited_head_sha: f2b322fac4ee030dd483aea8bcebb00edcacc863
+HEAD confirmed: f2b322fac4ee030dd483aea8bcebb00edcacc863
+
+Scope audited: git diff 72e9ce1..f2b322f (3b36d8b red tests, 0bbaf4a implementation, plan/track updates)
+
+Checks:
+- FR-1 nextReady(board) matches spec/test-strategy F1/F5: first registry-named card in registry order with state==='next', position!==null, taskText!==null. board.ts:360-372.
+- FR-2 header line uses card.taskText (taskLabel(current.text) from classifyTrack, board.ts:264/286). Format: "Next ready: <title> · <task label>" or "Next ready: none". render.ts:338-341.
+- F2: loading/error sections pass no nextLine (render.ts:325,330); ready sections always pass nextLine.
+- FR-3: no changes to columns/sort/states/counts/rail badge/comment flow. headerOf only callers updated (render.ts + panel/main.js).
+- panel/main.js matches source: esbuild rebuild to /tmp/opencode/panel-main-check.js produced identical bundle (diff empty).
+- README "The board" states FR-1 rule and FR-2 line (FR-4).
+
+Commands:
+- git rev-parse HEAD => f2b322fac4ee030dd483aea8bcebb00edcacc863 (exit 0)
+- cd extensions/measure-status && bunx vitest run src/board.test.ts src/render.test.ts src/source.test.ts => 3 files passed, 111 tests passed (exit 0)
+- cd extensions/measure-status && bunx esbuild panel/main.ts --bundle --format=iife --platform=browser --outfile=/tmp/opencode/panel-main-check.js => identical to committed panel/main.js (exit 0)
+- python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py role-gate ... => FAIL (current phase still has 1 non-deferred incomplete tasks: Task 1.5 acceptance look check is [~])
+
+Nonblocking:
+- F1 [Nit] render: nextText uses `ready.taskText ?? ''` after nextReady already guarantees taskText is non-null (render.ts:339).
+
+Verdict: PASS (no blocking findings). Role-gate command failed due to plan state (Task 1.5 still incomplete), not a code defect.
+
+MEASURE_AGENT_RESULT
+role: review-a-correctness
+status: complete
+track: measure_status_next_ready_20261219
+phase: Phase 1: Next ready line
+commits: none (audit-only)
+tests_run: cd extensions/measure-status && bunx vitest run src/board.test.ts src/render.test.ts src/source.test.ts => PASS (3 files, 111 tests); role-gate command => FAIL (plan has 1 incomplete non-deferred task: Task 1.5)
+files_changed: none (audit-only; reviewed 72e9ce1..f2b322f)
+plan_updates: none
+known_failures: role-gate reports current phase still has 1 non-deferred incomplete task (Task 1.5 [~], acceptance look check pending)
+handoff: Code audit PASS. FR-1/FR-2/F2/FR-3 verified; panel bundle matches source. Nonblocking nit: redundant `taskText ?? ''` in render.ts:339. Role-gate command fails on plan state because Task 1.5 acceptance look check remains [~]; this is outside the audited code diff.
+END_MEASURE_AGENT_RESULT

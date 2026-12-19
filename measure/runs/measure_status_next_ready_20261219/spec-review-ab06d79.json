@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "status": "pass",
+  "summary": "Spec review of measure_status_next_ready_20261219 at HEAD ab06d79 passed with zero Blocker findings and five Nit findings. FR-1..FR-4 and NFR-1..NFR-3 are testable and match the measure-status code: CardState includes next and classifyTrack produces it, buildBoard keeps input order, headerOf/chipsOf build the section header, taskLabel truncates at 140 characters plus ellipsis, source.test.ts guards board.ts purity, and README Build names the bundle commands. The acceptance example and variants A, B, and C follow the FR-1 rule, and the task label text in the example matches taskLabel output byte for byte. The plan tasks cover every FR and NFR and keep scope inside the measure-status extension and its README. The spec-review.md file has no Author model line; the orchestrator states the text was drafted by a Claude-family orchestrator and committed by openrouter/nvidia/nemotron, recorded as a deviation.",
+  "blocking_findings": [],
+  "nonblocking_findings": [
+    "F1 [Nit] FR-1: the condition it is not shelved has no direct Card field; classifyTrack (board.ts:237-252) gives a shelved card state next with taskText and position null, so has a current task already excludes it. Rationale: the redundant condition changes no test outcome and cannot be checked from Card fields alone.",
+    "F2 [Nit] FR-2: the line behavior in a loading or error section header is not stated; renderSection calls headerOf for ready, loading, and error states (render.ts:319-327). Rationale: showing Next ready: none on every header and showing the line only on ready boards are both readable; the loading and error headers are an edge case with no named test.",
+    "F3 [Nit] Problem and Evidence outside this repo: the dated external fixture drifted after the draft; at commit 7934e73 (10:08 +0700) reading-advantage-monorepo listed www_blended_levels_20261218 as [ ] and reel task 3 as [~], while commits 4e314444e (10:33) archived blended levels and 813550d60 (11:34) set reel task 3 to [ ]. Rationale: the acceptance example is self-contained and changes no implementation, but the dated fixture claims no longer match that repo today.",
+    "F4 [Nit] NFR-3: service/main.ts imports src/pm-target and src/send, not board.ts or render.ts, so rebuilding service/main.js leaves it unchanged. Rationale: the README build command still runs; only panel/main.js changes and commits.",
+    "F5 [Nit] FR-2 and plan Task 1.1: the return shape of nextReady is implicit; the spec names the next ready card and the plan names nextReady(board), but neither states Card | null. Rationale: the Card type and its title and taskText fields make the shape inferable, and naming it removes the Red role's choice."
+  ],
+  "evidence": [
+    "git rev-parse HEAD returned ab06d796e0dff5d80939a5944ff1bad79dec4133, equal to audited_head_sha and role_base_sha; working tree clean before the artifacts were written.",
+    "Read ~/.agents/skills/measure/references/spec-review.md and ~/.agents/skills/measure-orchestrator/references/contracts.md; read spec.md, plan.md, index.md, metadata.json of the track; read measure/tracks.md (track entry [ ]) and measure/product.md, measure/tech-stack.md.",
+    "Read extensions/measure-status/src/board.ts: CardState at line 36 has next; classifyTrack at 237-252 gives a shelved card state next with taskText and position null; board.ts:327-329 gives Waits for PM for a [b] task with a non-gate owner; board.ts:342-345 gives Next in line; buildBoard at 349-352 keeps input order; sortCards at 357-363 sorts by lastChange; currentIndex and noteOf match the FR-1 discussion.",
+    "Read extensions/measure-status/src/render.ts: chipsOf at 199-227 and headerOf at 229-231 build the section header; renderSection at 311-335 calls headerOf for ready, loading, and error; escapeHtml at 89-91 escapes file text.",
+    "Read extensions/measure-status/src/parse.ts: taskLabel at 48-53 strips checkpoint and SHA, collapses spaces, and returns 140 characters plus an ellipsis when longer; python check confirmed the 156-character acceptance task text yields the exact 141-character label printed in spec.md line 65.",
+    "Read extensions/measure-status/src/styles.ts (all colours use var(--oc-*), no colour literal) and extensions/measure-status/src/source.test.ts (MODEL list includes board.ts and rejects SDK import, document., and window.).",
+    "Read extensions/measure-status/src/registry.ts titleOf at 38-45: a bold Track title strips the Track prefix, so WWW Blended Learning Levels (light card) matches the acceptance example title.",
+    "Read extensions/measure-status/README.md section The board (lines 72-110) and Build (lines 258-270); read extensions/measure-status/service/main.ts imports and panel/service folders. git show e1e5ece shows only panel/main.js changed in the prior bundle rebuild.",
+    "Traced the acceptance example through board.ts: entry 1 ([~], tasks [x],[x],[b] deferred:advantage-pr) gives blocked/waits-pm with reason starting Waits for PM: Task: Daily routine; variants A ([~] task 3 gives running), B ([x] entry 2 skipped), and C (none) all follow the FR-1 rule; entry 2 is selected in the example and variants A and B, and next ready is none in variant C.",
+    "Checked the external fixture reading-advantage-monorepo: at draft commit 7934e73 the claims matched; today tracks.md line 801 archives blended levels as [x] and plan.md line 21 has reel task 3 as [ ], so the dated fixture has drifted (F3).",
+    "Author model deviation: ~/.agents/skills/measure/references/spec-review.md has no Author model: line; the orchestrator reports a Claude-family orchestrator drafted the text, committed by openrouter/nvidia/nemotron; this role ran as opencode-go/deepseek-v4.1-flash with ra-quota run_id 12467."
+  ],
+  "commands": [
+    "git rev-parse HEAD; git log --oneline -3; git status --short",
+    "read measure/tracks/measure_status_next_ready_20261219/{spec.md,plan.md,index.md,metadata.json}",
+    "read extensions/measure-status/src/{board.ts,render.ts,styles.ts,parse.ts,registry.ts,load.ts,source.test.ts,render.test.ts,board.test.ts}",
+    "read extensions/measure-status/README.md; extensions/measure-status/service/main.ts",
+    "python3 length check of the acceptance task label against taskLabel (156 chars -> 140 + ellipsis, matches spec.md line 65)",
+    "git show --stat e1e5ece; git show 7934e73 -- spec.md",
+    "read ~/Desktop/reading-advantage-monorepo/measure/tracks.md and tracks/www_reel_posts_20261217/plan.md, current and at commits 4e314444e^ and 813550d60^",
+    "python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py role-gate --repo /home/daniebo/Desktop/measure --role spec-review --track measure_status_next_ready_20261219 --phase 'track setup' --baseline ab06d796e0dff5d80939a5944ff1bad79dec4133 --result-file measure/runs/measure_status_next_ready_20261219/spec-review-ab06d79.json --log-file measure/runs/measure_status_next_ready_20261219/spec-review-ab06d79.log -> PASS, exit 0"
+  ],
+  "changed_files": [
+    "measure/runs/measure_status_next_ready_20261219/spec-review-ab06d79.json",
+    "measure/runs/measure_status_next_ready_20261219/spec-review-ab06d79.log"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "none",
+  "confidence": "high",
+  "role": "spec-review",
+  "track": "measure_status_next_ready_20261219",
+  "phase": "track setup",
+  "baseline_sha": "ab06d796e0dff5d80939a5944ff1bad79dec4133",
+  "audited_head_sha": "ab06d796e0dff5d80939a5944ff1bad79dec4133",
+  "paraphrase": {
+    "proposes": "This track adds one line to each repo section header of the measure-status board that names the next ready card in registry order. A new pure function nextReady(board) in board.ts returns the first registered, non-shelved card whose state is next and that has a current task. render.ts shows Next ready: <track title> · <task label> under the repo id and counts, even when the section is closed, and Next ready: none when no card qualifies. The README states the rule and the line, and the extension bundles are rebuilt; column order, states, counts, and the comment flow stay unchanged.",
+    "current_system": "Per the spec, the measure-status board classifies each track into one of five columns with one card state and one reason line. buildBoard keeps the registry order of cards, but a column sorts its cards by file time, newest first, so registry order is lost in the columns. A [b] task with a non-gate owner gives Waits for PM, a [ ] task gives Next in line, and the section header shows only the repo id and the column counts. No line names the next ready card."
+  }
+}

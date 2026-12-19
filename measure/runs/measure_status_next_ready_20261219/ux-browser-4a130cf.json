@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "role": "ux-browser-review",
+  "track": "measure_status_next_ready_20261219",
+  "phase": "Phase 1: Next ready line",
+  "phase_base_sha": "72e9ce1978ba54aa28d4636acf1f71404fdd19f0",
+  "baseline_sha": "72e9ce1978ba54aa28d4636acf1f71404fdd19f0",
+  "audited_head_sha": "4a130cf9a76c408a18ae28c21d48980154e0fede",
+  "role_base_sha": "4a130cf9a76c408a18ae28c21d48980154e0fede",
+  "status": "pass",
+  "summary": "The panel header names the card that FR-1 selects at 390, 980, and 1280 px. The real-data line of reading-advantage-monorepo equals the line that I rebuilt from tracks.md and the plan files, and equals the loader line. The line wraps inside the header, the page does not scroll sideways, the line shows on closed and open sections, and the loading and error sections show no line. The line takes no focus and its colour contrast is 5.9:1 (light) and 6.08:1 (dark). No visible defect.",
+  "blocking_findings": [],
+  "nonblocking_findings": [
+    "UX-1 [Nit] ux-browser-review: The span.next-ready sits inside h2.repo-head, so the accessibility snapshot gives the heading a name of about 250 characters (repo id, six counts, and the whole Next ready line). Heading navigation reads all of it. This is the same point as review-c F1; the browser snapshot confirms it. FR-2 and FR-3 allow the plain element, so no change is required. Rationale: A line outside the h2, or one linked with aria-describedby, would keep the heading name short."
+  ],
+  "evidence": [
+    "HEAD confirmed: git rev-parse HEAD => 4a130cf9a76c408a18ae28c21d48980154e0fede at the start; git status clean before the work. Code under review: 0bbaf4a (render.ts header line, styles.ts .mb .next-ready, panel/main.js).",
+    "FR-1 expected card computed from the live files at 2026-12-19T08:22Z (files unchanged since 07:17Z): registry order #1 Visit Lesson Demo (registry [~]) has first not-done task [b] with deferred:advantage-pr, so it waits and does not win; #2 Auth Adapter With Two Modes is registered, not shelved, has one [ ] task and no earlier [b]/[~] task, so it is state next with a current task and wins; #5 WWW Reel Posts is also next now but comes later. Independent rebuild (scripts/indep-fr1.py, scripts/indep-line.py, no board code) of title plus the 140 character label gives a 183 character line equal to the loader line: True.",
+    "Real-data line text (header of reading-advantage-monorepo, identical at 390, 980, 1280 px, section closed and open): `Next ready: Auth Adapter With Two Modes · Task: Author spec.md and plan phases from the sources above (scope: the adapter in packages/auth/src/account-adapter and the directory port …`. The probe compared the DOM text with the loader line in each state: equalsExpected True at all three widths.",
+    "Sideways scroll: document.documentElement.scrollWidth equals innerWidth at 390, 980, 1280 px for the real-data page (initial, closed, reopened), the invented-data page (light and dark), and the states harness (long unbroken 150 character tokens, 9 lines at 390 px). The preview debug line reads scrollWidth=390/980/1280 innerWidth=390/980/1280. body.scrollWidth also equals innerWidth.",
+    "Wrap and overlap: the line is a block under the toggle (belowToggle true, line top at or below toggle bottom), inside the section left and right edges (insideSectionLeft/Right true), scrollWidth equals clientWidth (no cut text). Real-data line height: 5 lines at 390 px, 2 lines at 980 px, 1 line at 1280 px. The counts chips wrap inside the toggle and never touch the line. The focus ring of the toggle ends about 6 px above the first text line.",
+    "Closed and open: the line shows in the closed header (boardHidden true) and in the open header at each width. The states harness (real renderPage): loading section and error section show no Next ready line; a ready section with no card shows `Next ready: none`.",
+    "Contrast: --oc-muted on --oc-elevated, computed from the browser colours: 5.9:1 in the light theme and 6.08:1 in the dark theme (at least 4.5:1). Font size 13.6px (0.85rem).",
+    "Focus order: Tab through 12 stops at each width: Refresh, then repo toggle, then the buttons of the board. No stop is inside .next-ready; the span has tabIndex -1 (not focusable), no tabindex attribute, no role, no focusable child, no button, no data-action.",
+    "Accessibility snapshot (390 px): heading level 2 holds button (expanded) plus text node with the Next ready line. See UX-1.",
+    "Screenshots, real data, light theme (private folder, not in the repo): /home/daniebo/.local/share/measure-board-private/shots-next-ready/real-390-light-open-cli.png, real-390-light-open.png, real-980-light-open.png, real-1280-light-open.png, real-390-light-closed.png, real-980-light-closed.png, real-1280-light-closed.png, and the header clips real-{390,980,1280}-light-header-{open,closed}.png in the same folder. The real-data page is /home/daniebo/.local/share/measure-board-private/preview-next-ready/preview.html (board captured 2026-12-19T08:22:54Z).",
+    "Screenshots, invented data (in the repo): measure/runs/measure_status_next_ready_20261219/shots/invented-{390,980,1280}-{light,dark}-{open,closed}.png (open is light only), invented-{390,980,1280}-{light,dark}-header-{open,closed}.png, states-{390,980,1280}-{light,dark}-closed.png, states-{390,980,1280}-{light,dark}-header-closed.png.",
+    "Tool note: the Playwright CLI full-page capture of the real-data page at 390 px failed twice with `Unable to capture screenshot` (page height 2931 px); it succeeded with --wait-for-timeout=500 and through the Node API. The 980 and 1280 px CLI captures succeeded on the first run. Not a product defect.",
+    "Browser: headless Chromium through Playwright 1.61.0 (the method of the brief), not the Kimi WebBridge. The scripts are throwaway files in measure/runs/measure_status_next_ready_20261219/scripts/. The reviewer changed no product source, test, bundle, README, or plan.md."
+  ],
+  "commands": [
+    "git rev-parse HEAD => 4a130cf9a76c408a18ae28c21d48980154e0fede (pass)",
+    "python3 measure/runs/measure_status_next_ready_20261219/scripts/indep-fr1.py 10 (pass: expected card is #2 Auth Adapter With Two Modes)",
+    "python3 measure/runs/measure_status_next_ready_20261219/scripts/indep-line.py => rebuilt line equals loader line: True (pass)",
+    "cd extensions/measure-status && bunx esbuild preview/preview.ts --bundle --format=iife --platform=browser --outfile=preview/preview.js via heavy-run.sh (pass; preview.js stays out of git)",
+    "bun run measure/runs/measure_status_next_ready_20261219/scripts/make-real-preview.ts via heavy-run.sh (pass: 389 cards, loader nextReady = Auth Adapter With Two Modes)",
+    "bunx esbuild measure/runs/measure_status_next_ready_20261219/scripts/states-preview.ts --bundle ... --outfile=<private>/preview-next-ready/states.js via heavy-run.sh (pass)",
+    "node measure/runs/measure_status_next_ready_20261219/scripts/probe-next-ready.cjs {invented,real,states} {light,dark} ... via heavy-run.sh (pass: no sideways scroll, line text equals expected, no focus on the line)",
+    "npx --no-install playwright screenshot --viewport-size=<390|980|1280>,900 --full-page <url> <png> via heavy-run.sh (pass; 390 real-data needed --wait-for-timeout=500)",
+    "node measure/runs/measure_status_next_ready_20261219/scripts/a11y-probe.cjs {invented,real} <out> via heavy-run.sh (pass)",
+    "python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py role-gate --role ux-browser-review ... with PROJECT_DEV_URL set to the invented-data preview => PASS: ux-browser-review gate passed (pass)"
+  ],
+  "changed_files": [],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "none",
+  "confidence": "high",
+  "ux_applicability": "applicable",
+  "webbridge_status": "healthy",
+  "webbridge_evidence": {
+    "screenshots": [
+      "/home/daniebo/.local/share/measure-board-private/shots-next-ready/real-390-light-open-cli.png",
+      "/home/daniebo/.local/share/measure-board-private/shots-next-ready/real-390-light-open.png",
+      "/home/daniebo/.local/share/measure-board-private/shots-next-ready/real-980-light-open.png",
+      "/home/daniebo/.local/share/measure-board-private/shots-next-ready/real-1280-light-open.png",
+      "/home/daniebo/.local/share/measure-board-private/shots-next-ready/real-390-light-closed.png",
+      "/home/daniebo/.local/share/measure-board-private/shots-next-ready/real-980-light-closed.png",
+      "/home/daniebo/.local/share/measure-board-private/shots-next-ready/real-1280-light-closed.png",
+      "/home/daniebo/.local/share/measure-board-private/shots-next-ready/real-390-light-header-open.png",
+      "/home/daniebo/.local/share/measure-board-private/shots-next-ready/real-980-light-header-open.png",
+      "/home/daniebo/.local/share/measure-board-private/shots-next-ready/real-1280-light-header-open.png",
+      "measure/runs/measure_status_next_ready_20261219/shots/invented-390-light-open.png",
+      "measure/runs/measure_status_next_ready_20261219/shots/invented-980-light-open.png",
+      "measure/runs/measure_status_next_ready_20261219/shots/invented-1280-light-open.png",
+      "measure/runs/measure_status_next_ready_20261219/shots/invented-390-light-closed.png",
+      "measure/runs/measure_status_next_ready_20261219/shots/invented-980-light-closed.png",
+      "measure/runs/measure_status_next_ready_20261219/shots/invented-1280-light-closed.png",
+      "measure/runs/measure_status_next_ready_20261219/shots/states-390-light-closed.png",
+      "measure/runs/measure_status_next_ready_20261219/shots/states-980-light-closed.png",
+      "measure/runs/measure_status_next_ready_20261219/shots/states-1280-light-closed.png"
+    ],
+    "accessibility_snapshots": [
+      "measure/runs/measure_status_next_ready_20261219/shots/a11y-invented-390.txt",
+      "/home/daniebo/.local/share/measure-board-private/shots-next-ready/a11y-real-390.txt"
+    ],
+    "interactions": [
+      "Probe measure/runs/measure_status_next_ready_20261219/shots/probe-invented-light.json: at 390, 980, 1280 px, click each open repo toggle to close it, then reopen the monorepo section; line stays visible, scrollWidth <= innerWidth in each state.",
+      "Probe /home/daniebo/.local/share/measure-board-private/shots-next-ready/probe-real-light.json: same toggle sequence on real data; line text equals the FR-1 expected line (equalsExpected true) at all three widths.",
+      "Keyboard: 12 Tab presses at each width; the Next ready line never takes focus (tabStops lists no IN-NEXT-READY stop).",
+      "Dark theme probes: measure/runs/measure_status_next_ready_20261219/shots/probe-invented-dark.json and probe-states-dark.json: no sideways scroll, contrast 6.08:1.",
+      "Loading, error, and none states: measure/runs/measure_status_next_ready_20261219/shots/probe-states-light.json."
+    ]
+  }
+}

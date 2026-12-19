@@ -1,6 +1,6 @@
 # Plan: Board names the next ready card
 
-Status: planned, not funded. Planning only (PM 2026-12-19). No code before funding.
+Status: funded 2026-12-19; Phase 1 accepted at 3c5a6ee by runs 12573 and 12579.
 
 Lane: standard Measure lane. The orchestrator decides at pickup if Review B applies. The change has no login, no data, no route, and no security scope.
 

@@ -1,0 +1,74 @@
+{
+  "schema_version": 1,
+  "role": "adversarial-testing",
+  "track": "measure_status_next_ready_20261219",
+  "phase": "Phase 1: Next ready line",
+  "phase_base_sha": "72e9ce1978ba54aa28d4636acf1f71404fdd19f0",
+  "baseline_sha": "59c51d1426e971a0b94ac85b0a3d87f7fd8d9504",
+  "role_base_sha": "59c51d1426e971a0b94ac85b0a3d87f7fd8d9504",
+  "audited_head_sha": "0a077d8238e8816f84f407e7cc1034f146e45dca",
+  "run_id": 12517,
+  "status": "pass",
+  "summary": "The code under test held. nextReady, the Next ready line, the escaping, the label boundary, F2, and the .mb .next-ready rule survived 96 adversarial tests with 0 defects, and 23 of 23 out-of-tree mutants fail at least one test. The suite is committed in 0a077d8 as extensions/measure-status/src/adversarial-next-ready.test.ts, byte-identical to the validated draft. The full suite gives 26 files and 563 tests, all passing. Three Nits remain, all nonblocking.",
+  "blocking_findings": [],
+  "nonblocking_findings": [
+    "F1 [Nit] adversarial-testing: extensions/measure-status/src/board.ts:360-372 (nextReady) with render.ts:339. A current task with empty text (a plan line `- [ ] ` that keeps its trailing space) gives taskText '', which passes `taskText !== null`; the card wins and the header reads `Next ready: <title> · ` with an empty label and a trailing separator. Rationale: FR-2 expects a task label. The input is a degenerate plan line; the line is useless but harmless. Recorded by the report row 'a task with empty text gives an empty label and a trailing separator' in adversarial-next-ready.test.ts.",
+    "F2 [Nit] adversarial-testing: extensions/measure-status/src/parse.ts:52 (taskLabel, not in the changed lines). The cut `collapsed.slice(0, 140)` can split a surrogate pair, so a label whose emoji starts at index 139 ends with a lone high surrogate before the ellipsis. The new line inherits it because FR-2 names taskLabel. Rationale: the card text has the same flaw today, and a lone surrogate shows as a replacement character. Recorded by the report row 'a cut at 140 characters can split a surrogate pair' in adversarial-next-ready.test.ts.",
+    "F3 [Nit] adversarial-testing: board.ts nextReady (FR-1). FR-1 has no age rule, so a ready card with no change for more than 30 days is named in the header while its column holds it in the collapsed Stale group. Rationale: this matches the spec text, so no change is needed unless the PM wants an age rule. The test 'FR-1 has no age rule' pins the spec behavior."
+  ],
+  "evidence": [
+    "HEAD before this step was ec000e8ae051f3752a00a98a5d37735d2fcdad60 (plan-only commit that set Task 1.6 to [~]); HEAD after the test commit is 0a077d8238e8816f84f407e7cc1034f146e45dca.",
+    "The draft sha256 was re-checked before the copy: 7ac917c47c765b655f727f36817f7166872e777380e503524424cb00c133cf7b. The committed file has the same sha256.",
+    "Committed suite: `cd extensions/measure-status && bunx vitest run src/adversarial-next-ready.test.ts` exit 0, Test Files 1 passed, Tests 96 passed (96).",
+    "Typecheck: `bunx tsc -p . --noEmit` through heavy-run.sh exit 0 with the new file in the include set.",
+    "Full suite through heavy-run.sh: `cd extensions/measure-status && bunx vitest run` exit 0, Test Files 26 passed, Tests 563 passed (467 earlier tests plus 96 new).",
+    "Breakage proof, run before the commit on the same 96-test file with out-of-tree mutants: 12 nextReady mutants (time sort, no registered check, no position check, no taskText check, allows Running, last not first, always null, state only, no state check, truthy label, Planned column only, title sort) fail 1 to 70 tests each. 11 renderer mutants (unescaped line, line on loading, title cut at 80, line inside the button, data-action on the line, None capitalised, dash separator, line inside the board, line on error, only < escaped, quote not escaped) fail 1 to 58 tests each. Two mutants survived the first draft (Planned column only, data-action on the line); tests were added and both now fail.",
+    "DOM round trip: 18 hostile strings (script, </h2>, attribute break-outs, already-escaped entities, comment and CDATA, style, svg, math, noscript, replacement patterns $& $1) are parsed with happy-dom in a closed and an open section. The .next-ready element holds one text node equal to the raw title and task, the h2 holds only BUTTON and SPAN, no forbidden element or on* attribute appears, and the tag and attribute shape equals that of a benign board.",
+    "Label boundary: 139 and 140 characters give no ellipsis; 141 and 1,000 characters give 140 characters plus one ellipsis; a 5,000-character and a 200,000-character title are never truncated (render under 2 s).",
+    "Excluded cards: 15 classes (unregistered, shelved, Done by [x], Done by archive/, Waits for PM by [b] owner, registry [b], all tasks closed, closed verification, Waits for Daniel, Running, no plan, unreadable plan, no folder, empty plan, open task behind the last done task) each assert the real column and state first, then lose to a later card, then give 'Next ready: none' alone. An empty board and an all-excluded board give null and 'Next ready: none'.",
+    "Registry order: through loadRepo with a host double, the acceptance example names Blended although Demo, Parked, and two unregistered folders have newer file times; variants A, A2, B, B2, C and links that escape, are absolute, are remote, or are absent all hold. The Planned column still sorts newest first (FR-3).",
+    "F2: a loading section, five error codes, a loading or error object that carries a board by mistake, and a mixed page of six states show a line only in the four ready sections, each from its own board.",
+    "No mutation: a deep-frozen board renders in a closed and an open section without a throw and keeps its card order.",
+    "Panel bundle: extensions/measure-status/panel/main.js:2359-2365 holds the same four-part predicate as board.ts:360-372."
+  ],
+  "commands": [
+    "git rev-parse HEAD => ec000e8ae051f3752a00a98a5d37735d2fcdad60 before the commit, 0a077d8238e8816f84f407e7cc1034f146e45dca after",
+    "sha256sum measure/runs/measure_status_next_ready_20261219/adversarial-next-ready.test.ts.draft => 7ac917c47c765b655f727f36817f7166872e777380e503524424cb00c133cf7b",
+    "cd extensions/measure-status && bunx vitest run src/adversarial-next-ready.test.ts => exit 0, 96 passed (96)",
+    "HEAVY_PRIORITY=p1 HEAVY_MIN_AVAIL_MB=1500 heavy-run.sh -c 'bunx tsc -p . --noEmit 2>&1' (cwd extensions/measure-status) => exit 0",
+    "heavy-run.sh -c 'cd extensions/measure-status && bunx vitest run' => exit 0, 26 files, 563 tests",
+    "git add extensions/measure-status/src/adversarial-next-ready.test.ts && git commit -m 'test(measure-status): adversarial cases for the next ready line' => 0a077d8, 1 file changed, 897 insertions"
+  ],
+  "changed_files": [
+    "extensions/measure-status/src/adversarial-next-ready.test.ts (0a077d8): new adversarial suite for the next ready line, 96 tests"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "none",
+  "confidence": "high",
+  "route": "claude-agent/sonnet#xhigh",
+  "ratings": [
+    {
+      "axis": "correctness",
+      "score": 5,
+      "evidence": "board.ts:360-372 nextReady and render.ts:338-341 survived 96 adversarial tests in 15 excluded-card classes, 18 hostile strings, the 139/140/141 boundary, and the loader path with 0 defects."
+    },
+    {
+      "axis": "test_meaning",
+      "score": 5,
+      "evidence": "23 of 23 out-of-tree mutants of nextReady and the header line fail at least one test in adversarial-next-ready.test.ts, and the file is committed in 0a077d8."
+    },
+    {
+      "axis": "scope_discipline",
+      "score": 5,
+      "evidence": "git show --stat 0a077d8 lists one file, the new test file; no production source, README, bundle, or plan marker changed."
+    },
+    {
+      "axis": "evidence_quality",
+      "score": 5,
+      "evidence": "Every claim has a command result: 96 passed, 563 passed in the full suite, tsc exit 0, 23 mutants killed, sha256 7ac917c4."
+    }
+  ]
+}

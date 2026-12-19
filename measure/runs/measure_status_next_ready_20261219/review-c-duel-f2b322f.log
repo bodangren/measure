@@ -1,0 +1,58 @@
+# Review C (UX/API end-to-end contract) - measure_status_next_ready_20261219 Phase 1
+
+Route: opencode/big-pickle (duel second side of ra-quota pick review-c, duel d-12512)
+ra_quota_run_id: 12513
+Track: measure_status_next_ready_20261219 (short id measure_status_next_ready)
+Phase: Phase 1: Next ready line (P1)
+phase_base_sha: 72e9ce1978ba54aa28d4636acf1f71404fdd19f0
+role_base_sha: f2b322fac4ee030dd483aea8bcebb00edcacc863
+audited_head_sha: f2b322fac4ee030dd483aea8bcebb00edcacc863
+
+## Scope
+
+- Confirmed HEAD: `git rev-parse HEAD` => f2b322fac4ee030dd483aea8bcebb00edcacc863
+- Reviewed diff: `git diff --name-only 72e9ce1..f2b322f`
+- Files: extensions/measure-status/src/board.ts, board.test.ts, render.ts, render.test.ts, styles.ts, README.md, panel/main.js, service/main.js, plus track plan/registry bookkeeping.
+
+## Contract checks
+
+- contract_applicability: applicable (endpoint/API shape, user-visible line contract, markup/accessibility/wrap risk).
+- API shape/name (FR-1/F5): `export function nextReady(board: RepoBoard): Card | null` in src/board.ts. Returns first registry-order card where registered===true, state==='next', position!==null, taskText!==null; else null. Pure function, no SDK/DOM.
+- FR-2 line text: render.ts computes `nextText = ready === null ? 'Next ready: none' : \`Next ready: ${ready.title} · ${ready.taskText ?? ''}\`` and renders escaped `<span class="next-ready">${escapeHtml(nextText)}</span>`.
+- Closed/open behavior: renderSection passes nextLine for ready sections regardless of open/closed; headerOf places nextLine inside h2 after toggle button. Render tests assert closed and open cases.
+- Next ready: none: readyState with no qualifying card renders `Next ready: none`.
+- Loading/error (F2): loading and error paths return headerOf without nextLine; no `Next ready:` line. Tests cover loading and NOT_GRANTED/ENOENT.
+- No button/data-action: next-ready is a plain span; no <button>, no data-action. Toggle remains only interactive control.
+- Markup/accessibility: span is inside `<h2 class="repo-head">` after the button. Focus order unchanged because span is not focusable. Screen-reader heading navigation will include the line text (nonblocking nit). Contrast uses `var(--oc-muted)`, same token family as existing counts.
+- Wrap/width: `.mb .next-ready` has `display:block; padding:0 12px 8px; font-size:0.85rem; color:var(--oc-muted); overflow-wrap:anywhere;` and no fixed width. Board columns already stack under 640px (`@media max-width: 639.98px`). No horizontal-scroll-specific evidence beyond CSS/static review; Task 1.5 look check is later.
+- README: "The board" states registry-order pick, current task and no-input rule, exact line format, `Next ready: none`, closed/open visibility, no line on loading/error; plain active sentences.
+
+## Command evidence
+
+- `git rev-parse HEAD` => f2b322fac4ee030dd483aea8bcebb00edcacc863 (pass)
+- `git diff --name-only 72e9ce1..f2b322f` => expected extension/track files (pass)
+- `cd extensions/measure-status && bunx vitest run src/render.test.ts` => Test Files 1 passed, Tests 25 passed (pass)
+
+## Findings
+
+- F1 [Nit] review-c: Next ready text is a <span> inside <h2> after the toggle button, so heading navigation reads the full next-ready line as part of the heading name. Rationale: long announcements are possible, but no focus/interaction contract changed.
+
+## Verdict
+
+- status: pass
+- blocking_findings: none
+- nonblocking_findings: F1
+- retry_recommendation: none
+
+MEASURE_AGENT_RESULT
+role: measure-review-c-ux-api
+status: complete
+track: measure_status_next_ready_20261219
+phase: Phase 1: Next ready line
+commits: none
+tests_run: cd extensions/measure-status && bunx vitest run src/render.test.ts (pass, 1 file, 25 tests)
+files_changed: measure/runs/measure_status_next_ready_20261219/review-c-duel-f2b322f.json; measure/runs/measure_status_next_ready_20261219/review-c-duel-f2b322f.log
+plan_updates: none
+known_failures: none
+handoff: Audit-only pass (ra-quota run_id 12513). Contract applicable. No blocking findings. F1 nit: next-ready span inside h2 makes heading name long for screen readers; no interaction/focus regression. Task 1.5 browser look check at 390/980/1280 px remains for orchestrator. Did not run full role gate or full vitest suite (orchestrator/side-a responsibility).
+END_MEASURE_AGENT_RESULT

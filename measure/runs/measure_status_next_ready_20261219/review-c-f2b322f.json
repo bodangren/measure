@@ -1,0 +1,78 @@
+{
+  "schema_version": 1,
+  "role": "review-c-ux-api",
+  "track": "measure_status_next_ready_20261219",
+  "phase": "Phase 1: Next ready line",
+  "phase_base_sha": "72e9ce1978ba54aa28d4636acf1f71404fdd19f0",
+  "baseline_sha": "72e9ce1978ba54aa28d4636acf1f71404fdd19f0",
+  "audited_head_sha": "f2b322fac4ee030dd483aea8bcebb00edcacc863",
+  "role_base_sha": "f2b322fac4ee030dd483aea8bcebb00edcacc863",
+  "contract_applicability": "applicable",
+  "status": "pass",
+  "summary": "The diff matches FR-1 to FR-4. nextReady(board) returns the first registered next card with a current task (board.ts:356-377). The ready section header shows the exact FR-2 line with the · separator, shows Next ready: none when no card qualifies, and shows no line on loading/error sections (render.ts:229-234,318-341). The line is a plain span.next-ready with no button and no data-action. Targeted tests pass (111 passed). No blocking contract issue found. The role gate fails only because Task 1.5 [~] (orchestrator look check) is still incomplete.",
+  "blocking_findings": [],
+  "nonblocking_findings": [
+    "F1 [Nit] review-c: The span.next-ready sits inside <h2 class=\"repo-head\"> after the toggle button, so a screen reader includes the Next ready line in the heading name. Focus order is unaffected because the span is not focusable. This matches the spec's plain-element requirement, but it makes the heading name longer. Rationale: A heading that includes dynamic status text can add noise for screen-reader navigation; placing the line outside the h2 or linking it with aria-describedby would reduce that noise."
+  ],
+  "evidence": [
+    "HEAD confirmed: git rev-parse HEAD => f2b322fac4ee030dd483aea8bcebb00edcacc863.",
+    "Diff scope 72e9ce1..f2b322f: board.ts, render.ts, styles.ts, README.md, board.test.ts, render.test.ts, panel/main.js, measure/tracks.md, plan.md (git diff --name-only).",
+    "API shape: export function nextReady(board: RepoBoard): Card | null at board.ts:356-377; it returns first card with registered===true, state==='next', position!==null, taskText!==null, else null.",
+    "FR-2 line: render.ts:338-341 builds `Next ready: ${ready.title} · ${ready.taskText ?? ''}` or `Next ready: none`; nextLine is inserted in headerOf (render.ts:233-234) inside h2 after the toggle button.",
+    "Closed/open: renderSection computes nextLine for ready sections regardless of open state (render.ts:334-341); board div is hidden when closed, header remains.",
+    "F2 loading/error: render.ts:323-331 returns early for loading/error and calls headerOf without nextLine; no Next ready text.",
+    "Plain element: nextLine is `<span class=\"next-ready\">${escapeHtml(nextText)}</span>` (render.ts:340); no button/data-action. headerOf inserts nextLine after </button> inside h2.",
+    "Accessibility/CSS: .next-ready has display:block, color var(--oc-muted), overflow-wrap:anywhere, padding 0 12px 8px (styles.ts:36). Focus order unchanged (span not focusable). Contrast uses theme --oc-muted like other muted text; no color literal.",
+    "README 'The board' states FR-1/FR-2 rule including registry order, current task, no-input, shelved/done/waiting/not-in-registry exclusions, Next ready: none, closed/open visibility, no loading/error line, plain text no button/message (README.md:75-83).",
+    "Tests: `cd extensions/measure-status && bunx vitest run src/board.test.ts src/render.test.ts src/source.test.ts` => 3 files passed, 111 tests passed."
+  ],
+  "commands": [
+    "git -C /home/daniebo/Desktop/measure rev-parse HEAD => f2b322fac4ee030dd483aea8bcebb00edcacc863 (pass)",
+    "git -C /home/daniebo/Desktop/measure diff --name-only 72e9ce1..f2b322f (pass)",
+    "cd extensions/measure-status && bunx vitest run src/board.test.ts src/render.test.ts src/source.test.ts => 3 files passed, 111 tests passed (pass)",
+    "python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py role-gate --repo /home/daniebo/Desktop/measure --role review-c-ux-api --track measure_status_next_ready_20261219 --phase \"Phase 1: Next ready line\" --baseline f2b322fac4ee030dd483aea8bcebb00edcacc863 --result-file measure/runs/measure_status_next_ready_20261219/review-c-f2b322f.json --log-file measure/runs/measure_status_next_ready_20261219/review-c-f2b322f.log => FAIL (current phase still has 1 non-deferred incomplete tasks: Task 1.5 [~])"
+  ],
+  "changed_files": [
+    "extensions/measure-status/README.md",
+    "extensions/measure-status/panel/main.js",
+    "extensions/measure-status/src/board.test.ts",
+    "extensions/measure-status/src/board.ts",
+    "extensions/measure-status/src/render.test.ts",
+    "extensions/measure-status/src/render.ts",
+    "extensions/measure-status/src/styles.ts",
+    "measure/tracks.md",
+    "measure/tracks/measure_status_next_ready_20261219/plan.md"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "none",
+  "confidence": "high",
+  "route": "opencode/iceman-free (ra-quota pick review-c; OpenRouter free routes hit their daily limit; Red family opencode/mimo and Green family hy4 excluded)",
+  "ratings": [
+    {
+      "axis": "correctness",
+      "score": 5,
+      "evidence": "nextReady (board.ts:356-377) and render header line (render.ts:338-341) match FR-1/FR-2/FR-3; targeted vitest run reports 111 passed."
+    },
+    {
+      "axis": "test_meaning",
+      "score": 5,
+      "evidence": "board.test.ts adds acceptance/variant/exclusion/registry-order cases and render.test.ts asserts exact line text, escaping, no-button/no-data-action, and F2 loading/error absence (72e9ce1..f2b322f diff)."
+    },
+    {
+      "axis": "scope_discipline",
+      "score": 5,
+      "evidence": "Diff changes only the planned extension source/tests/README/bundle and track plan/registry files (git diff --name-only 72e9ce1..f2b322f)."
+    },
+    {
+      "axis": "evidence_quality",
+      "score": 5,
+      "evidence": "HEAD was confirmed by git rev-parse and targeted vitest command exited 0 with 111 passed; file/line evidence recorded in the JSON evidence list."
+    }
+  ],
+  "known_failures": [
+    "role-gate: current phase still has 1 non-deferred incomplete tasks (Task 1.5 [~], orchestrator-owned look check)"
+  ]
+}

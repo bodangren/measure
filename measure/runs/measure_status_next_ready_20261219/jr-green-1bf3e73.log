@@ -1,0 +1,36 @@
+MEASURE_AGENT_RESULT
+role: jr-green
+status: pass
+run_id: 12502
+phase_base_sha: 72e9ce1978ba54aa28d4636acf1f71404fdd19f0
+role_base_sha: 1bf3e73e4d53269bf00a9874dbb192aa3828986b
+implementation_sha: 0bbaf4ab637faf35f7eecab14088a31ba5e3a978
+plan_evidence_sha: f2b322fac4ee030dd483aea8bcebb00edcacc863
+followup_plan_sha: 59c51d1426e971a0b94ac85b0a3d87f7fd8d9504
+followup_adversarial_task_sha: ec000e8ae051f3752a00a98a5d37735d2fcdad60
+followup_task_state_sha: 4a130cf9a76c408a18ae28c21d48980154e0fede
+followup_look_check_sha: 11e6602d023bae554e267b2f4b8f7460fa193c49
+followup_registry_task_sha: aeef3434a7abeec794d4989d3646f465e2f443b4
+final_green_head: aeef3434a7abeec794d4989d3646f465e2f443b4
+
+tasks_flipped_x:
+  - Task 1.3 (0bbaf4a): Implement nextReady in board.ts, the plain escaped header line in render.ts, and the .mb .next-ready style rule with --oc-* variables and wrap. Targeted `cd extensions/measure-status && bunx vitest run src/board.test.ts src/render.test.ts src/source.test.ts` exits 1 before implementation (Tests 19 failed | 92 passed (111)) and exits 0 after (Tests 111 passed (111)). Full Green gate `cd extensions/measure-status && bunx tsc -p . --noEmit && bunx vitest run` via heavy-run.sh exits 0 (Test Files 25 passed, Tests 467 passed).
+  - Task 1.4 (0bbaf4a): Update README "The board" (FR-4) and rebuild bundles. The four fixed-string README greps exit 0 (Next ready: <track title> · <task label>; Next ready: none; registry order; current task). The two README Build commands exit 0; grep -Fq 'Next ready:' extensions/measure-status/panel/main.js exits 0; git diff --exit-code on service/main.js exits 0 (no diff, F4). Source and bundle committed together in 0bbaf4a.
+  - Task 1.6 (0a077d8, recorded in 4a130cf): the adversarial role completed the suite in run 12517. Evidence is on the task line: 96 targeted tests passed, full gate exit 0 with 26 files and 563 tests, 23/23 mutants killed, 0 blocking findings and Nits F1-F3.
+  - Task 1.5 (4a130cf, recorded in 11e6602): the UX browser review passed in run 12526 at 4a130cf with role-gate ux-browser-review exit 0. The live header names the FR-1 card at 390, 980, and 1280 px with no sideways scroll; loading and error sections show no line. No real title or task text was pasted into plan.md.
+
+tasks_flipped_b: none at this HEAD. Task 1.5 held [b] deferred:ux-browser-review in 59c51d1; 4a130cf made it [~]; 11e6602 makes it [x] with evidence. No code was fabricated and no human action was simulated.
+
+targeted_red_output:
+  Before implementation: Test Files 2 failed | 1 passed (3); Tests 19 failed | 92 passed (111).
+  After implementation: Test Files 3 passed (3); Tests 111 passed (111).
+
+new_files_added: none by this Green role. The adversarial role added extensions/measure-status/src/adversarial-next-ready.test.ts in 0a077d8. Our modified files: extensions/measure-status/src/board.ts, render.ts, styles.ts, README.md, panel/main.js. No committed Red test was edited.
+
+gate_evidence:
+  heavy-run.sh -c "cd extensions/measure-status && bunx tsc -p . --noEmit && bunx vitest run" exit 0; 25 files, 467 tests passed.
+  README gate four greps exit 0. Bundle rebuild exit 0; panel/main.js contains 'Next ready:'; service/main.js unchanged.
+  role-gate exit 0: "PASS: jr-green gate passed" at f2b322f. The plan-only follow-up commits change plan.md lines only; no gate was rerun, as instructed.
+
+handoff: Tasks 1.1 through 1.6 are [x] with SHA evidence. Task 1.7 is [~], the registry repair for final acceptance F1 (run 12553), with a baseline of the same six violations at ab06d79; it is now the current task. Reviewers should scope the five modified files above plus the adversarial suite file. Immutable phase_base_sha is 72e9ce1978ba54aa28d4636acf1f71404fdd19f0; final Green HEAD is aeef3434a7abeec794d4989d3646f465e2f443b4. No structural build-graph artifacts were changed. No track registry, final closeout metadata, or committed Red test was touched by this Green role.
+END_MEASURE_AGENT_RESULT

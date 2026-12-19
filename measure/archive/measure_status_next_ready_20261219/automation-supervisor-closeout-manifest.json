@@ -1,0 +1,92 @@
+{
+  "schema_version": 1,
+  "role": "closeout",
+  "status": "pass",
+  "track_id": "measure_status_next_ready_20261219",
+  "track_title": "Board names the next ready card",
+  "lane": "standard",
+  "pre_closeout_head": "97f518c2083d3abb817847681485a693979fe6cb",
+  "track_base_sha": "ab06d796e0dff5d80939a5944ff1bad79dec4133",
+  "phase_base_sha": "72e9ce1978ba54aa28d4636acf1f71404fdd19f0",
+  "final_acceptance_sha": "3c5a6ee7b37ff1408bb7a42ea489fc8b916ac764",
+  "closeout_commit_sha": "pending; recorded in measure/runs/measure_status_next_ready_20261219/closeout-97f518c.json",
+  "audits": [
+    {"run_id": 12467, "role": "spec-review", "artifact": "measure/runs/measure_status_next_ready_20261219/spec-review-ab06d79.json", "audited_head_sha": "ab06d79", "status": "pass"},
+    {"run_id": 12477, "role": "test-strategy", "artifact": "measure/runs/measure_status_next_ready_20261219/strategy-ab06d79.log", "audited_head_sha": "ab06d79", "status": "pass"},
+    {"run_id": 12481, "role": "mid-red", "artifact": "measure/runs/measure_status_next_ready_20261219/mid-red-72e9ce1.log", "audited_head_sha": "72e9ce1", "status": "pass"},
+    {"run_id": 12502, "role": "jr-green", "artifact": "measure/runs/measure_status_next_ready_20261219/jr-green-1bf3e73.log", "audited_head_sha": "0bbaf4a", "status": "pass"},
+    {"run_id": 12511, "role": "review-a-correctness", "artifact": "measure/runs/measure_status_next_ready_20261219/review-a-f2b322f.json", "audited_head_sha": "f2b322f", "status": "pass", "note": "the artifact records no run_id field; the run id comes from the orchestrator dispatch record"},
+    {"run_id": 12512, "role": "review-c-ux-api", "artifact": "measure/runs/measure_status_next_ready_20261219/review-c-f2b322f.json", "audited_head_sha": "f2b322f", "status": "pass"},
+    {"run_id": 12513, "role": "review-c-ux-api (duel second side, duel d-12512)", "artifact": "measure/runs/measure_status_next_ready_20261219/review-c-duel-f2b322f.json", "audited_head_sha": "f2b322f", "status": "pass"},
+    {"run_id": 12517, "role": "adversarial-testing", "artifact": "measure/runs/measure_status_next_ready_20261219/adversarial-59c51d1.json", "audited_head_sha": "0a077d8", "status": "pass"},
+    {"run_id": 12526, "role": "ux-browser-review", "artifact": "measure/runs/measure_status_next_ready_20261219/ux-browser-4a130cf.json", "audited_head_sha": "4a130cf", "status": "pass"},
+    {"run_id": 12541, "role": "phase-acceptance", "artifact": "measure/runs/measure_status_next_ready_20261219/phase-acceptance-11e6602.json", "audited_head_sha": "11e6602", "status": "pass"},
+    {"run_id": 12553, "role": "final-acceptance", "artifact": "measure/runs/measure_status_next_ready_20261219/final-acceptance-11e6602.json", "audited_head_sha": "11e6602", "status": "fail", "note": "history; the failure named the six closed light cards that Task 1.7 repaired"},
+    {"run_id": 12566, "role": "measure-closeout (Task 1.7 registry repair)", "artifact": "measure/runs/measure_status_next_ready_20261219/registry-repair-aeef343.json", "audited_head_sha": "aeef343", "status": "pass"},
+    {"run_id": 12572, "role": "final-acceptance", "artifact": "measure/runs/measure_status_next_ready_20261219/final-acceptance-9dc45a6.json", "audited_head_sha": "9dc45a6", "status": "fail", "note": "history; the failure named the coverage of commit 2faa161"},
+    {"run_id": 12573, "role": "phase-acceptance", "artifact": "measure/runs/measure_status_next_ready_20261219/phase-acceptance-3c5a6ee.json", "audited_head_sha": "3c5a6ee", "status": "pass"},
+    {"run_id": 12579, "role": "final-acceptance", "artifact": "measure/runs/measure_status_next_ready_20261219/final-acceptance-3c5a6ee.json", "audited_head_sha": "3c5a6ee", "status": "pass"}
+  ],
+  "task_shas": {
+    "Task 1.1": "3b36d8b",
+    "Task 1.2": "3b36d8b",
+    "Task 1.3": "0bbaf4a",
+    "Task 1.4": "0bbaf4a",
+    "Task 1.5": "4a130cf",
+    "Task 1.6": "0a077d8",
+    "Task 1.7": "2faa161, 1e9bce8",
+    "Task 1.8": "3c5a6ee",
+    "Task 1.9": "the closeout commit of this track"
+  },
+  "closure_checks": [
+    {"task": "Tasks 1.1 and 1.2 (Red)", "evidence": "commit 3b36d8b (board.test.ts and render.test.ts); the Red log shows 19 failed and 92 passed", "resolves": true},
+    {"task": "Tasks 1.3 and 1.4 (Green)", "evidence": "commit 0bbaf4a (board.ts, render.ts, styles.ts, README.md, panel/main.js)", "resolves": true},
+    {"task": "Task 1.5 (look check)", "evidence": "commit 4a130cf; ux-browser review run 12526 at 4a130cf", "resolves": true},
+    {"task": "Task 1.6 (adversarial suite)", "evidence": "commit 0a077d8; the committed test file has sha256 7ac917c4...", "resolves": true},
+    {"task": "Task 1.7 (registry repair)", "evidence": "commits 2faa161 and 1e9bce8; closeout check exit 0 for the six moved cards", "resolves": true},
+    {"task": "Task 1.8 (final acceptance)", "evidence": "commit 3c5a6ee; phase acceptance run 12573 and final acceptance run 12579", "resolves": true}
+  ],
+  "status_text_fixes": [
+    "spec.md line 3: the planned and not funded text is replaced by funded 2026-12-19 and Phase 1 accepted at 3c5a6ee by runs 12573 and 12579.",
+    "plan.md line 3: the planning only text is replaced by the same true state.",
+    "metadata.json: status done, completed 2026-12-19, updated_at 2026-12-19, actual_tasks 9, estimated_tasks 9, and a true description and deviation note.",
+    "measure/tracks.md: the track entry moved from Active Tracks to the end of Archived Tracks, and its description equals the metadata description.",
+    "The six archived light-card manifests now record the archive commit 2faa161, and the closure SHA amendment 1e9bce8 where it applies."
+  ],
+  "a9_hits": {
+    "before_move": "grep for measure/tracks/measure_status_next_ready_20261219/ over tests/ and scripts/: no hit (the repository has no scripts/ folder)",
+    "after_move": "grep for measure/tracks/measure_status_next_ready_20261219/ over tests/ and scripts/: no hit; the test gate passes without a path fix"
+  },
+  "retained_evidence": [
+    "measure/runs/measure_status_next_ready_20261219/spec-review-ab06d79.json and .log",
+    "measure/runs/measure_status_next_ready_20261219/strategy-ab06d79.log",
+    "measure/runs/measure_status_next_ready_20261219/mid-red-72e9ce1.log",
+    "measure/runs/measure_status_next_ready_20261219/jr-green-1bf3e73.log",
+    "measure/runs/measure_status_next_ready_20261219/review-a-f2b322f.json and .log",
+    "measure/runs/measure_status_next_ready_20261219/review-c-f2b322f.json and .log",
+    "measure/runs/measure_status_next_ready_20261219/review-c-duel-f2b322f.json and .log",
+    "measure/runs/measure_status_next_ready_20261219/adversarial-59c51d1.json and .log",
+    "measure/runs/measure_status_next_ready_20261219/ux-browser-4a130cf.json and .log",
+    "measure/runs/measure_status_next_ready_20261219/phase-acceptance-11e6602.json and .log",
+    "measure/runs/measure_status_next_ready_20261219/phase-acceptance-3c5a6ee.json and .log",
+    "measure/runs/measure_status_next_ready_20261219/final-acceptance-11e6602.json and .log (failed run, kept as history)",
+    "measure/runs/measure_status_next_ready_20261219/final-acceptance-9dc45a6.json and .log (failed run, kept as history)",
+    "measure/runs/measure_status_next_ready_20261219/final-acceptance-3c5a6ee.json and .log",
+    "measure/runs/measure_status_next_ready_20261219/registry-repair-aeef343.json and .log",
+    "measure/runs/measure_status_next_ready_20261219/scripts/ and shots/ (invented-data probes and screenshots)",
+    "measure/runs/measure_status_next_ready_20261219/closeout-97f518c.log and .json"
+  ],
+  "artifact_cleanup": "none; the draft copy adversarial-next-ready.test.ts.draft stays out of the commit because it matches the committed test file by sha256 7ac917c4; the real-data screenshots stay in the private folder and are not copied into the repository",
+  "commands": [
+    "git rev-parse HEAD => 97f518c2083d3abb817847681485a693979fe6cb (pre-closeout HEAD)",
+    "git diff --stat 3c5a6ee..HEAD => measure/tracks/measure_status_next_ready_20261219/plan.md only (Task 1.8 marked done, Task 1.9 marked in progress)",
+    "python3 -I JSON read of final-acceptance-3c5a6ee.json => status pass, audited_head_sha 3c5a6ee7b37ff1408bb7a42ea489fc8b916ac764, run_id 12579",
+    "git mv measure/tracks/measure_status_next_ready_20261219 measure/archive/measure_status_next_ready_20261219",
+    "grep for measure/tracks/measure_status_next_ready_20261219/ over tests/ and scripts/ before and after the move => no hit",
+    "/home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bash tests/dsh/test-registry.sh\" => exit 0",
+    "/home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bash tests/dsh/run.sh\" => exit 0, summary 15 passed, 0 failed",
+    "python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py closeout --repo /home/daniebo/Desktop/measure --track measure_status_next_ready_20261219 => PASS: closeout checks passed, exit 0",
+    "git commit -m \"measure: close out the next ready card track (final acceptance 3c5a6ee)\" with the archive, the run artifacts and the log",
+    "git push origin main => plain push; git ls-remote origin main equals git rev-parse HEAD"
+  ]
+}

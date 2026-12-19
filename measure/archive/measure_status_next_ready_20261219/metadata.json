@@ -1,0 +1,13 @@
+{
+  "track_id": "measure_status_next_ready_20261219",
+  "type": "feature",
+  "status": "done",
+  "lane": "standard",
+  "created_at": "2026-12-19T00:00:00Z",
+  "updated_at": "2026-12-19T00:00:00Z",
+  "completed": "2026-12-19",
+  "description": "measure-status: each repo section names its next ready card, in registry order (PM 2026-12-19, for Daniel).",
+  "estimated_tasks": 9,
+  "actual_tasks": 9,
+  "deviation_notes": "Funded 2026-12-19 (PM assignment for Daniel). The plan grew from 5 to 9 tasks: Task 1.5 (look check), Task 1.7 (registry repair of six closed light cards, PM 2026-12-19) and Task 1.8 (final acceptance) were added. Phase 1 accepted at 3c5a6ee by runs 12573 and 12579."
+}

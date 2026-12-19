@@ -1,0 +1,98 @@
+{
+  "schema_version": 1,
+  "role": "phase-acceptance",
+  "track": "measure_status_next_ready_20261219",
+  "phase": "Phase 1: Next ready line",
+  "phase_base_sha": "72e9ce1978ba54aa28d4636acf1f71404fdd19f0",
+  "baseline_sha": "11e6602d023bae554e267b2f4b8f7460fa193c49",
+  "role_base_sha": "11e6602d023bae554e267b2f4b8f7460fa193c49",
+  "audited_head_sha": "11e6602d023bae554e267b2f4b8f7460fa193c49",
+  "run_id": 12541,
+  "status": "pass",
+  "summary": "Phase 1 passes acceptance at HEAD 11e6602. nextReady in board.ts and the header line in render.ts match FR-1 and FR-2, FR-3 keeps all other behavior unchanged, README states the rule and the line, the line is pure and uses theme colours with wrap, and both bundles rebuild byte-identical to the committed files. All six tasks are [x] with SHA evidence. The full gate exits 0 with 26 files and 563 tests passed. The prerequisite reviews, adversarial suite, and UX browser review all pass and cover the implementation at 0bbaf4a; later commits change only plan.md or add a test file.",
+  "blocking_findings": [],
+  "nonblocking_findings": [],
+  "evidence": [
+    "HEAD confirmed as 11e6602d023bae554e267b2f4b8f7460fa193c49 by git rev-parse HEAD; git status clean before these artifacts were written.",
+    "Phase diff 72e9ce1..HEAD touches 10 files: README.md, panel/main.js, board.test.ts, board.ts, render.test.ts, render.ts, styles.ts, adversarial-next-ready.test.ts, measure/tracks.md, plan.md.",
+    "Test-only and plan-only commits after the review HEAD f2b322f: 59c51d1, ec000e8, 11e6602 change only plan.md; 0a077d8 adds only src/adversarial-next-ready.test.ts (git log --stat --oneline f2b322f..HEAD). Implementation content is unchanged since 0bbaf4a.",
+    "FR-1: nextReady(board) at board.ts:360-372 returns the first card in board.cards order with registered===true, state==='next', position!==null, taskText!==null, else null; buildBoard keeps registry order (board.ts:349-352).",
+    "FR-2: render.ts:338-341 builds `Next ready: <title> · <taskText>` or `Next ready: none` inside a plain span.next-ready in the h2 header; taskText is taskLabel(current.text) at board.ts:264 with 140 characters plus ellipsis (parse.ts).",
+    "FR-2 closed section: the span sits in the header, outside the `.board` div that carries hidden when closed (render.ts:338-341).",
+    "F2 loading/error: renderSection returns early for loading (render.ts:323-326) and error (render.ts:328-331) and calls headerOf without nextLine; no Next ready text.",
+    "FR-3: diff 0bbaf4a adds only nextReady, the header line parameter, and one .mb .next-ready CSS rule; columnView, sortCards, classifyTrack states/reasons, counts, rail badge, and comment flow are untouched. Test files change only their import line plus new tests (git diff --numstat: 164/1 and 132/1).",
+    "FR-4: README 'The board' states the FR-1 rule and the FR-2 line; all four fixed-string greps exit 0 (Next ready: <track title> · <task label>, Next ready: none, registry order, current task).",
+    "NFR-1: nextReady is a pure exported function in board.ts with no new import; source.test.ts stays in the aggregate suite and passes.",
+    "NFR-2: styles.ts:34 adds `.mb .next-ready` using var(--oc-muted) and overflow-wrap: anywhere; no new file read; UX browser review confirms line wrap and no sideways scroll at 390, 980, and 1280 px.",
+    "NFR-3: rebuild of panel/main.ts to /tmp/opencode/panel-main-check.js matches committed panel/main.js byte-for-byte (cmp PANEL_MATCH); openchamber-guest-bundle rebuild of service/main.ts matches committed service/main.js (cmp SERVICE_MATCH).",
+    "Gate command through heavy-run.sh: `cd extensions/measure-status && bunx tsc -p . --noEmit && bunx vitest run` finished with 26 test files passed and 563 tests passed; the gate command exited 0.",
+    "Plan tasks 1.1-1.6 are all [x] with SHA evidence: 3b36d8b, 3b36d8b, 0bbaf4a, 0bbaf4a, 4a130cf, 0a077d8; Red log records 19 failed | 92 passed before implementation; Green log records 111 passed after.",
+    "Anti-pattern checks: no digit-only count assertion; test-strategy has no vacuous markers check; plan's test claims match the rerun (563 pass); measure/tracks.md changes only the track marker from [ ] to [~] and claims no resolved outcome; all new assertions use exact strings or taskLabel output (A3, A4, A5, A6, A7).",
+    "Prerequisites all pass: spec-review-ab06d79 (pass), review-a-f2b322f (pass), review-c-f2b322f and duel (pass), adversarial-59c51d1 (pass, 96 tests, 23/23 mutants), ux-browser-4a130cf (pass). Review B is not applicable per test-strategy 3.5.",
+    "Role-gate: PASS: phase-acceptance gate passed, GATE_EXIT=0."
+  ],
+  "commands": [
+    "git -C /home/daniebo/Desktop/measure rev-parse HEAD => 11e6602d023bae554e267b2f4b8f7460fa193c49 (exit 0)",
+    "git log --stat --oneline f2b322f..HEAD => plan.md-only commits 59c51d1, ec000e8, 11e6602 and test-only 0a077d8 (exit 0)",
+    "heavy-run.sh -c \"cd /home/daniebo/Desktop/measure/extensions/measure-status && bunx tsc -p . --noEmit && bunx vitest run\" => 26 files, 563 tests passed, exit 0",
+    "heavy-run.sh -c \"... bunx esbuild panel/main.ts ... --outfile=/tmp/opencode/panel-main-check.js && bunx openchamber-guest-bundle --node service/main.ts /tmp/opencode/service-main-check.js && cmp panel && cmp service\" => PANEL_MATCH, SERVICE_MATCH, exit 0",
+    "awk/grep fixed-string README gate on 'The board' => README_GATE_OK, exit 0",
+    "python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py role-gate --repo /home/daniebo/Desktop/measure --role phase-acceptance --track measure_status_next_ready_20261219 --phase \"Phase 1: Next ready line\" --baseline 11e6602d023bae554e267b2f4b8f7460fa193c49 --result-file measure/runs/measure_status_next_ready_20261219/phase-acceptance-11e6602.json --log-file measure/runs/measure_status_next_ready_20261219/phase-acceptance-11e6602.log => PASS: phase-acceptance gate passed, exit 0"
+  ],
+  "changed_files": [
+    "measure/runs/measure_status_next_ready_20261219/phase-acceptance-11e6602.json",
+    "measure/runs/measure_status_next_ready_20261219/phase-acceptance-11e6602.log"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "none",
+  "confidence": "high",
+  "route": "opencode-go/deepseek-v4.1-flash",
+  "ratings": [
+    {
+      "axis": "correctness",
+      "score": 5,
+      "evidence": "nextReady (board.ts:360-372) and render.ts:338-341 satisfy FR-1/FR-2/FR-3; the full gate passed 563 tests, and README gate exited 0."
+    },
+    {
+      "axis": "test_meaning",
+      "score": 5,
+      "evidence": "board.test.ts and render.test.ts added 12+7 real tests with a recorded Red failure of 19 tests before implementation (mid-red-72e9ce1.log), plus 96 adversarial tests with 23/23 mutants killed."
+    },
+    {
+      "axis": "scope_discipline",
+      "score": 5,
+      "evidence": "Diff 72e9ce1..HEAD changes only board/render/styles, tests, README, panel bundle, and track plan/registry; no other logic changed and service/main.js is unchanged."
+    },
+    {
+      "axis": "evidence_quality",
+      "score": 5,
+      "evidence": "Every plan task cites a SHA and a log; rerun tsc+vitest showed 563 passed, bundles match cmp, and all review artifacts bind to the same implementation."
+    }
+  ],
+  "reviewer_ratings": [
+    {
+      "reviewer_role": "review-a",
+      "reviewer_route": "opencode/iceman-free",
+      "agreed": true,
+      "score": 5,
+      "evidence": "review-a-f2b322f.json correctly passed the f2b322f implementation; I rechecked board.ts:360-372, render.ts:338-341, test results, and bundle equality."
+    },
+    {
+      "reviewer_role": "review-c",
+      "reviewer_route": "opencode/iceman-free (ra-quota pick review-c; OpenRouter free routes hit their daily limit; Red family opencode/mimo and Green family hy4 excluded)",
+      "agreed": true,
+      "score": 5,
+      "evidence": "review-c-f2b322f.json and the duel tie both correctly identified the plain span, F2 loading/error exclusion, and escaping; I confirmed the same lines at HEAD."
+    },
+    {
+      "reviewer_role": "adversarial",
+      "reviewer_route": "claude-agent/sonnet#xhigh",
+      "agreed": true,
+      "score": 5,
+      "evidence": "adversarial-59c51d1.json committed adversarial-next-ready.test.ts in 0a077d8 with 96 passing tests and 23/23 mutants; the full rerun shows 26 files, 563 tests passed."
+    }
+  ]
+}

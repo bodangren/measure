@@ -1,0 +1,46 @@
+Role: measure-phase-acceptance (re-run). ra-quota run_id 12573. Route: claude-agent/sonnet#xhigh.
+Track: measure_status_next_ready_20261219. Phase: "Phase 1: Next ready line" (P1).
+phase_base_sha: 72e9ce1978ba54aa28d4636acf1f71404fdd19f0 (track base ab06d796e0dff5d80939a5944ff1bad79dec4133)
+role_base_sha: 3c5a6ee7b37ff1408bb7a42ea489fc8b916ac764
+audited_head_sha: 3c5a6ee7b37ff1408bb7a42ea489fc8b916ac764
+Result JSON: measure/runs/measure_status_next_ready_20261219/phase-acceptance-3c5a6ee.json
+
+Verdict: PASS.
+
+Why a re-run: phase acceptance run 12541 passed at 11e6602. Task 1.7 then changed measure/tracks.md and moved six closed light cards to measure/archive/ (2faa161, 1e9bce8). Final acceptance run 12572 failed on coverage of 2faa161 only. This run audits the whole phase at 3c5a6ee.
+
+Checks run:
+- git rev-parse HEAD => 3c5a6ee7b37ff1408bb7a42ea489fc8b916ac764. git status clean before and after.
+- Implementation unchanged since 0bbaf4a: git diff --stat 0bbaf4a..3c5a6ee -- extensions/ => only src/adversarial-next-ready.test.ts (0a077d8, the allowed test-only commit; sha256 7ac917c4 equals the checked draft).
+- No test, plugin, script, skill, or service change since ab06d79: git diff --stat ab06d79..3c5a6ee -- tests plugins scripts skills claude-skills agents extensions/measure-status/service => empty.
+- Extension gate through heavy-run.sh: cd extensions/measure-status && bunx tsc -p . --noEmit && bunx vitest run => tsc clean, Test Files 26 passed (26), Tests 563 passed (563), exit 0.
+- DSH gate through heavy-run.sh: bash tests/dsh/run.sh => "== summary: 15 passed, 0 failed ==", DSH_EXIT=0 (test-registry.sh all PASS).
+- Bundles rebuilt outside the repo (scratchpad): PANEL_MATCH, SERVICE_MATCH (cmp byte-identical), BUNDLE_EXIT=0.
+- FR-1: board.ts:360-372 nextReady; registry order from buildBoard (board.ts:349-352); a shelved card has position null and taskText null (board.ts:236-252).
+- FR-2: render.ts:338-341 plain span.next-ready in h2.repo-head, outside the hidden .board div; loading and error branches show no line (render.ts:323-331).
+- FR-3: the src diff 72e9ce1..HEAD adds only nextReady, the nextLine parameter, three lines in renderSection, and one CSS rule.
+- FR-4: README "The board" holds all four fixed strings (OK x4).
+- NFR-1 pure function, no DOM or SDK use; NFR-2 var(--oc-muted) and overflow-wrap: anywhere, UX review pass at 390, 980, 1280 px; NFR-3 bundles match.
+- Plan: Tasks 1.1-1.7 [x] with resolving SHAs (3b36d8b, 3b36d8b, 0bbaf4a, 0bbaf4a, 4a130cf, 0a077d8, 2faa161 + 1e9bce8). Task 1.8 is [b] deferred:final-acceptance and belongs to the later final-acceptance role.
+- Task 1.7 registry change: the three lines of the track entry in measure/tracks.md are identical at 11e6602 and HEAD. The diff moves six [x] entries to Archived with ./archive/ links and changes one description (accept_family, SHA 0db4b17 kept in the archive plan.md, metadata, and manifest).
+- History kept: git log --follow on the six measure/archive/<id>/plan.md files shows the pre-move commits below 2faa161.
+- Closeout check for the six moved cards: PASS, exit 0 each. A9: no tests, scripts, plugins, skills, or extensions path names a moved card.
+- A3, A4, A5, A6, A7: no hit. The plan claims (563 tests, 15 passed 0 failed) match the reruns.
+- Prerequisites: spec-review, review-a, review-c, review-c duel, adversarial, ux-browser-review, registry-repair all pass with 0 blocking findings. Review B is not applicable (test-strategy 3.5).
+
+Nonblocking: F1 stale status text (plan.md:3, spec.md:3, metadata.json, tracks.md entry) for the closeout role; F2 "pending" closeout_commit_sha text in six archive manifests; F3 accept_family registry description now equals metadata; F4 earlier nits carried.
+
+Role-gate: python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py role-gate --repo /home/daniebo/Desktop/measure --role phase-acceptance --track measure_status_next_ready_20261219 --phase "Phase 1: Next ready line" --baseline 3c5a6ee7b37ff1408bb7a42ea489fc8b916ac764 --result-file measure/runs/measure_status_next_ready_20261219/phase-acceptance-3c5a6ee.json --log-file measure/runs/measure_status_next_ready_20261219/phase-acceptance-3c5a6ee.log => "PASS: phase-acceptance gate passed", GATE_EXIT=0.
+
+MEASURE_AGENT_RESULT
+role: measure-phase-acceptance
+status: complete
+track: measure_status_next_ready_20261219
+phase: Phase 1: Next ready line
+commits: none (gate-only role); audited 3b36d8b, f764ae5, 1bf3e73, 0bbaf4a, f2b322f, 59c51d1, ec000e8, 0a077d8, 4a130cf, 11e6602, aeef343, 2faa161, 6db47dd, 1e9bce8, 1aae677, 28140d8, 9dc45a6, cb94817, 3c5a6ee
+tests_run: heavy-run.sh -c "cd extensions/measure-status && bunx tsc -p . --noEmit && bunx vitest run" -> pass, exit 0, 26 files, 563 tests; heavy-run.sh -c "bash tests/dsh/run.sh" -> pass, exit 0, 15 passed, 0 failed; bundle rebuild and cmp -> pass; closeout check for six moved cards -> pass
+files_changed: measure/runs/measure_status_next_ready_20261219/phase-acceptance-3c5a6ee.json, measure/runs/measure_status_next_ready_20261219/phase-acceptance-3c5a6ee.log (gate-only role; no code, tests, bundles, README, plan.md, metadata, registry, or archive changed)
+plan_updates: none by this role; Tasks 1.1-1.7 are [x] with SHA evidence and Task 1.8 is [b] deferred:final-acceptance
+known_failures: none
+handoff: Phase 1 is accepted at HEAD 3c5a6ee7b37ff1408bb7a42ea489fc8b916ac764 (phase_base_sha 72e9ce1978ba54aa28d4636acf1f71404fdd19f0). The implementation is unchanged since 0bbaf4a. The allowed test-only commit is 0a077d8. The named doc and registry commits (59c51d1, ec000e8, 4a130cf, 11e6602, aeef343, 2faa161, 6db47dd, 1e9bce8, 1aae677, 28140d8, 9dc45a6, cb94817, 3c5a6ee) change no implementation content. Next: the final-acceptance role at this same HEAD on a non-Claude decision route, then closeout. The closeout role should refresh the stale status text (F1) and the pending closeout_commit_sha text (F2).
+END_MEASURE_AGENT_RESULT
