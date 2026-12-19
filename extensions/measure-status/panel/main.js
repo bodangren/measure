@@ -2356,6 +2356,14 @@ ${GUEST_UI_LOOK_CSS}`;
     repo,
     cards: inputs.map(classifyTrack)
   });
+  function nextReady(board) {
+    for (const card of board.cards) {
+      if (card.registered === true && card.state === "next" && card.position !== null && card.taskText !== null) {
+        return card;
+      }
+    }
+    return null;
+  }
   var sortCards = (cards) => [...cards].sort((one, two) => {
     if (one.lastChange === null && two.lastChange === null) return 0;
     if (one.lastChange === null) return 1;
@@ -3157,7 +3165,7 @@ ${GUEST_UI_LOOK_CSS}`;
     }
     return parts.join("");
   };
-  var headerOf = (repoId, open, chips) => `<h2 class="repo-head"><button type="button" class="repo-toggle" data-action="toggle-section" data-repo="${escapeHtml(repoId)}" aria-expanded="${open}"><span class="repo-id">${CHEV}<span class="repo-name">${escapeHtml(repoId)}</span></span><span class="counts">${chips}</span></button></h2>`;
+  var headerOf = (repoId, open, chips, nextLine = "") => `<h2 class="repo-head"><button type="button" class="repo-toggle" data-action="toggle-section" data-repo="${escapeHtml(repoId)}" aria-expanded="${open}"><span class="repo-id">${CHEV}<span class="repo-name">${escapeHtml(repoId)}</span></span><span class="counts">${chips}</span></button>${nextLine}</h2>`;
   var columnOf = (board, repoId, column, ui, now, comments) => {
     const key = `${repoId}/${column}`;
     const expanded = ui.expanded[key] === true;
@@ -3233,7 +3241,10 @@ ${GUEST_UI_LOOK_CSS}`;
       (column) => columnOf(state.board, repoId, column, ui, now, comments)
     ).join("");
     const board = `<div class="board"${open ? "" : " hidden"}>${columns}</div>`;
-    return `<section class="repo" data-repo="${escapeHtml(repoId)}">${headerOf(repoId, open, chipsOf(state.board))}${board}</section>`;
+    const ready = nextReady(state.board);
+    const nextText = ready === null ? "Next ready: none" : `Next ready: ${ready.title} \xB7 ${ready.taskText ?? ""}`;
+    const nextLine = `<span class="next-ready">${escapeHtml(nextText)}</span>`;
+    return `<section class="repo" data-repo="${escapeHtml(repoId)}">${headerOf(repoId, open, chipsOf(state.board), nextLine)}${board}</section>`;
   };
   var countOf = (view, column) => view.states.flatMap((state) => state.status === "ready" ? [state.board] : []).reduce(
     (sum, board) => sum + board.cards.filter((card) => card.column === column).length,
@@ -3292,6 +3303,7 @@ ${GUEST_UI_LOOK_CSS}`;
 .mb .counts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; flex: 0 1 auto; min-width: 0; font-size: 0.9rem; color: var(--oc-muted); }
 .mb .count b { font-family: var(--oc-mono); font-weight: 600; color: var(--oc-fg); }
 .mb .count[data-zero="true"] b { color: var(--oc-subtle); }
+.mb .next-ready { display: block; padding: 0 12px 8px; font-size: 0.85rem; color: var(--oc-muted); overflow-wrap: anywhere; }
 .mb .board { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px; padding: 4px 12px 12px; }
 .mb .column { flex: 1 1 220px; min-width: 220px; max-width: 320px; border: 1px solid var(--oc-border); border-radius: var(--oc-radius); background: var(--oc-muted-surface); padding: 8px; }
 .mb .col-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 28px; padding: 0 2px 6px; }

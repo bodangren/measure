@@ -74,6 +74,14 @@ of the frame, not the surface.
 Each section header shows the repo id and the count of each column. The
 counts stay visible when the section is closed.
 
+Each ready section names one next ready card in its header. The line reads
+`Next ready: <track title> · <task label>`. The board picks the first card in
+registry order that has a current task and needs no input. A card that is
+shelved, done, or waiting does not count. A card with no registry entry does
+not count. When no card qualifies, the line reads `Next ready: none`. The line
+shows when the section is closed or open. Loading and error sections show no
+next ready line. The line is plain text. It has no button and sends no message.
+
 A section starts closed. It opens after its first load when it has a
 Waits for PM card or a Waits for Daniel card. Below 640 px, only the first
 such section starts open. The choice of the user wins, and a reload

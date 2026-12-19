@@ -31,6 +31,7 @@ export const BOARD_CSS: string = `
 .mb .counts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; flex: 0 1 auto; min-width: 0; font-size: 0.9rem; color: var(--oc-muted); }
 .mb .count b { font-family: var(--oc-mono); font-weight: 600; color: var(--oc-fg); }
 .mb .count[data-zero="true"] b { color: var(--oc-subtle); }
+.mb .next-ready { display: block; padding: 0 12px 8px; font-size: 0.85rem; color: var(--oc-muted); overflow-wrap: anywhere; }
 .mb .board { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px; padding: 4px 12px 12px; }
 .mb .column { flex: 1 1 220px; min-width: 220px; max-width: 320px; border: 1px solid var(--oc-border); border-radius: var(--oc-radius); background: var(--oc-muted-surface); padding: 8px; }
 .mb .col-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 28px; padding: 0 2px 6px; }

@@ -351,6 +351,26 @@ export const buildBoard = (repo: string, inputs: readonly TrackInput[]): RepoBoa
   cards: inputs.map(classifyTrack),
 })
 
+/**
+ * FR-1: the next ready card of a repo board. The first card in registry
+ * order that the registry names, that needs no input, and that has a
+ * current task. A card with no registry entry, a wait, a Done card, or a
+ * card with no current task never wins.
+ */
+export function nextReady(board: RepoBoard): Card | null {
+  for (const card of board.cards) {
+    if (
+      card.registered === true &&
+      card.state === 'next' &&
+      card.position !== null &&
+      card.taskText !== null
+    ) {
+      return card
+    }
+  }
+  return null
+}
+
 /** FR-13: the BLOCKER, GATE, and MANUAL CHECK labels are gone. */
 export const cardLabel = (_card: Card): null => null
 

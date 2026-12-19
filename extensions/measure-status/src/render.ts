@@ -6,6 +6,7 @@ import {
   COLUMN_LABELS,
   columnView,
   doneSummary,
+  nextReady,
   type Card,
   type Column,
   type RepoBoard,
@@ -226,9 +227,12 @@ const chipsOf = (board: RepoBoard): string => {
   return parts.join('')
 }
 
-/** FR-7: the header button of one section. */
-const headerOf = (repoId: string, open: boolean, chips: string): string =>
-  `<h2 class="repo-head"><button type="button" class="repo-toggle" data-action="toggle-section" data-repo="${escapeHtml(repoId)}" aria-expanded="${open}"><span class="repo-id">${CHEV}<span class="repo-name">${escapeHtml(repoId)}</span></span><span class="counts">${chips}</span></button></h2>`
+/**
+ * FR-7 and FR-2: the header of one section. The ready line is a plain
+ * element inside the header. It is empty on a loading or an error section.
+ */
+const headerOf = (repoId: string, open: boolean, chips: string, nextLine = ''): string =>
+  `<h2 class="repo-head"><button type="button" class="repo-toggle" data-action="toggle-section" data-repo="${escapeHtml(repoId)}" aria-expanded="${open}"><span class="repo-id">${CHEV}<span class="repo-name">${escapeHtml(repoId)}</span></span><span class="counts">${chips}</span></button>${nextLine}</h2>`
 
 /** FR-8: one column of the board. */
 const columnOf = (
@@ -331,7 +335,10 @@ export const renderSection = (
     columnOf(state.board, repoId, column, ui, now, comments),
   ).join('')
   const board = `<div class="board"${open ? '' : ' hidden'}>${columns}</div>`
-  return `<section class="repo" data-repo="${escapeHtml(repoId)}">${headerOf(repoId, open, chipsOf(state.board))}${board}</section>`
+  const ready = nextReady(state.board)
+  const nextText = ready === null ? 'Next ready: none' : `Next ready: ${ready.title} · ${ready.taskText ?? ''}`
+  const nextLine = `<span class="next-ready">${escapeHtml(nextText)}</span>`
+  return `<section class="repo" data-repo="${escapeHtml(repoId)}">${headerOf(repoId, open, chipsOf(state.board), nextLine)}${board}</section>`
 }
 
 /** The card count of one column across the loaded repos. */
