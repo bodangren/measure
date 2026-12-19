@@ -1,0 +1,12 @@
+{
+  "track_id": "research_paper1_20261127",
+  "type": "feature",
+  "status": "done",
+  "lane": "light",
+  "created_at": "2026-11-27T00:00:00Z",
+  "completed": "2026-11-27",
+  "description": "Research paper 1 publication: publish v0.3 (agent routing) with data and table script, scrubbed, secret scan clean — a33de2b https://github.com/bodangren/measure/tree/main/research/paper1-agent-routing.",
+  "estimated_tasks": 9,
+  "actual_tasks": 9,
+  "deviation_notes": "Light card: no spec, no gates. Task 8 leak fix is d3c6b6f and Task 9 PDF is 0903570; both SHAs were added to the plan during the registry repair (measure_status_next_ready_20261219 Task 1.7, PM 2026-12-19). The archive move used git mv; history is kept."
+}

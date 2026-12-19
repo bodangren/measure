@@ -4,30 +4,6 @@ This file tracks all major tracks for the Measure project.
 
 ## Active Tracks
 
-- [x] **Track: Research paper 1 publication** — completed 2026-11-27
-  *Link: [./tracks/research_paper1_20261127/](./tracks/research_paper1_20261127/)*
-  *Research paper 1 publication: publish v0.3 (agent routing) with data and table script, scrubbed, secret scan clean — a33de2b https://github.com/bodangren/measure/tree/main/research/paper1-agent-routing.*
-
-- [x] **Track: Waits for Daniel only for the four gates with a Task id** — completed 2026-11-27
-  *Link: [./tracks/measure_status_daniel_gate_20261127/](./tracks/measure_status_daniel_gate_20261127/)*
-  *measure-status: Waits for Daniel only for the four gates with a Task id.*
-
-- [x] **Track: Add repo-graph to the roster** — completed 2026-11-30
-  *Link: [./tracks/measure_status_repo_graph_20261129/](./tracks/measure_status_repo_graph_20261129/)*
-  *measure-status: add repo-graph to the roster after advantage-mmorpg (PM 2026-11-29) — bfb015f, bundle 3a6c9d0.*
-
-- [x] **Track: Call move-37 before the spec for feature tracks** — completed 2026-11-30
-  *Link: [./tracks/measure_skill_move37_20261129/](./tracks/measure_skill_move37_20261129/)*
-  *measure skill: call move-37 before the spec for feature tracks — 0389e97.*
-
-- [x] **Track: Research paper 2 v0.3 publication** — completed 2026-11-30
-  *Link: [./tracks/research_paper2_20261129/](./tracks/research_paper2_20261129/)*
-  *research paper 2 v0.3 publication — 02e033d https://github.com/bodangren/measure/tree/main/research/paper2-chibi-quest-expansion.*
-
-- [x] **Track: Acceptance family rule, tests are not authorship** — completed 2026-12-03
-  *Link: [./tracks/measure_orchestrator_accept_family_20261203/](./tracks/measure_orchestrator_accept_family_20261203/)*
-  *Acceptance family rule: a family that wrote only tests (Red) is not an author and may accept — 0db4b17.*
-
 - [~] **Track: Board names the next ready card** — *created 2026-12-19*
   *Link: [./tracks/measure_status_next_ready_20261219/](./tracks/measure_status_next_ready_20261219/)*
   *measure-status: each repo section names its next ready card, in registry order (PM 2026-12-19, for Daniel). Planned, planning only, not funded.*
@@ -593,3 +569,27 @@ Cancelled on 2026-10-05. Each `metadata.json` has the reason in `cancel_reason`.
 - [x] **Track: Green gate ignores the open review task**
   *Link: [./archive/green_gate_review_task_20261124/](./archive/green_gate_review_task_20261124/)*
   *Green gate ignores one open review task: the jr-green gate passes when the phase holds one [~] task that names a later role (chore, light lane).*
+
+- [x] **Track: Research paper 1 publication** — completed 2026-11-27
+  *Link: [./archive/research_paper1_20261127/](./archive/research_paper1_20261127/)*
+  *Research paper 1 publication: publish v0.3 (agent routing) with data and table script, scrubbed, secret scan clean — a33de2b https://github.com/bodangren/measure/tree/main/research/paper1-agent-routing.*
+
+- [x] **Track: Waits for Daniel only for the four gates with a Task id** — completed 2026-11-27
+  *Link: [./archive/measure_status_daniel_gate_20261127/](./archive/measure_status_daniel_gate_20261127/)*
+  *measure-status: Waits for Daniel only for the four gates with a Task id.*
+
+- [x] **Track: Add repo-graph to the roster** — completed 2026-11-30
+  *Link: [./archive/measure_status_repo_graph_20261129/](./archive/measure_status_repo_graph_20261129/)*
+  *measure-status: add repo-graph to the roster after advantage-mmorpg (PM 2026-11-29) — bfb015f, bundle 3a6c9d0.*
+
+- [x] **Track: Call move-37 before the spec for feature tracks** — completed 2026-11-30
+  *Link: [./archive/measure_skill_move37_20261129/](./archive/measure_skill_move37_20261129/)*
+  *measure skill: call move-37 before the spec for feature tracks — 0389e97.*
+
+- [x] **Track: Research paper 2 v0.3 publication** — completed 2026-11-30
+  *Link: [./archive/research_paper2_20261129/](./archive/research_paper2_20261129/)*
+  *research paper 2 v0.3 publication — 02e033d https://github.com/bodangren/measure/tree/main/research/paper2-chibi-quest-expansion.*
+
+- [x] **Track: Acceptance family rule, tests are not authorship** — completed 2026-12-03
+  *Link: [./archive/measure_orchestrator_accept_family_20261203/](./archive/measure_orchestrator_accept_family_20261203/)*
+  *Acceptance family rule: a family that wrote only tests (Red) is not an author and may accept (Daniel, 2026-12-03).*

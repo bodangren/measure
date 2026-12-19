@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "role": "closeout",
+  "status": "pass",
+  "track_id": "research_paper1_20261127",
+  "track_title": "Research paper 1 publication",
+  "repair_track": "measure_status_next_ready_20261219",
+  "repair_task": "Task 1.7 (registry repair, PM 2026-12-19)",
+  "repair_baseline_sha": "aeef343",
+  "closeout_commit_sha": "pending; recorded in measure/runs/measure_status_next_ready_20261219/registry-repair-aeef343.json",
+  "lane": "light",
+  "light_lane_roles_not_required": ["spec-review", "review-a", "review-b", "review-c", "phase-acceptance", "adversarial-testing", "ux-browser-review", "final-acceptance"],
+  "closure_checks": [
+    {"task": "Tasks 1 to 7", "evidence": "commit a33de2b", "resolves": true},
+    {"task": "Task 8", "evidence": "commit d3c6b6f (paper1_tables.py DOMAIN_BY_RANK, 4 matches in the commit)", "resolves": true, "sha_added_to_plan": true},
+    {"task": "Task 9", "evidence": "commit 0903570 (paper1.pdf and README link)", "resolves": true, "sha_added_to_plan": true}
+  ],
+  "a9_hits": {
+    "before_move": "git grep for measure/tracks/research_paper1_20261127/ in tracked files: none in tests/ or scripts/",
+    "after_move": "git grep for the fixed path: none in any tracked file"
+  },
+  "artifact_cleanup": "none; the card has no run artifacts",
+  "commands": [
+    "git cat-file -e <sha>^{commit} for a33de2b, d3c6b6f, 0903570 -> all resolve",
+    "git log --oneline -- research/paper1-agent-routing/ -> a33de2b, d3c6b6f, 0903570",
+    "git grep for the fixed path before and after the move -> no hits in tests/ or scripts/",
+    "git mv measure/tracks/research_paper1_20261127 measure/archive/research_paper1_20261127",
+    "bash tests/dsh/test-registry.sh -> exit 0 (through heavy-run.sh)",
+    "bash tests/dsh/run.sh -> exit 0, summary 15 passed, 0 failed (through heavy-run.sh)",
+    "python3 skills/measure-orchestrator/scripts/measure_interphase_checks.py closeout --repo measure --track research_paper1_20261127 -> see registry-repair-aeef343.json"
+  ]
+}

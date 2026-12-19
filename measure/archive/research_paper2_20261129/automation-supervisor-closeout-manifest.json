@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "role": "closeout",
+  "status": "fail",
+  "closeout_check": "measure_interphase_checks.py closeout exit 1: FAIL completed plan task lacks commit SHA for Tasks 1, 2, 3, 4, 6 and 7. Candidate SHA 02e033d (publication commit) is not added: the plan text is out of the repair scope.",
+  "track_id": "research_paper2_20261129",
+  "track_title": "Research paper 2 v0.3 publication",
+  "repair_track": "measure_status_next_ready_20261219",
+  "repair_task": "Task 1.7 (registry repair, PM 2026-12-19)",
+  "repair_baseline_sha": "aeef343",
+  "closeout_commit_sha": "pending; recorded in measure/runs/measure_status_next_ready_20261219/registry-repair-aeef343.json",
+  "lane": "light",
+  "light_lane_roles_not_required": ["spec-review", "review-a", "review-b", "review-c", "phase-acceptance", "adversarial-testing", "ux-browser-review", "final-acceptance"],
+  "closure_checks": [
+    {"task": "Tasks 1 to 4, 6 and 7", "evidence": "file evidence on each line; the files are in commit 02e033d (research/paper2-chibi-quest-expansion/)", "resolves": true, "note": "these lines name no SHA; plan not edited by this repair"},
+    {"task": "Task 5", "evidence": "commit 02e033d", "resolves": true},
+    {"task": "Task 8", "evidence": "commit 02e033d (push, sha on the card line)", "resolves": true}
+  ],
+  "a9_hits": {
+    "before_move": "git grep for measure/tracks/research_paper2_20261129/ in tracked files: none in tests/ or scripts/",
+    "after_move": "git grep for the fixed path: none in any tracked file"
+  },
+  "artifact_cleanup": "none; the card has no run artifacts",
+  "commands": [
+    "git cat-file -e 02e033d^{commit} -> resolves",
+    "git log --oneline -- research/paper2-chibi-quest-expansion/ -> 02e033d",
+    "git grep for the fixed path before and after the move -> no hits in tests/ or scripts/",
+    "git mv measure/tracks/research_paper2_20261129 measure/archive/research_paper2_20261129",
+    "bash tests/dsh/test-registry.sh -> exit 0 (through heavy-run.sh)",
+    "bash tests/dsh/run.sh -> exit 0, summary 15 passed, 0 failed (through heavy-run.sh)",
+    "python3 skills/measure-orchestrator/scripts/measure_interphase_checks.py closeout --repo measure --track research_paper2_20261129 -> see registry-repair-aeef343.json"
+  ]
+}

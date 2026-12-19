@@ -1,0 +1,12 @@
+{
+  "track_id": "measure_status_daniel_gate_20261127",
+  "type": "feature",
+  "status": "done",
+  "lane": "light",
+  "created_at": "2026-11-27T00:00:00Z",
+  "completed": "2026-11-27",
+  "description": "measure-status: Waits for Daniel only for the four gates with a Task id.",
+  "estimated_tasks": 6,
+  "actual_tasks": 6,
+  "deviation_notes": "Light card: no spec, no gates. Tasks 4 to 6 name no SHA; their commits are 2ed7c5b (Shelved rule), d3c6b6f (ra-math-advantage parked) and 8ecf90c (advantage-mmorpg on the roster). The archive move used git mv during the registry repair (measure_status_next_ready_20261219 Task 1.7, PM 2026-12-19); history is kept."
+}

@@ -1,0 +1,11 @@
+{
+  "track_id": "measure_orchestrator_accept_family_20261203",
+  "type": "chore",
+  "status": "done",
+  "lane": "light",
+  "description": "Acceptance family rule: a family that wrote only tests (Red) is not an author and may accept (Daniel, 2026-12-03).",
+  "created_at": "2026-12-03T00:00:00Z",
+  "updated_at": "2026-12-03T00:00:00Z",
+  "completed": "2026-12-03",
+  "deviation_notes": "Light card: no spec, no gates. The task names SHA 0db4b17. Status moved from in-progress to done during the registry repair (measure_status_next_ready_20261219 Task 1.7, PM 2026-12-19); the archive move used git mv; history is kept."
+}

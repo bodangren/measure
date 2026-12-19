@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "role": "closeout",
+  "status": "pass",
+  "track_id": "measure_status_repo_graph_20261129",
+  "track_title": "Add repo-graph to the roster",
+  "repair_track": "measure_status_next_ready_20261219",
+  "repair_task": "Task 1.7 (registry repair, PM 2026-12-19)",
+  "repair_baseline_sha": "aeef343",
+  "closeout_commit_sha": "pending; recorded in measure/runs/measure_status_next_ready_20261219/registry-repair-aeef343.json",
+  "lane": "light",
+  "light_lane_roles_not_required": ["spec-review", "review-a", "review-b", "review-c", "phase-acceptance", "adversarial-testing", "ux-browser-review", "final-acceptance"],
+  "closure_checks": [
+    {"task": "Task 1", "evidence": "commits bfb015f (roster) and 3a6c9d0 (bundle)", "resolves": true}
+  ],
+  "a9_hits": {
+    "before_move": "git grep for measure/tracks/measure_status_repo_graph_20261129/ in tracked files: none in tests/ or scripts/",
+    "after_move": "git grep for the fixed path: none in any tracked file"
+  },
+  "artifact_cleanup": "none; the card has no run artifacts",
+  "commands": [
+    "git cat-file -e bfb015f^{commit} and 3a6c9d0^{commit} -> both resolve",
+    "git grep for the fixed path before and after the move -> no hits in tests/ or scripts/",
+    "git mv measure/tracks/measure_status_repo_graph_20261129 measure/archive/measure_status_repo_graph_20261129",
+    "bash tests/dsh/test-registry.sh -> exit 0 (through heavy-run.sh)",
+    "bash tests/dsh/run.sh -> exit 0, summary 15 passed, 0 failed (through heavy-run.sh)",
+    "python3 skills/measure-orchestrator/scripts/measure_interphase_checks.py closeout --repo measure --track measure_status_repo_graph_20261129 -> see registry-repair-aeef343.json"
+  ]
+}
