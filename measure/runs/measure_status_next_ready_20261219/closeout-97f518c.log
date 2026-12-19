@@ -13,18 +13,24 @@ Closeout work:
 - A9: grep for measure/tracks/measure_status_next_ready_20261219/ over tests/ and scripts/ gives no hit before and after the move (the repository has no scripts/ folder).
 - The closeout manifest is measure/archive/measure_status_next_ready_20261219/automation-supervisor-closeout-manifest.json.
 
+Commits:
+- 1b0775d measure: close out the next ready card track (final acceptance 3c5a6ee): the archive move, the status text fixes, the six manifest fixes, the closeout manifest, and the run artifacts.
+- 368b909 measure(plan): record the closeout commit SHA of the next ready card track: Task 1.9 marked done with 1b0775d and the manifest SHA.
+
 Closeout command: python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py closeout --repo /home/daniebo/Desktop/measure --track measure_status_next_ready_20261219
-Post-move project test gate through heavy-run: exit 0; bash tests/dsh/test-registry.sh passes; bash tests/dsh/run.sh passes with the summary 15 passed, 0 failed.
+Post-move project test gate through heavy-run: exit 0; bash tests/dsh/test-registry.sh passes every registry case; bash tests/dsh/run.sh passes with the summary 15 passed, 0 failed; the closeout check exits 0 with PASS: closeout checks passed.
+Closeout check for the six repaired light cards: exit 0 for research_paper1_20261127, measure_status_daniel_gate_20261127, measure_status_repo_graph_20261129, measure_skill_move37_20261129, research_paper2_20261129 and measure_orchestrator_accept_family_20261203.
+A5, A6 and A9: no plan claim, no registry overstatement and no test path reference to the archived track.
 
 MEASURE_AGENT_RESULT
 role: closeout
 status: complete
 track: measure_status_next_ready_20261219
 phase: Phase 1: Next ready line
-commits: closeout commit pending at log write; reported to the orchestrator in the final message
-tests_run: heavy-run 'bash tests/dsh/test-registry.sh' exit 0; heavy-run 'bash tests/dsh/run.sh' exit 0, summary 15 passed, 0 failed; measure_interphase_checks.py closeout exit 0
+commits: closeout commit 1b0775d; the plan SHA record commit 368b909; the pushed SHA is reported to the orchestrator in the final message
+tests_run: heavy-run 'bash tests/dsh/test-registry.sh' exit 0; heavy-run 'bash tests/dsh/run.sh' exit 0, summary 15 passed, 0 failed; measure_interphase_checks.py closeout exit 0; the closeout check for the six repaired cards exits 0
 files_changed: measure/archive/measure_status_next_ready_20261219/, measure/archive/<six light cards>/automation-supervisor-closeout-manifest.json, measure/tracks.md, measure/runs/measure_status_next_ready_20261219/
-plan_updates: Task 1.8 marked done with 3c5a6ee; Task 1.9 marked done with the closeout commit; the status lines of spec.md and plan.md now state the funded and accepted state
+plan_updates: Task 1.8 marked done with 3c5a6ee; Task 1.9 marked done with 1b0775d; the status lines of spec.md and plan.md now state the funded and accepted state
 known_failures: none
 handoff: The track is archived, the registry and the metadata agree, and the run artifacts are committed. The pushed SHA is reported to the orchestrator in the final message.
 END_MEASURE_AGENT_RESULT
