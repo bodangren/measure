@@ -1,0 +1,11 @@
+{
+  "track_id": "measure_status_next_ready_20261219",
+  "type": "feature",
+  "status": "planned",
+  "lane": "standard",
+  "created_at": "2026-12-19T00:00:00Z",
+  "updated_at": "2026-12-19T00:00:00Z",
+  "description": "measure-status: each repo section names its next ready card, in registry order",
+  "estimated_tasks": 5,
+  "deviation_notes": "Planning only (PM 2026-12-19). Not funded. No code before funding."
+}
