@@ -1,0 +1,407 @@
+#!/usr/bin/env python3
+"""Deterministic prerequisite check for Measure gates.
+
+The orchestrator runs this check before it dispatches a gate. The check reads
+the gate result files of one track and phase, and decides if each prerequisite
+result exists, passes, and is bound to the head that the gate will audit.
+
+Usage:
+  measure_prereq.py --repo . --track TRACK --phase "Phase 6" [--head SHA]
+                    [--for phase-acceptance|review-a|review-b|review-c|adversarial|final-acceptance]
+                    [--allow-record-commits] [--json-out PATH]
+
+Output: one JSON object, then one last line: `PREREQ PASS` or `PREREQ FAIL: <item and fix>`.
+Exit codes: 0 pass, 1 fail, 2 usage or repository error.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+ROLES = ("review-a", "review-b", "review-c", "adversarial-testing", "ux-browser-review")
+ROLE_LABEL = {
+    "review-a": "Review A",
+    "review-b": "Review B",
+    "review-c": "Review C",
+    "adversarial-testing": "Adversarial testing",
+    "ux-browser-review": "UX browser review",
+    "phase-acceptance": "Phase acceptance",
+}
+STRATEGY_COLUMN = {
+    "review-a": "review a",
+    "review-b": "review b",
+    "review-c": "review c",
+    "adversarial-testing": "adversarial",
+    "ux-browser-review": "ux",
+}
+DEFAULT_REQUIRED = {"review-a": True, "review-b": True, "review-c": True, "adversarial-testing": False, "ux-browser-review": False}
+FOR_ROLES = {
+    "review-a": (),
+    "review-b": (),
+    "review-c": (),
+    "adversarial": ("review-a", "review-b", "review-c"),
+    "phase-acceptance": ROLES,
+    "final-acceptance": (),
+}
+HARD_FIELDS = ("test_strategy_violations", "live_contract_violations", "prod_wiring_violations", "route_parity_violations")
+TEST_SUFFIXES = (".test.ts", ".test.tsx", ".spec.ts", ".spec.tsx", ".test.js", ".test.jsx", ".spec.js", ".spec.jsx", "_test.go", ".bats")
+SHA_RE = re.compile(r"^[0-9a-f]{7,40}$")
+
+
+class RepoError(Exception):
+    pass
+
+
+def git(repo: Path, *args: str) -> subprocess.CompletedProcess:
+    return subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True)
+
+
+def resolve(repo: Path, ref: str) -> str | None:
+    if not isinstance(ref, str) or not (SHA_RE.match(ref.strip().lower()) or ref.strip() == "HEAD"):
+        return None
+    proc = git(repo, "rev-parse", "--verify", "--quiet", f"{ref.strip()}^{{commit}}")
+    return proc.stdout.strip() if proc.returncode == 0 and proc.stdout.strip() else None
+
+
+def is_ancestor(repo: Path, older: str, newer: str) -> bool:
+    return git(repo, "merge-base", "--is-ancestor", older, newer).returncode == 0
+
+
+def paths_between(repo: Path, older: str, newer: str) -> set[str]:
+    proc = git(repo, "log", "--format=", "--name-only", "--no-renames", f"{older}..{newer}")
+    return {line for line in proc.stdout.splitlines() if line.strip()}
+
+
+def is_test_path(path: str) -> bool:
+    if path.endswith(TEST_SUFFIXES):
+        return True
+    name = path.rsplit("/", 1)[-1]
+    if name.startswith("test_") and name.endswith(".py") or name.endswith("_test.py"):
+        return True
+    return "/__tests__/" in path or "/tests/" in path or path.startswith("tests/")
+
+
+def allowed_path(path: str, track: str, allow_record: bool) -> bool:
+    if is_test_path(path) or path.startswith("measure/runs/"):
+        return True
+    if allow_record:
+        if re.fullmatch(r"measure/tracks/[^/]+/(plan\.md|metadata\.json|followups\.md)", path):
+            return True
+        if path == "measure/tracks.md" or path.startswith("measure/generated/"):
+            return True
+    return False
+
+
+def short(sha: str | None) -> str:
+    return sha[:8] if sha else "none"
+
+
+def phase_token(text: str) -> str | None:
+    match = re.search(r"phase\s+([A-Za-z0-9.]+)", text, re.IGNORECASE)
+    return match.group(1).rstrip(".").lower() if match else None
+
+
+def plan_phases(plan_text: str) -> list[tuple[str, str | None]]:
+    phases = []
+    for line in plan_text.splitlines():
+        if line.startswith("## ") and phase_token(line):
+            base = re.search(r"\[phase_base_sha:\s*([0-9a-fA-F]{7,40})\]", line)
+            phases.append((line[3:].strip(), base.group(1) if base else None))
+    return phases
+
+
+def canon_role(raw: object, filename: str) -> str | None:
+    for text in (raw, filename):
+        if not isinstance(text, str):
+            continue
+        low = text.lower().replace("_", "-").replace(" ", "-")
+        low = low.removeprefix("measure-")
+        if low.startswith("phase-acceptance"):
+            return "phase-acceptance"
+        if low.startswith("final-acceptance"):
+            return "final-acceptance"
+        for key, role in (("review-a", "review-a"), ("review-b", "review-b"), ("review-c", "review-c"), ("adversarial", "adversarial-testing"), ("ux", "ux-browser-review")):
+            if low.startswith(key):
+                return role
+    return None
+
+
+def strategy_applicability(strategy: Path, token: str | None) -> dict[str, bool]:
+    result: dict[str, bool] = {}
+    if token is None or not strategy.exists():
+        return result
+    header: list[str] | None = None
+    for line in strategy.read_text(encoding="utf-8", errors="ignore").splitlines():
+        if not line.lstrip().startswith("|"):
+            continue
+        cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+        lowered = [cell.lower() for cell in cells]
+        if "review a" in lowered:
+            header = lowered
+            continue
+        if header is None or len(cells) != len(header):
+            continue
+        if phase_token(cells[0]) != token:
+            continue
+        for role, column in STRATEGY_COLUMN.items():
+            if column in header:
+                cell = lowered[header.index(column)]
+                result[role] = not (cell.startswith("not applicable") or cell in {"n/a", "none", "-"})
+        break
+    return result
+
+
+def audit_pass(payload: dict) -> tuple[bool, str]:
+    if payload.get("status") != "pass":
+        return False, f"verdict is {payload.get('status')!r}"
+    if payload.get("blocking_findings"):
+        return False, "blocking_findings is not empty"
+    for field in HARD_FIELDS:
+        if payload.get(field):
+            return False, f"{field} is not empty"
+    return True, "pass"
+
+
+def load_results(repo: Path, track: str) -> list[dict]:
+    folder = repo / "measure" / "runs" / track
+    results: list[dict] = []
+    if not folder.is_dir():
+        return results
+    for path in sorted(folder.glob("*.json")):
+        entry: dict = {"file": str(path.relative_to(repo)), "mtime": path.stat().st_mtime, "payload": None, "error": None}
+        try:
+            payload = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            entry["error"] = f"invalid JSON: {exc}"
+            payload = None
+        if isinstance(payload, dict):
+            entry["payload"] = payload
+        elif entry["error"] is None:
+            entry["error"] = "not a JSON object"
+        entry["role"] = canon_role(payload.get("role") if isinstance(payload, dict) else None, path.name)
+        results.append(entry)
+    return results
+
+
+def bind(repo: Path, track: str, audited: object, head: str, allow_record: bool) -> dict:
+    """How a result's audited head relates to the head under check."""
+    sha = resolve(repo, audited) if isinstance(audited, str) else None
+    if sha is None:
+        return {"kind": "unbound", "audited": audited, "detail": "audited_head_sha is missing or does not resolve to a commit"}
+    if sha == head:
+        return {"kind": "exact", "audited": sha}
+    if not is_ancestor(repo, sha, head):
+        return {"kind": "not-ancestor", "audited": sha, "detail": f"{short(sha)} is not an ancestor of {short(head)}"}
+    between = paths_between(repo, sha, head)
+    bad = sorted(path for path in between if not allowed_path(path, track, allow_record))
+    if bad:
+        return {"kind": "diff", "audited": sha, "paths": bad, "detail": f"{short(sha)} to {short(head)} changes {len(bad)} path(s) beyond tests and measure/runs: {', '.join(bad[:5])}"}
+    return {"kind": "ancestor-ok", "audited": sha, "detail": f"{short(sha)} to {short(head)} touches only test files or measure/runs"}
+
+
+def distance(repo: Path, audited: object, head: str) -> int:
+    if not isinstance(audited, str):
+        return 10**9
+    proc = git(repo, "rev-list", "--count", f"{audited}..{head}")
+    return int(proc.stdout.strip()) if proc.returncode == 0 and proc.stdout.strip().isdigit() else 10**9
+
+
+def check_role(repo: Path, track: str, role: str, token: str | None, head: str, results: list[dict], allow_record: bool) -> dict:
+    mine = []
+    for entry in results:
+        payload = entry["payload"]
+        if entry["role"] != role or payload is None:
+            continue
+        if isinstance(payload.get("track"), str) and payload["track"] != track:
+            continue
+        if isinstance(payload.get("phase"), str) and token is not None and phase_token(payload["phase"]) not in (None, token):
+            continue
+        mine.append(entry)
+    mine.sort(key=lambda item: item["mtime"], reverse=True)
+    info: dict = {"role": role, "ok": False, "file": None, "bound": None, "problem": None, "fix": None}
+    label = ROLE_LABEL[role]
+    if not mine:
+        info["problem"] = f"{role}: no result file in measure/runs/{track}/ for this phase"
+        info["fix"] = f"run {label} on HEAD {short(head)}"
+        return info
+    bound = []
+    for entry in mine:
+        entry["bind"] = bind(repo, track, entry["payload"].get("audited_head_sha") or entry["payload"].get("audited_head"), head, allow_record)
+        if entry["bind"]["kind"] in ("exact", "ancestor-ok"):
+            bound.append(entry)
+    if not bound:
+        newest = min(mine, key=lambda item: distance(repo, item["bind"].get("audited"), head))
+        info.update(file=newest["file"], bound=newest["bind"])
+        kind = newest["bind"]["kind"]
+        info["problem"] = f"{role}: {newest['file']} {newest['bind'].get('detail', kind)}"
+        if kind == "diff":
+            info["fix"] = f"run {label} again on HEAD {short(head)}; if every changed path is a plan or metadata record, re-bind with --allow-record-commits only when the project rule allows"
+        elif kind == "unbound":
+            info["fix"] = f"write audited_head_sha (full SHA) into {newest['file']}, or run {label} again on HEAD {short(head)}"
+        else:
+            info["fix"] = f"run {label} on HEAD {short(head)}"
+        return info
+    chosen = bound[0]
+    ok, why = audit_pass(chosen["payload"])
+    info.update(file=chosen["file"], bound=chosen["bind"])
+    if ok:
+        info["ok"] = True
+    else:
+        info["problem"] = f"{role}: {chosen['file']} is bound to HEAD but {why}"
+        info["fix"] = f"route the findings to Green, then run {label} on the new HEAD"
+    return info
+
+
+def check_final(repo: Path, track: str, head: str, plan_text: str, results: list[dict], track_base: str | None) -> list[dict]:
+    checks: list[dict] = []
+    phases = plan_phases(plan_text)
+    if not phases:
+        return [{"role": "phase-acceptance", "ok": False, "problem": "plan.md lists no phase heading", "fix": "fix the plan"}]
+    base = track_base or next((resolve(repo, sha) for _h, sha in phases if sha and resolve(repo, sha)), None)
+    for heading, _ in phases:
+        token = phase_token(heading)
+        mine = [
+            e for e in results
+            if e["role"] == "phase-acceptance" and e["payload"] is not None and audit_pass(e["payload"])[0]
+            and phase_token(str(e["payload"].get("phase") or heading)) == token
+            and e["payload"].get("track", track) == track
+        ]
+        mine.sort(key=lambda item: item["mtime"], reverse=True)
+        info = {"role": "phase-acceptance", "phase": heading, "ok": False, "file": None, "bound": None, "problem": None, "fix": None}
+        if not mine:
+            info["problem"] = f"phase-acceptance: no passing result for {heading}"
+            info["fix"] = f"run Phase acceptance for {heading}"
+            checks.append(info)
+            continue
+        chosen = mine[0]
+        info["file"] = chosen["file"]
+        audited = resolve(repo, str(chosen["payload"].get("audited_head_sha") or ""))
+        if audited is None or not is_ancestor(repo, audited, head):
+            info["problem"] = f"phase-acceptance: {chosen['file']} audited head is missing or not an ancestor of HEAD {short(head)}"
+            info["fix"] = f"run Phase acceptance for {heading} on HEAD"
+            checks.append(info)
+            continue
+        later = {p for p in paths_between(repo, audited, head)}
+        track_paths = {p for p in (paths_between(repo, base, audited) if base and is_ancestor(repo, base, audited) else set())}
+        evidence = lambda p: p == f"measure/tracks/{track}/plan.md" or p.startswith(f"measure/runs/{track}/") or ("evidence" in p.rsplit("/", 1)[-1] and p.startswith(f"measure/tracks/{track}/"))
+        uncovered = sorted(p for p in later if not evidence(p) and (p in track_paths or p.startswith(f"measure/tracks/{track}/")))
+        info["bound"] = {"kind": "covered" if not uncovered else "diff", "audited": audited, "paths": uncovered}
+        if uncovered:
+            info["problem"] = f"phase-acceptance: {chosen['file']} audited {short(audited)}; later commits change track paths: {', '.join(uncovered[:5])}"
+            info["fix"] = f"run Phase acceptance for {heading} on HEAD {short(head)}"
+        else:
+            info["ok"] = True
+        checks.append(info)
+    return checks
+
+
+def run(args: argparse.Namespace) -> tuple[dict, bool]:
+    repo = Path(args.repo).resolve()
+    if git(repo, "rev-parse", "--git-dir").returncode != 0:
+        raise RepoError(f"{repo} is not a git repository")
+    track_dir = repo / "measure" / "tracks" / args.track
+    plan_path = track_dir / "plan.md"
+    if not plan_path.exists():
+        raise RepoError(f"missing plan: {plan_path}")
+    head = resolve(repo, args.head or "HEAD")
+    if head is None:
+        raise RepoError(f"cannot resolve head {args.head!r}")
+    plan_text = plan_path.read_text(encoding="utf-8", errors="ignore")
+    token = phase_token(args.phase) if args.phase else None
+    heading_base = None
+    for heading, base in plan_phases(plan_text):
+        if token and phase_token(heading) == token:
+            heading_base = base
+    phase_base = resolve(repo, args.phase_base) if args.phase_base else (resolve(repo, heading_base) if heading_base else None)
+    results = load_results(repo, args.track)
+    checks: list[dict] = []
+    problems: list[tuple[str, str]] = []
+    warnings: list[str] = []
+
+    if args.target != "final-acceptance":
+        if token is None:
+            raise RepoError("--phase must name a phase, for example 'Phase 6'")
+        if phase_base is None:
+            for entry in results:
+                payload = entry["payload"] or {}
+                if phase_token(str(payload.get("phase") or "")) == token and resolve(repo, str(payload.get("phase_base_sha") or "")):
+                    phase_base = resolve(repo, str(payload["phase_base_sha"]))
+                    break
+            warnings.append("phase_base_sha is not on the plan.md phase heading" + (" (taken from a result file)" if phase_base else "; pass --phase-base"))
+        if phase_base is not None and not is_ancestor(repo, phase_base, head):
+            problems.append((f"phase_base_sha {short(phase_base)} is not an ancestor of HEAD {short(head)}", "correct the phase_base_sha on the phase heading"))
+        applic = strategy_applicability(track_dir / "test-strategy.md", token)
+        for role in FOR_ROLES[args.target]:
+            required = applic.get(role, DEFAULT_REQUIRED[role])
+            if args.require and role in args.require:
+                required = True
+            if not required:
+                checks.append({"role": role, "ok": True, "skipped": "not applicable by test-strategy.md or not required"})
+                continue
+            checks.append(check_role(repo, args.track, role, token, head, results, args.allow_record_commits))
+    else:
+        checks.extend(check_final(repo, args.track, head, plan_text, results, resolve(repo, args.track_base) if args.track_base else None))
+
+    for check in checks:
+        if not check["ok"]:
+            problems.append((check["problem"], check["fix"]))
+    dirty = git(repo, "status", "--porcelain", "--untracked-files=no").stdout.strip()
+    report = {
+        "schema_version": 1,
+        "track": args.track,
+        "phase": args.phase,
+        "for": args.target,
+        "head": head,
+        "phase_base_sha": phase_base,
+        "role_base_sha": head,
+        "allow_record_commits": bool(args.allow_record_commits),
+        "tracked_tree_dirty": bool(dirty),
+        "checks": checks,
+        "warnings": warnings,
+        "problems": [{"item": item, "fix": fix} for item, fix in problems],
+        "verdict": "PASS" if not problems else "FAIL",
+    }
+    return report, not problems
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(description="Check the prerequisites of a Measure gate.")
+    parser.add_argument("--repo", default=".")
+    parser.add_argument("--track", required=True)
+    parser.add_argument("--phase", default="")
+    parser.add_argument("--head", default="")
+    parser.add_argument("--phase-base", default="")
+    parser.add_argument("--track-base", default="")
+    parser.add_argument("--for", dest="target", default="phase-acceptance", choices=sorted(FOR_ROLES))
+    parser.add_argument("--require", action="append", default=[], choices=ROLES, help="require a role that the test strategy does not list")
+    parser.add_argument("--allow-record-commits", action="store_true", help="also allow plan.md, metadata.json, followups.md, and registry commits between a result head and HEAD")
+    parser.add_argument("--json-out", default="")
+    return parser
+
+
+def main() -> int:
+    args = build_parser().parse_args()
+    try:
+        report, ok = run(args)
+    except RepoError as exc:
+        print(f"PREREQ FAIL: {exc}")
+        return 2
+    text = json.dumps(report, indent=2, sort_keys=True)
+    if args.json_out:
+        Path(args.json_out).write_text(text + "\n", encoding="utf-8")
+    print(text)
+    if ok:
+        print("PREREQ PASS")
+        return 0
+    detail = " | ".join(f"{p['item']}. Fix: {p['fix']}" for p in report["problems"])
+    print(f"PREREQ FAIL: {detail}")
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

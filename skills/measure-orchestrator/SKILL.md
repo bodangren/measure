@@ -175,6 +175,29 @@ Run each gate test command through a heavy-run wrapper when one is set. The wrap
 
 Leave test files out with `--exclude <file>`, once per file. The gate removes the file where the command lists it, or where a glob selects it. A command that names no matching test file fails instead of running the file. Each excluded file prints one `INFO: excluded <file>` line.
 
+## Prerequisite Check
+
+Run the prerequisite check before you dispatch a gate that has prerequisite results. A binding failure is a record fault, not a product defect. Never spend a model run to find it.
+
+```bash
+python3 ~/.agents/skills/measure-orchestrator/scripts/measure_prereq.py --repo . --track TRACK --phase "Phase 2" --for phase-acceptance --json-out measure/runs/TRACK/prereq-SHORTHEAD.json
+```
+
+- `--for` takes `review-b`, `review-c`, `adversarial`, `phase-acceptance`, or `final-acceptance`. The default is `phase-acceptance`. For `final-acceptance`, omit `--phase`.
+- The script reads `measure/runs/<track>/*.json`. For each required role it checks that a result file exists for the phase, that `status` is `pass` with no blocking finding or violation, and that `audited_head_sha` is HEAD. An older head also binds when every commit between the two heads touches only test files or `measure/runs/`.
+- Review A, Review B, and Review C are required. Adversarial testing and UX review are required only when `test-strategy.md` marks them applicable for the phase, or when you pass `--require <role>`.
+- The last line is `PREREQ PASS` or `PREREQ FAIL: <item>. Fix: <fix>`. The exit code is 0, 1, or 2 (usage or repository error).
+- Plan, metadata, and registry commits between a result head and HEAD do not bind by default. Pass `--allow-record-commits` only when the project rule allows it.
+
+On `PREREQ FAIL`, the orchestrator repairs the record and runs the script again:
+
+- A missing result file: run only the missing gate.
+- A result bound to an older head with a product diff: run only the gates that the diff invalidates, on the new HEAD.
+- A result without `audited_head_sha`, or a wrong path or name: ask the role that wrote it to correct its own artifact. Do not edit a result file by hand.
+- A `fail` verdict on HEAD: route the findings to Green, as in Delegation.
+
+Dispatch Phase acceptance (step 9), Final acceptance (step 11), and the adversarial pass (step 7) only after `PREREQ PASS`. Run the script before Review B and Review C on a new HEAD, and put `head`, `phase_base_sha`, and `role_base_sha` from its JSON in the role prompt. Put the script output (the JSON and the last line) in the acceptance prompt. The acceptance role does not check binding by hand. It judges the work.
+
 ## Contracts
 
 Read `references/contracts.md` before writing or reviewing role prompts. It defines the

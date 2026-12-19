@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Check the prerequisites of a Measure gate before the gate runs.
+# Usage: bin/measure-prereq --repo <repo> --track <track> --phase "Phase N" [--head SHA] [--for <gate>]
+# Prints a JSON report and a last line `PREREQ PASS` or `PREREQ FAIL: ...`.
+# Exit codes: 0 pass, 1 fail, 2 usage or repository error.
+# The code lives in skills/measure-orchestrator/scripts/measure_prereq.py, which the installer ships.
+
+script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+exec python3 "$script_dir/../skills/measure-orchestrator/scripts/measure_prereq.py" "$@"
