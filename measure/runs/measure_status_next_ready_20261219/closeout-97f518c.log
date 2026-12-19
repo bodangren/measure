@@ -30,7 +30,7 @@ role: closeout
 status: complete
 track: measure_status_next_ready_20261219
 phase: Phase 1: Next ready line
-commits: closeout commit 1b0775d; the plan SHA record commit 368b909; the check record commit 6f454ed; the pushed SHA is reported to the orchestrator in the final message
+commits: closeout commit 1b0775d; the plan SHA record commit 368b909; the check record commit 6f454ed; the push record commit 9c61a8b; ra_quota_run_id 12599; the pushed SHA is reported to the orchestrator in the final message
 tests_run: heavy-run 'bash tests/dsh/test-registry.sh' exit 0; heavy-run 'bash tests/dsh/run.sh' exit 0, summary 15 passed, 0 failed; measure_interphase_checks.py closeout exit 0; the closeout check for the six repaired cards exits 0
 files_changed: measure/archive/measure_status_next_ready_20261219/, measure/archive/<six light cards>/automation-supervisor-closeout-manifest.json, measure/tracks.md, measure/runs/measure_status_next_ready_20261219/
 plan_updates: Task 1.8 marked done with 3c5a6ee; Task 1.9 marked done with 1b0775d; the status lines of spec.md and plan.md now state the funded and accepted state
