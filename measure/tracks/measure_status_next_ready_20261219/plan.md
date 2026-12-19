@@ -14,7 +14,7 @@ Lane: standard Measure lane. The orchestrator decides at pickup if Review B appl
   Evidence: targeted `cd extensions/measure-status && bunx vitest run src/board.test.ts src/render.test.ts src/source.test.ts` exits 1 before implementation (`Tests 19 failed | 92 passed (111)`) and exits 0 after (`Tests 111 passed (111)`). Full gate `cd extensions/measure-status && bunx tsc -p . --noEmit && bunx vitest run` via heavy-run.sh exits 0 (`Test Files 25 passed`, `Tests 467 passed`) at 1bf3e73→0bbaf4a. Run log `measure/runs/measure_status_next_ready_20261219/jr-green-1bf3e73.log`.
 - [x] Task 1.4 (Green): Update the README section "The board" (FR-4). Rebuild `panel/main.js` and `service/main.js` with the README Build commands, and commit them with their source. — 0bbaf4a
   Evidence: the four README fixed-string greps in "The board" exit 0 (`Next ready: <track title> · <task label>`, `Next ready: none`, `registry order`, `current task`). The two README Build commands exit 0; `grep -Fq 'Next ready:' extensions/measure-status/panel/main.js` exits 0. `git diff --exit-code -- extensions/measure-status/service/main.js` exits 0 (no diff, F4). Source and bundle committed together in 0bbaf4a.
-- [~] Task 1.5: Acceptance: Look check of the panel at 390, 980, and 1280 px. The reading-advantage-monorepo header names the card that FR-1 selects, and the page does not scroll sideways. Evidence: the screenshot paths and the line text.
+- [b] Task 1.5: Look check of the panel at 390, 980, and 1280 px. The reading-advantage-monorepo header names the card that FR-1 selects, and the page does not scroll sideways. Evidence: the screenshot paths and the line text. — deferred:ux-browser-review
 
 ## Later candidate (not in this track)
 
