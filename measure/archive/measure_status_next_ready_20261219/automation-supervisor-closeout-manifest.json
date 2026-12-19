@@ -9,7 +9,7 @@
   "track_base_sha": "ab06d796e0dff5d80939a5944ff1bad79dec4133",
   "phase_base_sha": "72e9ce1978ba54aa28d4636acf1f71404fdd19f0",
   "final_acceptance_sha": "3c5a6ee7b37ff1408bb7a42ea489fc8b916ac764",
-  "closeout_commit_sha": "pending; recorded in measure/runs/measure_status_next_ready_20261219/closeout-97f518c.json",
+  "closeout_commit_sha": "1b0775d",
   "audits": [
     {"run_id": 12467, "role": "spec-review", "artifact": "measure/runs/measure_status_next_ready_20261219/spec-review-ab06d79.json", "audited_head_sha": "ab06d79", "status": "pass"},
     {"run_id": 12477, "role": "test-strategy", "artifact": "measure/runs/measure_status_next_ready_20261219/strategy-ab06d79.log", "audited_head_sha": "ab06d79", "status": "pass"},
@@ -36,7 +36,7 @@
     "Task 1.6": "0a077d8",
     "Task 1.7": "2faa161, 1e9bce8",
     "Task 1.8": "3c5a6ee",
-    "Task 1.9": "the closeout commit of this track"
+    "Task 1.9": "1b0775d"
   },
   "closure_checks": [
     {"task": "Tasks 1.1 and 1.2 (Red)", "evidence": "commit 3b36d8b (board.test.ts and render.test.ts); the Red log shows 19 failed and 92 passed", "resolves": true},
