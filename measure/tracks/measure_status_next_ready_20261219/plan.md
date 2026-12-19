@@ -15,6 +15,7 @@ Lane: standard Measure lane. The orchestrator decides at pickup if Review B appl
 - [x] Task 1.4 (Green): Update the README section "The board" (FR-4). Rebuild `panel/main.js` and `service/main.js` with the README Build commands, and commit them with their source. — 0bbaf4a
   Evidence: the four README fixed-string greps in "The board" exit 0 (`Next ready: <track title> · <task label>`, `Next ready: none`, `registry order`, `current task`). The two README Build commands exit 0; `grep -Fq 'Next ready:' extensions/measure-status/panel/main.js` exits 0. `git diff --exit-code -- extensions/measure-status/service/main.js` exits 0 (no diff, F4). Source and bundle committed together in 0bbaf4a.
 - [b] Task 1.5: Look check of the panel at 390, 980, and 1280 px. The reading-advantage-monorepo header names the card that FR-1 selects, and the page does not scroll sideways. Evidence: the screenshot paths and the line text. — deferred:ux-browser-review
+- [~] Task 1.6: Adversarial testing: commit the adversarial suite for the next ready line in `extensions/measure-status/src/adversarial-next-ready.test.ts`.
 
 ## Later candidate (not in this track)
 
