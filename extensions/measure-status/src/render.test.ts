@@ -4,9 +4,10 @@ import { describe, expect, test } from 'vitest'
 import {
   buildBoard,
   type Card,
+  type RepoBoard,
   type TrackInput,
 } from './board'
-import { parsePlan } from './parse'
+import { parsePlan, taskLabel } from './parse'
 import {
   GRANT_BANNER,
   escapeHtml,
@@ -196,5 +197,135 @@ describe('the style and render sources', () => {
       expect(text, `remote URL in ${path}`).not.toContain('http://')
       expect(text, `fetch call in ${path}`).not.toContain('fetch(')
     }
+  })
+})
+
+const READY_TASK = 'Task: Fix the invented level list of the demo page.'
+
+const LONG_TASK =
+  'Task: Decide and fix the invented level list of the test page so no MISSING_MESSAGE is logged in en and th; record the commit sha and a server log check.'
+
+const readyState = (board: RepoBoard) =>
+  ({ status: 'ready', repo: { id: 'invented-repo', path: '~/Desktop/invented-repo' }, board }) as const
+
+const sectionHead = (html: string): string => {
+  const start = html.indexOf('<h2')
+  const end = html.indexOf('</h2>')
+  return start < 0 || end < 0 ? '' : html.slice(start, end + 5)
+}
+
+const nextReadyElement = (html: string): string => {
+  const at = html.indexOf('class="next-ready"')
+  if (at < 0) return ''
+  const rest = html.slice(html.lastIndexOf('<', at))
+  const ends = ['</span>', '</div>', '</p>']
+    .map(tag => rest.indexOf(tag))
+    .filter(index => index >= 0)
+  return rest.slice(0, ends.length > 0 ? Math.min(...ends) : rest.length)
+}
+
+const readyBoard = (over: Partial<TrackInput> = {}): RepoBoard =>
+  buildBoard('invented-repo', [
+    input({
+      title: 'Invented Ready Track',
+      plan: { kind: 'plan', plan: parsePlan(`## Phase 1: Work\n\n- [ ] ${READY_TASK}\n`) },
+      ...over,
+    }),
+  ])
+
+describe('the Next ready line of a ready section', () => {
+  test('shows the exact FR-2 line when the section is closed', () => {
+    const html = renderSection(readyState(readyBoard()), ui(), NOW)
+    expect(html).toContain('aria-expanded="false"')
+    expect(sectionHead(html)).toContain('Next ready: Invented Ready Track · ' + READY_TASK)
+    expect(html).toContain('class="next-ready"')
+  })
+
+  test('shows the exact FR-2 line when the section is open', () => {
+    const html = renderSection(readyState(readyBoard()), ui({ open: { 'invented-repo': true } }), NOW)
+    expect(html).toContain('aria-expanded="true"')
+    expect(sectionHead(html)).toContain('Next ready: Invented Ready Track · ' + READY_TASK)
+  })
+
+  test('shows Next ready: none when no card qualifies', () => {
+    const board = buildBoard('invented-repo', [
+      input({ title: 'Invented Done Track', registryMarker: 'x', folder: 'archive/done_1' }),
+    ])
+    const html = renderSection(readyState(board), ui(), NOW)
+    expect(sectionHead(html)).toContain('Next ready: none')
+  })
+
+  test('keeps the line plain text: no button and no data-action in the element', () => {
+    const html = renderSection(readyState(readyBoard()), ui(), NOW)
+    expect(html).toContain('class="next-ready"')
+    const element = nextReadyElement(html)
+    expect(element).not.toBe('')
+    expect(element).not.toContain('<button')
+    expect(element).not.toContain('data-action')
+  })
+
+  test('escapes a hostile title and a hostile task text on the line', () => {
+    const board = readyBoard({
+      title: '<img src=x onerror=alert(1)>',
+      plan: {
+        kind: 'plan',
+        plan: parsePlan('## Phase 1: Work\n\n- [ ] "><script>alert(1)</script>\n'),
+      },
+    })
+    const html = renderSection(readyState(board), ui(), NOW)
+    const element = nextReadyElement(html)
+    expect(element).toContain('&lt;img src=x onerror=alert(1)&gt;')
+    expect(element).toContain('&quot;&gt;&lt;script&gt;')
+    expect(element).not.toContain('<img')
+    expect(element).not.toContain('<script>')
+    expect(sectionHead(html)).not.toContain('<img src=x')
+  })
+
+  test('truncates a long task label at 140 characters plus the ellipsis', () => {
+    const board = readyBoard({
+      title: 'Invented Ready Track With A Very Long Invented Title',
+      plan: { kind: 'plan', plan: parsePlan(`## Phase 1: Work\n\n- [ ] ${LONG_TASK}\n`) },
+    })
+    const html = renderSection(readyState(board), ui(), NOW)
+    const label = taskLabel(LONG_TASK)
+    expect(label.length).toBe(141)
+    expect(label.endsWith('…')).toBe(true)
+    expect(sectionHead(html)).toContain(
+      'Next ready: Invented Ready Track With A Very Long Invented Title · ' + label,
+    )
+    expect(sectionHead(html)).not.toContain(LONG_TASK)
+    expect(nextReadyElement(html)).toContain('Invented Ready Track With A Very Long Invented Title')
+  })
+})
+
+describe('the Next ready line stays off loading and error sections', () => {
+  test('a loading section shows no Next ready line', () => {
+    const html = renderSection(
+      { status: 'loading', repo: { id: 'invented-repo', path: '~/Desktop/invented-repo' } },
+      ui(),
+      NOW,
+    )
+    expect(html).not.toContain('Next ready:')
+  })
+
+  test('an error section shows no Next ready line for any code', () => {
+    const repo = { id: 'invented-repo', path: '~/Desktop/invented-repo' }
+    const granted = renderSection({ status: 'error', repo, code: 'NOT_GRANTED', line: 'Cannot read.' }, ui(), NOW)
+    const missing = renderSection({ status: 'error', repo, code: 'ENOENT', line: 'Cannot read.' }, ui(), NOW)
+    expect(granted).not.toContain('Next ready:')
+    expect(missing).not.toContain('Next ready:')
+  })
+})
+
+describe('the Next ready style rule', () => {
+  test('holds a .mb .next-ready rule with theme variables and a wrap rule', () => {
+    const at = BOARD_CSS.indexOf('.mb .next-ready')
+    expect(at).toBeGreaterThanOrEqual(0)
+    const close = BOARD_CSS.indexOf('}', at)
+    expect(close).toBeGreaterThan(at)
+    const rule = BOARD_CSS.slice(at, close + 1)
+    expect(rule).toContain('var(--oc-')
+    expect(rule).toMatch(/overflow-wrap|word-break/)
+    expect(rule).toMatch(/anywhere|break-word/)
   })
 })

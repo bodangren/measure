@@ -14,9 +14,10 @@ import {
   columnView,
   currentIndex,
   doneSummary,
+  nextReady,
   type TrackInput,
 } from './board'
-import { parsePlan, tasksOf } from './parse'
+import { parsePlan, taskLabel, tasksOf } from './parse'
 import type { Plan } from './types'
 
 const NOW = 1_800_000_000_000
@@ -716,5 +717,167 @@ describe('shelved tracks', () => {
 
   test('a done track under the Shelved heading stays done', () => {
     expect(card({ shelved: 'shelved', registryMarker: 'x' }).column).toBe('done')
+  })
+})
+
+describe('nextReady (FR-1)', () => {
+  const READY_TASK =
+    'Task: Decide and fix the invented level list of the test page so no MISSING_MESSAGE is logged in en and th; record the commit sha and a server log check.'
+
+  const standing = (over: Partial<TrackInput> = {}): TrackInput =>
+    input({
+      title: 'Invented Standing Track',
+      registryMarker: '~',
+      plan: {
+        kind: 'plan',
+        plan: plan(
+          '## Phase 1: Work\n\n- [x] Task: One\n- [x] Task: Two\n- [b] Task: Daily routine: repeat invented work deferred:invented-owner\n',
+        ),
+      },
+      lastChange: NOW - 3 * DAY,
+      ...over,
+    })
+
+  const running = (over: Partial<TrackInput> = {}): TrackInput =>
+    input({
+      title: 'Invented Standing Track',
+      registryMarker: '~',
+      plan: {
+        kind: 'plan',
+        plan: plan(
+          '## Phase 1: Work\n\n- [x] Task: One\n- [x] Task: Two\n- [~] Task: Daily routine: repeat invented work\n',
+        ),
+      },
+      lastChange: NOW - 3 * DAY,
+      ...over,
+    })
+
+  const ready = (over: Partial<TrackInput> = {}): TrackInput =>
+    input({
+      title: 'Invented Ready Track',
+      registryMarker: ' ',
+      plan: { kind: 'plan', plan: plan(`## Phase 1: Work\n\n- [ ] ${READY_TASK}\n`) },
+      lastChange: NOW - 5 * DAY,
+      ...over,
+    })
+
+  const later = (over: Partial<TrackInput> = {}): TrackInput =>
+    input({
+      title: 'Invented Later Track',
+      registryMarker: ' ',
+      plan: { kind: 'plan', plan: plan('## Phase 1: Work\n\n- [ ] Task: Write the invented summary.\n') },
+      lastChange: NOW,
+      ...over,
+    })
+
+  const daniel = () =>
+    input({
+      title: 'Invented Gate Track',
+      plan: {
+        kind: 'plan',
+        plan: plan(
+          '## Phase 1: Work\n\n- [x] Task: One `aaaaaaa`\n- [b] Task: Wait deferred:spend Task NjBxVXEzVDVVQzJzZ0pKTg\n',
+        ),
+      },
+      lastChange: NOW - 2 * DAY,
+    })
+
+  const winner = (inputs: readonly TrackInput[]) => nextReady(buildBoard('invented-repo', inputs))
+
+  test('returns the second entry of the acceptance example, with its task label', () => {
+    const board = buildBoard('invented-repo', [standing(), ready(), later()])
+    const found = nextReady(board)
+    expect(found).not.toBeNull()
+    expect(found?.title).toBe('Invented Ready Track')
+    expect(found?.state).toBe('next')
+    expect(found?.taskText).toBe(taskLabel(READY_TASK))
+    expect(taskLabel(READY_TASK).length).toBe(141)
+    expect(taskLabel(READY_TASK).endsWith('…')).toBe(true)
+  })
+
+  test('variant A: a running first entry does not win, the second entry still does', () => {
+    const first = running()
+    const board = buildBoard('invented-repo', [first, ready(), later()])
+    expect(classifyTrack(first).state).toBe('running')
+    expect(nextReady(board)?.title).toBe('Invented Ready Track')
+  })
+
+  test('variant B: a Done second entry does not win, the third entry does', () => {
+    const closed = ready({ registryMarker: 'x', folder: 'archive/ready_1' })
+    const board = buildBoard('invented-repo', [standing(), closed, later()])
+    expect(classifyTrack(closed).state).toBe('done')
+    expect(nextReady(board)?.title).toBe('Invented Later Track')
+  })
+
+  test('variant C: no entry qualifies and an empty board gives null', () => {
+    expect(nextReady(buildBoard('invented-repo', [standing()]))).toBeNull()
+    expect(nextReady(buildBoard('invented-repo', []))).toBeNull()
+    expect(nextReady(buildBoard('invented-repo', [standing(), ready({ registryMarker: 'x' })]))).toBeNull()
+  })
+
+  test('skips a shelved card that keeps the state next', () => {
+    const shelvedInput = ready({ shelved: 'shelved, not done' })
+    const shelved = classifyTrack(shelvedInput)
+    expect(shelved.state).toBe('next')
+    expect(shelved.position).toBeNull()
+    expect(shelved.taskText).toBeNull()
+    expect(winner([shelvedInput, later()])?.title).toBe('Invented Later Track')
+  })
+
+  test('skips a Done card', () => {
+    const closedInput = ready({ registryMarker: 'x', folder: 'archive/ready_1' })
+    const closed = classifyTrack(closedInput)
+    expect(closed.state).toBe('done')
+    expect(winner([closedInput, later()])?.title).toBe('Invented Later Track')
+  })
+
+  test('skips a Waits for PM card', () => {
+    const blocked = standing()
+    expect(classifyTrack(blocked).state).toBe('waits-pm')
+    expect(winner([blocked, later()])?.title).toBe('Invented Later Track')
+  })
+
+  test('skips a Waits for Daniel card', () => {
+    const waiting = daniel()
+    expect(classifyTrack(waiting).state).toBe('waits-daniel')
+    expect(winner([waiting, later()])?.title).toBe('Invented Later Track')
+  })
+
+  test('skips a card with no plan', () => {
+    const noPlanInput = ready({ plan: { kind: 'missing' } })
+    const noPlan = classifyTrack(noPlanInput)
+    expect(noPlan.state).toBe('next')
+    expect(noPlan.position).toBeNull()
+    expect(noPlan.taskText).toBeNull()
+    expect(winner([noPlanInput, later()])?.title).toBe('Invented Later Track')
+  })
+
+  test('skips a card the registry does not name', () => {
+    const unregisteredInput = ready({ registryMarker: null })
+    const unregistered = classifyTrack(unregisteredInput)
+    expect(unregistered.registered).toBe(false)
+    expect(unregistered.state).toBe('next')
+    expect(unregistered.position).not.toBeNull()
+    expect(unregistered.taskText).not.toBeNull()
+    expect(winner([unregisteredInput, later()])?.title).toBe('Invented Later Track')
+  })
+
+  test('keeps registry order when the later entry has the newer file time', () => {
+    const board = buildBoard('invented-repo', [standing(), ready(), later()])
+    expect(nextReady(board)?.title).toBe('Invented Ready Track')
+    const view = columnView(board, 'planned', true, false, NOW)
+    expect(view.shown.map(one => one.title)).toEqual(['Invented Later Track', 'Invented Ready Track'])
+  })
+
+  test('rejects a state next card with no current task, even with done tasks in the plan', () => {
+    const shelvedInput = ready({
+      shelved: 'shelved, not done',
+      plan: { kind: 'plan', plan: plan('## Phase 1: Work\n\n- [x] Task: One\n- [x] Task: Two\n') },
+    })
+    const shelved = classifyTrack(shelvedInput)
+    expect(shelved.state).toBe('next')
+    expect(shelved.position).toBeNull()
+    expect(shelved.taskText).toBeNull()
+    expect(winner([shelvedInput, later()])?.title).toBe('Invented Later Track')
   })
 })
