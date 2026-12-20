@@ -4,7 +4,9 @@ This file tracks all major tracks for the Measure project.
 
 ## Active Tracks
 
-- (none)
+- [~] **Track: Trial routes run as duel side b** — *created 2026-12-20*
+  *Link: [./tracks/measure_trial_side_b_20261220/](./tracks/measure_trial_side_b_20261220/)*
+  *Trial routes run as side b of an open duel: measure-guard allows them, both orchestrator prompts run the duels, and one repo source installs both prompts (PM 2026-12-20).*
 
 ---
 
