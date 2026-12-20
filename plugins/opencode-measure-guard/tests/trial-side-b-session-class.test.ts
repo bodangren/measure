@@ -33,6 +33,9 @@ const BAD: Array<[string, string]> = [
   ['upper case prefix', 'SES_abc'],
   ['hyphen inside', 'ses_ab-c'],
   ['trailing newline', 'ses_abc\n'],
+  ['double underscore', 'ses__abc'],
+  ['trailing underscore', 'ses_abc_'],
+  ['empty automation run part', 'ses_aut__1'],
 ]
 
 describe('a trial side b spawn needs a session id form on the caller and on the session', () => {
@@ -89,6 +92,22 @@ describe('a trial side b spawn needs a session id form on the caller and on the 
     expect(outcome.denied ? outcome.message : 'allowed').toBe('allowed')
   })
 
+  // OpenCode 2.3.2 and later name the child session of an automation that targets a subagent
+  // `ses_aut_<id>_<run>`; the duel tool keeps that id as the caller.
+  test('control: an automation child session id on both sides is allowed', async () => {
+    const id = 'ses_aut_29493d48b001vSZDYdteeNhf48_1'
+    writeDuel(id)
+    const outcome = await spawn(id)
+    expect(outcome.denied ? outcome.message : 'allowed').toBe('allowed')
+  })
+
+  test('control: two automation runs of one automation are refused', async () => {
+    writeDuel('ses_aut_X_1')
+    const outcome = await spawn('ses_aut_X_2')
+    expect(outcome.denied).toBe(true)
+    expect(outcome.message).toContain(REFUSAL)
+  })
+
   test('control: two different session ids are refused', async () => {
     writeDuel('ses_abc')
     const outcome = await spawn('ses_abd')
@@ -98,7 +117,7 @@ describe('a trial side b spawn needs a session id form on the caller and on the 
 
   test('the class table holds every White_Space code point', () => {
     expect(WHITE_SPACE.length).toBe(25)
-    expect(BAD.length).toBe(25 + 9)
+    expect(BAD.length).toBe(25 + 12)
   })
 
   for (const [label, value] of BAD) {
