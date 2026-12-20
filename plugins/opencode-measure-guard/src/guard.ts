@@ -212,7 +212,10 @@ export class Guard {
     const spawn = roleSpawnOf(event.tool, event.input)
     if (spawn !== null) {
       const context = await this.guardContext(event.sessionID)
-      const check = roleSpawnDecision(context, await this.routesText(), spawn, await this.trialEvidence(spawn.prompt, event.sessionID))
+      // The stage file is read for every named Measure spawn: a stage trial route is never approved by the allowlist alone.
+      const named = spawn.agent.startsWith('measure-') && spawn.model !== null
+      const trial = named ? await this.trialEvidence(spawn.prompt, event.sessionID) : null
+      const check = roleSpawnDecision(context, await this.routesText(), spawn, trial)
       this.deny(check.decision)
       if (check.note !== null) this.callNotes.set(event.id, [check.note])
       return
@@ -335,15 +338,14 @@ export class Guard {
   }
 
   /**
-   * The evidence for a duel side b spawn: the stage file text and the duel row that the side b marker of the
-   * brief names. Null when the brief holds no marker. A missing file, a missing sqlite module, or a missing
-   * row gives no evidence, so the spawn is judged by the approved routes alone. The duel `caller` must equal
-   * the session of the spawn: a caller or session that is not a session id (`SESSION_ID_RE`), another session, or a duel id with
-   * not exactly one row gives no duel row (fail closed).
+   * The evidence for a named Measure spawn: the stage file text, and the duel row that the side b marker of the
+   * brief names when the brief holds one. Null when HOME is unset or the stage file cannot be read, so the spawn
+   * is judged by the approved routes alone. A missing sqlite module, a missing duel database, or a missing row
+   * gives the stage file text with no duel row. The duel `caller` must equal the session of the spawn: a caller
+   * or session that is not a session id (`SESSION_ID_RE`), another session, or a duel id with not exactly one
+   * row gives no duel row (fail closed).
    */
   private async trialEvidence(prompt: string | null, sessionID: string): Promise<TrialEvidence | null> {
-    const id = duelSideBId(prompt)
-    if (id === null) return null
     const home = process.env.HOME
     if (home === undefined || home === '') return null
     let stagesText: string | null = null
@@ -352,6 +354,8 @@ export class Guard {
     } catch {
       return null
     }
+    const id = duelSideBId(prompt)
+    if (id === null) return { stagesText, duel: null }
     let duel: DuelSideRow | null = null
     try {
       const { Database } = await import('bun:sqlite')
@@ -373,7 +377,7 @@ export class Guard {
         db.close()
       }
     } catch {
-      return null
+      return { stagesText, duel: null }
     }
     return { stagesText, duel }
   }
