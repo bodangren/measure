@@ -17,11 +17,15 @@ Exit codes: 0 pass, 1 fail, 2 usage or repository error.
 from __future__ import annotations
 
 import argparse
+import fnmatch
 import json
 import re
 import subprocess
 import sys
 from pathlib import Path
+
+# A duel side b result file (the path of agents/measure-orchestrator.md, ROLE-duel-SHORTHEAD.json) is ignored.
+DUEL_SIDE_B_GLOB = "*-duel-*.json"
 
 ROLES = ("review-a", "review-b", "review-c", "adversarial-testing", "ux-browser-review")
 ROLE_LABEL = {
@@ -168,6 +172,8 @@ def load_results(repo: Path, track: str) -> list[dict]:
     if not folder.is_dir():
         return results
     for path in sorted(folder.glob("*.json")):
+        if fnmatch.fnmatchcase(path.name, DUEL_SIDE_B_GLOB):
+            continue  # a duel side b result ranks a route and never decides (ROLE-duel-SHORTHEAD.json)
         entry: dict = {"file": str(path.relative_to(repo)), "mtime": path.stat().st_mtime, "payload": None, "error": None}
         try:
             payload = json.loads(path.read_text(encoding="utf-8"))
