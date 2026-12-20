@@ -11,4 +11,4 @@ agents	~/.agents/agents	measure-*.md
 # The pattern is a bash extglob (the installer enables extglob): everything but tests/.
 plugins/opencode-measure-guard	~/.config/opencode/plugins/opencode-measure-guard	!(tests/*)
 plugins/opencode-measure-guard/commands	~/.config/opencode/commands	measure-*.md
-agents	~/.config/opencode/agents	measure-*.md
+agents	~/.config/opencode/agents	@(measure-*|coder-orchestrator).md

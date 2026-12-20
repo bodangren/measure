@@ -263,6 +263,7 @@ Before Red starts, the spec review gate runs `measure-spec-review` once per trac
 | `skills/measure-orchestrator` | `~/.agents/skills/measure-orchestrator` |
 | `skills/build-graph` | `~/.claude/skills/build-graph`, `~/.agents/skills/build-graph` |
 | `agents/measure-*.md` | `~/.agents/agents`, `~/.config/opencode/agents` |
+| `agents/coder-orchestrator.md` | `~/.config/opencode/agents` only (the trial side b rule of the coder prompt) |
 | `plugins/opencode-measure-guard` (without `tests/`) | `~/.config/opencode/plugins/opencode-measure-guard` |
 | `plugins/opencode-measure-guard/commands/measure-*.md` | `~/.config/opencode/commands` |
 

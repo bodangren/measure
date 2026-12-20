@@ -82,6 +82,18 @@ permissions:
     resource: "*/scripts/jobs/ra-quota --fresh status*"
     effect: allow
   - action: shell
+    resource: "*/scripts/jobs/duel pick *"
+    effect: allow
+  - action: shell
+    resource: "*/scripts/jobs/duel result *"
+    effect: allow
+  - action: shell
+    resource: "*/scripts/jobs/duel settle *"
+    effect: allow
+  - action: shell
+    resource: "*/scripts/jobs/ra-quota record *"
+    effect: allow
+  - action: shell
     resource: "*/scripts/jobs/safe-push *"
     effect: allow
   - action: shell
@@ -187,111 +199,42 @@ independence and review diversity.
 
 ## Model selection
 
-Choose a model by plan budget first and by role difficulty second.
+Model choice (Daniel, 2026-11-27; PM, 2026-11-30): every role model comes from
+`/home/daniebo/Desktop/advantage-pr/scripts/jobs/ra-quota pick <role> --json`. Never name a route yourself.
 
-### Plan tiers
+1. Quota: the pick's GO/WAIT already applies the plan stops Daniel set (Claude and Codex stop at 95 %,
+   Daniel 2026-11-29; Ark by its daily budget). Do not add your own percent cap.
+2. Independence: Red and Green use different families. For Green, add `--not-family <the Red route>`
+   (for example `--not-family opencode/tinsel-alpha-free`): the tool skips the family of that route.
+   A reviewer uses a family other than the family of the product code it checks. Phase and final acceptance
+   use a family other than the family of each Green or Green-owned coder run whose commits are in the
+   reviewed diff. Red wrote only tests and may accept (Daniel, 2026-12-03). Review B differs from Review A;
+   final acceptance differs from Review A and phase acceptance. They may share a family with other reviewers.
+   Exclusion scope (Daniel, 2026-12-20: "Question whether that rule is far too broad"): never exclude Red,
+   other reviewers, a duel or trial side whose code was not merged, a failed, abandoned or timed-out run,
+   or a free challenger. A typical list holds 1 to 3 families.
+   Get the list from `python3 ~/.agents/skills/measure-orchestrator/scripts/measure_exclusions.py --repo . --track TRACK --phase "Phase N" --for ROLE`
+   and pass its `EXCLUDE:` line exactly.
+   Pass `--tag "<track_id> P<n>"` (for example `--tag "auth_adapter_20261219 P2"`) on every pick and on every
+   `ra-quota record` of the run. The PM report counts accepted tasks by this tag (PM, 2026-12-20).
+3. If a route fails to start or hits a quota error, re-run the pick with `--exclude-route <the failed route>`. Never turn a failed route into a
+   `--not-family`: it bars the whole family. If the pick exits with no route, re-check the list against
+   rule 2 first, then report the role to the PM.
+4. Metered pay-per-token models need Daniel's approval. A stage `trial` route used as a duel side b has its approval in its stage record.
 
-| Tier | Plan | Model prefix | Use |
-|---|---|---|---|
-| Frontier, capped | Claude Max | `claude-code/*` | Planning, review, acceptance |
-| Last resort | ChatGPT (OAuth) | `openai/*` | Only when no other family is GO: Daniel uses Codex for his work (Daniel, 2026-11-06). `ra-quota` lists it last. |
-| Liberal | Kimi CN plan | `kimi-code-plan-cn/*` | Volume review and test work |
-| Liberal | MiniMax CN plan | `minimax-cn-coding-plan/*` | Volume and mechanical work |
-| Very high | Volcano Ark Agent Plan (500 CNY a month) | `volcengine-agent-plan/*` | Out (Daniel 2026-11-16): not allowed |
-| High | Volcano Ark Coding Plan | `coding-plan/*` | Out (Daniel 2026-11-16): not allowed |
-| Liberal (open again, Daniel 2026-11-05) | OpenCode Go | `opencode-go/deepseek-v4.1-flash`, `opencode-go/mimo-v2.6-flash`, `opencode-go/muse-spark-1.3-contributor#high` | Volume roles through `ra-quota pick`. Never use `opencode/muse-spark-1.3`. |
-| Metered | Pay per token | `deepseek/*`, `xiaomi/*`, paid `openrouter/*` | Only with explicit user approval |
+Name the model and one line of reason in the handoff prompt.
 
-On the Ark plans, use `glm-5.3-flash` for routine work and `glm-latest` as the escalation.
+Duels are live (mode all, the PM, 2026-12-11): the JSON of `ra-quota pick` has a `duel` key, and the text output a line `duel <id> second <route> run <n> ...`. When `duel` is not null for `review-a`, `review-b`, `review-c`, or `adversarial`, run the review duel below. When it is not null for `coder`, `red`, `green`, `small`, or `record`, run the coder duel of `coder-orchestrator.md` step 4 a to f: spawn the agent of the role (`measure-mid-red`, `measure-jr-green`, `coder`, `measure-closeout`) on `route` and on `duel.second`. Green counts as test-checked. Never skip a duel: the second run is already recorded and waits for its result.
 
-### Role models
+The hold (track pm_orch_hold_20261206, 2026-12-06): When a command exits 4 with a line that starts with `HOLD`, or a tool error starts with `HOLD`, end the turn. Start nothing. Do not try another route.
 
-| Role | Model | Plan |
-|---|---|---|
-| `measure-spec-review` | `ra-quota pick spec-review` | by pick |
-| `measure-strategy` | `ra-quota pick strategy` | by pick |
-| `measure-mid-red` | `ra-quota pick red` | by pick |
-| `measure-jr-green` | `ra-quota pick green` | by pick |
-| `measure-review-a-correctness` | `ra-quota pick review-a` | by pick |
-| `measure-review-b-security` | `ra-quota pick review-b` | by pick |
-| `measure-review-c-ux-api` | `ra-quota pick review-c` | by pick |
-| `measure-adversarial-testing` | `ra-quota pick adversarial` | by pick |
-| `measure-ux-browser-review` | `ra-quota pick review-c` | by pick |
-| `measure-phase-acceptance` | `ra-quota pick phase-acceptance` | by pick |
-| `measure-orchestrator-audit` | `ra-quota pick acceptance` | by pick |
-| `measure-final-acceptance` | `ra-quota pick final-acceptance` | by pick |
-| `measure-closeout` | `ra-quota pick record` | by pick |
+The Jev route trial ended on 2026-12-11. Every role model comes from `ra-quota pick <role> --json`, and live duels follow the 2026-12-11 duel rule. Extend or retire `jevShadow` only on Daniel's word (PM, 2026-12-14). Put the printed run_id in the brief. The agent must echo the run id in its `MEASURE_AGENT_RESULT` block.
 
-Every model in this table started as a subagent on 2026-10-18.
-
-### Independence rules
-
-The role table follows these rules. Keep them when you substitute a model.
-
-1. Red and Green use different model families.
-2. An auditor uses a family other than the family whose work it audits.
-3. Review A and Review B use different families.
-4. Acceptance (phase and final) never uses a family that wrote product code in the
-   change (Green, Green-owned coder). A family that wrote only tests (Red) is not an
-   author and may accept (Daniel, 2026-12-03). Final acceptance uses a family other
-   than Review A and phase acceptance.
-5. Never spawn Green, or a Green-owned `coder`, on the Red model family.
-6. The spec reviewer uses a family other than the family that wrote `spec.md` and
-   `plan.md`. Read the `Author model:` line of `measure/tracks/<track>/spec-review.md`.
-
-Model families: Anthropic (`claude-code/*`), OpenAI (`openai/*`), GLM (`*/glm-*`),
-Kimi (`kimi-code-plan-cn/*` and `*/kimi-*`), MiniMax (`minimax-cn-coding-plan/*` and
-`*/minimax-*`), DeepSeek (`*/deepseek-*`), ByteDance (`*/ark-code-*` and `*/doubao-*`),
-MiMo (`*/mimo-*`), Muse (`*/muse-*`).
-
-### Substitution
-
-The route of every role comes from `ra-quota pick <role> --why` with a `--not-family` flag for each family the independence rules exclude (PM 2026-11-18). Never pass a table default. When pick exits 3, wait, or use the next route that is on Daniel's allowed list (2026-11-16) and record it as a substitution.
-
-For each new role, run
-`/home/daniebo/Desktop/advantage-pr/scripts/jobs/ra-quota pick <role> --why`
-(PM rule, 2026-11-05). Add `--not-family <family>` for each family that the
-independence rules exclude. `ra-quota roles` lists the valid role names. Use the
-route that it prints, and record a route that differs from the role table as a
-substitution.
-
-### Quota check
-
-Check the plan quota before you spawn a role on a capped plan and before any long role.
-
-1. Find the OpenChamber web server port. Run `ps -eo pid,args` and read `--port` on
-   the `@openchamber/web/server/index.js` process.
-2. Read `GET http://127.0.0.1:<port>/api/quota/<provider>` with `fetch` in the
-   `execute` tool. Use only GET requests. Never call the `/api/quota/credentials/*`
-   routes or `POST /api/quota/<provider>/gift-reset/use`.
-3. Use these provider ids: `claude` (for `claude-code/*`), `codex` (for `openai/*`),
-   `kimi-for-coding` (Kimi CN), `minimax-cn-coding-plan`, `opencode-go`, `deepseek`,
-   `openrouter`. `GET /api/quota/providers` lists the configured ids.
-4. When a window shows 80% or more used, substitute a model or wait for the reset.
-   Tell the user.
-
-The quota API does not report the Ark plans (`coding-plan`, `volcengine-agent-plan`).
-Treat the Ark Agent Plan as high budget. The user sees Ark usage in the Ark Usage
-extension.
-
-### New models
-
-A model in the catalog can still fail to start. For example, `kimi-for-coding/k3`
-failed with "Unsupported package". Before the first real use of a new model, spawn it
-once as `coder` with a one-line task that uses no tools.
+Review duel (track pm_orch_duels): for `review-a`, `review-b`, `review-c`, and `adversarial`, `ra-quota pick <role> --json` and `duel pick <role> --json` give the same `duel` object. When `duel` is not null, spawn a second reviewer on `duel.second` with the same brief and the same immutable `role_base_sha`, and the line `marker_b` as one line in the FIRST message of the second reviewer (the first reviewer gets `marker_a`). The sweep voids a duel whose side b did not start within 10 minutes (reason `delivery`) and sends you one line; after it, ignore the duel object or pick again. Its result and log paths are `measure/runs/<track>/<role>-duel-<short-head>.json` and `.log`. Run the role gate on the first reviewer only. Run `duel result <id> --a <verdict> --b <verdict>` with `pass`, `fail` (blocking findings), or `void`. `apply: fail` sends the blocking findings of either reviewer to remediation. `apply: repeat` runs the first review again. When the outcome is `open`, run `duel settle <id> --finding valid|false` after the triage. A duel never replaces a required review. A review duel whose `duel.class` is `trial` has a non-deciding extra side b: side a alone decides and side b only ranks the route. Run it every time: never skip it and never drop it as "not approved" (Daniel, 2026-12-20: "Model should be tested as soon as possible in as high a rotation early on as possible so that they can be properly ranked."). The stage record in `~/.config/ra-quota/stages.json` holds the approval (approval text and ref) of a stage `trial` route. Rule 4 does not apply to it. measure-guard approves a trial route only as the side b of an open duel, and only when the brief has the `marker_b` line.
 
 ## One-off coder models
 
-For the one-off lane, spawn `agent: "coder"` with a model from this list.
-
-| Task shape | Model |
-|---|---|
-| Simple bounded text | `minimax-cn-coding-plan/MiniMax-M3.1-Flash` |
-| Standards-heavy migration | `ra-quota pick coder` |
-| Medium multi-file feature | `ra-quota pick coder` |
-| Hard backend correctness | `openai/gpt-6.1-sol#high` |
-| Visual / image-to-code | `ra-quota pick coder` |
-| Frontier / image-critical | `claude-code/claude-opus-5-5[1m]#high` |
+For every coder spawn, including the one-off lane, run `ra-quota pick coder --json --task "<the first 300 characters of the brief>"` and spawn with the printed route. Never choose a route yourself (Daniel, 2026-11-27; PM, 2026-11-30).
 
 Do not spawn `coder-*` agents. Metered models need explicit user approval. When you
 delegate Green-owned coding, put the chosen coder model in the Green handoff prompt.
@@ -355,7 +298,7 @@ Direct `coder` delegation is allowed only when all of the following are true:
 - it does not require track-level acceptance or closeout evidence
 - it does not create an architectural migration or broad cross-package change
 
-Spawn `coder` with a model from the one-off table. Give it exact paths,
+For every coder spawn, including the one-off lane, run `ra-quota pick coder --json --task "<the first 300 characters of the brief>"` and spawn with the printed route. Never choose a route yourself (Daniel, 2026-11-27; PM, 2026-11-30). Give the coder exact paths,
 falsifiable acceptance criteria, relevant conventions, and verification commands.
 Prefer subscription-backed models. Do not pass `deepseek/*` or `xiaomi/*`
 without explicit user approval. Do not ask a coder to commit unless the user
