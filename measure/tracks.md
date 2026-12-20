@@ -16,6 +16,10 @@ This file tracks all major tracks for the Measure project.
   *Link: [./tracks/measure_maker_pair_green_first_20261221/](./tracks/measure_maker_pair_green_first_20261221/)*
   *Pick the Green route before the Red route so that Claude goes to Green, the role that runs more, and Red excludes the Green family (PM 2026-12-21, P0).*
 
+- [ ] **Track: Maker pair gives Claude to Green first** — *created 2026-12-21*
+  *Link: [./tracks/measure_maker_pair_green_first_20261221/](./tracks/measure_maker_pair_green_first_20261221/)*
+  *Pick the Green route before the Red route so that Claude goes to Green, the role that runs more, and Red excludes the Green family (PM 2026-12-21, P0).*
+
 ---
 
 ## Cancelled Tracks
