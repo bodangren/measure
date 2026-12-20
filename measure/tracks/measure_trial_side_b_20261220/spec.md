@@ -36,6 +36,7 @@ A PM coder built this work. It is not merged and not installed.
 - **FR-6 (install).** Install from main for all targets. Make a dated backup `<file>.bak-20261220-trial-b` of every installed file that changes. (delivered by the card `measure_trial_side_b_rollout_20261221`)
 - **FR-7 (smoke).** An open trial review duel side b spawns, and the guard allows it. The guard note names the duel. The duel `d-13072` (review-b, `openkodo/subq-savant-1.4#high`, run 13073) is already decided (void, 20:13), so the smoke uses the next open trial duel. (delivered by the card `measure_trial_side_b_rollout_20261221`)
 - **FR-8 (clean up).** `pm/trial-side-b` is merged or replaced by the commits of this track. The worktree `~/Desktop/measure-wt-trial-b` is removed and its branch is deleted. The advantage-pr branch and worktree, and the factory/live copies of the prompts and of the guard plugin in that repo, go to the PM by handoff (other repo). (delivered by the card `measure_trial_side_b_rollout_20261221`)
+- **FR-9 (prerequisite check).** The prerequisite check (`skills/measure-orchestrator/scripts/measure_prereq.py`) reads only deciding results. It ignores duel side b result files (`ROLE-duel-SHORTHEAD.json`), so a side b result never masks or replaces the side a result.
 
 ## Non-functional requirements
 
