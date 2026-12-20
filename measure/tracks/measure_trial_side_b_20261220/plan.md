@@ -11,6 +11,7 @@ Branch rule (spec review F1). The hourly cron `17 * * * * bin/install-measure-sk
 - Late finding ADV-1: one-fix-round (guard approval is the delivered behaviour; a BOM-edged marker gets a trial approval that the duel tool never binds)
 - Late finding ADV-2: one-fix-round (unsure: a whitespace caller and session give a trial approval; careful call)
 - Late finding ADV-3: one-fix-round (unsure: conflicting rows for one id give a trial approval from the first row; careful call)
+- Late finding ADV-2r: one-fix-round (third round by escalation: a defect in the lines that 87d0202 changed; input class found one form at a time; fix as a class)
 
 - [x] Task 1.1: Create the track. — 557cd8c
 - [x] Task 1.2: Red: failing tests for FR-1 and for FR-5 (`bin/install-targets.tsv` installs `coder-orchestrator.md`). Red commits the PM test file `plugins/opencode-measure-guard/tests/trial-side-b.test.ts` from `ddf2e7a` as its base and may add cases. The tests must fail on the base (spec review F3). — 0e2cdfd

@@ -5,7 +5,8 @@
   "status": "in_progress",
   "lane": "standard",
   "created_at": "2026-12-20T00:00:00Z",
-  "updated_at": "2026-12-20T00:00:00Z",
+  "updated_at": "2026-12-21T00:00:00Z",
   "description": "Trial routes run as side b of an open duel: measure-guard allows them, both orchestrator prompts run the duels, and one repo source installs both prompts (PM 2026-12-20).",
-  "estimated_tasks": 8
+  "estimated_tasks": 8,
+  "escalation": "third round: the review A re-review at b2f3e03 found an ADV-2 residue in the changed lines (U+0085 caller and session pass the blank check); the fix closes the input class with a session id allowlist"
 }
