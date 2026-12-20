@@ -145,6 +145,13 @@ agent file keeps the role-to-model table, because plans and quotas differ per ho
   change (Green, Green-owned coder). A family that wrote only tests (Red) is not an
   author and may accept (Daniel, 2026-12-03). Final acceptance uses a family other
   than Review A and phase acceptance.
+- Compute the families to exclude with the script, not by hand. Run
+  `python3 ~/.agents/skills/measure-orchestrator/scripts/measure_exclusions.py --repo . --track TRACK --phase "Phase N" --for ROLE`.
+  It prints `EXCLUDE: --not-family a ...` for the families that wrote product code in the
+  reviewed diff, plus Review A (review-b) or Review A and phase acceptance (final acceptance).
+  Add nothing else. A failed route is not a reason to exclude its family: with
+  `ra-quota`, use `--exclude-route <route>` to skip that one route only. An `UNKNOWN`
+  line names a commit with no known author run; resolve it from the ledger, do not guess.
 - Put planning, review, and acceptance roles on the strongest models. Put Green and
   mechanical roles on high-quota models.
 - When the host reports plan quota, check it before a role on a capped plan.
