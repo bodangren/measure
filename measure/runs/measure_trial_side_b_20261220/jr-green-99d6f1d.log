@@ -1,0 +1,21 @@
+Sixth fix round, Green role. Worktree /home/daniebo/Desktop/measure-wt-trial-side-b-track, branch measure/trial_side_b_20261220.
+role_base_sha 99d6f1d6777d68a6b4870d291ad34b26a6c59958. phase_base_sha c29234a91b69780debc04acc977a92f5e638e3ef.
+ra-quota run_id 13315 (route claude-agent/haiku).
+
+Step 1: test ac3a51a. The prompt-fixes test fails on 99d6f1d for F1a, F1d, F1e, F1g, F1h (5 of 24 checks).
+Step 2: prompt fix f67e49b in agents/measure-orchestrator.md only.
+Step 3: plan evidence line under Task 1.4, separate commit.
+
+MEASURE_AGENT_RESULT
+role: jr-green
+status: complete
+track: measure_trial_side_b_20261220
+phase: Phase 1: Trial side b
+commits: ac3a51a (test), f67e49b (prompt fix); plan evidence commit follows this log
+tests_run: RED_TEST_COMMAND exit 0 at f67e49b (bun trial files, install 28 checks, prompts 90 checks, prompt-fixes 24 checks PASS=24 FAIL=0). GREEN_TEST_COMMAND exit 0 at f67e49b (bun 338 pass 0 fail; both check-parity parity: ok; opencode install.sh 21 checks; dsh run.sh 24 checks; spec_review_gate 1 suite PASS=1; node --test 0 fail). Role gate run after the plan commit.
+files_changed: tests/dsh/test-trial-side-b-prompt-fixes.sh (test); agents/measure-orchestrator.md (prompt line 227); measure/runs/measure_trial_side_b_20261220/jr-green-99d6f1d.log; measure/tracks/measure_trial_side_b_20261220/plan.md (plan evidence)
+plan_updates: Task 1.4 evidence line for the sixth round (F10, F11) naming ac3a51a and f67e49b. No task changed state.
+known_failures: none in the gates. Finding F12 (Nit, measure/runs/measure_trial_side_b_20261220/review-c-6b276cf.json) is not in this brief and is not addressed.
+handoff: F10 fixed: the duels line gives --checked-by test for red, green, small, and record, and says test means the same verification commands run on both worktrees. No maker pick names gate. F11 fixed: the line says a plain pick passes none for red, small, and record and drops trial candidates; it makes no claim about green. Green keeps its explicit test pick. A-R5-1 named in metadata.json escalation is not in this brief and is not addressed. Red test files are unchanged.
+dispositions: F10=FIX; F11=FIX
+END_MEASURE_AGENT_RESULT
