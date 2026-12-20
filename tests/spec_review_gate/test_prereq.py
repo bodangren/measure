@@ -8,6 +8,7 @@ print `PREREQ PASS` and exit 0, or print `PREREQ FAIL: ...` and exit 1.
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -191,6 +192,46 @@ class PrereqTest(unittest.TestCase):
         code, line, _ = self.run_prereq(target="final-acceptance", phase="")
         self.assertEqual(code, 1)
         self.assertIn("spec.md", line)
+
+    def duel_side_b(self, role: str, status: str, newer: bool = True) -> None:
+        """A duel side b result file `ROLE-duel-SHORTHEAD.json`, newer or older than the primary file."""
+        self.result(role, self.head1, status, name=f"{role}-duel")
+        side_b = self.tmp / "measure" / "runs" / TRACK / f"{role}-duel-{self.head1[:8]}.json"
+        primary = self.tmp / "measure" / "runs" / TRACK / f"{role}-{self.head1[:8]}.json"
+        os.utime(side_b, (200, 200) if newer else (50, 50))
+        if primary.exists():
+            os.utime(primary, (100, 100))
+
+    def test_duel_side_b_pass_does_not_mask_a_failed_side_a(self) -> None:
+        for role in ("review-a", "review-b", "review-c"):
+            for target in ("adversarial", "phase-acceptance"):
+                with self.subTest(role=role, target=target):
+                    self.all_reviews(self.head1)
+                    self.result(role, self.head1, "fail")
+                    self.duel_side_b(role, "pass")
+                    code, line, report = self.run_prereq(target=target)
+                    self.assertEqual(code, 1, line)
+                    self.assertTrue(line.startswith("PREREQ FAIL:"), line)
+                    check = next(c for c in report["checks"] if c["role"] == role)
+                    self.assertNotIn("-duel-", str(check["file"]))
+
+    def test_duel_side_b_pass_does_not_replace_a_missing_side_a(self) -> None:
+        self.all_reviews(self.head1)
+        (self.tmp / "measure" / "runs" / TRACK / f"review-a-{self.head1[:8]}.json").unlink()
+        self.duel_side_b("review-a", "pass")
+        code, line, _ = self.run_prereq()
+        self.assertEqual(code, 1, line)
+        self.assertTrue(line.startswith("PREREQ FAIL: review-a: no result file"), line)
+
+    def test_duel_side_b_fail_does_not_override_a_passing_side_a(self) -> None:
+        for role in ("review-a", "review-b", "review-c"):
+            with self.subTest(role=role):
+                self.all_reviews(self.head1)
+                self.duel_side_b(role, "fail")
+                code, line, report = self.run_prereq()
+                self.assertEqual((code, line), (0, "PREREQ PASS"))
+                check = next(c for c in report["checks"] if c["role"] == role)
+                self.assertNotIn("-duel-", str(check["file"]))
 
     def test_missing_plan_exits_2(self) -> None:
         proc = subprocess.run([sys.executable, str(SCRIPT), "--repo", str(self.tmp), "--track", "nope", "--phase", "Phase 1"], capture_output=True, text=True)
