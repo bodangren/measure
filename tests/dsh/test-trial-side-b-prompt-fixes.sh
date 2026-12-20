@@ -45,5 +45,27 @@ check "C-F4b the review duel line names the small duel and coder" has_text "$REV
 check "C-F4c step 4 c says the small role spawns coder, which the guard does not check" \
   has_text "$STEP4C" 'The `small` role spawns `coder`, which the guard does not check.'
 
+DUELS="$(first_line "$ORCH" '^Duels are live')"
+TASK='--task "<the first 300 characters of the brief>"'
+
+# F1 of the phase acceptance: a maker pick names its check, so the duel tool keeps the trial candidates.
+check "F1a the duels line gives the checked pick of red" has_text "$DUELS" "duel pick red --json --checked-by gate $TASK"
+check "F1b the duels line gives the checked pick of green" has_text "$DUELS" "duel pick green --json --checked-by test $TASK"
+check "F1c the duels line gives the checked pick of small" has_text "$DUELS" "duel pick small --json --checked-by test $TASK"
+check "F1d the duels line gives the checked pick of record" has_text "$DUELS" "duel pick record --json --checked-by gate $TASK"
+check "F1e the duels line says a plain pick passes none and loses the trial candidates" \
+  has_text "$DUELS" 'A plain `ra-quota pick` passes `--checked-by none` for these roles, and then the duel tool leaves out the trial candidates.'
+check "F1f the duels line says to use the route, the run_id, and the duel object of that pick" \
+  has_text "$DUELS" 'Use the `route`, the `run_id`, and the `duel` object of that pick.'
+
+# F2 of the phase acceptance: a trial duel sends only side a findings to remediation.
+check "F2a the review duel line keeps the ordinary rule" \
+  has_text "$REVIEW" 'For an ordinary duel, `apply: fail` sends the blocking findings of either reviewer to remediation.'
+check "F2b the review duel line limits a trial duel to the findings of side a" \
+  has_text "$REVIEW" 'For a trial duel (`duel.class` is `trial`), `apply: fail` sends only the findings of side a to remediation'
+check "F2c the review duel line records side b for ranking only" has_text "$REVIEW" 'records side b for ranking only'
+check "F2d the review duel line has no unqualified either reviewer rule" \
+  bash -c '! grep -qF -e "apply: fail\` sends the blocking findings of either reviewer to remediation. \`apply: repeat" <<<"$1"' _ "$REVIEW"
+
 printf '=== Total: %d checks (PASS=%d, FAIL=%d) ===\n' "$((PASS_COUNT + FAIL_COUNT))" "$PASS_COUNT" "$FAIL_COUNT"
 ((FAIL_COUNT == 0))
