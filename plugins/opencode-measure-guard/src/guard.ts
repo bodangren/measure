@@ -209,7 +209,7 @@ export class Guard {
     const spawn = roleSpawnOf(event.tool, event.input)
     if (spawn !== null) {
       const context = await this.guardContext(event.sessionID)
-      const check = roleSpawnDecision(context, await this.routesText(), spawn, await this.trialEvidence(spawn.prompt))
+      const check = roleSpawnDecision(context, await this.routesText(), spawn, await this.trialEvidence(spawn.prompt, event.sessionID))
       this.deny(check.decision)
       if (check.note !== null) this.callNotes.set(event.id, [check.note])
       return
@@ -334,9 +334,10 @@ export class Guard {
   /**
    * The evidence for a duel side b spawn: the stage file text and the duel row that the side b marker of the
    * brief names. Null when the brief holds no marker. A missing file, a missing sqlite module, or a missing
-   * row gives no evidence, so the spawn is judged by the approved routes alone.
+   * row gives no evidence, so the spawn is judged by the approved routes alone. The duel `caller` must equal
+   * the session of the spawn: a null or empty caller, or another session, gives no duel row (fail closed).
    */
-  private async trialEvidence(prompt: string | null): Promise<TrialEvidence | null> {
+  private async trialEvidence(prompt: string | null, sessionID: string): Promise<TrialEvidence | null> {
     const id = duelSideBId(prompt)
     if (id === null) return null
     const home = process.env.HOME
@@ -353,9 +354,9 @@ export class Guard {
       const db = new Database(joinPath(home, DUEL_DB_FILE), { readonly: true })
       try {
         const row = db
-          .query('SELECT id, role, repo, b_route AS bRoute, b_class AS bClass, state FROM duel WHERE id = ?')
-          .get(id) as DuelSideRow | null
-        duel = row ?? null
+          .query('SELECT id, role, repo, b_route AS bRoute, b_class AS bClass, state, caller FROM duel WHERE id = ?')
+          .get(id) as (DuelSideRow & { caller: string | null }) | null
+        duel = row !== null && typeof row.caller === 'string' && row.caller !== '' && row.caller === sessionID ? row : null
       } finally {
         db.close()
       }
