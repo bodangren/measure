@@ -4,7 +4,7 @@ Status: in progress, created 2026-12-20 (PM assignment).
 
 Lane: standard Measure lane. The orchestrator decides at pickup if Review B applies. The change touches a guard, so a security-minded review of the fail-closed rule is likely.
 
-Branch rule (spec review F1). The hourly cron `17 * * * * bin/install-measure-skill` installs from main, so a Green commit on main goes live for all projects before review. All work from Red on runs on branch `measure/trial_side_b_20261220` in the worktree `/home/daniebo/Desktop/measure-wt-trial-side-b-track` (AGENTS.md section 7: edit a shared tool in a worktree). Main moves to the branch only after final acceptance and closeout, by a fast-forward at the install step (Task 1.5).
+Branch rule (spec review F1). The hourly cron `17 * * * * bin/install-measure-skill` installs from main, so a Green commit on main goes live for all projects before review. All work from Red on runs on branch `measure/trial_side_b_20261220` in the worktree `/home/daniebo/Desktop/measure-wt-trial-side-b-track` (AGENTS.md section 7: edit a shared tool in a worktree). The order is: final acceptance, closeout on the branch (Task 1.8), then the rollout card `measure_trial_side_b_rollout_20261221` (dated backups, fast-forward of main and plain push, install, smoke, cleanup). The cron installs from main, so the dated backups come before main moves.
 
 ## Phase 1: Trial side b
 
@@ -13,6 +13,7 @@ Branch rule (spec review F1). The hourly cron `17 * * * * bin/install-measure-sk
 - Late finding ADV-3: one-fix-round (unsure: conflicting rows for one id give a trial approval from the first row; careful call)
 - Late finding ADV-2r: one-fix-round (third round by escalation: a defect in the lines that 87d0202 changed; input class found one form at a time; fix as a class)
 - Late finding F9: one-fix-round (fourth round by escalation: a defect in the lines that 824234f changed; the allowlist refuses OpenCode automation child ids)
+- Late finding PA-F1..F4: one-fix-round (fifth round by escalation: phase acceptance found prompt and plan faults that block FR-3 and the branch rule)
 
 - [x] Task 1.1: Create the track. — 557cd8c
 - [x] Task 1.2: Red: failing tests for FR-1 and for FR-5 (`bin/install-targets.tsv` installs `coder-orchestrator.md`). Red commits the PM test file `plugins/opencode-measure-guard/tests/trial-side-b.test.ts` from `ddf2e7a` as its base and may add cases. The tests must fail on the base (spec review F3). — 0e2cdfd
@@ -33,17 +34,12 @@ Branch rule (spec review F1). The hourly cron `17 * * * * bin/install-measure-sk
   - Escalation round (`3789b6e` tests, `824234f` fix): ADV-2r closed as an input class. The caller of the duel and the session of the spawn must both match `/^ses_[0-9A-Za-z]+$/` and be equal; any other form gives no duel row. `plugins/opencode-measure-guard/tests/trial-side-b-session-class.test.ts` holds every White_Space code point, U+FEFF, U+200B, and the named bad forms; U+0085 and seven more forms failed at `269b315` and pass at `824234f`. `RED_TEST_COMMAND` with the four trial files and the new file, and `GREEN_TEST_COMMAND`, exit 0 at `824234f`. The check lives in `src/guard.ts`, so the three guard copies are unchanged and both parity checks print `parity: ok`.
   - Escalation round F9 (`6c251fd` tests, `252c511` fix): the session id form is now `/^ses_[0-9A-Za-z]+(?:_[0-9A-Za-z]+)*$/`, so the automation child id `ses_aut_<id>_<run>` that the duel tool keeps as caller is allowed when it is equal on both sides. The automation control failed at `f3cd4b0` and passes at `252c511`; `ses_aut_X_1` against `ses_aut_X_2`, `ses__abc`, `ses_abc_`, and `ses_aut__1` are refused. `RED_TEST_COMMAND` with the five trial files and `GREEN_TEST_COMMAND` exit 0 at `252c511`. The change is in `src/guard.ts` only, so both parity checks still print `parity: ok`.
 - [x] Task 1.4: Green: prompts and install targets (FR-3, FR-4, FR-5). — 31a6451
-  - Evidence: `RED_TEST_COMMAND` exits 0 at `31a6451`. `GREEN_TEST_COMMAND` exits 0 at `31a6451`. Both prompts equal advantage-pr 2ecf71921 plus the review C fixes of 89b13c9 (the literal marker line, open or offered, the measure-* scope); the advantage-pr factory copy does not hold these lines. The agents row for `~/.config/opencode/agents` has the pattern `@(measure-*|coder-orchestrator).md`. The three P6 doc checks pass through `README.md`, `measure/tech-stack.md`, and `plugins/opencode-measure-guard/README.md`. The `--check exits 0` wording of FR-5 is unchanged (decision D1 stays with the orchestrator).
+  - Evidence: `RED_TEST_COMMAND` exits 0 at `31a6451`. `GREEN_TEST_COMMAND` exits 0 at `31a6451`. Both prompts equal advantage-pr 2ecf71921 plus the review C fixes of 89b13c9 (the literal marker line, open or offered, the measure-* scope); the advantage-pr factory copy does not hold these lines. The agents row for `~/.config/opencode/agents` has the pattern `@(measure-*|coder-orchestrator).md`. The three P6 doc checks pass through `README.md`, `measure/tech-stack.md`, and `plugins/opencode-measure-guard/README.md`. The `--check exits 0` wording of FR-5 is unchanged (decision D1 stays with the orchestrator). (superseded by c609847: D1 option C; --check names none of this track's files)
   - Remediation round 2 (`89b13c9`): the prompts name the literal line `Duel: d-<id> side b` beside `marker_b` (C-F1), say "an open or offered duel" (C-F2), and say the guard rule covers `measure-*` spawns only (C-F4). `GREEN_TEST_COMMAND` with both parity checks and the DSH package test exits 0 at `89b13c9`; `RED_TEST_COMMAND` exits 0.
-- [b] Task 1.5: Install with dated backups after final acceptance (FR-6). The install sequence is (spec review F2): — deferred:orchestrator (after final acceptance)
-  1. Make a dated backup `<file>.bak-20261220-trial-b` of each installed file that changes: the plugin files under `~/.config/opencode/plugins/opencode-measure-guard/`, `~/.config/opencode/agents/measure-orchestrator.md` and `coder-orchestrator.md`, and the same two prompts under `~/.agents/agents/` when present.
-  2. Fast-forward main to the accepted branch.
-  3. Copy the repo source over each installed prompt that the installer keeps as a stamped local edit or as unstamped (`measure-orchestrator.md`, `coder-orchestrator.md`).
-  4. Run `bin/install-measure-skill`.
-  5. Run `bin/install-measure-skill --check` after the install. It names none of this track's files (`agents/measure-orchestrator.md`, `agents/coder-orchestrator.md`, the guard plugin files). The 15 other drifted files go to the follow-up card `measure_install_drift_20261220`.
-- [b] Task 1.6: Smoke on an open trial duel (FR-7). — deferred:orchestrator (after final acceptance)
-- [b] Task 1.7: Clean up the worktree and the branch; PM handoff for advantage-pr (FR-8). — deferred:orchestrator (after final acceptance)
-- [b] Task 1.8: Closeout and push. — deferred:orchestrator (after final acceptance)
+- [x] Task 1.5: Install with dated backups (FR-6): moved to the card `measure_trial_side_b_rollout_20261221`, Task 1.3 (decided at phase acceptance d9ee8f8; install order F4). The D1 check wording (option C, c609847) goes with it. — d9ee8f8
+- [x] Task 1.6: Smoke on an open trial duel (FR-7): moved to the card `measure_trial_side_b_rollout_20261221`, Task 1.4 (decided at phase acceptance d9ee8f8). — d9ee8f8
+- [x] Task 1.7: Clean up the worktrees and branches; PM handoff for advantage-pr (FR-8): moved to the card `measure_trial_side_b_rollout_20261221`, Task 1.5 (decided at phase acceptance d9ee8f8). — d9ee8f8
+- [b] Task 1.8: Closeout and push. Closeout runs on the branch before main moves; then the rollout card `measure_trial_side_b_rollout_20261221` runs. — deferred:orchestrator (after final acceptance)
   - Deferred nonblocking review items for the follow-up list:
     - review-b B-F3: the same caller can repeat side b on an open duel (read-only guard).
     - review-b B-F5: U+FEFF is trimmed by JS and kept by duellib.

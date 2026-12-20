@@ -153,7 +153,7 @@ Artifact tests (sections 4.2 and 4.3, the `diff` against `2ecf71921`, the doc se
 
 At base, `bin/install-measure-skill --ref HEAD --check` against the real HOME exits 1 and lists 17 `local-edit` lines. Only two are the orchestrator prompts (`~/.config/opencode/agents` and `~/.agents/agents`). The other 15 are: 13 role prompts in `~/.config/opencode/agents` (2 to 11 diff lines each), and `SKILL.md` of `measure-orchestrator` (8 diff lines) and `build-graph` (622 diff lines) under `~/.agents/skills`. Copying the two prompts cannot make `--check` exit 0.
 
-Default until the orchestrator decides otherwise: Task 1.5 passes when the `--check` output after the install (a) names no plugin file, no `coder-orchestrator.md`, and neither `measure-orchestrator.md`, and (b) equals baseline B0 minus those two lines (15 lines, exit 1). Exit 0 needs a separate decision to fold or adopt the 15 files. The orchestrator must record the choice in plan.md Task 1.5.
+Default until the orchestrator decides otherwise: Task 1.5 passes when the `--check` output after the install (a) names no plugin file, no `coder-orchestrator.md`, and neither `measure-orchestrator.md`, and (b) equals baseline B0 minus those two lines (15 lines, exit 1). Exit 0 needs a separate decision to fold or adopt the 15 files. The orchestrator must record the choice in plan.md Task 1.5. (Superseded by c609847: D1 option C; the rollout card `measure_trial_side_b_rollout_20261221` checks that `--check` names none of this track's files.)
 
 ## 8. Intentionally red suites
 

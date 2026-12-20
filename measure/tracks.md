@@ -12,6 +12,10 @@ This file tracks all major tracks for the Measure project.
   *Link: [./tracks/measure_install_drift_20261220/](./tracks/measure_install_drift_20261220/)*
   *Fold or adopt the 15 drifted installed Measure files (13 role prompts in ~/.config/opencode/agents and two SKILL.md files) that bin/install-measure-skill --check lists as local edits (follow-up of measure_trial_side_b_20261220, decision D1).*
 
+- [ ] **Track: Roll out trial side b: backups, install, smoke, cleanup** — *created 2026-12-21*
+  *Link: [./tracks/measure_trial_side_b_rollout_20261221/](./tracks/measure_trial_side_b_rollout_20261221/)*
+  *Roll out trial side b after the closeout of measure_trial_side_b_20261220: dated backups, fast-forward of main and push, install, smoke on an open trial duel, cleanup of worktrees and branches (phase acceptance F4).*
+
 ---
 
 ## Cancelled Tracks

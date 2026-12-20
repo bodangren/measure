@@ -8,5 +8,5 @@
   "updated_at": "2026-12-21T00:00:00Z",
   "description": "Trial routes run as side b of an open duel: measure-guard allows them, both orchestrator prompts run the duels, and one repo source installs both prompts (PM 2026-12-20).",
   "estimated_tasks": 8,
-  "escalation": "third round: the review A re-review at b2f3e03 found an ADV-2 residue in the changed lines (U+0085 caller and session pass the blank check); the fix closes the input class with a session id allowlist. fourth round: the review C re-review at 7b38735 found that the allowlist refuses OpenCode automation child ids ses_aut_<id>_<run> (F9, a wrong refusal in the changed lines)"
+  "escalation": "third round: the review A re-review at b2f3e03 found an ADV-2 residue in the changed lines (U+0085 caller and session pass the blank check); the fix closes the input class with a session id allowlist. fourth round: the review C re-review at 7b38735 found that the allowlist refuses OpenCode automation child ids ses_aut_<id>_<run> (F9, a wrong refusal in the changed lines). fifth round: phase acceptance at d9ee8f8 found that the maker trial pick needs --checked-by and that trial side b findings must not go to remediation (F1, F2), plus two plan record faults (F3, F4)."
 }
