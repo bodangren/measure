@@ -74,8 +74,8 @@ const within = <T>(promise: Promise<T>, ms: number, fallback: T): Promise<T> =>
     promise.then(done, () => done(fallback))
   })
 
-/** The form of an OpenCode session id. The caller of a duel and the session of a trial side b spawn must both match it, whole, and be equal. */
-const SESSION_ID_RE = /^ses_[0-9A-Za-z]+$/
+/** The form of an OpenCode session id, including the automation child form `ses_aut_<id>_<run>` (OpenCode 2.3.2 and later). The caller of a duel and the session of a trial side b spawn must both match it, whole, and be equal. */
+const SESSION_ID_RE = /^ses_[0-9A-Za-z]+(?:_[0-9A-Za-z]+)*$/
 
 /** The text of a file; null when the file cannot be read. */
 const readOrNone = async (path: string): Promise<string | null> => {
