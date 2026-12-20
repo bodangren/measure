@@ -233,6 +233,16 @@ const firstText = (values: readonly unknown[]): string | null => {
   return typeof found === 'string' ? found.trim() : null
 }
 
+/**
+ * The brief of a spawn call, as written: the first non-blank string, not trimmed. A trim would cut a U+FEFF
+ * at the start of the brief, and the duel tool does not (Python `str.strip` keeps U+FEFF), so the marker
+ * check needs the raw text.
+ */
+const firstBrief = (values: readonly unknown[]): string | null => {
+  const found = values.find(value => typeof value === 'string' && value.trim() !== '')
+  return typeof found === 'string' ? found : null
+}
+
 /** The agent, model, and brief of a tool call that spawns a subagent: the OpenCode `subagent` tool (`agent`) or a `task` tool (`subagent_type`). Null for every other call. */
 export const roleSpawnOf = (tool: string, input: unknown): RoleSpawn | null => {
   const name = tool.toLowerCase()
@@ -241,7 +251,7 @@ export const roleSpawnOf = (tool: string, input: unknown): RoleSpawn | null => {
   const fields = input as Record<string, unknown>
   const agent = firstText([fields.agent, fields.subagent_type, fields.subagentType])
   if (agent === null) return null
-  return { agent, model: firstText([fields.model]), prompt: firstText([fields.prompt, fields.description, fields.task, fields.text]) }
+  return { agent, model: firstText([fields.model]), prompt: firstBrief([fields.prompt, fields.description, fields.task, fields.text]) }
 }
 
 /** The approved route strings of one role in the routes file text; null when the file is unreadable or the role has no route. */
@@ -277,6 +287,12 @@ export const DUEL_DB_FILE = '.local/state/ra-quota/duels/duels.sqlite'
  */
 export const DUEL_SIDE_B_LINE_RE = /^Duel: (d-\d+) side b$/
 
+/**
+ * The characters that Python `str.strip()` removes, as the duel tool (`_has_marker`) trims a line. It does not
+ * hold U+FEFF, which JavaScript `trim()` removes: a line with a BOM at an edge is not the marker line.
+ */
+const MARKER_EDGE_RE = /^[\t\n\v\f\r\x1c-\x1f \x85\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]+|[\t\n\v\f\r\x1c-\x1f \x85\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]+$/g
+
 /** Any text that looks like a side b marker: a quoted marker, a marker inside a longer line, or a second marker. */
 export const DUEL_SIDE_B_MENTION_RE = /Duel:\s*d-\d+\s+side b\b/
 
@@ -298,7 +314,7 @@ export const duelSideBId = (prompt: string | null | undefined): string | null =>
   for (const line of prompt.split(/\r\n|\r|\n/)) {
     if (!DUEL_SIDE_B_MENTION_RE.test(line)) continue
     seen += 1
-    const found = DUEL_SIDE_B_LINE_RE.exec(line.trim())
+    const found = DUEL_SIDE_B_LINE_RE.exec(line.replace(MARKER_EDGE_RE, ''))
     id = found === null ? null : found[1] ?? null
   }
   return seen === 1 ? id : null
