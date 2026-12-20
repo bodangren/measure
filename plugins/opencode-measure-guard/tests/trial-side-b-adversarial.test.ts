@@ -105,6 +105,8 @@ describe('trial side b: evidence at the spawn hooks', () => {
     ['zero-width space', `\u200b${marker}`],
     ['zero-width joiner', 'Duel: d-100 side b\u200d'],
     ['internal BOM', 'Duel: \ufeffd-100 side b'],
+    ['leading BOM', `\ufeff${marker}`],
+    ['trailing BOM on a middle line', `Review.\n${marker}\ufeff\nEnd.`],
     ['internal tab', 'Duel: d-100\tside b'],
     ['wrong case', 'Duel: d-100 side B'],
     ['two fenced markers', `\`\`\`text\n${marker}\nDuel: d-101 side b\n\`\`\``],
@@ -129,6 +131,11 @@ describe('trial side b: evidence at the spawn hooks', () => {
       change('UPDATE duel SET caller = ?', value)
       await refuse()
     }
+  })
+
+  test('a blank caller and a blank event do not identify a session', async () => {
+    change("UPDATE duel SET caller = ' '")
+    await refuse({ ...event(), sessionID: ' ' })
   })
 
   test('a picture allows an approved vision model but cannot change the trial role', async () => {
@@ -164,6 +171,13 @@ describe('trial side b: evidence at the spawn hooks', () => {
     }
     change("UPDATE duel SET repo = 'other' WHERE id = 'd-101'")
     await refuse(event('Duel: d-101 side b'))
+  })
+
+  test('a malformed table with conflicting rows for one id gives no approval', async () => {
+    change('ALTER TABLE duel RENAME TO original')
+    change('CREATE TABLE duel AS SELECT * FROM original')
+    change("INSERT INTO duel SELECT id, role, repo, b_route, b_class, 'void', caller FROM original")
+    await refuse()
   })
 
   for (const [label, text] of [
