@@ -32,7 +32,7 @@ A PM coder built this work. It is not merged and not installed.
   - `agents/measure-orchestrator.md` folds in every PM edit of the installed `~/.config/opencode/agents/measure-orchestrator.md` that the repo lacks.
   - `agents/coder-orchestrator.md` is added.
   - `bin/install-targets.tsv` installs both prompts to `~/.config/opencode/agents` and keeps `~/.agents/agents` as now. The agents row for `~/.config/opencode/agents` uses the pattern `@(measure-*|coder-orchestrator).md`. The installer enables extglob and rejects a second line for one target.
-  - `bin/install-measure-skill --check` exits 0 after the install.
+  - `bin/install-measure-skill --check` after the install names none of this track's files (`agents/measure-orchestrator.md`, `agents/coder-orchestrator.md`, the guard plugin files). The 15 other drifted files go to the follow-up card `measure_install_drift_20261220`.
 - **FR-6 (install).** Install from main for all targets. Make a dated backup `<file>.bak-20261220-trial-b` of every installed file that changes.
 - **FR-7 (smoke).** An open trial review duel side b spawns, and the guard allows it. The guard note names the duel. The duel `d-13072` (review-b, `openkodo/subq-savant-1.4#high`, run 13073) is already decided (void, 20:13), so the smoke uses the next open trial duel.
 - **FR-8 (clean up).** `pm/trial-side-b` is merged or replaced by the commits of this track. The worktree `~/Desktop/measure-wt-trial-b` is removed and its branch is deleted. The advantage-pr branch and worktree, and the factory/live copies of the prompts and of the guard plugin in that repo, go to the PM by handoff (other repo).

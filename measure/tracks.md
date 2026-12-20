@@ -8,6 +8,10 @@ This file tracks all major tracks for the Measure project.
   *Link: [./tracks/measure_trial_side_b_20261220/](./tracks/measure_trial_side_b_20261220/)*
   *Trial routes run as side b of an open duel: measure-guard allows them, both orchestrator prompts run the duels, and one repo source installs both prompts (PM 2026-12-20).*
 
+- [ ] **Track: Fold the 15 drifted installed Measure files into source** — *created 2026-12-20*
+  *Link: [./tracks/measure_install_drift_20261220/](./tracks/measure_install_drift_20261220/)*
+  *Fold or adopt the 15 drifted installed Measure files (13 role prompts in ~/.config/opencode/agents and two SKILL.md files) that bin/install-measure-skill --check lists as local edits (follow-up of measure_trial_side_b_20261220, decision D1).*
+
 ---
 
 ## Cancelled Tracks

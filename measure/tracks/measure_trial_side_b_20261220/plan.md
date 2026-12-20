@@ -17,12 +17,12 @@ Branch rule (spec review F1). The hourly cron `17 * * * * bin/install-measure-sk
   - Evidence: checkpoint G1 `(cd plugins/opencode-measure-guard && bun test) && bash plugins/opencode-measure-guard/scripts/check-parity.sh` exits 0 at `204988b`; `bun test` has no failure, the new files included; `check-parity.sh` prints `parity: ok`. Source: the three guard files of `ddf2e7a`, taken as they are.
 - [x] Task 1.4: Green: prompts and install targets (FR-3, FR-4, FR-5). — 31a6451
   - Evidence: `RED_TEST_COMMAND` exits 0 at `31a6451`. `GREEN_TEST_COMMAND` exits 0 at `31a6451`. `agents/measure-orchestrator.md` and `agents/coder-orchestrator.md` are byte equal to `2ecf71921` of the advantage-pr prompts branch. The agents row for `~/.config/opencode/agents` has the pattern `@(measure-*|coder-orchestrator).md`. The three P6 doc checks pass through `README.md`, `measure/tech-stack.md`, and `plugins/opencode-measure-guard/README.md`. The `--check exits 0` wording of FR-5 is unchanged (decision D1 stays with the orchestrator).
-- [ ] Task 1.5: Install with dated backups after final acceptance (FR-6). The install sequence is (spec review F2):
+- [b] Task 1.5: Install with dated backups after final acceptance (FR-6). The install sequence is (spec review F2): — deferred:orchestrator (after final acceptance)
   1. Make a dated backup `<file>.bak-20261220-trial-b` of each installed file that changes: the plugin files under `~/.config/opencode/plugins/opencode-measure-guard/`, `~/.config/opencode/agents/measure-orchestrator.md` and `coder-orchestrator.md`, and the same two prompts under `~/.agents/agents/` when present.
   2. Fast-forward main to the accepted branch.
   3. Copy the repo source over each installed prompt that the installer keeps as a stamped local edit or as unstamped (`measure-orchestrator.md`, `coder-orchestrator.md`).
   4. Run `bin/install-measure-skill`.
-  5. Run `bin/install-measure-skill --check`. It must exit 0.
-- [ ] Task 1.6: Smoke on an open trial duel (FR-7).
-- [ ] Task 1.7: Clean up the worktree and the branch; PM handoff for advantage-pr (FR-8).
-- [ ] Task 1.8: Closeout and push.
+  5. Run `bin/install-measure-skill --check` after the install. It names none of this track's files (`agents/measure-orchestrator.md`, `agents/coder-orchestrator.md`, the guard plugin files). The 15 other drifted files go to the follow-up card `measure_install_drift_20261220`.
+- [b] Task 1.6: Smoke on an open trial duel (FR-7). — deferred:orchestrator (after final acceptance)
+- [b] Task 1.7: Clean up the worktree and the branch; PM handoff for advantage-pr (FR-8). — deferred:orchestrator (after final acceptance)
+- [b] Task 1.8: Closeout and push. — deferred:orchestrator (after final acceptance)
