@@ -12,6 +12,7 @@ Branch rule (spec review F1). The hourly cron `17 * * * * bin/install-measure-sk
 - Late finding ADV-2: one-fix-round (unsure: a whitespace caller and session give a trial approval; careful call)
 - Late finding ADV-3: one-fix-round (unsure: conflicting rows for one id give a trial approval from the first row; careful call)
 - Late finding ADV-2r: one-fix-round (third round by escalation: a defect in the lines that 87d0202 changed; input class found one form at a time; fix as a class)
+- Late finding F9: one-fix-round (fourth round by escalation: a defect in the lines that 824234f changed; the allowlist refuses OpenCode automation child ids)
 
 - [x] Task 1.1: Create the track. — 557cd8c
 - [x] Task 1.2: Red: failing tests for FR-1 and for FR-5 (`bin/install-targets.tsv` installs `coder-orchestrator.md`). Red commits the PM test file `plugins/opencode-measure-guard/tests/trial-side-b.test.ts` from `ddf2e7a` as its base and may add cases. The tests must fail on the base (spec review F3). — 0e2cdfd
@@ -48,3 +49,4 @@ Branch rule (spec review F1). The hourly cron `17 * * * * bin/install-measure-sk
     - review-c F6: the prompts leave "the duel caller" undefined.
     - review-c F7: the plugin README headline says "an open duel".
     - Orchestrator note: `measure_exclusions.py` printed no base commit before the first phase result and an empty EXCLUDE line after Green (Green ran on claude).
+    - review-a A-WS1 (test table assertion missed a substitution for U+0085; test tooling) and review-c F8 (Python splitlines separators; fail closed): measure/tech-debt.md at closeout
