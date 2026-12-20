@@ -31,7 +31,7 @@ A PM coder built this work. It is not merged and not installed.
 - **FR-5 (one source).** This repo is the only source of both prompts.
   - `agents/measure-orchestrator.md` folds in every PM edit of the installed `~/.config/opencode/agents/measure-orchestrator.md` that the repo lacks.
   - `agents/coder-orchestrator.md` is added.
-  - `bin/install-targets.tsv` installs both prompts to `~/.config/opencode/agents` and keeps `~/.agents/agents` as now.
+  - `bin/install-targets.tsv` installs both prompts to `~/.config/opencode/agents` and keeps `~/.agents/agents` as now. The agents row for `~/.config/opencode/agents` uses the pattern `@(measure-*|coder-orchestrator).md`. The installer enables extglob and rejects a second line for one target.
   - `bin/install-measure-skill --check` exits 0 after the install.
 - **FR-6 (install).** Install from main for all targets. Make a dated backup `<file>.bak-20261220-trial-b` of every installed file that changes.
 - **FR-7 (smoke).** An open trial review duel side b spawns, and the guard allows it. The guard note names the duel. The duel `d-13072` (review-b, `openkodo/subq-savant-1.4#high`, run 13073) is already decided (void, 20:13), so the smoke uses the next open trial duel.
@@ -41,6 +41,7 @@ A PM coder built this work. It is not merged and not installed.
 
 - Do not change ra-quota, duel, `stages.json`, or any file outside this repo, except the install targets.
 - The Workbooks Thai filter stays as it is.
+- The hourly cron `17 * * * * bin/install-measure-skill` installs from main. All work from Red on runs on branch `measure/trial_side_b_20261220` in the worktree `/home/daniebo/Desktop/measure-wt-trial-side-b-track`. Main moves to the branch only after final acceptance and closeout, by a fast-forward at the install step.
 
 ## Out of scope
 
