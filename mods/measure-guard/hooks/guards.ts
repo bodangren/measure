@@ -270,8 +270,15 @@ export const STAGES_FILE = '.config/ra-quota/stages.json'
 /** The duel database, relative to the home folder. */
 export const DUEL_DB_FILE = '.local/state/ra-quota/duels/duels.sqlite'
 
-/** The marker line that the first message of a duel side b holds (`duel pick` prints it as `marker_b`). */
-export const DUEL_SIDE_B_RE = /Duel:\s*(d-\d+)\s+side b\b/
+/**
+ * The marker line that the first message of a duel side b holds (`duel pick` prints it as `marker_b`). The
+ * duel tool binds a side to a session when one trimmed line of the first message equals the marker
+ * (`_has_marker` in scripts/jobs/duellib.py), so the guard needs the same whole trimmed line.
+ */
+export const DUEL_SIDE_B_LINE_RE = /^Duel: (d-\d+) side b$/
+
+/** Any text that looks like a side b marker: a quoted marker, a marker inside a longer line, or a second marker. */
+export const DUEL_SIDE_B_MENTION_RE = /Duel:\s*d-\d+\s+side b\b/
 
 /** The duel row fields the guard needs; `state` is `open` or `offered` while side b may still start. */
 export type DuelSideRow = { id: string; role: string; repo: string; bRoute: string; bClass: string; state: string }
@@ -279,18 +286,32 @@ export type DuelSideRow = { id: string; role: string; repo: string; bRoute: stri
 /** What the guard knows about a trial route: the stage file text and the duel row named by the brief marker. */
 export type TrialEvidence = { stagesText: string | null; duel: DuelSideRow | null }
 
-/** The duel id named by a side b marker in the brief; null when the brief holds none. */
+/**
+ * The duel id named by the side b marker of the brief. The brief must hold exactly one line that looks like a
+ * marker, and after trimming it must equal `Duel: d-<id> side b`. A brief with no marker line, with two, with a
+ * quoted marker, or with a marker inside a longer line gives null (fail closed).
+ */
 export const duelSideBId = (prompt: string | null | undefined): string | null => {
   if (typeof prompt !== 'string') return null
-  const found = DUEL_SIDE_B_RE.exec(prompt)
-  return found === null ? null : found[1] ?? null
+  let id: string | null = null
+  let seen = 0
+  for (const line of prompt.split(/\r\n|\r|\n/)) {
+    if (!DUEL_SIDE_B_MENTION_RE.test(line)) continue
+    seen += 1
+    const found = DUEL_SIDE_B_LINE_RE.exec(line.trim())
+    id = found === null ? null : found[1] ?? null
+  }
+  return seen === 1 ? id : null
 }
+
+/** The sentence that a refusal adds so a trial side b spawn can name what the guard needs. */
+const TRIAL_HINT = 'A stage trial route is allowed only as side b, with the line `Duel: d-<id> side b` in the brief of the duel caller.'
 
 /** The duel states in which side b can still start. */
 const SIDE_B_STATES: readonly string[] = ['open', 'offered']
 
 /**
- * True when the spawn is the side b of an open duel and its model is a stage `trial` route that covers the
+ * The duel id when the spawn is the side b of an open duel and its model is a stage `trial` route that covers the
  * repo of the duel (Daniel, 2026-12-20: "Model should be tested as soon as possible in as high a rotation
  * early on as possible so that they can be properly ranked."). The brief must carry the side b marker of a
  * duel whose `b_route` is the spawn model and whose role is the role of the agent. The stage record is the
@@ -326,7 +347,10 @@ export const roleSpawnDecision = (context: GuardContext, routesText: string | nu
     if (spawn.model === null) return null
     const duelId = trialSideB(trial, role, spawn.model, spawn.prompt)
     if (duelId === null) return null
-    return { decision: null, note: `measure-guard: "${spawn.model}" is a stage trial route and the side b of duel ${duelId}, so the guard allowed it. Side b ranks the route and never decides.` }
+    const kind = role.startsWith('review') || role === 'vision-review'
+      ? 'The side b of a review duel ranks the route only.'
+      : `The role is ${role}: the duel tool judges side b by its own rules.`
+    return { decision: null, note: `measure-guard: "${spawn.model}" is a stage trial route and the side b of duel ${duelId}, so the guard allowed it. ${kind}` }
   }
   if (!isGuarding(context)) return { decision: null, note: null }
   if (!spawn.agent.startsWith('measure-')) return { decision: null, note: null }
@@ -352,7 +376,7 @@ export const roleSpawnDecision = (context: GuardContext, routesText: string | nu
             `measure-guard: "${spawn.agent}" names the model "${spawn.model}", which is not an approved route of role "review-c".`,
             'The approved routes are:',
             ...textRoutes.map(route => `  - ${route}`),
-            `Run ${ROUTE_PICK} review-c and use the route it prints. ${BYPASS}`,
+            `Run ${ROUTE_PICK} review-c and use the route it prints. ${TRIAL_HINT} ${BYPASS}`,
           ].join('\n'),
         },
         note: null,
@@ -375,7 +399,7 @@ export const roleSpawnDecision = (context: GuardContext, routesText: string | nu
           `measure-guard: "${spawn.agent}" names the model "${spawn.model}", which is not an approved route of roles "review-c" and "vision-review".`,
           'The approved routes are:',
           ...approved.map(route => `  - ${route}`),
-          `Run ${ROUTE_PICK} review-c or ${ROUTE_PICK} vision-review and use the route it prints. ${BYPASS}`,
+          `Run ${ROUTE_PICK} review-c or ${ROUTE_PICK} vision-review and use the route it prints. ${TRIAL_HINT} ${BYPASS}`,
         ].join('\n'),
       },
       note: null,
@@ -397,7 +421,7 @@ export const roleSpawnDecision = (context: GuardContext, routesText: string | nu
         `measure-guard: "${spawn.agent}" names the model "${spawn.model}", which is not an approved route of role "${role}".`,
         'The approved routes are:',
         ...routes.map(route => `  - ${route}`),
-        `Run ${ROUTE_PICK} ${role} and use the route it prints. ${BYPASS}`,
+        `Run ${ROUTE_PICK} ${role} and use the route it prints. ${TRIAL_HINT} ${BYPASS}`,
       ].join('\n'),
     },
     note: null,
