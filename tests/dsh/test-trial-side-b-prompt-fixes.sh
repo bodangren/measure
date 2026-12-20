@@ -49,12 +49,16 @@ DUELS="$(first_line "$ORCH" '^Duels are live')"
 TASK='--task "<the first 300 characters of the brief>"'
 
 # F1 of the phase acceptance: a maker pick names its check, so the duel tool keeps the trial candidates.
-check "F1a the duels line gives the checked pick of red" has_text "$DUELS" "duel pick red --json --checked-by gate $TASK"
+check "F1a the duels line gives the checked pick of red" has_text "$DUELS" "duel pick red --json --checked-by test $TASK"
 check "F1b the duels line gives the checked pick of green" has_text "$DUELS" "duel pick green --json --checked-by test $TASK"
 check "F1c the duels line gives the checked pick of small" has_text "$DUELS" "duel pick small --json --checked-by test $TASK"
-check "F1d the duels line gives the checked pick of record" has_text "$DUELS" "duel pick record --json --checked-by gate $TASK"
-check "F1e the duels line says a plain pick passes none and loses the trial candidates" \
-  has_text "$DUELS" 'A plain `ra-quota pick` passes `--checked-by none` for these roles, and then the duel tool leaves out the trial candidates.'
+check "F1d the duels line gives the checked pick of record" has_text "$DUELS" "duel pick record --json --checked-by test $TASK"
+check "F1g the duels line names no maker pick with --checked-by gate" \
+  bash -c '! grep -qF -e "--checked-by gate" <<<"$1"' _ "$DUELS"
+check "F1h the duels line says test means the same verification commands on both worktrees" \
+  has_text "$DUELS" 'test` means the same verification commands run on both worktrees.'
+check "F1e the duels line says a plain pick passes none for red, small, and record, and drops trial candidates" \
+  has_text "$DUELS" 'A plain pick passes `--checked-by none` for `red`, `small`, and `record`, and the duel tool then leaves out the trial candidates; always pass the explicit check.'
 check "F1f the duels line says to use the route, the run_id, and the duel object of that pick" \
   has_text "$DUELS" 'Use the `route`, the `run_id`, and the `duel` object of that pick.'
 
