@@ -264,8 +264,70 @@ export const approvedRoutes = (text: string | null, role: string): string[] | nu
   return routes.length === 0 ? null : routes
 }
 
+/** The ra-quota stage file, relative to the home folder. */
+export const STAGES_FILE = '.config/ra-quota/stages.json'
+
+/** The duel database, relative to the home folder. */
+export const DUEL_DB_FILE = '.local/state/ra-quota/duels/duels.sqlite'
+
+/** The marker line that the first message of a duel side b holds (`duel pick` prints it as `marker_b`). */
+export const DUEL_SIDE_B_RE = /Duel:\s*(d-\d+)\s+side b\b/
+
+/** The duel row fields the guard needs; `state` is `open` or `offered` while side b may still start. */
+export type DuelSideRow = { id: string; role: string; repo: string; bRoute: string; bClass: string; state: string }
+
+/** What the guard knows about a trial route: the stage file text and the duel row named by the brief marker. */
+export type TrialEvidence = { stagesText: string | null; duel: DuelSideRow | null }
+
+/** The duel id named by a side b marker in the brief; null when the brief holds none. */
+export const duelSideBId = (prompt: string | null | undefined): string | null => {
+  if (typeof prompt !== 'string') return null
+  const found = DUEL_SIDE_B_RE.exec(prompt)
+  return found === null ? null : found[1] ?? null
+}
+
+/** The duel states in which side b can still start. */
+const SIDE_B_STATES: readonly string[] = ['open', 'offered']
+
+/**
+ * True when the spawn is the side b of an open duel and its model is a stage `trial` route that covers the
+ * repo of the duel (Daniel, 2026-12-20: "Model should be tested as soon as possible in as high a rotation
+ * early on as possible so that they can be properly ranked."). The brief must carry the side b marker of a
+ * duel whose `b_route` is the spawn model and whose role is the role of the agent. The stage record is the
+ * approval. A trial route as side a, as a normal spawn, or as the side b of another route or role is refused.
+ */
+export const trialSideB = (trial: TrialEvidence | null | undefined, role: string, model: string, prompt: string | null): string | null => {
+  if (trial === null || trial === undefined || trial.stagesText === null || trial.duel === null) return null
+  const id = duelSideBId(prompt)
+  const duel = trial.duel
+  if (id === null || duel.id !== id) return null
+  if (duel.bRoute !== model || duel.role !== role || duel.bClass !== 'trial') return null
+  if (!SIDE_B_STATES.includes(duel.state)) return null
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(trial.stagesText)
+  } catch {
+    return null
+  }
+  if (parsed === null || typeof parsed !== 'object') return null
+  const routes = (parsed as { routes?: unknown }).routes
+  if (routes === null || typeof routes !== 'object') return null
+  const record = (routes as Record<string, unknown>)[model]
+  if (record === null || typeof record !== 'object') return null
+  const { stage, repos } = record as { stage?: unknown; repos?: unknown }
+  if (stage !== 'trial') return null
+  if (repos !== 'all' && !(Array.isArray(repos) && repos.includes(duel.repo))) return null
+  return duel.id
+}
+
 /** The spawn-route guard (guard and strict): a `measure-*` spawn must name a route in the approved list of its role. An unknown Measure role, a spawn that names no model, and a missing or unreadable routes file are allowed with a warning note. `measure-ux-browser-review` maps to `review-c`; a picture brief also accepts `vision-review`. */
-export const roleSpawnDecision = (context: GuardContext, routesText: string | null, spawn: RoleSpawn): { decision: Decision; note: string | null } => {
+export const roleSpawnDecision = (context: GuardContext, routesText: string | null, spawn: RoleSpawn, trial?: TrialEvidence | null): { decision: Decision; note: string | null } => {
+  const trialNote = (role: string): { decision: Decision; note: string | null } | null => {
+    if (spawn.model === null) return null
+    const duelId = trialSideB(trial, role, spawn.model, spawn.prompt)
+    if (duelId === null) return null
+    return { decision: null, note: `measure-guard: "${spawn.model}" is a stage trial route and the side b of duel ${duelId}, so the guard allowed it. Side b ranks the route and never decides.` }
+  }
   if (!isGuarding(context)) return { decision: null, note: null }
   if (!spawn.agent.startsWith('measure-')) return { decision: null, note: null }
   const role = ROLE_OF_AGENT[spawn.agent]
@@ -282,6 +344,8 @@ export const roleSpawnDecision = (context: GuardContext, routesText: string | nu
         return { decision: null, note: `measure-guard: "${spawn.agent}" names no model, so the guard did not check its route. Pass the route that ${ROUTE_PICK} review-c prints.` }
       }
       if (textRoutes.includes(spawn.model)) return { decision: null, note: null }
+      const asTrial = trialNote('review-c')
+      if (asTrial !== null) return asTrial
       return {
         decision: {
           deny: [
@@ -303,6 +367,8 @@ export const roleSpawnDecision = (context: GuardContext, routesText: string | nu
       return { decision: null, note: `measure-guard: "${spawn.agent}" names no model, so the guard did not check its route. Pass the route that ${ROUTE_PICK} review-c or ${ROUTE_PICK} vision-review prints.` }
     }
     if (approved.includes(spawn.model)) return { decision: null, note: null }
+    const asTrialVision = trialNote('review-c')
+    if (asTrialVision !== null) return asTrialVision
     return {
       decision: {
         deny: [
@@ -323,6 +389,8 @@ export const roleSpawnDecision = (context: GuardContext, routesText: string | nu
     return { decision: null, note: `measure-guard: "${spawn.agent}" names no model, so the guard did not check its route. Pass the route that ${ROUTE_PICK} ${role} prints.` }
   }
   if (routes.includes(spawn.model)) return { decision: null, note: null }
+  const asTrialRole = trialNote(role)
+  if (asTrialRole !== null) return asTrialRole
   return {
     decision: {
       deny: [

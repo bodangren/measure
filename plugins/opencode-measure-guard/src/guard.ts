@@ -3,8 +3,10 @@
 // wires the handlers to the OpenCode hooks; the tests call them directly.
 import { dirname, joinPath, parsePlan, ruleSection } from './core/parse'
 import {
+  DUEL_DB_FILE,
   ROUTES_FILE,
   SETUP_DENY,
+  STAGES_FILE,
   applyEdit,
   closedTracks,
   commitDecision,
@@ -24,6 +26,7 @@ import {
   taskKey,
   tddDecision,
   trackCloseDecision,
+  duelSideBId,
   supersededTarget,
   shellWritePaths,} from './core/guards'
 import { gitStatus, loadSnapshot, planPathOf, readOrEmpty } from './snapshot'
@@ -33,6 +36,7 @@ import { writeStateFile } from './state'
 import type { Bypass, SessionState, Sessions } from './state'
 import { namedTrack, sessionNote, sessionNoteKey } from './track'
 import type { SessionSnapshot } from './track'
+import type { DuelSideRow, TrialEvidence } from './core/guards'
 import type { ClosingTrack, Decision, GuardContext, Mode } from './types'
 import {
   SETUP_DENY_OPENCODE,
@@ -205,7 +209,7 @@ export class Guard {
     const spawn = roleSpawnOf(event.tool, event.input)
     if (spawn !== null) {
       const context = await this.guardContext(event.sessionID)
-      const check = roleSpawnDecision(context, await this.routesText(), spawn)
+      const check = roleSpawnDecision(context, await this.routesText(), spawn, await this.trialEvidence(spawn.prompt))
       this.deny(check.decision)
       if (check.note !== null) this.callNotes.set(event.id, [check.note])
       return
@@ -325,6 +329,40 @@ export class Guard {
     } catch {
       return null
     }
+  }
+
+  /**
+   * The evidence for a duel side b spawn: the stage file text and the duel row that the side b marker of the
+   * brief names. Null when the brief holds no marker. A missing file, a missing sqlite module, or a missing
+   * row gives no evidence, so the spawn is judged by the approved routes alone.
+   */
+  private async trialEvidence(prompt: string | null): Promise<TrialEvidence | null> {
+    const id = duelSideBId(prompt)
+    if (id === null) return null
+    const home = process.env.HOME
+    if (home === undefined || home === '') return null
+    let stagesText: string | null = null
+    try {
+      stagesText = await readFile(joinPath(home, STAGES_FILE), 'utf8')
+    } catch {
+      return null
+    }
+    let duel: DuelSideRow | null = null
+    try {
+      const { Database } = await import('bun:sqlite')
+      const db = new Database(joinPath(home, DUEL_DB_FILE), { readonly: true })
+      try {
+        const row = db
+          .query('SELECT id, role, repo, b_route AS bRoute, b_class AS bClass, state FROM duel WHERE id = ?')
+          .get(id) as DuelSideRow | null
+        duel = row ?? null
+      } finally {
+        db.close()
+      }
+    } catch {
+      return null
+    }
+    return { stagesText, duel }
   }
 
   /** Sets the track of the session when the clue names one `[~]` track; true when the track changed. */
