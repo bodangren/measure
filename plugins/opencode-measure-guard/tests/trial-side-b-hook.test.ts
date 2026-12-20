@@ -49,7 +49,7 @@ const stagesText = (routes: Record<string, unknown> = { [TRIAL]: { stage: 'trial
   JSON.stringify({ version: 1, routes })
 
 /** One row of the duel table. */
-type DuelRow = { id: string; role: string; repo: string; b_route: string; b_class: string; state: string }
+type DuelRow = { id: string; role: string; repo: string; b_route: string; b_class: string; state: string; caller: string | null }
 
 /** The duel row of the fixture: the side b of an open trial duel for the role `review-c`. */
 const row = (over: Partial<DuelRow> = {}): DuelRow => ({
@@ -59,15 +59,16 @@ const row = (over: Partial<DuelRow> = {}): DuelRow => ({
   b_route: TRIAL,
   b_class: 'trial',
   state: 'open',
+  caller: 'ses_1',
   ...over,
 })
 
 /** The brief of a trial side b spawn. */
 const BRIEF = 'Duel: d-100 side b\nReview the diff at the base sha.'
 
-const before = (agent: string, model: string, prompt: string, id = 'call_1'): ToolBeforeEvent => ({
+const before = (agent: string, model: string, prompt: string, id = 'call_1', sessionID = 'ses_1'): ToolBeforeEvent => ({
   tool: 'subagent',
-  sessionID: 'ses_1',
+  sessionID,
   agent: 'build',
   messageID: 'msg_1',
   id,
@@ -106,15 +107,16 @@ describe('the trial side b spawn path', () => {
   const writeDuel = (rows: readonly DuelRow[]): void => {
     mkdirSync(join(home, '.local/state/ra-quota/duels'), { recursive: true })
     const db = new Database(join(home, DUEL_DB), { create: true })
-    db.exec('CREATE TABLE IF NOT EXISTS duel (id TEXT PRIMARY KEY, role TEXT, repo TEXT, b_route TEXT, b_class TEXT, state TEXT)')
+    db.exec('CREATE TABLE IF NOT EXISTS duel (id TEXT PRIMARY KEY, role TEXT, repo TEXT, b_route TEXT, b_class TEXT, state TEXT, caller TEXT)')
     for (const item of rows) {
-      db.query('INSERT OR REPLACE INTO duel (id, role, repo, b_route, b_class, state) VALUES (?, ?, ?, ?, ?, ?)').run(
+      db.query('INSERT OR REPLACE INTO duel (id, role, repo, b_route, b_class, state, caller) VALUES (?, ?, ?, ?, ?, ?, ?)').run(
         item.id,
         item.role,
         item.repo,
         item.b_route,
         item.b_class,
         item.state,
+        item.caller,
       )
     }
     db.close()
@@ -123,9 +125,9 @@ describe('the trial side b spawn path', () => {
   const sha256 = (path: string): string => createHash('sha256').update(readFileSync(path)).digest('hex')
 
   /** Runs one spawn call and reports the decision and the tool output. */
-  const runSpawn = async (agent: string, model: string, prompt: string): Promise<Outcome> => {
+  const runSpawn = async (agent: string, model: string, prompt: string, sessionID = 'ses_1'): Promise<Outcome> => {
     const guard = makeGuard(root)
-    const event = before(agent, model, prompt)
+    const event = before(agent, model, prompt, 'call_1', sessionID)
     let denied = false
     let message = ''
     try {
@@ -185,6 +187,28 @@ describe('the trial side b spawn path', () => {
     writeDuel([row({ role: 'review-c' })])
     expectAllowed(await runSpawn('measure-ux-browser-review', TRIAL, BRIEF))
     expectAllowed(await runSpawn('measure-ux-browser-review', TRIAL, `${BRIEF}\nOpen the screenshot.`))
+  })
+
+  test('allow: the duel caller starts the side b (control)', async () => {
+    writeDuel([row({ caller: 'ses_1' })])
+    expectAllowed(await runSpawn('measure-review-c-ux-api', TRIAL, BRIEF, 'ses_1'))
+  })
+
+  test('deny: a spawn from another session than the duel caller is refused', async () => {
+    writeDuel([row({ caller: 'ses_2' })])
+    expectRefused(await runSpawn('measure-review-c-ux-api', TRIAL, BRIEF, 'ses_1'))
+    writeDuel([row({ caller: 'ses_1' })])
+    expectRefused(await runSpawn('measure-review-c-ux-api', TRIAL, BRIEF, 'ses_2'))
+  })
+
+  test('deny: a duel row with a null caller is refused', async () => {
+    writeDuel([row({ caller: null })])
+    expectRefused(await runSpawn('measure-review-c-ux-api', TRIAL, BRIEF, 'ses_1'))
+  })
+
+  test('deny: a duel row with an empty caller is refused', async () => {
+    writeDuel([row({ caller: '' })])
+    expectRefused(await runSpawn('measure-review-c-ux-api', TRIAL, BRIEF, 'ses_1'))
   })
 
   test('deny: a duel of another role refuses the spawn', async () => {

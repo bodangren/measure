@@ -27,9 +27,9 @@ const stages = (overrides: Record<string, Record<string, unknown>> = {}): string
     },
   })
 
-const call = (agent: string, model: string | null, prompt: string | null, id = 'call_1'): ToolBeforeEvent => ({
+const call = (agent: string, model: string | null, prompt: string | null, id = 'call_1', sessionID = 'ses_1'): ToolBeforeEvent => ({
   tool: 'subagent',
-  sessionID: 'ses_1',
+  sessionID,
   agent: 'build',
   messageID: 'msg_1',
   id,
@@ -101,15 +101,16 @@ describe('the guard spawn hook', () => {
   const writeDuel = (over: Partial<Record<string, unknown>> = {}): void => {
     mkdirSync(join(home, '.local/state/ra-quota/duels'), { recursive: true })
     const db = new Database(join(home, DUEL_DB_FILE), { create: true })
-    db.exec('CREATE TABLE IF NOT EXISTS duel (id TEXT PRIMARY KEY, role TEXT, repo TEXT, b_route TEXT, b_class TEXT, state TEXT)')
-    const v = { id: 'd-100', role: 'review-c', repo: 'reading-advantage-monorepo', b_route: TRIAL, b_class: 'trial', state: 'open', ...over }
-    db.query('INSERT OR REPLACE INTO duel (id, role, repo, b_route, b_class, state) VALUES (?, ?, ?, ?, ?, ?)').run(
+    db.exec('CREATE TABLE IF NOT EXISTS duel (id TEXT PRIMARY KEY, role TEXT, repo TEXT, b_route TEXT, b_class TEXT, state TEXT, caller TEXT)')
+    const v = { id: 'd-100', role: 'review-c', repo: 'reading-advantage-monorepo', b_route: TRIAL, b_class: 'trial', state: 'open', caller: 'ses_1', ...over }
+    db.query('INSERT OR REPLACE INTO duel (id, role, repo, b_route, b_class, state, caller) VALUES (?, ?, ?, ?, ?, ?, ?)').run(
       v.id as string,
       v.role as string,
       v.repo as string,
       v.b_route as string,
       v.b_class as string,
       v.state as string,
+      v.caller as string | null,
     )
     db.close()
   }
@@ -158,6 +159,32 @@ describe('the guard spawn hook', () => {
     writeDuel()
     const guard = makeGuard(root)
     await expect(guard.onToolBefore(call('measure-ux-browser-review', TRIAL, `${brief}\nOpen the screenshot.`))).resolves.toBeUndefined()
+  })
+
+  test('allow: the duel caller starts the side b (control)', async () => {
+    writeDuel({ caller: 'ses_1' })
+    const guard = makeGuard(root)
+    await expect(guard.onToolBefore(call('measure-review-c-ux-api', TRIAL, brief))).resolves.toBeUndefined()
+  })
+
+  test('deny: a spawn from another session than the duel caller is refused', async () => {
+    writeDuel({ caller: 'ses_2' })
+    const guard = makeGuard(root)
+    await expect(guard.onToolBefore(call('measure-review-c-ux-api', TRIAL, brief))).rejects.toThrow(/not an approved route/)
+    writeDuel({ caller: 'ses_1' })
+    await expect(guard.onToolBefore(call('measure-review-c-ux-api', TRIAL, brief, 'call_2', 'ses_2'))).rejects.toThrow(/not an approved route/)
+  })
+
+  test('deny: a duel with a null caller is refused', async () => {
+    writeDuel({ caller: null })
+    const guard = makeGuard(root)
+    await expect(guard.onToolBefore(call('measure-review-c-ux-api', TRIAL, brief))).rejects.toThrow(/not an approved route/)
+  })
+
+  test('deny: a duel with an empty caller is refused', async () => {
+    writeDuel({ caller: '' })
+    const guard = makeGuard(root)
+    await expect(guard.onToolBefore(call('measure-review-c-ux-api', TRIAL, brief))).rejects.toThrow(/not an approved route/)
   })
 
   test('deny: the same trial model as a normal spawn', async () => {
