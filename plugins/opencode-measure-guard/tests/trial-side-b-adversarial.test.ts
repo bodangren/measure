@@ -138,6 +138,31 @@ describe('trial side b: evidence at the spawn hooks', () => {
     await refuse({ ...event(), sessionID: ' ' })
   })
 
+  test('marker edge whitespace cannot hide a BOM on either side', async () => {
+    const padded = (line: string) => event(`Review.\r\n\u0085\t${line}\u3000\r\nEnd.`)
+    await allow(padded(marker))
+    await refuse(padded(`\ufeff${marker}`))
+    await refuse(padded(`${marker}\ufeff`))
+  })
+
+  test('concurrent automation calls require the exact caller, including case and run digits', async () => {
+    const sessionID = 'ses_aut_A9z_001'
+    change('UPDATE duel SET caller = ?', sessionID)
+    await Promise.all([
+      allow({ ...event(), sessionID }),
+      refuse({ ...event(), sessionID: 'ses_aut_A9z_002' }),
+      refuse({ ...event(), sessionID: 'ses_aut_A9z_1' }),
+      refuse({ ...event(), sessionID: 'ses_aut_a9z_001' }),
+    ])
+  })
+
+  test('equal automation IDs with invalid segments do not identify a caller', async () => {
+    for (const sessionID of ['ses_aut__001', 'ses_aut_A9z_001_', 'ses_aut_A9z_\u0085001', 'ses_aut_A9z_０01']) {
+      change('UPDATE duel SET caller = ?', sessionID)
+      await refuse({ ...event(), sessionID })
+    }
+  })
+
   test('a picture allows an approved vision model but cannot change the trial role', async () => {
     await allow(event(picture))
     change("UPDATE duel SET role = 'vision-review'")
@@ -178,6 +203,20 @@ describe('trial side b: evidence at the spawn hooks', () => {
     change('CREATE TABLE duel AS SELECT * FROM original')
     change("INSERT INTO duel SELECT id, role, repo, b_route, b_class, 'void', caller FROM original")
     await refuse()
+  })
+
+  test('count matching IDs before checking the caller, even for identical rows', async () => {
+    change('ALTER TABLE duel RENAME TO original')
+    change('CREATE TABLE duel AS SELECT * FROM original')
+    await allow()
+    change('INSERT INTO duel SELECT * FROM original')
+    await refuse()
+    change("UPDATE duel SET caller = 'ses_other' WHERE rowid = 2")
+    await refuse()
+    await refuse({ ...event(), sessionID: 'ses_other' })
+    change("UPDATE duel SET id = 'd-101' WHERE rowid = 2")
+    await allow()
+    await allow({ ...event('Duel: d-101 side b'), sessionID: 'ses_other' }, 'd-101')
   })
 
   for (const [label, text] of [
