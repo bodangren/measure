@@ -184,10 +184,10 @@ python3 ~/.agents/skills/measure-orchestrator/scripts/measure_prereq.py --repo .
 ```
 
 - `--for` takes `review-b`, `review-c`, `adversarial`, `phase-acceptance`, or `final-acceptance`. The default is `phase-acceptance`. For `final-acceptance`, omit `--phase`.
-- The script reads `measure/runs/<track>/*.json`. For each required role it checks that a result file exists for the phase, that `status` is `pass` with no blocking finding or violation, and that `audited_head_sha` is HEAD. An older head also binds when every commit between the two heads touches only test files or `measure/runs/`.
+- The script reads `measure/runs/<track>/*.json`. For each required role it checks that a result file exists for the phase, that `status` is `pass` with no blocking finding or violation, and that `audited_head_sha` is HEAD. An older head also binds when every commit between the two heads touches only test files, `measure/` record paths, or `measure/runs/`.
 - Review A, Review B, and Review C are required. Adversarial testing and UX review are required only when `test-strategy.md` marks them applicable for the phase, or when you pass `--require <role>`.
 - The last line is `PREREQ PASS` or `PREREQ FAIL: <item>. Fix: <fix>`. The exit code is 0, 1, or 2 (usage or repository error).
-- Plan, metadata, and registry commits between a result head and HEAD do not bind by default. Pass `--allow-record-commits` only when the project rule allows it.
+- A record commit does not invalidate a binding (PM decision, 2026-12-20). A record commit touches only `measure/` paths: `plan.md`, `metadata.json`, the registry, `tracks.md`, or other bookkeeping, and no product code. Pass `--strict-binding` for the old rule, where only test files and `measure/runs/` may sit between a result head and HEAD.
 
 On `PREREQ FAIL`, the orchestrator repairs the record and runs the script again:
 

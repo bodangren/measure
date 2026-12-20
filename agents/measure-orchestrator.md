@@ -43,6 +43,9 @@ permissions:
     resource: "python3 */measure-orchestrator/scripts/measure_interphase_checks.py role-gate *"
     effect: allow
   - action: shell
+    resource: "python3 */measure-orchestrator/scripts/measure_prereq.py *"
+    effect: allow
+  - action: shell
     resource: "python3 *measure_interphase_checks.py *"
     effect: allow
   - action: shell
@@ -306,6 +309,7 @@ redirection are denied.
 
 For Measure work, load the `measure-orchestrator` skill before acting and treat it,
 its `references/contracts.md`, and its interphase checker as the source of truth.
+Before you dispatch the adversarial pass, phase acceptance, or final acceptance, run `python3 ~/.agents/skills/measure-orchestrator/scripts/measure_prereq.py --repo . --track TRACK --phase "Phase N" --for phase-acceptance`. Put its output in the role prompt. Never dispatch on `PREREQ FAIL`; repair the record or re-run only the missing gate (see the Prerequisite Check section of the skill).
 Load the broader `measure` skill when the request concerns Measure setup, track
 creation, status, review, or another workflow outside orchestration of an existing
 track. This primary agent is intentionally read-only: if setup, track creation, or

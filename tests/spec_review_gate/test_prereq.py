@@ -97,15 +97,27 @@ class PrereqTest(unittest.TestCase):
         self.assertEqual((code, line), (0, "PREREQ PASS"))
         self.assertEqual(report["checks"][0]["bound"]["kind"], "ancestor-ok")
 
-    def test_plan_only_diff_fails_by_default_and_passes_with_flag(self) -> None:
+    def test_record_commit_binds_by_default_and_fails_when_strict(self) -> None:
         self.all_reviews(self.head1)
         self.write(f"measure/tracks/{TRACK}/plan.md", "# plan changed\n\n## Phase 1: Work\n")
-        self.commit("plan only")
-        code, line, _ = self.run_prereq()
+        self.write("measure/tracks.md", "registry\n")
+        self.commit("record only")
+        code, line, report = self.run_prereq()
+        self.assertEqual((code, line), (0, "PREREQ PASS"))
+        self.assertEqual(report["checks"][0]["bound"]["kind"], "ancestor-ok")
+        code, line, _ = self.run_prereq("--strict-binding")
         self.assertEqual(code, 1)
         self.assertIn("plan.md", line)
-        code, line, _ = self.run_prereq("--allow-record-commits")
-        self.assertEqual((code, line), (0, "PREREQ PASS"))
+
+    def test_record_and_product_commit_still_fails(self) -> None:
+        self.all_reviews(self.head1)
+        self.write(f"measure/tracks/{TRACK}/plan.md", "# plan changed\n")
+        self.write("src/app.py", "print(9)\n")
+        self.commit("record and product")
+        code, line, _ = self.run_prereq()
+        self.assertEqual(code, 1)
+        self.assertIn("src/app.py", line)
+        self.assertNotIn("plan.md", line.split("Fix:")[0].split("beyond")[-1])
 
     def test_failing_verdict_on_head(self) -> None:
         self.all_reviews(self.head1)

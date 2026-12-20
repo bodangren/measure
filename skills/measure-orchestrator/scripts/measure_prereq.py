@@ -8,7 +8,7 @@ result exists, passes, and is bound to the head that the gate will audit.
 Usage:
   measure_prereq.py --repo . --track TRACK --phase "Phase 6" [--head SHA]
                     [--for phase-acceptance|review-a|review-b|review-c|adversarial|final-acceptance]
-                    [--allow-record-commits] [--json-out PATH]
+                    [--strict-binding] [--json-out PATH]
 
 Output: one JSON object, then one last line: `PREREQ PASS` or `PREREQ FAIL: <item and fix>`.
 Exit codes: 0 pass, 1 fail, 2 usage or repository error.
@@ -86,15 +86,10 @@ def is_test_path(path: str) -> bool:
     return "/__tests__/" in path or "/tests/" in path or path.startswith("tests/")
 
 
-def allowed_path(path: str, track: str, allow_record: bool) -> bool:
+def allowed_path(path: str, track: str, strict: bool) -> bool:
     if is_test_path(path) or path.startswith("measure/runs/"):
         return True
-    if allow_record:
-        if re.fullmatch(r"measure/tracks/[^/]+/(plan\.md|metadata\.json|followups\.md)", path):
-            return True
-        if path == "measure/tracks.md" or path.startswith("measure/generated/"):
-            return True
-    return False
+    return not strict and path.startswith("measure/")
 
 
 def short(sha: str | None) -> str:
@@ -188,7 +183,7 @@ def load_results(repo: Path, track: str) -> list[dict]:
     return results
 
 
-def bind(repo: Path, track: str, audited: object, head: str, allow_record: bool) -> dict:
+def bind(repo: Path, track: str, audited: object, head: str, strict: bool) -> dict:
     """How a result's audited head relates to the head under check."""
     sha = resolve(repo, audited) if isinstance(audited, str) else None
     if sha is None:
@@ -198,9 +193,9 @@ def bind(repo: Path, track: str, audited: object, head: str, allow_record: bool)
     if not is_ancestor(repo, sha, head):
         return {"kind": "not-ancestor", "audited": sha, "detail": f"{short(sha)} is not an ancestor of {short(head)}"}
     between = paths_between(repo, sha, head)
-    bad = sorted(path for path in between if not allowed_path(path, track, allow_record))
+    bad = sorted(path for path in between if not allowed_path(path, track, strict))
     if bad:
-        return {"kind": "diff", "audited": sha, "paths": bad, "detail": f"{short(sha)} to {short(head)} changes {len(bad)} path(s) beyond tests and measure/runs: {', '.join(bad[:5])}"}
+        return {"kind": "diff", "audited": sha, "paths": bad, "detail": f"{short(sha)} to {short(head)} changes {len(bad)} path(s) beyond tests and measure/ records: {', '.join(bad[:5])}"}
     return {"kind": "ancestor-ok", "audited": sha, "detail": f"{short(sha)} to {short(head)} touches only test files or measure/runs"}
 
 
@@ -211,7 +206,7 @@ def distance(repo: Path, audited: object, head: str) -> int:
     return int(proc.stdout.strip()) if proc.returncode == 0 and proc.stdout.strip().isdigit() else 10**9
 
 
-def check_role(repo: Path, track: str, role: str, token: str | None, head: str, results: list[dict], allow_record: bool) -> dict:
+def check_role(repo: Path, track: str, role: str, token: str | None, head: str, results: list[dict], strict: bool) -> dict:
     mine = []
     for entry in results:
         payload = entry["payload"]
@@ -231,7 +226,7 @@ def check_role(repo: Path, track: str, role: str, token: str | None, head: str, 
         return info
     bound = []
     for entry in mine:
-        entry["bind"] = bind(repo, track, entry["payload"].get("audited_head_sha") or entry["payload"].get("audited_head"), head, allow_record)
+        entry["bind"] = bind(repo, track, entry["payload"].get("audited_head_sha") or entry["payload"].get("audited_head"), head, strict)
         if entry["bind"]["kind"] in ("exact", "ancestor-ok"):
             bound.append(entry)
     if not bound:
@@ -240,7 +235,7 @@ def check_role(repo: Path, track: str, role: str, token: str | None, head: str, 
         kind = newest["bind"]["kind"]
         info["problem"] = f"{role}: {newest['file']} {newest['bind'].get('detail', kind)}"
         if kind == "diff":
-            info["fix"] = f"run {label} again on HEAD {short(head)}; if every changed path is a plan or metadata record, re-bind with --allow-record-commits only when the project rule allows"
+            info["fix"] = f"run {label} again on HEAD {short(head)}"
         elif kind == "unbound":
             info["fix"] = f"write audited_head_sha (full SHA) into {newest['file']}, or run {label} again on HEAD {short(head)}"
         else:
@@ -343,7 +338,7 @@ def run(args: argparse.Namespace) -> tuple[dict, bool]:
             if not required:
                 checks.append({"role": role, "ok": True, "skipped": "not applicable by test-strategy.md or not required"})
                 continue
-            checks.append(check_role(repo, args.track, role, token, head, results, args.allow_record_commits))
+            checks.append(check_role(repo, args.track, role, token, head, results, args.strict_binding))
     else:
         checks.extend(check_final(repo, args.track, head, plan_text, results, resolve(repo, args.track_base) if args.track_base else None))
 
@@ -359,7 +354,7 @@ def run(args: argparse.Namespace) -> tuple[dict, bool]:
         "head": head,
         "phase_base_sha": phase_base,
         "role_base_sha": head,
-        "allow_record_commits": bool(args.allow_record_commits),
+        "strict_binding": bool(args.strict_binding),
         "tracked_tree_dirty": bool(dirty),
         "checks": checks,
         "warnings": warnings,
@@ -379,7 +374,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--track-base", default="")
     parser.add_argument("--for", dest="target", default="phase-acceptance", choices=sorted(FOR_ROLES))
     parser.add_argument("--require", action="append", default=[], choices=ROLES, help="require a role that the test strategy does not list")
-    parser.add_argument("--allow-record-commits", action="store_true", help="also allow plan.md, metadata.json, followups.md, and registry commits between a result head and HEAD")
+    parser.add_argument("--strict-binding", action="store_true", help="only test files and measure/runs/ may sit between a result head and HEAD (the old rule)")
     parser.add_argument("--json-out", default="")
     return parser
 
