@@ -9,8 +9,11 @@ Branch rule (spec review F1). The hourly cron `17 * * * * bin/install-measure-sk
 ## Phase 1: Trial side b
 
 - [x] Task 1.1: Create the track. — 557cd8c
-- [~] Task 1.2: Red: failing tests for FR-1 and for FR-5 (`bin/install-targets.tsv` installs `coder-orchestrator.md`). Red commits the PM test file `plugins/opencode-measure-guard/tests/trial-side-b.test.ts` from `ddf2e7a` as its base and may add cases. The tests must fail on the base (spec review F3).
-- [ ] Task 1.3: Green: guard implementation in both copies (FR-1, FR-2).
+- [x] Task 1.2: Red: failing tests for FR-1 and for FR-5 (`bin/install-targets.tsv` installs `coder-orchestrator.md`). Red commits the PM test file `plugins/opencode-measure-guard/tests/trial-side-b.test.ts` from `ddf2e7a` as its base and may add cases. The tests must fail on the base (spec review F3). — 0e2cdfd
+  - Evidence: the Red command `rc=0; (cd plugins/opencode-measure-guard && bun test tests/trial-side-b.test.ts tests/trial-side-b-hook.test.ts) || rc=1; bash tests/dsh/test-trial-side-b-install.sh || rc=1; bash tests/dsh/test-trial-side-b-prompts.sh || rc=1; exit $rc` exits 1 at `0e2cdfd`. The plugin run fails on the allow cases of the hook file with the refusal text `not an approved route` and reports the link error of the PM file. The installer script fails on the missing `agents/coder-orchestrator.md`, the missing install, and the row pattern. The prompts script fails on each missing sentinel.
+  - Files: `plugins/opencode-measure-guard/tests/trial-side-b.test.ts` (from `ddf2e7a`), `plugins/opencode-measure-guard/tests/trial-side-b-hook.test.ts`, `tests/dsh/test-trial-side-b-install.sh`, `tests/dsh/test-trial-side-b-prompts.sh`.
+  - Base result of the pre-existing suites is unchanged: the plugin suite passes at `c29234a`, `check-parity.sh` prints `parity: ok`, and `plugins/opencode-measure-guard/tests/install.sh` prints `[PASS]`.
+- [~] Task 1.3: Green: guard implementation in both copies (FR-1, FR-2).
 - [ ] Task 1.4: Green: prompts and install targets (FR-3, FR-4, FR-5).
 - [ ] Task 1.5: Install with dated backups after final acceptance (FR-6). The install sequence is (spec review F2):
   1. Make a dated backup `<file>.bak-20261220-trial-b` of each installed file that changes: the plugin files under `~/.config/opencode/plugins/opencode-measure-guard/`, `~/.config/opencode/agents/measure-orchestrator.md` and `coder-orchestrator.md`, and the same two prompts under `~/.agents/agents/` when present.
