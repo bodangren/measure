@@ -74,6 +74,9 @@ const within = <T>(promise: Promise<T>, ms: number, fallback: T): Promise<T> =>
     promise.then(done, () => done(fallback))
   })
 
+/** The form of an OpenCode session id. The caller of a duel and the session of a trial side b spawn must both match it, whole, and be equal. */
+const SESSION_ID_RE = /^ses_[0-9A-Za-z]+$/
+
 /** The text of a file; null when the file cannot be read. */
 const readOrNone = async (path: string): Promise<string | null> => {
   try {
@@ -335,7 +338,7 @@ export class Guard {
    * The evidence for a duel side b spawn: the stage file text and the duel row that the side b marker of the
    * brief names. Null when the brief holds no marker. A missing file, a missing sqlite module, or a missing
    * row gives no evidence, so the spawn is judged by the approved routes alone. The duel `caller` must equal
-   * the session of the spawn: a null or blank caller, a blank session, another session, or a duel id with
+   * the session of the spawn: a caller or session that is not a session id (`SESSION_ID_RE`), another session, or a duel id with
    * not exactly one row gives no duel row (fail closed).
    */
   private async trialEvidence(prompt: string | null, sessionID: string): Promise<TrialEvidence | null> {
@@ -361,8 +364,8 @@ export class Guard {
         duel =
           row !== null &&
           typeof row.caller === 'string' &&
-          row.caller.trim() !== '' &&
-          sessionID.trim() !== '' &&
+          SESSION_ID_RE.test(row.caller) &&
+          SESSION_ID_RE.test(sessionID) &&
           row.caller === sessionID
             ? row
             : null
