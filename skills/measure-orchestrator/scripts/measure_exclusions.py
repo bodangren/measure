@@ -4,17 +4,24 @@
 Usage:
   measure_exclusions.py --repo . --track TRACK [--phase "Phase 2"] [--head SHA]
                         --for phase-acceptance|final-acceptance|review-a|review-b|review-c|adversarial
+                        [--lane light|standard|full]
                         [--routes-config PATH] [--ledger PATH] [--duels PATH] [--strict]
 
 The rule (SKILL.md, Model Selection):
   - Acceptance, review, and adversarial roles never use a family that wrote product code
     in the reviewed diff (Green, Green-owned coder). Red wrote only tests and may accept.
+  - A family's share is the product lines it added that survive at HEAD plus the base
+    product lines it removed that are still gone, over all such lines. A moved or
+    reformatted line is neither added nor removed.
+  - Lane light and lane standard allow a share under 10 % for phase and final acceptance.
+    Lane full excludes any share above 0. A missing lane counts as full.
   - Review B differs from Review A.
   - Final acceptance differs from Review A and from phase acceptance.
 
-Output: one line `EXCLUDE: --not-family a --not-family b`, then one reason line for each
-family. An author whose family is unknown prints as UNKNOWN with its commit. The script
-never guesses. A route without a known family goes into the line as `--exclude-route R`.
+Output: one line `EXCLUDE: --not-family a --not-family b`, the lane used, one line for
+each family with its lines, total, percent and verdict, then the UNKNOWN lines. An
+author whose family is unknown prints as UNKNOWN with its commit. The script never
+guesses. A route without a known family goes into the line as `--exclude-route R`.
 Exit codes: 0 done, 1 with --strict and an UNKNOWN, 2 usage or repository error.
 """
 
@@ -41,6 +48,8 @@ TESTISH = re.compile(
 NONPRODUCT = re.compile(r"^(measure/|docs?/|\.github/)|\.(md|txt|log)$")
 SHA = re.compile(r"\b[0-9a-f]{7,40}\b")
 RUN = re.compile(r"\b(?:run(?:_id)?[ :=#]+)(\d{3,})\b", re.I)
+HUNK = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
+LINE = re.compile(r"^([0-9a-f]{40,64}) (\d+) (\d+)(?: (\d+))?$")
 
 
 def git(repo, *args, check=True):
@@ -49,6 +58,11 @@ def git(repo, *args, check=True):
     if check and done.returncode != 0:
         raise SystemExit(f"git {' '.join(args)}: {done.stderr.strip()}")
     return done.stdout
+
+
+def git_bytes(repo, *args):
+    done = subprocess.run(["git", "-C", str(repo), *args], capture_output=True)
+    return done.stdout if done.returncode == 0 else None
 
 
 def model_family(route):
@@ -192,7 +206,9 @@ def product_commits(repo, base, head, track):
     rows = [r for r in rows if f"track_id: {track}" in r[1]]
     out = []
     for sha, body in rows:
-        files = git(repo, "show", "--no-renames", "--name-only", "--format=", sha).split()
+        names = git(repo, "show", "--no-renames", "--name-only", "-z",
+                    "--format=", sha).split("\0")
+        files = [name for name in names if name]
         product = [f for f in files if not TESTISH.search(f) and not NONPRODUCT.search(f)]
         if product:
             out.append((sha, body, product))
@@ -275,6 +291,107 @@ def latest_route(repo, track, role, number, ledger):
     return {"run": int(best["run_id"]), "route": route}
 
 
+def unquote_path(text):
+    """Undo git's C-style quoting of a path."""
+    if len(text) < 2 or not (text.startswith('"') and text.endswith('"')):
+        return text
+    raw = text[1:-1]
+    out = bytearray()
+    simple = {"a": 7, "b": 8, "t": 9, "n": 10, "v": 11, "f": 12, "r": 13,
+              '"': 34, "\\": 92}
+    i = 0
+    while i < len(raw):
+        ch = raw[i]
+        if ch != "\\":
+            out.extend(ch.encode("utf-8"))
+            i += 1
+            continue
+        i += 1
+        if i >= len(raw):
+            break
+        esc = raw[i]
+        if esc in simple:
+            out.append(simple[esc])
+            i += 1
+        elif esc in "01234567":
+            out.append(int(raw[i:i + 3], 8))
+            i += 3
+        else:
+            out.extend(esc.encode("utf-8"))
+            i += 1
+    return out.decode("utf-8", "replace")
+
+
+def parse_blame(text):
+    """(origin commit, origin path, origin line) of each blamed line, in file order."""
+    keys = []
+    pending = []
+    path = None
+    for line in text.splitlines():
+        if line.startswith("\t"):
+            if pending:
+                sha, origin = pending.pop(0)
+                keys.append((sha, path, origin))
+            continue
+        head = LINE.match(line)
+        if head:
+            pending.append((head.group(1), int(head.group(2))))
+            continue
+        if line.startswith("filename "):
+            path = unquote_path(line[len("filename "):])
+    return keys
+
+
+class Blamer:
+    def __init__(self, repo):
+        self.repo = repo
+        self.cache = {}
+
+    def keys(self, rev, path):
+        key = (rev, path)
+        if key not in self.cache:
+            text = git(self.repo, "blame", "-w", "-M", "-C", "--porcelain", rev,
+                       "--", path, check=False)
+            self.cache[key] = parse_blame(text)
+        return self.cache[key]
+
+
+def removed_lines(text):
+    """(path, old line number) of each removed line of a --no-renames -U0 diff."""
+    out = []
+    path = None
+    old = 0
+    in_hunk = False
+    for line in text.splitlines():
+        if line.startswith("diff --git "):
+            in_hunk = False
+            continue
+        if line.startswith("--- "):
+            name = line[4:].strip()
+            path = None if name == "/dev/null" else unquote_path(name)
+            if path and path.startswith("a/"):
+                path = path[2:]
+            continue
+        found = HUNK.match(line)
+        if found:
+            old = int(found.group(1))
+            in_hunk = True
+            continue
+        if not in_hunk:
+            continue
+        if line.startswith("-"):
+            if path is not None:
+                out.append((path, old))
+            old += 1
+        elif line.startswith(" "):
+            old += 1
+    return out
+
+
+def is_binary(data):
+    return data is not None and b"\0" in data[:8000]
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--repo", default=".")
@@ -282,6 +399,7 @@ def main(argv=None):
     ap.add_argument("--phase")
     ap.add_argument("--head", default="HEAD")
     ap.add_argument("--for", dest="role", required=True, choices=FOR_ROLES)
+    ap.add_argument("--lane", choices=("light", "standard", "full"))
     ap.add_argument("--routes-config",
                     default=os.environ.get("RA_QUOTA_ROUTES",
                                            os.path.expanduser("~/.config/ra-quota/routes.json")))
@@ -304,6 +422,18 @@ def main(argv=None):
     duels = Duels(args.duels)
     number = phase_number(args.phase)
 
+    lane = args.lane
+    lane_source = "--lane"
+    if lane is None:
+        meta = load_json(Path(repo, "measure", "tracks", args.track, "metadata.json"))
+        value = meta.get("lane") if isinstance(meta, dict) else None
+        if value in ("light", "standard", "full"):
+            lane = value
+            lane_source = "metadata.json"
+        else:
+            lane = "full"
+            lane_source = "default"
+
     if args.role == "final-acceptance":
         base = track_base(repo, args.track, head)
     else:
@@ -313,23 +443,79 @@ def main(argv=None):
         print(f"no base commit for track {args.track}", file=sys.stderr)
         return 2
 
+    commits = product_commits(repo, base, head, args.track)
+    product_order = [sha for sha, _body, _files in commits]
+    product_set = set(product_order)
+    files = sorted({name for _sha, _body, names in commits for name in names})
+    base_files = set(git(repo, "ls-tree", "-r", "--name-only", "-z", base).split("\0"))
+    head_files = set(git(repo, "ls-tree", "-r", "--name-only", "-z", head).split("\0"))
+
+    binary = set()
+    for path in files:
+        if path in head_files and is_binary(git_bytes(repo, "cat-file", "blob", f"{head}:{path}")):
+            binary.add(path)
+        elif path in base_files and is_binary(git_bytes(repo, "cat-file", "blob", f"{base}:{path}")):
+            binary.add(path)
+
+    blamer = Blamer(repo)
+    base_keys = set()
+    for path in files:
+        if path in base_files and path not in binary:
+            base_keys.update(blamer.keys(base, path))
+    head_keys = set()
+    head_order = []
+    for path in files:
+        if path in head_files and path not in binary:
+            for key in blamer.keys(head, path):
+                head_keys.add(key)
+                head_order.append(key)
+
+    added = {}
+    removed = {}
+    for path in files:
+        if path not in binary:
+            continue
+        if path in head_files:
+            last = git(repo, "log", "-1", "--format=%H", head, "--", path).strip()
+            if last in product_set:
+                added[last] = added.get(last, 0) + 1
+        elif path in base_files:
+            gone = git(repo, "log", "-1", "--diff-filter=D", "--format=%H", head,
+                       "--", path).strip()
+            if gone in product_set:
+                removed[gone] = removed.get(gone, 0) + 1
+
+    for sha in product_order:
+        parent = git(repo, "rev-parse", f"{sha}^", check=False).strip()
+        if not parent:
+            continue
+        for path, old in removed_lines(git(repo, "diff", "--no-renames", "-U0",
+                                           parent, sha)):
+            if TESTISH.search(path) or NONPRODUCT.search(path) or path in binary:
+                continue
+            keys = blamer.keys(parent, path)
+            if not 0 < old <= len(keys):
+                continue
+            if keys[old - 1] in base_keys and keys[old - 1] not in head_keys:
+                removed[sha] = removed.get(sha, 0) + 1
+
+    for key in head_order:
+        if key[0] in product_set:
+            added[key[0]] = added.get(key[0], 0) + 1
+
+    total = sum(added.values()) + sum(removed.values())
     reasons = {}
+    forced = set()
+    family_added = {}
+    family_removed = {}
     extra_routes = []
     unknown = []
 
-    def add_family(route, why):
-        fam = families.of(route)
-        if fam is None:
-            if route not in extra_routes:
-                extra_routes.append(route)
-            unknown.append(f"UNKNOWN: family of {route} ({why})")
-            return
-        reasons.setdefault(fam, []).append(why)
-
     records = run_evidence(repo, args.track)
-    for sha, body, _files in product_commits(repo, base, head, args.track):
+    for sha, body, _files in commits:
         short = sha[:8]
         counted = False
+        claimed = []
         for run_id, source in runs_of_commit(sha, body, records, ledger):
             run = ledger.run(run_id)
             if run is None or run["role"] not in AUTHOR_ROLES:
@@ -337,29 +523,67 @@ def main(argv=None):
             if duels.not_shipped(run_id):
                 continue
             counted = True
-            add_family(run["route"], f"{run['role']} run {run_id} wrote commit {short} ({source})")
-        if not counted:
+            why = f"{run['role']} run {run_id} wrote commit {short} ({source})"
+            fam = families.of(run["route"])
+            if fam is None:
+                if run["route"] not in extra_routes:
+                    extra_routes.append(run["route"])
+                unknown.append(f"UNKNOWN: family of {run['route']} ({why})")
+                continue
+            reasons.setdefault(fam, []).append(why)
+            claimed.append(fam)
+        if not counted and (added.get(sha, 0) or removed.get(sha, 0)):
             unknown.append(f"UNKNOWN: author of product commit {short} (no Green run found)")
+        for fam in sorted(set(claimed)):
+            family_added[fam] = family_added.get(fam, 0) + added.get(sha, 0)
+            family_removed[fam] = family_removed.get(fam, 0) + removed.get(sha, 0)
+
+    def identity(route, why):
+        fam = families.of(route)
+        if fam is None:
+            unknown.append(f"UNKNOWN: family of {route} ({why})")
+            return
+        reasons.setdefault(fam, []).append(why)
+        forced.add(fam)
 
     if args.role == "review-b":
         a = latest_route(repo, args.track, "review-a", number, ledger)
         if a and a["route"]:
-            add_family(a["route"], f"Review A run {a['run']}")
+            identity(a["route"], f"Review A run {a['run']}")
         else:
             unknown.append("UNKNOWN: Review A family (no review-a result file)")
     if args.role == "final-acceptance":
         for role in ("review-a", "phase-acceptance"):
             found = latest_route(repo, args.track, role, None, ledger)
             if found and found["route"]:
-                add_family(found["route"], f"{role} run {found['run']}")
+                identity(found["route"], f"{role} run {found['run']}")
             else:
                 unknown.append(f"UNKNOWN: {role} family (no result file)")
 
-    parts = [f"--not-family {fam}" for fam in sorted(reasons)]
+    family_lines = {fam: family_added.get(fam, 0) + family_removed.get(fam, 0)
+                    for fam in reasons}
+
+    def excluded(fam):
+        if fam in forced:
+            return True
+        n = family_lines.get(fam, 0)
+        if args.role in ("phase-acceptance", "final-acceptance") and lane != "full":
+            return total > 0 and n * 10 >= total
+        return n > 0
+
+    names = sorted(reasons)
+    parts = [f"--not-family {fam}" for fam in names if excluded(fam)]
     parts += [f"--exclude-route {route}" for route in extra_routes]
     print("EXCLUDE: " + " ".join(parts))
-    for fam in sorted(reasons):
-        print(f"  {fam}: " + "; ".join(reasons[fam]))
+    print(f"LANE: {lane} ({lane_source})")
+    for fam in names:
+        n = family_lines.get(fam, 0)
+        percent = f"{100.0 * n / total:.1f}" if total else "0.0"
+        verdict = "EXCLUDED" if excluded(fam) else "allowed"
+        print(f"  {fam}: {n} of {total} lines ({percent}%), "
+              f"{family_added.get(fam, 0)} added surviving, "
+              f"{family_removed.get(fam, 0)} removed still gone: {verdict}; "
+              + "; ".join(reasons[fam]))
     for line in unknown:
         print(line)
     return 1 if (args.strict and unknown) else 0
