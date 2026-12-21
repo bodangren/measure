@@ -17,6 +17,7 @@ Branch rule (spec review F1). The hourly cron `17 * * * * bin/install-measure-sk
 - Late finding F10, F11, A-R5-1: one-fix-round (sixth round by escalation: defects in the lines that 7e25ef2 and 6ae1033 changed)
 - Late finding ADV-4: one-fix-round (seventh round by escalation: the enabled feature makes a side b result mask a failed side a result in the prerequisite check)
 - Late finding PA-R7-4: one-fix-round (eighth round by escalation: fail open against FR-1 for trial routes that are also on a role allowlist)
+- Late finding F13 (review-c 2e267c7): one-fix-round (ninth round by escalation; PM decision 2026-12-21 08:35: the routes file decides; B-R8-1 and the deny half of PA-R7-4 fall away)
 - Late finding ADV-4: one-fix-round (FR-3: the prompt stores trial results where the prerequisite checker can accept side b instead of a failed or missing side a. The round limit requires escalation before any fix.)
 
 - [x] Task 1.1: Create the track. — 557cd8c
@@ -46,6 +47,7 @@ Branch rule (spec review F1). The hourly cron `17 * * * * bin/install-measure-sk
 - [x] Task 1.9: Green: measure_prereq.py ignores duel side b results (FR-9). — e5e549c, 6ff8801
   - Evidence: tests `e5e549c` (ten cases of `tests/spec_review_gate/test_prereq.py`, all failed at `c1ea913`), fix `6ff8801` (`skills/measure-orchestrator/scripts/measure_prereq.py` skips the file names `*-duel-*.json`). The ADV-4 probe of `adversarial-f10f016.log` reports no incorrect decision at `6ff8801`. `bin/measure-prereq` only starts the script and needs no change. `GREEN_TEST_COMMAND` with the full `tests/spec_review_gate/run.sh` exits 0 at `6ff8801`.
 - [x] Task 1.10: Green: the guard checks the trial stage before allowlist approval (FR-1, PA-R7-4). — tests fa6c8b6, fix 9ede5e0
+- [ ] Task 1.11: Green: allowlisted trial-stage routes keep ordinary approval without a marker; a side b marker still goes through the side b rule (FR-1 as narrowed, F13).
 - [x] Task 1.5: Install with dated backups (FR-6): moved to the card `measure_trial_side_b_rollout_20261221`, Task 1.3 (decided at phase acceptance d9ee8f8; install order F4). The D1 check wording (option C, c609847) goes with it. — d9ee8f8
 - [x] Task 1.6: Smoke on an open trial duel (FR-7): moved to the card `measure_trial_side_b_rollout_20261221`, Task 1.4 (decided at phase acceptance d9ee8f8). — d9ee8f8
 - [x] Task 1.7: Clean up the worktrees and branches; PM handoff for advantage-pr (FR-8): moved to the card `measure_trial_side_b_rollout_20261221`, Task 1.5 (decided at phase acceptance d9ee8f8). — d9ee8f8
@@ -60,3 +62,4 @@ Branch rule (spec review F1). The hourly cron `17 * * * * bin/install-measure-sk
     - review-a A-WS1 (test table assertion missed a substitution for U+0085; test tooling) and review-c F8 (Python splitlines separators; fail closed): measure/tech-debt.md at closeout
     - review-c F12 (ordinary void/fail pair omits apply: fail and repeat; predates this track): measure/tech-debt.md at closeout
     - A-R7-1 (ADV-4 recorded twice), review-b N1 (a deciding file named with -duel- is ignored): measure/tech-debt.md at closeout
+    - review-b B-R8-1 (moot after the PM decision of 2026-12-21 08:35), N2 (variant alias stage key), N3 (Task 1.10 evidence line); review-c F14 (deny text lists the model under approved routes): measure/tech-debt.md at closeout

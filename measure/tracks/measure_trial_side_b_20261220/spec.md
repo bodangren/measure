@@ -19,12 +19,14 @@ A PM coder built this work. It is not merged and not installed.
 
 ## Functional Requirements
 
-- **FR-1 (guard).** measure-guard allows a stage trial route for a measure-* spawn only as side b of an open duel. All of these conditions must hold:
+- **FR-1 (guard).** measure-guard allows a stage trial route that is NOT on the approved routes of the role for a measure-* spawn only as side b of an open duel. All of these conditions must hold:
   - The brief has the line `Duel: d-<id> side b`.
   - The table `duel` in `~/.local/state/ra-quota/duels/duels.sqlite` has that id with `b_route` equal to the spawn model, `b_class` equal to `trial`, `state` equal to `open` or `offered`, and `role` equal to the role of the agent.
   - In `~/.config/ra-quota/stages.json`, `routes[<model>].stage` is `trial`, and its `repos` is `all` or holds the duel repo.
 
-  Any other case keeps the current decision (fail closed). The guard refuses a trial route as side a, as a normal spawn, or as side b of another route or role.
+  Any other case keeps the current decision (fail closed). The guard refuses such a trial route as side a, as a normal spawn, or as side b of another route or role.
+  - A route on the approved routes of the role keeps ordinary approval without a side b marker. This holds also when the route is trial-stage, and also when `stages.json` is missing or malformed. The pick tool decides through `routes.json` `trialIsolation.exempt` (PM decision 2026-12-21 08:35: the routes file decides).
+  - A brief with a side b marker on any trial-stage route is judged by the side b rule. A valid side b gets the trial note. An invalid side b is denied.
 - **FR-2 (parity).** `mods/measure-guard/hooks/guards.ts` and the plugin copy agree. The existing parity check passes.
 - **FR-3 (orchestrator prompt).** `agents/measure-orchestrator.md` runs maker duels for red, green, small, and record like `coder-orchestrator` step 4 a to f, with the agent of the role. A trial review duel side b is non-deciding. It runs every time. The orchestrator never drops it as "not approved". The stage record in `stages.json` holds the approval of a trial route (rule 4 exception).
 - **FR-4 (coder prompt).** `agents/coder-orchestrator.md` step 4 c and the cost guardrails carry the same trial rule.
