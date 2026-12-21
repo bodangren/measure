@@ -365,9 +365,10 @@ const stageRecordOf = (stagesText: string, model: string): Record<string, unknow
 }
 
 /**
- * True when the stage file names the model as a `trial` route. The spawn guard does not approve such a route by
- * the role allowlist: it approves the route only through `trialSideB`. A missing stage file, a null model, or a
- * route with no record is not a trial route, so the allowlist decides as before.
+ * True when the stage file names the model as a `trial` route. A trial route that is off the role allowlist is
+ * approved only through `trialSideB`. A trial route on the allowlist keeps its ordinary approval unless the brief
+ * holds a side b marker. A missing or malformed stage file, a null model, or a route with no record is not a
+ * trial route, so the allowlist decides as before.
  */
 export const isTrialStage = (trial: TrialEvidence | null | undefined, model: string | null): boolean => {
   if (trial === null || trial === undefined || trial.stagesText === null || model === null) return false
@@ -392,8 +393,9 @@ export const roleSpawnDecision = (context: GuardContext, routesText: string | nu
   if (role === undefined) {
     return { decision: null, note: `measure-guard: "${spawn.agent}" is not in the route map, so the guard did not check its model.` }
   }
-  // A stage trial route is approved only through trialNote, even when the allowlist names it (FR-1, PA-R7-4).
-  const trialRoute = isTrialStage(trial, spawn.model)
+  // A route on the role allowlist keeps its ordinary approval (the routes file decides; PM 2026-12-21). A stage
+  // trial route on the allowlist is checked as side b only when the brief holds a side b marker (FR-1, F13).
+  const checkAsTrial = isTrialStage(trial, spawn.model) && DUEL_SIDE_B_MENTION_RE.test(spawn.prompt ?? '')
   if (spawn.agent === 'measure-ux-browser-review') {
     const textRoutes = approvedRoutes(routesText, 'review-c')
     if (!readsPictures(spawn.prompt ?? null)) {
@@ -403,7 +405,7 @@ export const roleSpawnDecision = (context: GuardContext, routesText: string | nu
       if (spawn.model === null) {
         return { decision: null, note: `measure-guard: "${spawn.agent}" names no model, so the guard did not check its route. Pass the route that ${ROUTE_PICK} review-c prints.` }
       }
-      if (textRoutes.includes(spawn.model) && !trialRoute) return { decision: null, note: null }
+      if (textRoutes.includes(spawn.model) && !checkAsTrial) return { decision: null, note: null }
       const asTrial = trialNote('review-c')
       if (asTrial !== null) return asTrial
       return {
@@ -426,7 +428,7 @@ export const roleSpawnDecision = (context: GuardContext, routesText: string | nu
     if (spawn.model === null) {
       return { decision: null, note: `measure-guard: "${spawn.agent}" names no model, so the guard did not check its route. Pass the route that ${ROUTE_PICK} review-c or ${ROUTE_PICK} vision-review prints.` }
     }
-    if (approved.includes(spawn.model) && !trialRoute) return { decision: null, note: null }
+    if (approved.includes(spawn.model) && !checkAsTrial) return { decision: null, note: null }
     const asTrialVision = trialNote('review-c')
     if (asTrialVision !== null) return asTrialVision
     return {
@@ -448,7 +450,7 @@ export const roleSpawnDecision = (context: GuardContext, routesText: string | nu
   if (spawn.model === null) {
     return { decision: null, note: `measure-guard: "${spawn.agent}" names no model, so the guard did not check its route. Pass the route that ${ROUTE_PICK} ${role} prints.` }
   }
-  if (routes.includes(spawn.model) && !trialRoute) return { decision: null, note: null }
+  if (routes.includes(spawn.model) && !checkAsTrial) return { decision: null, note: null }
   const asTrialRole = trialNote(role)
   if (asTrialRole !== null) return asTrialRole
   return {
