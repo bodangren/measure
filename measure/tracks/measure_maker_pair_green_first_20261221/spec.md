@@ -23,16 +23,25 @@ PM dry runs at 05:44 ICT on 2026-12-21:
 
 ## Functional Requirements
 
-- **FR-1 (green-first pair in the prompt).** `agents/measure-orchestrator.md` (rule 2 Independence and the maker duel line that names `duel pick ROLE --json --checked-by test`) and `skills/measure-orchestrator/SKILL.md` tell the orchestrator to do this when it plans a Red/Green pair:
-  - Before the Red pick, run the Green pick as a dry run. Use `ra-quota pick green --json --dry-run`, or `duel pick green --json --checked-by test --dry-run` if the duel tool accepts `--dry-run`. Confirm the duel tool and ra-quota behaviour in `/home/daniebo/Desktop/advantage-pr/scripts/jobs/duel` and ra-quota, read only.
+- **FR-1 (green-first pair in the prompt).** `agents/measure-orchestrator.md` (rule 2 Independence and the "Duels are live" maker line) and `skills/measure-orchestrator/SKILL.md` (the bullet under `## Model Selection` that names `measure_exclusions.py`) tell the orchestrator to do this when it plans a Red/Green pair:
+  - In rule 2 of `agents/measure-orchestrator.md`, before the Red pick, run one Green dry run: `ra-quota pick green --json --dry-run --tag "TRACK Pn" --task "FIRST 300 CHARACTERS OF THE PLANNED GREEN BRIEF"`.
+  - Do not use `duel pick --dry-run` for the plan.
+  - A dry run is a plan, not a pick. Its output never opens a duel, and the orchestrator never spawns a side for it, even when a duel value is shown.
   - Confirmed 2026-12-21 (read only): both `ra-quota pick` and `duel pick` accept `--dry-run`. The `duel pick` usage line shows `[--dry-run]`. The `ra-quota pick` usage line shows `[--dry-run]`.
-  - Read the family of its route.
-  - Pick Red with `--not-family THAT_GREEN_ROUTE` in addition to any exclusion rule 2 needs.
-- **FR-2 (Green pick at run time).** At Green time, the real Green pick keeps `--not-family THE_RED_ROUTE`. Rule 2 is unchanged. Red still writes only tests and may accept.
-- **FR-3 (prompt contract tests).** A new `tests/dsh/test-maker-pair-green-first.sh` (which `tests/dsh/run.sh` picks up), or the existing prompt test pattern, checks three things:
-  - The Green dry run comes before the Red pick in the text.
-  - Red gets the Green route as `--not-family`.
-  - The dry run creates no run (the text names the `--dry-run` flag).
+  - Pick Red with `duel pick red --json --checked-by test --task ... --not-family THE_GREEN_DRY_RUN_ROUTE` in addition to any exclusion rule 2 needs. THE_GREEN_DRY_RUN_ROUTE is the route string of the Green dry run. The tool skips its whole family.
+  - The duel tool passes `--not-family` to the second list and the trial list. A Red side b is therefore also outside the Green dry-run family.
+  - After a two-sided Red duel, Green excludes the route of the shipped Red side only. Rule 2 never excludes a side whose work did not merge.
+  - The "Duels are live" maker line refers to this rule in one clause.
+- **FR-2 (Green pick at run time).** At Green time, the orchestrator runs the real checked pick `duel pick green --json --checked-by test --task ... --not-family THE_RED_ROUTE` and spawns only from that pick, with its `run_id` and `duel` object. When the real route differs from the dry run, the real pick decides. The `--not-family THE_RED_ROUTE` rule keeps the families different. Rule 2 is unchanged. Red still writes only tests and may accept.
+- **FR-3 (prompt contract tests).** One test file: `tests/dsh/test-maker-pair-green-first.sh`, picked up by `tests/dsh/run.sh`. It checks, each as its own named check:
+  - (a) rule 2 holds the `ra-quota pick green --json --dry-run` command and the dry-run sentence.
+  - (b) in rule 2 the Green dry run comes before the Red pick line.
+  - (c) the Red pick line has `--checked-by test` and `--not-family` with the Green dry-run route.
+  - (d) the real Green pick keeps `--not-family THE_RED_ROUTE` (FR-2 unchanged).
+  - (e) the "never a duel" sentence exists.
+  - (f) `SKILL.md` names the dry-run step in the named section `## Model Selection`.
+  - (g) the exclusion of the shipped Red side only after a Red duel.
+  - Each check fails on the current prompt.
 - **FR-4 (exclusions script unchanged).** `measure_exclusions.py` is unchanged. The planned Green family has no commits yet, so the prompt passes it by hand.
 
 ## Out of scope
@@ -45,10 +54,14 @@ PM dry runs at 05:44 ICT on 2026-12-21:
 
 Base commit: `920b6a6eb471f117c6b4bae2bef62c97abe5ba34` (the tip of `main` when this card rebased on 2026-12-21). The trial side b track is closed and installed. That track rewrote the same prompt lines, and this card rebases on main after its closeout.
 
-All work runs on branch `measure/maker_pair_green_first_20261221` in the worktree `/home/daniebo/Desktop/measure-wt-maker-pair`. Main moves only after final acceptance and closeout. The rollout uses dated backups like the trial rollout card.
+All work runs on branch `measure/maker_pair_green_first_20261221` in the worktree `/home/daniebo/Desktop/measure-wt-maker-pair`. Main moves only after final acceptance and closeout. The rollout uses dated backups like the trial rollout card. The light card `measure_maker_pair_green_first_rollout_20261221` holds install and first live use.
+
+This track's own Red and Green follow the new rule by hand: the orchestrator runs the Green dry run before the Red pick.
 
 ## Done when
 
-Done-when (PM): after the rollout, the next Green spawn in a track uses `claude-agent/sonnet#high` and its Red excludes claude. The orchestrator reports the route and the Red `--not-family` line.
+Done-when (PM): after the rollout, the next Red pick of any track in this repo carries `--not-family` with the route of a Green dry run made before it, and the next Green spawn's family differs from the shipped Red family. Rollout Task 1.4 records both pick lines and the families.
+
+The PM aim is that Claude goes to Green. The PM measures this expected effect from ra-quota records (share of maker picks with `--not-family claude`). It is not a gate.
 
 Each FR has a recorded result in `plan.md`. Final acceptance passes at one HEAD. Closeout archives the track.

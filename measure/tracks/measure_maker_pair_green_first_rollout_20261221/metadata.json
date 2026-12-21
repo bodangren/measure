@@ -1,0 +1,11 @@
+{
+  "track_id": "measure_maker_pair_green_first_rollout_20261221",
+  "title": "Roll out the green-first maker pair: backups, install, first live use, cleanup",
+  "type": "chore",
+  "status": "planned",
+  "lane": "light",
+  "created_at": "2026-12-21T12:45:00Z",
+  "updated_at": "2026-12-21T12:45:00Z",
+  "description": "Roll out the green-first maker pair after the closeout of measure_maker_pair_green_first_20261221: dated backups, fast-forward main and push, install, first live use, cleanup of the worktree and branch.",
+  "estimated_tasks": 5
+}

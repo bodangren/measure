@@ -16,9 +16,9 @@ This file tracks all major tracks for the Measure project.
   *Link: [./tracks/measure_maker_pair_green_first_20261221/](./tracks/measure_maker_pair_green_first_20261221/)*
   *Pick the Green route before the Red route so that Claude goes to Green, the role that runs more, and Red excludes the Green family (PM 2026-12-21, P0).*
 
-- [ ] **Track: Maker pair gives Claude to Green first** — *created 2026-12-21*
-  *Link: [./tracks/measure_maker_pair_green_first_20261221/](./tracks/measure_maker_pair_green_first_20261221/)*
-  *Pick the Green route before the Red route so that Claude goes to Green, the role that runs more, and Red excludes the Green family (PM 2026-12-21, P0).*
+- [ ] **Track: Roll out the green-first maker pair: backups, install, first live use, cleanup** — *created 2026-12-21*
+  *Link: [./tracks/measure_maker_pair_green_first_rollout_20261221/](./tracks/measure_maker_pair_green_first_rollout_20261221/)*
+  *Roll out the green-first maker pair after the closeout of measure_maker_pair_green_first_20261221: dated backups, fast-forward main and push, install, first live use, cleanup of the worktree and branch.*
 
 ---
 
