@@ -18,4 +18,13 @@ Branch rule: base commit `920b6a6eb471f117c6b4bae2bef62c97abe5ba34` is the tip o
   - `GREEN_TEST_COMMAND` through `heavy-run.sh`: exit 0. `tests/dsh/run.sh` gives `summary: 19 passed, 0 failed`. `tests/spec_review_gate/run.sh` gives `28 suites (PASS=28, FAIL=0)`. `bun test tests/context.test.ts` gives 9 pass, 0 fail. `measure_exclusions.py` is byte equal to `961e2bab`.
   - Role gate `measure-jr-green` exits 1: the phase still has open tasks (1.1 `[~]`, 1.3 `[ ]`), and its result log argument named a gate output file. Result block: `measure/runs/measure_maker_pair_green_first_20261221/green-d806d96.log`.
   - Pick evidence (dry run, Red pick, real Green pick run ids): not recorded in this run. The live proof belongs to rollout Task 1.4.
+  - Remediation r1 (Review C F1): commit `090a8ac` puts the full path `~/Desktop/advantage-pr/scripts/jobs/duel` on the rule 2 Red and Green picks in `agents/measure-orchestrator.md`. `GREEN_TEST_COMMAND` through `heavy-run.sh`: exit 0, the new test stays `PASS=16, FAIL=0`.
 - [b] Task 1.3: Closeout on the branch, before main moves. (deferred:closeout-steward; the closeout role runs it after final acceptance)
+
+### Follow-up (not in Phase 1)
+
+- Review C F2: the dry run gives no route, WAIT (exit 3) or a bad value (exit 2); rule 2 does not say what to do. HOLD (exit 4) is covered.
+- Review C F3: `SKILL.md` line about 155 has a dry-run command without `--tag` and `--task`; replace the wording "the EXCLUDE line" (`measure_exclusions.py` prints an empty EXCLUDE line).
+- Review C F4: two paragraphs exist only in the installed `~/.config` prompt; rollout Task 1.3 must record them before it copies the repo prompt.
+- Review A nit: plan evidence points to `red-35dee44.log` and `green-d806d96.log`, which are not in this worktree.
+- Orchestrator note: `measure_prereq.py` returns an empty applicability for the test-strategy table layout of this track, so phase acceptance must pass `--require adversarial-testing`.
