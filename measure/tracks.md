@@ -14,7 +14,7 @@ This file tracks all major tracks for the Measure project.
 
 - [ ] **Track: Roll out the green-first maker pair: backups, install, first live use, cleanup** — *created 2026-12-21*
   *Link: [./tracks/measure_maker_pair_green_first_rollout_20261221/](./tracks/measure_maker_pair_green_first_rollout_20261221/)*
-  *Roll out the green-first maker pair after the closeout of measure_maker_pair_green_first_20261221: dated backups, fast-forward main and push, install, first live use, cleanup of the worktree and branch.*
+  *Roll out the green-first maker pair after the closeout of the green-first maker pair track: dated backups, fast-forward main and push, install, first live use, cleanup of the worktree and branch.*
 
 ---
 
