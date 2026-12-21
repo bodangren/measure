@@ -19,7 +19,7 @@ Branch rule: base commit `920b6a6eb471f117c6b4bae2bef62c97abe5ba34` is the tip o
   - Role gate `measure-jr-green` exits 1: the phase still has open tasks (1.1 `[~]`, 1.3 `[ ]`), and its result log argument named a gate output file. Result block: `measure/runs/measure_maker_pair_green_first_20261221/green-d806d96.log`.
   - Pick evidence (dry run, Red pick, real Green pick run ids): not recorded in this run. The live proof belongs to rollout Task 1.4.
   - Remediation r1 (Review C F1): commit `090a8ac` puts the full path `~/Desktop/advantage-pr/scripts/jobs/duel` on the rule 2 Red and Green picks in `agents/measure-orchestrator.md`. `GREEN_TEST_COMMAND` through `heavy-run.sh`: exit 0, the new test stays `PASS=16, FAIL=0`.
-- [x] Task 1.3: Closeout on the branch, before main moves. Track archived to `measure/archive/measure_maker_pair_green_first_20261221/`; manifest `measure/archive/measure_maker_pair_green_first_20261221/automation-supervisor-closeout-manifest.json`; closeout commit recorded in the next commit.
+- [x] Task 1.3: Closeout on the branch, before main moves. Track archived to `measure/archive/measure_maker_pair_green_first_20261221/`; manifest `measure/archive/measure_maker_pair_green_first_20261221/automation-supervisor-closeout-manifest.json`; closeout commit `987bbb5`.
 
 ### Follow-up (not in Phase 1)
 
