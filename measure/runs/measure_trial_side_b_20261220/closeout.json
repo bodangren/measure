@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "role": "closeout",
+  "track": "measure_trial_side_b_20261220",
+  "phase": "Phase 1: Trial side b",
+  "run_id": 13623,
+  "baseline_sha": "35fa7a0881ac1d9efe654254fa20e919d3d8bf2d",
+  "role_base_sha": "35fa7a0881ac1d9efe654254fa20e919d3d8bf2d",
+  "phase_base_sha": "c29234a91b69780debc04acc977a92f5e638e3ef",
+  "audited_head_sha": "9e18e2106317c58e1b918517c87fc1d65aa67f5a",
+  "status": "pass",
+  "summary": "The branch archive passed the registry, project and closeout checks.",
+  "blocking_findings": [],
+  "nonblocking_findings": [],
+  "evidence": [
+    "measure/runs/measure_trial_side_b_20261220/adversarial-35fa7a0.json",
+    "measure/runs/measure_trial_side_b_20261220/final-acceptance-35fa7a0.json",
+    "measure/runs/measure_trial_side_b_20261220/phase-acceptance-35fa7a0.json",
+    "measure/runs/measure_trial_side_b_20261220/review-a-35fa7a0.json",
+    "measure/runs/measure_trial_side_b_20261220/review-b-35fa7a0.json",
+    "measure/runs/measure_trial_side_b_20261220/review-c-35fa7a0.json",
+    "All three commands exited 0. The spec review gate passed 28 suites. Node tests completed successfully.",
+    "All fixed-path references were historical evidence. No test or script required a change."
+  ],
+  "commands": [
+    "bash tests/dsh/test-registry.sh",
+    "python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py closeout --repo . --track measure_trial_side_b_20261220",
+    "bash tests/dsh/test-registry.sh && bash plugins/dsh-measure-guard/scripts/check-parity.sh && bash plugins/opencode-measure-guard/scripts/check-parity.sh && bash tests/dsh/run.sh && bash tests/spec_review_gate/run.sh && node --test plugins/dsh-measure-guard/tests/*.test.js"
+  ],
+  "changed_files": [
+    "measure/archive/measure_trial_side_b_20261220",
+    "measure/runs/measure_trial_side_b_20261220",
+    "measure/tracks.md",
+    "measure/tech-debt.md",
+    "measure/tracks/measure_trial_side_b_20261220"
+  ],
+  "retry_recommendation": "none",
+  "confidence": "high"
+}
