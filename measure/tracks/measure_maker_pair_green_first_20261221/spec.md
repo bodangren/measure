@@ -25,6 +25,7 @@ PM dry runs at 05:44 ICT on 2026-12-21:
 
 - **FR-1 (green-first pair in the prompt).** `agents/measure-orchestrator.md` (rule 2 Independence and the maker duel line that names `duel pick ROLE --json --checked-by test`) and `skills/measure-orchestrator/SKILL.md` tell the orchestrator to do this when it plans a Red/Green pair:
   - Before the Red pick, run the Green pick as a dry run. Use `ra-quota pick green --json --dry-run`, or `duel pick green --json --checked-by test --dry-run` if the duel tool accepts `--dry-run`. Confirm the duel tool and ra-quota behaviour in `/home/daniebo/Desktop/advantage-pr/scripts/jobs/duel` and ra-quota, read only.
+  - Confirmed 2026-12-21 (read only): both `ra-quota pick` and `duel pick` accept `--dry-run`. The `duel pick` usage line shows `[--dry-run]`. The `ra-quota pick` usage line shows `[--dry-run]`.
   - Read the family of its route.
   - Pick Red with `--not-family THAT_GREEN_ROUTE` in addition to any exclusion rule 2 needs.
 - **FR-2 (Green pick at run time).** At Green time, the real Green pick keeps `--not-family THE_RED_ROUTE`. Rule 2 is unchanged. Red still writes only tests and may accept.
@@ -42,7 +43,7 @@ PM dry runs at 05:44 ICT on 2026-12-21:
 
 ## Branch rule
 
-Base commit: `c3360f1` (the tip of branch `measure/trial_side_b_20261220`). That track rewrites the same prompt lines. This card lands after the trial track closeout and rollout, and it rebases then.
+Base commit: `920b6a6eb471f117c6b4bae2bef62c97abe5ba34` (the tip of `main` when this card rebased on 2026-12-21). The trial side b track is closed and installed. That track rewrote the same prompt lines, and this card rebases on main after its closeout.
 
 All work runs on branch `measure/maker_pair_green_first_20261221` in the worktree `/home/daniebo/Desktop/measure-wt-maker-pair`. Main moves only after final acceptance and closeout. The rollout uses dated backups like the trial rollout card.
 
