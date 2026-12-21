@@ -47,7 +47,7 @@ Branch rule (spec review F1). The hourly cron `17 * * * * bin/install-measure-sk
 - [x] Task 1.9: Green: measure_prereq.py ignores duel side b results (FR-9). — e5e549c, 6ff8801
   - Evidence: tests `e5e549c` (ten cases of `tests/spec_review_gate/test_prereq.py`, all failed at `c1ea913`), fix `6ff8801` (`skills/measure-orchestrator/scripts/measure_prereq.py` skips the file names `*-duel-*.json`). The ADV-4 probe of `adversarial-f10f016.log` reports no incorrect decision at `6ff8801`. `bin/measure-prereq` only starts the script and needs no change. `GREEN_TEST_COMMAND` with the full `tests/spec_review_gate/run.sh` exits 0 at `6ff8801`.
 - [x] Task 1.10: Green: the guard checks the trial stage before allowlist approval (FR-1, PA-R7-4). — tests fa6c8b6, fix 9ede5e0
-- [ ] Task 1.11: Green: allowlisted trial-stage routes keep ordinary approval without a marker; a side b marker still goes through the side b rule (FR-1 as narrowed, F13).
+- [x] Task 1.11: Green: allowlisted trial-stage routes keep ordinary approval without a marker; a side b marker still goes through the side b rule (FR-1 as narrowed, F13). — tests 721baea, fix 2d07eee
 - [x] Task 1.5: Install with dated backups (FR-6): moved to the card `measure_trial_side_b_rollout_20261221`, Task 1.3 (decided at phase acceptance d9ee8f8; install order F4). The D1 check wording (option C, c609847) goes with it. — d9ee8f8
 - [x] Task 1.6: Smoke on an open trial duel (FR-7): moved to the card `measure_trial_side_b_rollout_20261221`, Task 1.4 (decided at phase acceptance d9ee8f8). — d9ee8f8
 - [x] Task 1.7: Clean up the worktrees and branches; PM handoff for advantage-pr (FR-8): moved to the card `measure_trial_side_b_rollout_20261221`, Task 1.5 (decided at phase acceptance d9ee8f8). — d9ee8f8
