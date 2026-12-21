@@ -6,4 +6,4 @@ Source: decision D1 of `measure_trial_side_b_20261220` (test-strategy.md section
 
 ## Phase 1
 
-- [ ] Task 1.1: Fold or adopt each of the 15 local-edit files that `bin/install-measure-skill --check` lists. Fold an installed edit into the repo source, or adopt the repo source over it. Record the choice for each file. These are live shared files: follow the AGENTS.md section 7 three-step go-live (shadow log, one repo, then all) and make a dated backup of each installed file first. Done when `bin/install-measure-skill --check` lists none of the 15 files.
+- [~] Task 1.1: Fold or adopt each of the 15 local-edit files that `bin/install-measure-skill --check` lists. Fold an installed edit into the repo source, or adopt the repo source over it. Record the choice for each file. These are live shared files: follow the AGENTS.md section 7 three-step go-live (shadow log, one repo, then all) and make a dated backup of each installed file first. Done when `bin/install-measure-skill --check` lists none of the 15 files.
