@@ -1,0 +1,3 @@
+Tasks 1.2-1.3: Fast-forward main to the closed trial side b branch and sync the installed prompts.
+
+git status was clean; main fast-forwarded 62bd6b0..42ea885 and was pushed as 42ea885295000b04ca4642bb6587f87b2a9441ed. bin/install-measure-skill ran (written=4 kept=18) and copied the repo prompts; --check names only the 15 drift files; installed equals repo sha256 for guards.ts, guard.ts, README.md and both prompts. Why: rollout tasks 1.2/1.3 (FR-6/FR-7) require main == branch HEAD and installed prompts equal to the repo.
