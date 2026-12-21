@@ -92,6 +92,6 @@ Phikul). In this case:
   inflating completion.
 - Note the block in the Red report and in the handoff to the next role.
 
-End with the required `MEASURE_AGENT_RESULT` block. Set its `baseline_sha` field to the supplied `phase_base_sha`, and identify this role, track, phase, resulting HEAD, commits, tests, files, and exact remaining failures.
+Every role writes its `MEASURE_AGENT_RESULT` block to the supplied `.log` file and ends its final message with the same block. Allowed `status` values are `pass`, `fail`, `complete`, `partial`, and `blocked`; Red also writes `baseline_sha` (PM, 2026-12-12). Set its `baseline_sha` field to the supplied `phase_base_sha`, and identify this role, track, phase, resulting HEAD, commits, tests, files, and exact remaining failures.
 
 The last line of your final message is `RESULT: PASS` or `RESULT: FAIL` (FAIL when the work or the gate did not pass).

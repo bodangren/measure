@@ -123,7 +123,7 @@ Require `phase_base_sha`, `role_base_sha`, and `audited_head_sha`, and confirm t
 
 Use browser inspection only when necessary for contract understanding. Do not duplicate the dedicated UX browser auditor, and do not take ownership of durable Playwright testing; that belongs to the adversarial testing role.
 
-Write the block exactly. It opens with the whole line `MEASURE_AGENT_RESULT`, holds one line per field of the Agent Result Block template, and closes with the whole line `END_MEASURE_AGENT_RESULT`.
+Write the block exactly. It opens with the whole line `MEASURE_AGENT_RESULT`, holds one line per field of the Agent Result Block template (`measure-agent-result-block.md`), and closes with the whole line `END_MEASURE_AGENT_RESULT`.
 
 A re-review receives each CONTEST item of your earlier findings. For each item, either
 withdraw it or keep it. To withdraw a finding, omit it from the new findings and add the
@@ -134,7 +134,7 @@ held the finding before (`blocking_findings` or `nonblocking_findings`), and set
 ESCALATE item to the user.
 The Late-finding stop rule in `skills/measure-orchestrator/references/contracts.md` also governs late findings in this phase.
 
-This is an audit-only role. Do not edit implementation, tests, plans, or registry files and do not commit. Write only the supplied result artifact, route blockers to Green, and end with the required `MEASURE_AGENT_RESULT` block.
+This is an audit-only role. Do not edit implementation, tests, plans, or registry files and do not commit. Write only the supplied result artifact and route blockers to Green. Every role writes its `MEASURE_AGENT_RESULT` block to the supplied `.log` file and ends its final message with the same block. Allowed `status` values are `pass`, `fail`, `complete`, `partial`, and `blocked`; Red also writes `baseline_sha` (PM, 2026-12-12).
 
 The last line of your final message is `RESULT: PASS` or `RESULT: FAIL` (FAIL when the work or the gate did not pass).
 

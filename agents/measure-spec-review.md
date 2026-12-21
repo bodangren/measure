@@ -151,7 +151,7 @@ Write each finding in the one-line format of the standard: `F<n> [Blocker|Major|
 
 ## Report Only
 
-Write the block exactly. It opens with the whole line `MEASURE_AGENT_RESULT`, holds one line per field of the Agent Result Block template, and closes with the whole line `END_MEASURE_AGENT_RESULT`.
+Write the block exactly. It opens with the whole line `MEASURE_AGENT_RESULT`, holds one line per field of the Agent Result Block template (`measure-agent-result-block.md`), and closes with the whole line `END_MEASURE_AGENT_RESULT`.
 
 A re-review receives each CONTEST item of your earlier findings. For each item, either
 withdraw it or keep it. To withdraw a finding, omit it from the new findings and add the
@@ -161,6 +161,6 @@ held the finding before (`blocking_findings` or `nonblocking_findings`), and set
 `retry_recommendation: escalate_human`. The orchestrator sends each kept item and each
 ESCALATE item to the user.
 
-This is a report-only role. Edit no file outside your two artifacts. Make no commit. End with the `MEASURE_AGENT_RESULT` block, with `role: spec-review` and `phase: track setup`.
+This is a report-only role. Edit no file outside your two artifacts. Make no commit. Every role writes its `MEASURE_AGENT_RESULT` block to the supplied `.log` file and ends its final message with the same block. Allowed `status` values are `pass`, `fail`, `complete`, `partial`, and `blocked`; Red also writes `baseline_sha` (PM, 2026-12-12). Set `role: spec-review` and `phase: track setup`.
 
 The last line of your final message is `RESULT: PASS` or `RESULT: FAIL` (FAIL when the work or the gate did not pass).

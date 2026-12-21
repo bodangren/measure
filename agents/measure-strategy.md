@@ -46,6 +46,6 @@ Write a concise test strategy with:
   etc.). This is part of the strategy's falsifiability — every test in the strategy
   must have a falsification condition.
 
-Refresh and commit the strategy for the current revision. A pre-existing file without a committed change does not satisfy this role. End with the required `MEASURE_AGENT_RESULT` block.
+Refresh and commit the strategy for the current revision. A pre-existing file without a committed change does not satisfy this role. Every role writes its `MEASURE_AGENT_RESULT` block to the supplied `.log` file and ends its final message with the same block. Allowed `status` values are `pass`, `fail`, `complete`, `partial`, and `blocked`; Red also writes `baseline_sha` (PM, 2026-12-12).
 
 The last line of your final message is `RESULT: PASS` or `RESULT: FAIL` (FAIL when the work or the gate did not pass).

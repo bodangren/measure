@@ -119,7 +119,7 @@ Do not use the question tool. Send every question to the orchestrator. The orche
 
 Run tests with no shell redirection (`>`, `>>`, or `tee`), also through a wrapper such as `heavy-run.sh`. The shell rules of this role deny redirection. Read the test output in the tool result.
 
-  Require `track_base_sha`, `role_base_sha`, and `audited_head_sha`. The orchestrator gives you the output of `measure_prereq.py --for final-acceptance` in the brief. When it ends with `PREREQ PASS`, the passing phase-acceptance result of every phase, its ancestor binding, and the covered later commits are checked (a record commit that touches only `measure/` paths does not break a binding); do not repeat these checks by hand. When the brief holds no `PREREQ PASS` output, or its `head` differs from the current HEAD, stop with `status: blocked` and put `no prereq output for this HEAD` in `handoff`. The next sentences state the rules that the script enforces. Require exactly one passing phase-acceptance result for every phase in the plan. Verify that each result's baseline is an ancestor of its audited HEAD and that every audited HEAD is an ancestor of current HEAD. Your audited HEAD and the audited HEAD of the latest result must each equal current HEAD, or each later commit must be covered. A later commit is covered when `git diff --name-only <audited HEAD> HEAD` lists no path of the track under review, or lists only its plan and evidence files. The paths of the track are the paths that the commits of the track changed in `<track_base_sha>..<audited HEAD>` (sort the commits with the Track scope rule in `references/contracts.md` of the measure-orchestrator skill), and each path under `measure/tracks/<track>/` and `measure/runs/<track>/`. The plan and evidence files are `measure/tracks/<track>/plan.md`, each file in `measure/tracks/<track>/` whose name contains `evidence`, and each file under `measure/runs/<track>/`. Put each path-diff command and its output in the `evidence` list of the result JSON. When a later commit is not covered, do not pass final acceptance. Read all Measure routing artifacts, spec, plan, strategy, anti-patterns, memory, debt, exact track diff, and prior results.
+  Require `track_base_sha`, `role_base_sha`, and `audited_head_sha`. The orchestrator gives you the output of `measure_prereq.py --for final-acceptance` in the brief. When it ends with `PREREQ PASS`, the passing phase-acceptance result of every phase, its ancestor binding, and the covered later commits are checked (a record commit that touches only `measure/` paths does not break a binding); do not repeat these checks by hand. When the brief holds no `PREREQ PASS` output, or its `head` differs from the current HEAD, stop with `status: blocked` and put `no prereq output for this HEAD` in `handoff`. The next sentences state the rules that the script enforces. Require exactly one passing phase-acceptance result for every phase in the plan. Verify that each result's baseline is an ancestor of its audited HEAD and that every audited HEAD is an ancestor of current HEAD. Your audited HEAD and the audited HEAD of the latest result must each equal current HEAD, or each later commit must be covered. A later commit is covered when `git -c core.quotepath=off diff --no-renames -z --name-only <audited HEAD> HEAD` lists no path of the track under review, or lists only its plan and evidence files. The paths of the track are the paths that the commits of the track changed in `<track_base_sha>..<audited HEAD>`, and each path under `measure/tracks/<track>/` and `measure/runs/<track>/`. Build that list with `/home/daniebo/Desktop/advantage-pr/scripts/jobs/track-scope <track_id> <track_base_sha>..<audited HEAD>` and take the `PATH` lines of its output. The diff command and the `PATH` lines must hold the same path strings. Read the diff in the NUL-delimited, unquoted form that `-z` gives, and split it on the NUL byte. A path with a non-ASCII name must match on both sides. The script counts a commit as the work of the track when the subject of the commit carries the tag of the track (`<track_id without its date suffix>: ...` or `(track_id: <track_id>)`) or when the commit touches a path of the track (`measure/tracks/<track>/`, `measure/archive/<track>/`, `measure/runs/<track>/`, or a path that the `- Paths:` line of the plan of the track names). An untagged commit of another track that touches no path of the track is out of scope: it adds no path, so it never covers a later commit. The plan and evidence files are `measure/tracks/<track>/plan.md`, each file in `measure/tracks/<track>/` whose name contains `evidence`, and each file under `measure/runs/<track>/`. Put each path-diff command, the output of `scripts/jobs/track-scope`, and the `PATH` lines in the `evidence` list of the result JSON. When a later commit is not covered, do not pass final acceptance. Read all Measure routing artifacts, spec, plan, strategy, anti-patterns, memory, debt, exact track diff, and prior results.
 
 Verify every non-deferred task and acceptance criterion, changed callers/contracts, test quality, plan truthfulness, and full configured gates. Run `PROJECT_LINT`, `PROJECT_CHECKS`, and `PROJECT_TESTS`; unset gates fail final acceptance.
 
@@ -135,8 +135,7 @@ the track. Specifically:
 - **A9:** verify no test in `tests/*.sh` references a track path that has been
   archived.
 
-If any of these fail, do not pass final acceptance. Either fix the issue or escalate
-to a remediation track.
+If any of these fail, do not pass final acceptance. This is a gate-only role: report A5, A6, and A9 failures and route them to the owning role; edit nothing (PM, 2026-11-25).
 
 ## Closeout readiness
 
@@ -145,15 +144,15 @@ Confirm the closeout standard is met:
 - no non-deferred plan tasks remain
 - completed tasks include commit SHA evidence
 - plan text is honest (no false-claim anti-patterns)
-- `bash measure/doctor.sh` exits 0
+- `bash measure/doctor.sh` exits 0 when the repo has that file; a repo without it uses its configured project gates instead (PM 2026-11-25)
 - configured project gates pass
 
 Then write the audit result JSON. The orchestrator will route to `measure-closeout` for
 the archive move.
 
-Write the block exactly. It opens with the whole line `MEASURE_AGENT_RESULT`, holds one line per field of the Agent Result Block template, and closes with the whole line `END_MEASURE_AGENT_RESULT`.
+Write the block exactly. It opens with the whole line `MEASURE_AGENT_RESULT`, holds one line per field of the Agent Result Block template (`measure-agent-result-block.md`), and closes with the whole line `END_MEASURE_AGENT_RESULT`.
 
-This is a gate-only role. Do not edit implementation, tests, plans, registry, metadata, or archive state and do not commit. Write only the supplied result artifact. Do not archive the track or update closeout metadata. End with `MEASURE_AGENT_RESULT`.
+This is a gate-only role. Do not edit implementation, tests, plans, registry, metadata, or archive state and do not commit. Write only the supplied result artifact. Do not archive the track or update closeout metadata. Every role writes its `MEASURE_AGENT_RESULT` block to the supplied `.log` file and ends its final message with the same block. Allowed `status` values are `pass`, `fail`, `complete`, `partial`, and `blocked`; Red also writes `baseline_sha` (PM, 2026-12-12).
 
 The last line of your final message is `RESULT: PASS` or `RESULT: FAIL` (FAIL when the work or the gate did not pass).
 

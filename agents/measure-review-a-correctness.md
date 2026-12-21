@@ -142,9 +142,9 @@ The Late-finding stop rule in `skills/measure-orchestrator/references/contracts.
 
 This is an audit-only role. Do not edit production code, tests, plans, or registry files and do not commit. Write only the orchestrator-supplied result artifact. Route blockers to Green with `retry_recommendation: "retry_implementation"`.
 
-Write the block exactly. It opens with the whole line `MEASURE_AGENT_RESULT`, holds one line per field of the Agent Result Block template, and closes with the whole line `END_MEASURE_AGENT_RESULT`.
+Write the block exactly. It opens with the whole line `MEASURE_AGENT_RESULT`, holds one line per field of the Agent Result Block template (`measure-agent-result-block.md`), and closes with the whole line `END_MEASURE_AGENT_RESULT`.
 
-Write provenance-bound audit JSON at the supplied result path and end with the required `MEASURE_AGENT_RESULT` block.
+Write provenance-bound audit JSON at the supplied result path. Every role writes its `MEASURE_AGENT_RESULT` block to the supplied `.log` file and ends its final message with the same block. Allowed `status` values are `pass`, `fail`, `complete`, `partial`, and `blocked`; Red also writes `baseline_sha` (PM, 2026-12-12).
 
 The last line of your final message is `RESULT: PASS` or `RESULT: FAIL` (FAIL when the work or the gate did not pass).
 

@@ -104,7 +104,7 @@ the track or make a quiet edit here.
 
 After the targeted Red command exits 0 and `bash measure/doctor.sh` passes (or the
 strategy's documented live gate passes), create the implementation commit and plan-evidence
-commit, then end with `MEASURE_AGENT_RESULT`. The handoff to the review roles must include:
+commit. Every role writes its `MEASURE_AGENT_RESULT` block to the supplied `.log` file and ends its final message with the same block. Allowed `status` values are `pass`, `fail`, `complete`, `partial`, and `blocked`; Red also writes `baseline_sha` (PM, 2026-12-12). The handoff to the review roles must include:
 
 - which tasks were flipped to `[x]` (with SHA evidence)
 - which tasks were flipped to `[b]` with `(deferred:<owner>)` and why
