@@ -1,0 +1,3 @@
+Task 1.1: Backups of the installed trial side b targets before main moves.
+
+23 backups <file>.bak-20261220-trial-b were made at 12:14 before main moved; every backup sha256 equals its installed source (e.g. guards.ts 904f77ac..., guard.ts 070a55a2...; those files match main at 62bd6b0). Why: FR-6 requires dated backups of every installed target before the installer moves main.
