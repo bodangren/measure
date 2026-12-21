@@ -13,5 +13,9 @@ Branch rule: base commit `920b6a6eb471f117c6b4bae2bef62c97abe5ba34` is the tip o
   - At that commit `bash tests/dsh/run.sh` through `heavy-run.sh` exits 1 and prints `== summary: 18 passed, 1 failed ==`. Only `test-maker-pair-green-first.sh` fails.
   - Satisfiability check on a temporary copy under `/tmp/opencode` with a planned Green prompt edit: `=== Total: 16 checks (PASS=16, FAIL=0) ===`, exit 0. The worktree prompt files did not change.
   - Red result log: `measure/runs/measure_maker_pair_green_first_20261221/red-35dee44.log`.
-- [ ] Task 1.2: Green: prompt and SKILL.md change.
+- [x] Task 1.2: Green: prompt and SKILL.md change. Commit `d806d96` (implementation: `agents/measure-orchestrator.md`, `skills/measure-orchestrator/SKILL.md`). Phase base `9e01978`, Red record `6af1bc8`.
+  - Targeted Red command `bash tests/dsh/test-maker-pair-green-first.sh` through `heavy-run.sh`: exit 0, `=== Total: 16 checks (PASS=16, FAIL=0) ===`.
+  - `GREEN_TEST_COMMAND` through `heavy-run.sh`: exit 0. `tests/dsh/run.sh` gives `summary: 19 passed, 0 failed`. `tests/spec_review_gate/run.sh` gives `28 suites (PASS=28, FAIL=0)`. `bun test tests/context.test.ts` gives 9 pass, 0 fail. `measure_exclusions.py` is byte equal to `961e2bab`.
+  - Role gate `measure-jr-green` exits 1: the phase still has open tasks (1.1 `[~]`, 1.3 `[ ]`), and its result log argument named a gate output file. Result block: `measure/runs/measure_maker_pair_green_first_20261221/green-d806d96.log`.
+  - Pick evidence (dry run, Red pick, real Green pick run ids): not recorded in this run. The live proof belongs to rollout Task 1.4.
 - [ ] Task 1.3: Closeout on the branch, before main moves.
