@@ -9,5 +9,9 @@ Branch rule: base commit `920b6a6eb471f117c6b4bae2bef62c97abe5ba34` is the tip o
 ## Phase 1: Green-first maker pair
 
 - [~] Task 1.1: Red: prompt contract tests in `tests/dsh/test-maker-pair-green-first.sh` (failing first).
+  - Red commit `35dee441bc568e568452360c751a4f30fc3a59cc` adds the test file. At that commit `bash tests/dsh/test-maker-pair-green-first.sh` through `heavy-run.sh` exits 1 and prints `=== Total: 16 checks (PASS=9, FAIL=7) ===`. Checks (a) to (g) print `FAIL`; the six sanity checks and the three controls (b-ctl, c-ctl, d-ctl) print `PASS`.
+  - At that commit `bash tests/dsh/run.sh` through `heavy-run.sh` exits 1 and prints `== summary: 18 passed, 1 failed ==`. Only `test-maker-pair-green-first.sh` fails.
+  - Satisfiability check on a temporary copy under `/tmp/opencode` with a planned Green prompt edit: `=== Total: 16 checks (PASS=16, FAIL=0) ===`, exit 0. The worktree prompt files did not change.
+  - Red result log: `measure/runs/measure_maker_pair_green_first_20261221/red-35dee44.log`.
 - [ ] Task 1.2: Green: prompt and SKILL.md change.
 - [ ] Task 1.3: Closeout on the branch, before main moves.
