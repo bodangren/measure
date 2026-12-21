@@ -1,0 +1,27 @@
+MEASURE_AGENT_RESULT
+role: jr-green
+status: pass
+track: measure_maker_pair_green_first_20261221
+phase: Phase 1: Green-first maker pair
+short_id: maker_pair_green_first
+run_id: 13944
+duel: d-13944 side a (duel result: ship a, outcome tie)
+route: claude-agent/haiku
+red_model_family: deepseek/deepseek-flash#high (run 13931)
+coder_model: none
+phase_base_sha: 9e01978ec62d8ad4f822747ff68982e7ca5d20f0
+role_base_sha: 6af1bc85f2e65fb30c4ae599284f0546d4b6ae0b
+commits: d806d96 (implementation), plan-evidence commit (Task 1.1 done, Task 1.3 deferred)
+tests_run:
+- RED_TEST_COMMAND (tests/dsh/test-maker-pair-green-first.sh): exit 0, Total: 16 checks (PASS=16, FAIL=0). Before the edit: exit 1, PASS=9, FAIL=7.
+- GREEN_TEST_COMMAND: exit 0. tests/dsh/run.sh summary: 19 passed, 0 failed. tests/spec_review_gate/run.sh: 28 suites (PASS=28, FAIL=0). bun test tests/context.test.ts: 9 pass, 0 fail. measure_exclusions.py byte equal to 961e2bab.
+- role-gate --role jr-green: see the gate line in the orchestrator reply.
+files_changed:
+- agents/measure-orchestrator.md (Duels are live line: one referring clause; rule 2: Green dry run, Red pick, real Green pick, shipped Red side rule)
+- skills/measure-orchestrator/SKILL.md (Model Selection bullet naming measure_exclusions.py: one dry run sentence)
+- measure/tracks/measure_maker_pair_green_first_20261221/plan.md (evidence only)
+plan_updates: Task 1.1 [x] with Red commit 35dee44. Task 1.2 [x] with d806d96. Task 1.3 [b] (deferred:closeout-steward; the closeout role runs it after final acceptance).
+known_failures: Live pick evidence is not in this run. Rollout card Task 1.4 holds it.
+handoff: Green is complete at d806d96. Reviewers scope the audit to agents/measure-orchestrator.md and skills/measure-orchestrator/SKILL.md. Task 1.3 closeout is deferred to the closeout role.
+dispositions: none
+END_MEASURE_AGENT_RESULT

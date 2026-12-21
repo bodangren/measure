@@ -1,0 +1,15 @@
+MEASURE_AGENT_RESULT
+role: mid-red
+status: complete
+track: measure_maker_pair_green_first_20261221
+phase: Phase 1: Green-first maker pair
+baseline_sha: 9e01978ec62d8ad4f822747ff68982e7ca5d20f0
+run_id: 13932
+duel side: b
+commits: 03f82a1, 7d5114d, 37a7bff
+tests_run: RED_TEST_COMMAND='bash tests/dsh/test-maker-pair-green-first.sh' exit 1 (7 FAIL a-g, 9 PASS sanity+controls, Total 16); bash tests/dsh/run.sh: 18 passed, 1 failed (test-maker-pair-green-first.sh only; test-registry.sh pre-existing slow but passes at baseline)
+files_changed: tests/dsh/test-maker-pair-green-first.sh, measure/tracks/measure_maker_pair_green_first_20261221/plan.md
+plan_updates: Task 1.1 evidence recorded; task left [~] per mid-red gate convention
+known_failures: checks (a)-(g) fail at base by design; run.sh full run interrupted by pre-existing slow test-registry.sh (passes at baseline)
+handoff: Green must add dry-run command and phrases to agents/measure-orchestrator.md and SKILL.md per test contract; exclusions script unchanged
+END_MEASURE_AGENT_RESULT

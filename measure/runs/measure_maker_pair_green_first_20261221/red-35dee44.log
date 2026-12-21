@@ -1,0 +1,53 @@
+Role: measure-mid-red, Task 1.1. Track: measure_maker_pair_green_first_20261221. Phase: Phase 1: Green-first maker pair.
+phase_base_sha: 9e01978ec62d8ad4f822747ff68982e7ca5d20f0. role_base_sha: 9e01978ec62d8ad4f822747ff68982e7ca5d20f0.
+Worktree: /home/daniebo/Desktop/measure-d-13931-a (branch duel/d-13931-a).
+ra-quota run_id: 13931. Duel: d-13931 side a.
+Red route: deepseek/deepseek-flash#high. Model provenance: the Green dry run at 16:2x gave claude-agent/haiku with run_id null, and this Red pick excluded the claude family. The pair follows the new rule by hand.
+
+Git status before edit: clean. Both SHAs resolve to 9e01978ec62d8ad4f822747ff68982e7ca5d20f0. No dirty path was relevant, generated/ignorable, or unrelated user work.
+
+Commits of this role:
+- 35dee441bc568e568452360c751a4f30fc3a59cc test(maker-pair): add Red prompt contract tests for the green-first maker pair
+- 6af1bc85f2e65fb30c4ae599284f0546d4b6ae0b measure(plan): record Task 1.1 Red evidence for maker pair green-first
+
+Changes (tests and plan only):
+- tests/dsh/test-maker-pair-green-first.sh: checks (a) to (g) with the four anchors MODEL_SEL, RULE2, DUELS, SKILL_BULLET; six sanity checks; controls (b-ctl), (c-ctl), (d-ctl). It reads repository files only, calls no ra-quota or duel command, and writes nothing.
+- measure/tracks/measure_maker_pair_green_first_20261221/plan.md: Task 1.1 marked [~] with the Red command evidence and the commit sha.
+
+RED_TEST_COMMAND at 6af1bc8 (tests in 35dee44), through heavy-run.sh:
+  bash tests/dsh/test-maker-pair-green-first.sh
+  exit code 1.
+  === Total: 16 checks (PASS=9, FAIL=7) ===
+  Checks (a) to (g) print FAIL. The six sanity checks and controls (b-ctl), (c-ctl), (d-ctl) print PASS.
+
+Aggregate at 6af1bc8, through heavy-run.sh:
+  bash tests/dsh/run.sh
+  exit code 1.
+  == summary: 18 passed, 1 failed ==
+  failed: test-maker-pair-green-first.sh
+
+Role gate, run from the worktree with RED_TEST_COMMAND exported and MEASURE_HEAVY_RUN set:
+  python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py role-gate --role mid-red --repo /home/daniebo/Desktop/measure-d-13931-a --track measure_maker_pair_green_first_20261221 --phase "Phase 1: Green-first maker pair" --baseline 9e01978ec62d8ad4f822747ff68982e7ca5d20f0 --log-file /home/daniebo/Desktop/measure-d-13931-a/measure/runs/measure_maker_pair_green_first_20261221/red-35dee44.log
+  PASS: mid-red gate passed
+  exit code 0.
+
+Satisfiability proof (read only on the worktree, temporary copy under /tmp/opencode, removed after use):
+- A planned Green edit on a temporary copy adds the dry-run step to RULE2, adds --not-family with the Red route to the DUELS Green command, adds the rule 2 clause and the real-pick sentence to MODEL_SEL, and adds the dry-run sentence inside the SKILL.md bullet that names measure_exclusions.py.
+- The test on the copy prints === Total: 16 checks (PASS=16, FAIL=0) ===, exit 0.
+- The worktree prompt files did not change.
+
+MEASURE_AGENT_RESULT
+role: measure-mid-red
+status: complete
+track: measure_maker_pair_green_first_20261221
+phase: Phase 1: Green-first maker pair
+run_id: 13931
+duel_side: d-13931 side a
+commits: 35dee44, 6af1bc8
+tests_run: RED_TEST_COMMAND (bash tests/dsh/test-maker-pair-green-first.sh) through heavy-run.sh at 6af1bc8 exits 1, Total: 16 checks (PASS=9, FAIL=7); checks (a)-(g) FAIL, sanity checks and controls (b-ctl, c-ctl, d-ctl) PASS. bash tests/dsh/run.sh through heavy-run.sh at 6af1bc8 exits 1, summary: 18 passed, 1 failed (only test-maker-pair-green-first.sh). Satisfiability on a temp copy with a planned Green edit: 16 checks (PASS=16, FAIL=0), exit 0. Role gate mid-red at HEAD 6af1bc8: PASS: mid-red gate passed, exit 0.
+files_changed: tests/dsh/test-maker-pair-green-first.sh, measure/tracks/measure_maker_pair_green_first_20261221/plan.md
+plan_updates: Task 1.1 [~] with the Red command, exit code 1, 16 checks PASS=9 FAIL=7, run.sh summary, satisfiability note, and commit sha 35dee44; Task 1.1 stays [~] because Tasks 1.2 and 1.3 remain.
+known_failures: At HEAD 6af1bc8 RED_TEST_COMMAND exits 1 with checks (a) to (g) FAIL as intended; tests/dsh/run.sh exits 1 with only test-maker-pair-green-first.sh failed.
+handoff: Green Task 1.2 edits only agents/measure-orchestrator.md and skills/measure-orchestrator/SKILL.md. Keep the four DUELS maker commands byte equal where existing tests require. Tokens: RULE2 needs one code span with ra-quota pick green --json --dry-run plus --tag and --task; the sentence A dry run is a plan, not a pick.; a sentence starting Do not use with duel pick --dry-run; never opens a duel and never spawns a side; a sentence with shipped Red side and only; second list and trial list. RULE2 order: Green dry run token before duel pick red --json --checked-by test. A RULE2 code span with duel pick red --json --checked-by test, then --not-family, then a value holding dry run or dry-run (case-insensitive). A MODEL_SEL code span with duel pick green --json --checked-by test, then --not-family, then a value holding red and no dry (case-insensitive); the phrase the real pick decides. The DUELS line holds rule 2 and dry run or dry-run. The SKILL.md bullet that names measure_exclusions.py holds --dry-run, green, and --not-family in that same bullet. Controls prove (d) anchors on a pick command span, not the rule 2 sentence. ra-quota run_id 13931.
+baseline_sha: 9e01978ec62d8ad4f822747ff68982e7ca5d20f0
+END_MEASURE_AGENT_RESULT
