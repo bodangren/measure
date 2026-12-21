@@ -8,6 +8,6 @@ Branch rule: base commit `920b6a6eb471f117c6b4bae2bef62c97abe5ba34` is the tip o
 
 ## Phase 1: Green-first maker pair
 
-- [ ] Task 1.1: Red: prompt contract tests in `tests/dsh/test-maker-pair-green-first.sh` (failing first).
+- [~] Task 1.1: Red: prompt contract tests in `tests/dsh/test-maker-pair-green-first.sh` (failing first).
 - [ ] Task 1.2: Green: prompt and SKILL.md change.
 - [ ] Task 1.3: Closeout on the branch, before main moves.
