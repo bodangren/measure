@@ -1,0 +1,70 @@
+{
+  "schema_version": 1,
+  "role": "review-c",
+  "route": "opencode-go/mimo-v2.6-flash",
+  "ra_quota_run_id": "13554",
+  "track": "measure_trial_side_b_20261220",
+  "phase": "Phase 1: Trial side b",
+  "phase_base_sha": "c29234a91b69780debc04acc977a92f5e638e3ef",
+  "role_base_sha": "35fa7a0881ac1d9efe654254fa20e919d3d8bf2d",
+  "audited_head_sha": "35fa7a0881ac1d9efe654254fa20e919d3d8bf2d",
+  "baseline_sha": "35fa7a0881ac1d9efe654254fa20e919d3d8bf2d",
+  "contract_applicability": "applicable",
+  "ux_applicability": "not_applicable",
+  "webbridge_status": "not_run",
+  "status": "pass",
+  "summary": "The guard is byte-identical to 40d7a85. The new prompt sentences match the guard. They match the pick tool too. prompt-fixes reports 32 checks and 0 fails. prompts reports 28 checks and 0 fails. The old claim is gone from both prompts. F15 stays on the plugin README and goes to measure/tech-debt.md.",
+  "blocking_findings": [],
+  "nonblocking_findings": [
+    "F15 [Nit] review-c: plugins/opencode-measure-guard/README.md:73 still reads `A stage `trial` route is approved only as the trial side b of an open duel` and `Any other case keeps the deny`. At narrowed FR-1 an allowlisted stage trial route is approved with no marker and no deny, and the guard also accepts state `offered`. Rationale: bin/install-targets.tsv ships this README with the plugin, so a reader gets the old rule. It joins the deferred review-c F7. It is documentation, not a prompt, and it does not make narrowed FR-1 fail or fail open, so it goes to measure/tech-debt.md at closeout."
+  ],
+  "evidence": [
+    "git rev-parse HEAD returned 35fa7a0881ac1d9efe654254fa20e919d3d8bf2d, equal to role_base_sha and audited_head_sha. The worktree is clean.",
+    "Scope: git diff 40d7a85..35fa7a0 names four files only, agents/coder-orchestrator.md, agents/measure-orchestrator.md, tests/dsh/test-trial-side-b-prompt-fixes.sh and measure/tracks/measure_trial_side_b_20261220/plan.md. The commits are caf4adc tests, d1006ea fix and 35fa7a0 plan evidence.",
+    "Guard identity: git diff 40d7a85..35fa7a0 over plugins/ and mods/ is empty. The guard is byte-identical to the SHA this review passed at run 13520, so the run 13520 replay of 748 checks with 0 fails still binds.",
+    "Correction to run 13520: the three allow sites are guards.ts:408, 431 and 453 at both SHAs, not 406, 429 and 451. The 2d07eee diff added two comment lines above them. The claim and the fix are unchanged.",
+    "Clause 1 of the new sentence, 'requires side b only for a trial route that is not on the approved routes of the role': guards.ts:453 reads `if (routes.includes(spawn.model) && !checkAsTrial) return { decision: null, note: null }`, and the same form sits at guards.ts:408 and 431. An allowlisted route therefore allows without side b. A route off the list reaches trialNote and denies without a valid side b. The run 13520 replay allowed all 22 plain-pick pairs and denied all 6 off-list trial routes with no marker.",
+    "Clause 2, 'only as the side b of an open or offered duel': guards.ts:327 sets SIDE_B_STATES to open and offered and guards.ts:342 refuses any other state. trialSideB also binds b_route, b_class trial, role, the stage record and the repos list.",
+    "Clause 3, 'the line `Duel: d-<id> side b` exactly once': guards.ts:288 holds DUEL_SIDE_B_LINE_RE and guards.ts:297 holds DUEL_SIDE_B_MENTION_RE. duelSideBId counts the mentions and needs exactly one whole trimmed line. The run 13520 replay denied a two-marker brief and a quoted marker on every allowlisted trial route.",
+    "Clause 4, 'the spawn comes from the duel caller': src/guard.ts:371 to 373 test SESSION_ID_RE on both sides and then require row.caller === sessionID. src/guard.ts:78 defines SESSION_ID_RE. trial-side-b-allowlist-overlap.test.ts denies a wrong caller.",
+    "Clause 5, 'A trial route on the approved routes of the role is an ordinary pick ... needs no marker': ra-quota:5347 trial_isolation_exempt states that an exempt route is kept in the role list, and ra-quota:8217 to 8218 strip only the non-exempt bases. Every staged trial route left in an ordinary role list is therefore exempt, so 'such as an exempt trial route' is exact. Orchestrator run 13430 returned openkodo/deepseek-v4.1-flash-1214#high with duel null.",
+    "Clause 6, 'only for a `measure-*` spawn': roleSpawnDecision returns early when the agent name does not start with measure-, and ROLE_OF_AGENT holds no coder entry. plugins/opencode-measure-guard/README.md:73 records that the Claude Code mod and the DSH adapter do not call the guard.",
+    "coder-orchestrator.md:75 also states that a duel.second of class trial is a stage trial route. ra-quota builds trial sides from duel_stage_trials, which keeps only records whose stage is trial, so the claim holds on the pick side.",
+    "The old claim is gone: grep for 'measure-guard approves a trial route only' over agents/ returns nothing.",
+    "Corner case checked and not raised: an allowlisted trial route whose brief carries a side b marker that fails validation is denied. That rejects a false claim, it does not demand a marker, and no prompt instruction leads there. marker_a carries no 'side b' match and a correct marker_b validates.",
+    "Tests: heavy-run.sh -c 'bash tests/dsh/test-trial-side-b-prompt-fixes.sh' reports 32 checks, PASS=32, FAIL=0, exit 0, including A-R9-1a to A-R9-1h. heavy-run.sh -c 'bash tests/dsh/test-trial-side-b-prompts.sh' reports 28 checks, PASS=28, FAIL=0, exit 0.",
+    "A-R9-1a to A-R9-1d pin both halves of the new claim in both prompts. A-R9-1e and A-R9-1f pin the ra-quota pick half. A-R9-1g and A-R9-1h reject the old unqualified wording, so a regression cannot pass.",
+    "F15 stays: plugins/opencode-measure-guard/README.md:73 still states the old rule and still says 'open duel' while the guard accepts 'offered'. It is a shipped file but not a prompt, and it does not make narrowed FR-1 fail or fail open, so it goes to measure/tech-debt.md at closeout with F7.",
+    "F14 from run 13520 is unchanged and is already on the plan.md deferred list for measure/tech-debt.md at closeout.",
+    "contract_applicability is applicable: test-strategy.md:14 marks Review C for the prompt contract, the marker contract and the guard note text, and the scope commits change the prompts and their tests. No screen path changed, so ux_applicability is not_applicable.",
+    "Route parity holds: mods/measure-guard/hooks/guards.ts is byte equal to plugins/opencode-measure-guard/src/core/guards.ts, and plugins/dsh-measure-guard/src/core/guards.ts differs only by the ./parse to ./parse.ts import."
+  ],
+  "commands": [
+    "git rev-parse HEAD; git status --porcelain: HEAD is 35fa7a0881ac1d9efe654254fa20e919d3d8bf2d and the tree is clean.",
+    "git diff --name-only 40d7a85..35fa7a0: four files, the two prompts, the prompt test and plan.md.",
+    "git diff --quiet 40d7a85..35fa7a0 -- plugins/ mods/: exit 0, the guard is byte-identical.",
+    "grep -rn 'measure-guard approves a trial route only' agents/: no match.",
+    "grep -n 'measure-guard requires side b only' agents/measure-orchestrator.md agents/coder-orchestrator.md: line 233 and line 75.",
+    "grep -n over guards.ts and src/guard.ts for SIDE_B_STATES, DUEL_SIDE_B_LINE_RE, DUEL_SIDE_B_MENTION_RE, checkAsTrial, SESSION_ID_RE and the caller test: 327, 342, 288, 297, 408, 431, 453, 78, 371 to 373.",
+    "heavy-run.sh -c 'bash tests/dsh/test-trial-side-b-prompt-fixes.sh': 32 checks, PASS=32, FAIL=0, exit 0.",
+    "heavy-run.sh -c 'bash tests/dsh/test-trial-side-b-prompts.sh': 28 checks, PASS=28, FAIL=0, exit 0."
+  ],
+  "changed_files": [
+    "agents/measure-orchestrator.md",
+    "agents/coder-orchestrator.md",
+    "tests/dsh/test-trial-side-b-prompt-fixes.sh",
+    "measure/tracks/measure_trial_side_b_20261220/plan.md"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "none",
+  "confidence": "high",
+  "ratings": [
+    { "axis": "correctness", "score": 4, "evidence": "agents/measure-orchestrator.md:233 and agents/coder-orchestrator.md:75 state narrowed FR-1 exactly, but plugins/opencode-measure-guard/README.md:73 still states the old rule." },
+    { "axis": "test_meaning", "score": 4, "evidence": "A-R9-1a to A-R9-1h pin both halves of the new claim and reject the old wording, and 32 plus 28 prompt checks pass; P6c only checks that the README paragraph names coder-orchestrator.md or trial side b." },
+    { "axis": "scope_discipline", "score": 5, "evidence": "git diff 40d7a85..35fa7a0 names exactly the four scope files and git status is clean." },
+    { "axis": "evidence_quality", "score": 5, "evidence": "Every clause of the new sentences carries a guards.ts or ra-quota file:line or a command result, and both prompt suites report their check counts." }
+  ]
+}

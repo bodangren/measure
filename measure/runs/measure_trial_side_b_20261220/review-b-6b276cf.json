@@ -1,0 +1,82 @@
+{
+  "schema_version": 1,
+  "role": "review-b",
+  "route": "deepseek/deepseek-flash#high",
+  "ra_quota_run_id": "13284",
+  "track": "measure_trial_side_b_20261220",
+  "phase": "Phase 1: Trial side b",
+  "phase_base_sha": "c29234a91b69780debc04acc977a92f5e638e3ef",
+  "role_base_sha": "6b276cff1cd9ca000ca7fe84eb17aa6fa14cc3dc",
+  "audited_head_sha": "6b276cff1cd9ca000ca7fe84eb17aa6fa14cc3dc",
+  "baseline_sha": "6b276cff1cd9ca000ca7fe84eb17aa6fa14cc3dc",
+  "security_applicability": "applicable",
+  "status": "pass",
+  "summary": "Pass at 6b276cf. The scope diff d9ee8f8..6b276cf changes no guard code (git diff -- plugins mods is empty), and the prompt change narrows rather than widens trial authority. agents/measure-orchestrator.md:227 now names the checked pick for red (gate), green (test), small (test), and record (gate), matching duellib.py:598-606 rotation_kind. agents/measure-orchestrator.md:233 separates the ordinary remediation rule from the trial rule: a trial duel sends only side a findings to remediation and records side b for ranking only. The trial side remains non-deciding and never ships. agents/coder-orchestrator.md is unchanged and its step 4 a to f still merges only the shipped side (4e). The rollout card measure_trial_side_b_rollout_20261221 places dated backups (Task 1.1) before the fast-forward of main (Task 1.2), so the :17 cron install from main cannot overwrite an unbacked-up file. Gates pass: bun test 338 pass 0 fail, both parity checks parity: ok, prompt checks 22 pass 0 fail. A2 and A6 do not apply; no new finding outside the changed lines.",
+  "blocking_findings": [],
+  "nonblocking_findings": [],
+  "evidence": [
+    "HEAD identity: git rev-parse HEAD = 6b276cff1cd9ca000ca7fe84eb17aa6fa14cc3dc, equal to role_base_sha and audited_head_sha. git status --short is empty. git diff --check d9ee8f8..6b276cf is clean.",
+    "Guard code unchanged: git diff d9ee8f8..6b276cf -- plugins mods prints nothing. The range d9ee8f8..6b276cf touches only agents/measure-orchestrator.md, measure/tracks.md, three track files of measure_trial_side_b_20261220, the three rollout card files, and tests/dsh/test-trial-side-b-prompt-fixes.sh (git diff --stat lists 10 files). Between bd8a908 and d9ee8f8 only tests/trial-side-b-adversarial.test.ts and the plan record changed; mods and src are unchanged after the round 5 pass.",
+    "Prompt widening check (review duel): agents/measure-orchestrator.md:233 replaces the unqualified 'apply: fail sends the blocking findings of either reviewer to remediation' with 'For an ordinary duel ... For a trial duel (duel.class is trial), apply: fail sends only the findings of side a to remediation and records side b for ranking only.' The line still reads 'A review duel whose duel.class is trial has a non-deciding extra side b: side a alone decides and side b only ranks the route.' A trial review side b therefore cannot decide, cannot ship, and cannot push findings into remediation.",
+    "Prompt widening check (maker trial sides): agents/measure-orchestrator.md:227 adds the checked pick for red (--checked-by gate), green (test), small (test), and record (gate), and states that a plain ra-quota pick passes --checked-by none and loses the trial candidates. This matches duellib.py:598-606 rotation_kind, which serves a maker trial only when checked_by is gate or test, and matches phase-acceptance F1 (phase-acceptance-d9ee8f8.json:13). The line still routes maker duels through agents/coder-orchestrator.md step 4 a to f. git diff d9ee8f8..6b276cf -- agents/coder-orchestrator.md is empty; coder-orchestrator.md:77 (step 4e) merges only the shipped branch (ship: a or ship: b), so a maker trial side b is a normal duel side governed by the same 4 a to f flow and only the shipped side merges.",
+    "Prompt wording matches the guard contract: the added lines keep the marker_b literal rule, 'an open or offered duel', and the measure-* scope unchanged. They grant no new spawn, route, or merge permission.",
+    "Rollout card order: measure/tracks/measure_trial_side_b_rollout_20261221/plan.md Task 1.1 makes dated backups (.bak-20261221-trial-b) of the installed plugin files, both OpenCode agent prompts, and ~/.agents/agents/measure-orchestrator.md; Task 1.2 then fast-forwards main and pushes; Task 1.3 copies the prompts and runs the installer; Task 1.4 smokes; Task 1.5 cleans up. The plan header states the cron at 17 * * * * installs from main, so the backups come before main moves. Task 1.1 also records leaving ~/.agents/agents/coder-orchestrator.md alone because it is not an installer target and has hard links.",
+    "Plan and spec records answer phase-acceptance F3 and F4: plan.md:16 now writes the execution order (final acceptance, closeout on the branch Task 1.8, then the rollout card); plan.md:36 marks the old FR-5 --check wording superseded by c609847; spec.md:36-38 marks FR-6, FR-7, and FR-8 as delivered by the rollout card; spec.md:44 states the dated backups come before main moves.",
+    "Failing-first for the prompt fix: at 6ae1033 (prompt before 7e25ef2) the added F1a-F1f checks find no checked-pick text, F2a-F2c find no ordinary/trial split, and F2d fails because the old line still holds the unqualified 'apply: fail` sends the blocking findings of either reviewer to remediation. `apply: repeat` string. At 6b276cf tests/dsh/test-trial-side-b-prompt-fixes.sh prints 22 checks, PASS=22, FAIL=0.",
+    "Gates at 6b276cf: heavy-run bun test in plugins/opencode-measure-guard gives 338 pass, 0 fail, 1252 expect() calls across 21 files. Both parity scripts print parity: ok.",
+    "A2 not applicable: the diff d9ee8f8..6b276cf changes no published or draft status and adds no publish gate; the changed lines are prompt text, plan records, and a test. A6: measure/tracks.md adds only the rollout card entry (4 added lines, no 'resolved' claim); the one 'resolved' line at measure/tracks.md:195 is pre-existing text of another track and is unchanged by this diff. No security state is claimed resolved.",
+    "No new finding outside the changed lines; nothing to send to measure/tech-debt.md."
+  ],
+  "commands": [
+    "cd /home/daniebo/Desktop/measure-wt-trial-side-b-track && git rev-parse HEAD; git status --short -> 6b276cff1cd9ca000ca7fe84eb17aa6fa14cc3dc, clean",
+    "git diff --stat d9ee8f8..6b276cf; git diff d9ee8f8..6b276cf -- plugins mods; git diff --check d9ee8f8..6b276cf -> 10 files, plugins/mods empty, check clean",
+    "git diff d9ee8f8..6b276cf -- agents/measure-orchestrator.md -> 2 lines changed (checked pick for red/green/small/record; ordinary vs trial remediation split)",
+    "git diff d9ee8f8..6b276cf -- agents/coder-orchestrator.md -> empty; sed -n 68,92p agents/coder-orchestrator.md -> step 4 a to f, step 4e merges only ship: a or ship: b",
+    "grep rotation_kind /home/daniebo/Desktop/advantage-pr/scripts/jobs/duellib.py -> maker trial served only when checked_by in (gate, test), lines 598-606",
+    "cat measure/tracks/measure_trial_side_b_rollout_20261221/plan.md -> Task 1.1 backups, Task 1.2 fast-forward main, Task 1.3 install, Task 1.4 smoke, Task 1.5 cleanup",
+    "heavy-run.sh -c \"cd /home/daniebo/Desktop/measure-wt-trial-side-b-track/plugins/opencode-measure-guard && bun test\" -> 338 pass, 0 fail, 1252 expect() calls, 21 files",
+    "heavy-run.sh -c \"cd /home/daniebo/Desktop/measure-wt-trial-side-b-track && bash plugins/opencode-measure-guard/scripts/check-parity.sh && bash plugins/dsh-measure-guard/scripts/check-parity.sh\" -> parity: ok twice",
+    "heavy-run.sh -c \"cd /home/daniebo/Desktop/measure-wt-trial-side-b-track && bash tests/dsh/test-trial-side-b-prompt-fixes.sh\" -> 22 checks, PASS=22, FAIL=0",
+    "git show 6ae1033:agents/measure-orchestrator.md | diff - <(git show 7e25ef2:agents/measure-orchestrator.md) -> only lines 227 and 233 differ, so the 10 new checks fail before 7e25ef2"
+  ],
+  "changed_files": [
+    "agents/measure-orchestrator.md",
+    "measure/tracks.md",
+    "measure/tracks/measure_trial_side_b_20261220/metadata.json",
+    "measure/tracks/measure_trial_side_b_20261220/plan.md",
+    "measure/tracks/measure_trial_side_b_20261220/spec.md",
+    "measure/tracks/measure_trial_side_b_20261220/test-strategy.md",
+    "measure/tracks/measure_trial_side_b_rollout_20261221/index.md",
+    "measure/tracks/measure_trial_side_b_rollout_20261221/metadata.json",
+    "measure/tracks/measure_trial_side_b_rollout_20261221/plan.md",
+    "tests/dsh/test-trial-side-b-prompt-fixes.sh"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "none",
+  "confidence": "high",
+  "ratings": [
+    {
+      "axis": "correctness",
+      "score": 5,
+      "evidence": "agents/measure-orchestrator.md:227 checked picks match duellib.py:598-606 rotation_kind and :233 sends only side a findings of a trial duel to remediation; coder-orchestrator.md:77 merges only the shipped side."
+    },
+    {
+      "axis": "test_meaning",
+      "score": 5,
+      "evidence": "tests/dsh/test-trial-side-b-prompt-fixes.sh holds 22 named checks; the 10 new F1a-F2d checks fail on the 6ae1033 prompt and pass 22/22 at 6b276cf."
+    },
+    {
+      "axis": "scope_discipline",
+      "score": 5,
+      "evidence": "git diff --stat d9ee8f8..6b276cf lists only the prompt fix, its prompt test, Measure track records, and the rollout card; git diff -- plugins mods is empty."
+    },
+    {
+      "axis": "evidence_quality",
+      "score": 5,
+      "evidence": "heavy-run bun test 338 pass 0 fail, both parity checks parity: ok, prompt test PASS=22 FAIL=0, and git diffs are shown for every claim."
+    }
+  ]
+}

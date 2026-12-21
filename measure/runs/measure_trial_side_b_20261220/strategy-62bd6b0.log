@@ -1,0 +1,28 @@
+Role: measure-strategy. Track: measure_trial_side_b_20261220. Phase: Phase 1: Trial side b.
+Role base sha: 62bd6b0c2550ca60bce7a9c37f895016dc850e90. Strategy commit: c29234a91b69780debc04acc977a92f5e638e3ef.
+Worktree: /home/daniebo/Desktop/measure-wt-trial-side-b-track (branch measure/trial_side_b_20261220).
+
+Facts measured at the base (read only; temporary copies in /tmp/opencode, removed after use):
+- PM test file trial-side-b.test.ts on the base source: 0 pass, 1 fail, 1 error (link error: Export named 'trialSideB' not found).
+- The same file on the PM guard (ddf2e7a): 17 pass, 0 fail.
+- Hook cases only, without new imports, on the base source: 7 pass, 3 fail (the 3 allow cases fail with "not an approved route").
+- Base plugin bun test: 207 pass, 0 fail. Both parity checks: parity: ok. plugins/opencode-measure-guard/tests/install.sh: PASS.
+- Base tests/dsh/run.sh (clean export): 15 passed, 0 failed. tests/spec_review_gate/run.sh (worktree): 28 suites, PASS=28, FAIL=0.
+- GREEN_TEST_COMMAND of the strategy exits 0 at the base.
+- mods/measure-guard own suite at base: 54 pass, 12 fail, 12 errors (Cannot find module 'claude-code/testing'). Excluded from every gate.
+- bin/install-measure-skill --ref HEAD --check on the real HOME: exit 1, 17 local-edit lines (2 orchestrator prompts, 13 role prompts, 2 SKILL.md). See decision D1.
+- L1 live-data probe on the PM guard: row d-13072 read with bun:sqlite read-only; outputs null, d-13072, null as expected.
+- measure/gates.json holds DSH plugin commands (passing at base). The environment variable wins (gate_value), so the strategy names RED/GREEN/PROJECT_* overrides.
+
+MEASURE_AGENT_RESULT
+role: strategy
+status: complete
+track: measure_trial_side_b_20261220
+phase: Phase 1: Trial side b
+commits: c29234a
+tests_run: base measurements only, no product tests changed. bun test (plugin) 207 pass 0 fail; check-parity.sh (dsh and opencode) parity ok; plugins/opencode-measure-guard/tests/install.sh PASS; tests/dsh/run.sh 15 passed 0 failed; tests/spec_review_gate/run.sh PASS=28 FAIL=0; node --test plugins/dsh-measure-guard exit 0; GREEN_TEST_COMMAND of the strategy exit 0 at base; PM test file on base source 0 pass 1 fail 1 error (link error); on ddf2e7a 17 pass 0 fail; bash -n of RED, GREEN, and G1 commands exit 0; L1 probe output null, d-13072, null.
+files_changed: measure/tracks/measure_trial_side_b_20261220/test-strategy.md
+plan_updates: none (strategy owns test-strategy.md only)
+known_failures: none for the strategy. Base facts that stay red and are excluded: mods/measure-guard own suite (12 fail, 12 errors); bin/install-measure-skill --check exit 1 on the real HOME (17 local-edit lines).
+handoff: ra-quota run_id 13114. RED_TEST_COMMAND (env var, section 2 of the strategy): bun test of trial-side-b.test.ts and trial-side-b-hook.test.ts, plus bash tests/dsh/test-trial-side-b-install.sh and test-trial-side-b-prompts.sh. GREEN_TEST_COMMAND: full plugin bun test, parity, plugin install.sh, tests/dsh/run.sh, and test_s2_role_docs.sh. Set RED, GREEN, PROJECT_LINT, PROJECT_CHECKS, and PROJECT_TESTS as environment variables for every role gate, because measure/gates.json holds DSH plugin commands that do not cover this track and never run the OpenCode plugin bun test. Applicability: Review B yes (authorization guard), Review C yes (prompt and marker contract), adversarial yes (marker, role, stage, and I/O attacks), UX browser no (no UI path; PROJECT_DEV_URL empty). Phase risk high. phase_base_sha: capture it once with git rev-parse HEAD in the worktree after the strategy commit and the strategy role gate, before Red starts. Do not use 62bd6b0. Default 1: Red also adds the artifact tests for FR-3, FR-4, and docs (A11), although plan Task 1.2 names FR-1 and FR-5 only. Question D1 for Task 1.5 (default stated in the strategy section 7): bin/install-measure-skill --check exits 1 today with 17 local-edit lines. Only 2 are the orchestrator prompts. The other 15 are 13 role prompts in ~/.config/opencode/agents and 2 SKILL.md files (measure-orchestrator, build-graph). FR-5 "--check exits 0 after the install" cannot hold by copying the two prompts. Option A (default): Task 1.5 passes when the --check output after the install equals the baseline output minus the two orchestrator lines, and the 15 other lines get a planned follow-up card. Option B: widen the track to fold or adopt the 15 files (live shared files, AGENTS.md section 7 three-step go-live). Option C: change the FR-5 wording to "--check names none of the files of this track". Facts changed: none.
+END_MEASURE_AGENT_RESULT

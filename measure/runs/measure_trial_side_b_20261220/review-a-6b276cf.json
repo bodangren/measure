@@ -1,0 +1,74 @@
+{
+  "schema_version": 1,
+  "role": "review-a",
+  "track": "measure_trial_side_b_20261220",
+  "phase": "Phase 1: Trial side b",
+  "baseline_sha": "6b276cff1cd9ca000ca7fe84eb17aa6fa14cc3dc",
+  "role_base_sha": "6b276cff1cd9ca000ca7fe84eb17aa6fa14cc3dc",
+  "audited_head_sha": "6b276cff1cd9ca000ca7fe84eb17aa6fa14cc3dc",
+  "phase_base_sha": "c29234a91b69780debc04acc977a92f5e638e3ef",
+  "status": "fail",
+  "summary": "The four checked picks retain trial candidates. Trial reviews use side a only. The new rollout card checks the wrong ref before backups.",
+  "blocking_findings": [
+    "A-R5-1 [Blocker] review-a: measure/tracks/measure_trial_side_b_rollout_20261221/plan.md:9 selects backups with `bin/install-measure-skill --check` before Task 1.2 moves main. The installer defaults to main (bin/install-measure-skill:49,116-119). This check omitted the plugin README.md, src/core/guards.ts, src/guard.ts and OpenCode coder-orchestrator.md. The cron can replace the plugin after the fast-forward. Task 1.3 then replaces the coder prompt without a backup. Use `bin/install-measure-skill --ref measure/trial_side_b_20261220 --check` before moving main. Verify each changed target against its backup. Match the suffix to FR-6 and L2: the card says 20261221, but both require 20261220."
+  ],
+  "nonblocking_findings": [
+    "A-R5-2 [Nit] review-a: agents/measure-orchestrator.md:227, tests/dsh/test-trial-side-b-prompt-fixes.sh:56-57 and plan.md:39 incorrectly say a plain pick loses trial candidates for all four roles. The live trialFirst rule maps plain Green to test (ra-quota:6498-6513,7709-7715). Keep all four explicit checks. Qualify the explanation and F1e to avoid requiring a false claim.",
+    "A-R5-3 [Nit] review-a: measure/tracks/measure_trial_side_b_20261220/plan.md:40-42 cites d9ee8f8 for the transfers. That commit records the adversarial rerun. The closeout checker accepts the SHA format, but the rollout card first exists at 6ae1033. Cite 6ae1033 for the transfers and keep d9ee8f8 as the review reference."
+  ],
+  "evidence": [
+    "HEAD equals the role base and audited SHA. The phase base is an ancestor. The phase diff covers 29 files. The fifth fix changes 10 files. metadata.json:11 records the escalation. No CONTEST item came with this brief.",
+    "F1: The duel parser accepted red gate, green test, small test and record gate from agents/measure-orchestrator.md:227. Each candidate passed duellib.challenger with the declared check. Each failed with explicit none in the challenger context.",
+    "duel:949-970,1041-1069,1838-1842 forwards the check to the offer and requests the trial list. duellib.py:598-609,951-956 admits checked makers. The local trialMakerRoles mode is all. Eligibility does not guarantee a draw.",
+    "The read-only trial_first_checked replay returned none, test, none, none for plain red, green, small and record respectively. The phase acceptance report also identifies Green as the exception.",
+    "F2: duellib.ship at duellib.py:1040-1053 applied only side a across all nine trial review pairs. An ordinary pass/fail pair applied fail. The separate rules at agents/measure-orchestrator.md:233 agree.",
+    "F3: plan.md:37 marks the old rule superseded. spec.md:35, test-strategy.md:156 and rollout Task 1.3 exclude unrelated drift from the check.",
+    "F4: spec.md:44, plan.md:7,43 and rollout plan.md:5-13 put final acceptance before branch closeout and rollout. Backups precede the fast-forward, but the default check compares the old source.",
+    "Both read-only installer checks exited 1. Default main (62bd6b0) named two in-scope Measure prompts. The branch check named those two, three different plugin files and one unstamped coder prompt. Neither check reported a skipped target.",
+    "The installed plan_closeout_feedback returned an empty list. Each isolated Task 1.5-1.7 without its SHA tokens failed the control. This is a plan check, not final acceptance or proof of rollout.",
+    "A3: test-trial-side-b-install.sh:35-50,148-164 parses labeled counts. The fixture reported source: 14 and installed: 14 for both targets. The role documentation suite confirmed 14 roles.",
+    "A4: The missing Measure prompt produced 15 failures. Each missing checked command failed its own assertion. Removing the trial remediation instruction failed F2b. Both parity assertions failed when either trial export was absent from all three source views.",
+    "A5: The ten new prompt checks failed against the prompt at 6ae1033 and passed against the prompt at 7e25ef2. The latter and HEAD share the same agent, plugin, installer and test trees. jr-green-6ae1033.log supports the Green results.",
+    "Tasks 1.1-1.4 trace to 557cd8c, 0e2cdfd, 204988b and 31a6451. The original PM test and three Green guard sources match ddf2e7a at their cited commits. mid-red-c29234a.log and jr-green-7697e64.log confirm the original failures and passes.",
+    "Graph Caller Check: Pass. An in-memory repo-graph scan covered 38 plugin files. Guard.onToolBefore calls roleSpawnOf, roleSpawnDecision and Guard.trialEvidence. The evidence argument is optional. Guard.trialEvidence and trialSideB call duelSideBId.",
+    "The hook registration at src/index.ts:29-30 and constant references at src/guard.ts:351,358 confirm wiring. The remediation changed no TypeScript. The earlier A-ID1 comment stays with measure/tech-debt.md at closeout, not Green.",
+    "Graph checkpoint: no-report-warranted. The open and closed searches for callers const returned no hits. The graph resolved the function callers. Source inspection confirmed the path constants. No utility defect affected the audit."
+  ],
+  "commands": [
+    "git rev-parse HEAD; git merge-base --is-ancestor c29234a HEAD; git diff --check c29234a91b69780debc04acc977a92f5e638e3ef..6b276cff1cd9ca000ca7fe84eb17aa6fa14cc3dc; git diff d9ee8f8..6b276cf; git branch --contains 204988b: only the trial branch contains Green.",
+    "git show --stat d9ee8f8; git show --stat 6ae1033; git ls-tree at both commits for the rollout plan: absent then present.",
+    "heavy-run.sh -c: bash plugins/dsh-measure-guard/scripts/check-parity.sh && bash plugins/opencode-measure-guard/scripts/check-parity.sh && (cd plugins/opencode-measure-guard && bun test) && bash tests/dsh/run.sh && bash tests/spec_review_gate/run.sh test_s2_role_docs.sh: exit 0, parity ok twice, Bun 338 pass 0 fail, DSH 18 passed 0 failed, role docs PASS=90 FAIL=0.",
+    "heavy-run.sh -c: Python -B read-only duel._parse_opts, duellib.rotation_kind, challenger, ship and ra-quota trial_first_checked replay: four checked makers eligible, nine trial verdicts and one ordinary control passed.",
+    "heavy-run.sh -c: Replay tests/dsh/test-trial-side-b-prompt-fixes.sh with in-memory prompt paths. Old PASS=12 FAIL=10 exit 1; current PASS=22 FAIL=0 exit 0. Missing prompt and five mutations exited 1.",
+    "heavy-run.sh -c: bash bin/install-measure-skill --check and bash bin/install-measure-skill --ref HEAD --check: both exit 1, four additional in-scope paths at HEAD. No install or live duel ran.",
+    "heavy-run.sh -c: Python -B plan_closeout_feedback with current plan and three missing-SHA controls: expected results, exit 0.",
+    "heavy-run.sh -c: Bun replay of hook and remediation parity assertions on in-memory source views: two intact controls passed and four missing-export fixtures failed as expected. The initial probe had a bracket typo. The corrected probe exited 0.",
+    "heavy-run.sh -c: Bun repo-graph scanAndPersist, runCallers and runImpact with SQLite :memory: and the plugin tsconfig: exit 0. rg confirmed literal path consumers. gh issue list --repo bodangren/repo-graph for open and closed callers const: no matches.",
+    "measure_interphase_checks.py role-gate --role review-a --baseline 6b276cff1cd9ca000ca7fe84eb17aa6fa14cc3dc: exit 1 on the audit verdict and A-R5-1."
+  ],
+  "changed_files": [
+    "agents/measure-orchestrator.md",
+    "measure/tracks.md",
+    "measure/tracks/measure_trial_side_b_20261220/metadata.json",
+    "measure/tracks/measure_trial_side_b_20261220/plan.md",
+    "measure/tracks/measure_trial_side_b_20261220/spec.md",
+    "measure/tracks/measure_trial_side_b_20261220/test-strategy.md",
+    "measure/tracks/measure_trial_side_b_rollout_20261221/index.md",
+    "measure/tracks/measure_trial_side_b_rollout_20261221/metadata.json",
+    "measure/tracks/measure_trial_side_b_rollout_20261221/plan.md",
+    "tests/dsh/test-trial-side-b-prompt-fixes.sh"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "retry_implementation",
+  "confidence": "high",
+  "route": "openai/gpt-6.3-astra#high",
+  "ratings": [
+    {"axis":"correctness","score":3,"evidence":"The four maker checks work, but rollout plan.md:9 misses four backup targets before main moves."},
+    {"axis":"test_meaning","score":4,"evidence":"The old prompt failed all ten new checks, but F1e requires an incorrect explanation of the plain Green pick."},
+    {"axis":"scope_discipline","score":5,"evidence":"git diff --name-only d9ee8f8..6b276cf lists only the prompt, its contract tests and the requested records."},
+    {"axis":"evidence_quality","score":3,"evidence":"The replay supports the test results at plan.md:39, but git ls-tree d9ee8f8 shows no rollout card for Tasks 1.5-1.7."}
+  ]
+}

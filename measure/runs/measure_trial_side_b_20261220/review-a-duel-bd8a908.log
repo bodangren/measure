@@ -1,0 +1,14 @@
+MEASURE_AGENT_RESULT
+run_id: 13254
+role: measure-review-a-correctness
+status: pass
+track: measure_trial_side_b_20261220
+phase: Phase 1: Trial side b
+commits: none
+tests_run: Both parity checks, OpenCode Bun, DSH shell and Node, installer, and role docs pass. F9 Red replay: one expected failure. Five trial suites: 127 pass.
+files: review-a-duel-bd8a908.json, review-a-duel-bd8a908.log
+plan_updates: none
+known_failures: none
+handoff: F9 is closed. All 174 stored callers match. Route A-ID-DOC to measure/tech-debt.md at closeout. Keep the install and live smoke tasks deferred until acceptance.
+dispositions: none
+END_MEASURE_AGENT_RESULT

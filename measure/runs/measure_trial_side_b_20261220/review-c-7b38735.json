@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "role": "review-c",
+  "route": "openai/gpt-6.3-astra#high",
+  "track": "measure_trial_side_b_20261220",
+  "phase": "Phase 1: Trial side b",
+  "phase_base_sha": "c29234a91b69780debc04acc977a92f5e638e3ef",
+  "role_base_sha": "7b38735b37c3ca6be63140b5db5b088ef7f16316",
+  "audited_head_sha": "7b38735b37c3ca6be63140b5db5b088ef7f16316",
+  "baseline_sha": "7b38735b37c3ca6be63140b5db5b088ef7f16316",
+  "contract_applicability": "applicable",
+  "ux_applicability": "not_applicable",
+  "webbridge_status": "not_run",
+  "webbridge_evidence": {"screenshots": [], "accessibility_snapshots": [], "interactions": []},
+  "status": "fail",
+  "summary": "The new allowlist rejects OpenCode automation child sessions. The guard refused a valid trial review even when the caller and the session matched. All 165 stored callers matched the allowlist. The database sample did not include the automation form.",
+  "blocking_findings": [
+    "F9 [Blocker] review-c: plugins/opencode-measure-guard/src/guard.ts:78,367-369 rejects the OpenCode automation session form ses_aut_<id>_<run>. Rationale: OpenCode 2.3.2 generates this form for a child session when an automation targets a subagent. The duel tool preserves it. With equal IDs and an open trial duel, onToolBefore returned 'not an approved route' instead of the FR-7 approval and note. Cover the automation form and preserve exact equality and malformed-ID refusals."
+  ],
+  "nonblocking_findings": [],
+  "evidence": [
+    "HEAD equals both supplied role and audit SHAs. The phase base is an ancestor. The full phase diff includes both prompts and the guard. Test strategy sections 1 and 6 require contract review, not browser review.",
+    "Only 824234f changed product code in b2f3e03..7b38735. It added the expression at guard.ts:78 and used it at lines 367-368. The previous check accepted both generated forms when equal. No prompt changed since d2fdc96.",
+    "plugins/opencode-measure-guard/package.json:18 pins @opencode/plugin 2.3.2. Its package.json:84 pins @opencode/schema 2.3.2. The plugin type in dist/promise/tool.d.ts:36-38 gives execute.before a Session.ID. src/index.ts:29 forwards the event unchanged. src/guard.ts:215 passes event.sessionID to trialEvidence.",
+    "In ~/.bun/install/cache/@opencode/schema@2.3.2@@@1/dist/, session-id.js:4-5 and identifier.js:2-3,20-24 generate ordinary IDs. automation.js:8-10,47-55 generates a distinct child ID with runSessionID(id, run). It recognizes that form with isRunSession. automation.d.ts:73 declares a numeric run and a SessionID result.",
+    "/home/daniebo/Desktop/advantage-pr/scripts/jobs/duel:137-139 returns OPENCODE_SESSION_ID or OPENCHAMBER_SESSION_ID unchanged. Lines 1962-1969 insert that value as caller for an offered duel. Line 1998 supplies the side b marker.",
+    "The read-only snapshot had 165 rows, 10 distinct callers and 18 trial rows. All callers had 30 characters and matched. The current OPENCODE_SESSION_ID matched. This sample cannot establish the complete host contract.",
+    "For each environment variable, the actual _caller function preserved 200 of 200 generated IDs. The guard expression accepted 100 of 100 ordinary IDs and 0 of 100 automation IDs.",
+    "The SDK generated ses_aut_29493d48b001vSZDYdteeNhf48_1 with runSessionID(ID.create(), 1). isRunSession returned true. This was a generated ID, not a production duel or a live spawn.",
+    "An in-memory hook probe used one open review-c trial row, stage trial, repos all, matching route, and the marker Duel: d-100 side b. Each caller equaled its event ID. The ordinary control produced the trial note naming d-100. The automation ID produced 'not an approved route'. The probe used real SQLite queries and substituted the file inputs and database location in process.",
+    "The five trial suites passed. trial-side-b-session-class.test.ts:86-110 checks ses_abc, a mismatch, and malformed forms. It omits the second host generator. The Green log jr-green-269b315.log:5 records eight failures before the fix.",
+    "F9 concerns lines added by 824234f, not an unrelated late finding. The third remediation round has ended. Escalate under contracts.md:158-168. No CONTEST item or new out-of-scope finding arose. Tasks 1.5 and 1.6 still require installation and live smoke evidence."
+  ],
+  "commands": [
+    "git rev-parse HEAD; git status --short; git merge-base --is-ancestor c29234a91b69780debc04acc977a92f5e638e3ef HEAD: matching SHA, clean, ancestor confirmed.",
+    "git diff --stat c29234a91b69780debc04acc977a92f5e638e3ef..HEAD: 25 files. git diff b2f3e03..HEAD: four files. git diff --stat d2fdc96..HEAD -- agents/: empty.",
+    "python3 -c using sqlite3.connect on ~/.local/state/ra-quota/duels/duels.sqlite?mode=ro with uri=True: SELECT caller, state, b_class FROM duel; 165 matches and no mismatches.",
+    "node --input-type=module -e with cached @opencode/schema 2.3.2 and effect 4.1.0: SessionID.create() and Automation.runSessionID(Automation.ID.create(), i+1) each ran 100 times. Python executed duel:137-139 for both environment paths. The expression from guard.ts accepted 100 ordinary and zero automation IDs per path.",
+    "bun --no-install -e with Guard.onToolBefore and in-memory SQLite: two reads, one ordinary approval, one unexpected automation refusal. An initial probe made zero reads and failed its control. The corrected probe retained the original SQLite constructor before substituting the database location.",
+    "/home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c 'cd /home/daniebo/Desktop/measure-wt-trial-side-b-track/plugins/opencode-measure-guard && bun test --timeout 30000 tests/trial-side-b*.test.ts': 122 pass, 0 fail, 564 assertions.",
+    "python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py role-gate --repo /home/daniebo/Desktop/measure-wt-trial-side-b-track --role review-c --track measure_trial_side_b_20261220 --phase \"Phase 1: Trial side b\" --baseline 7b38735b37c3ca6be63140b5db5b088ef7f16316 --result-file measure/runs/measure_trial_side_b_20261220/review-c-7b38735.json --log-file measure/runs/measure_trial_side_b_20261220/review-c-7b38735.log: exit 1 for F9."
+  ],
+  "changed_files": [
+    "measure/tracks/measure_trial_side_b_20261220/metadata.json",
+    "measure/tracks/measure_trial_side_b_20261220/plan.md",
+    "plugins/opencode-measure-guard/src/guard.ts",
+    "plugins/opencode-measure-guard/tests/trial-side-b-session-class.test.ts"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": ["F9: The guard refuses the SessionID that OpenCode 2.3.2 generates for automation children, even with an identical duel caller."],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "escalate_human",
+  "confidence": "high",
+  "ratings": [
+    {"axis":"correctness","score":3,"evidence":"The guard.ts:367-369 checks accepted 100 ordinary IDs but rejected all 100 automation IDs from the host SDK."},
+    {"axis":"test_meaning","score":3,"evidence":"The 122 passing tests include real positive and negative controls at trial-side-b-session-class.test.ts:86-110 but omit automation IDs."},
+    {"axis":"scope_discipline","score":5,"evidence":"git diff b2f3e03..HEAD shows only the guard, its test and two track records."},
+    {"axis":"evidence_quality","score":5,"evidence":"The two-read hook probe reproduced F9 with the generated session type from @opencode/schema/dist/automation.js:52-55 and a passing ordinary control."}
+  ]
+}

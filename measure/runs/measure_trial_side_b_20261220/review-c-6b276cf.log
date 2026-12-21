@@ -1,0 +1,12 @@
+MEASURE_AGENT_RESULT
+role: review-c
+status: fail
+track: measure_trial_side_b_20261220
+phase: Phase 1: Trial side b
+commits: none
+tests_run: HEAD matched 6b276cff1cd9ca000ca7fe84eb17aa6fa14cc3dc. Prompt checks passed 22/22 and 28/28. Four dry runs offered trial candidates. Read-only replays checked 18 review pairs, gate costs and effective flags. The review-c gate exited 1 for F10 and F11.
+files_changed: measure/runs/measure_trial_side_b_20261220/review-c-6b276cf.json, measure/runs/measure_trial_side_b_20261220/review-c-6b276cf.log
+plan_updates: none
+known_failures: F10: Missing gate run IDs prevent red and record from selecting side b. F11: The prompt and F1e misstate Green's plain-pick default.
+handoff: ra-quota run_id: 13283. Escalate F10 and F11 under the round limit before routing to Green. Send F12 to measure/tech-debt.md. No real duel ran.
+END_MEASURE_AGENT_RESULT

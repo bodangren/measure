@@ -1,0 +1,110 @@
+{
+  "schema_version": 1,
+  "status": "pass",
+  "summary": "Re-review of phase 1 at d2fdc96 passes. Every round-1 finding (A-F1, A-F2, A-F3, A-F4, B-F1, B-F2, B-F4, C-F1, C-F2, C-F3, C-F4) is closed by code and by a test that fails without it. Four mutation fixtures prove the A4 property: a stale third guard copy fails both parity checks and the remediation test, an unanchored marker fails the marker cases, a reverted caller binding fails the six caller deny cases, and a reverted role-aware note and refusal hint fail their cases. All gates exit 0 at HEAD, the Red command exits 1 at 0e2cdfd and at b5959de with only the caller deny cases failing, and a read-only probe on the live duel database returns null, d-13157, null. One new nonblocking finding: the Task 1.4 plan evidence still claims both prompts are byte equal to 2ecf71921, which the remediation commit 89b13c9 made false.",
+  "blocking_findings": [],
+  "nonblocking_findings": [
+    "F1 [Major] plan: The Task 1.4 evidence still says that agents/measure-orchestrator.md and agents/coder-orchestrator.md are byte equal to 2ecf71921 of the advantage-pr prompts branch. The remediation commit 89b13c9 changed both prompt files, so the claim no longer holds at HEAD. Rationale: the sha256 of agents/measure-orchestrator.md at HEAD is 9000fba85bd4eae92a2deea1b6ca2dcbe463943d3547a83107305607eda06085 and the sha256 of 2ecf71921:factory/live/opencode/agents/measure-orchestrator.md is 2068725a57f04073a03ed8c3c8eccc1432018d1220e6faf3cd3b4d45bf7689ed; the diff is one line in each file. FR-5 still holds because this repo stays the install source, but the plan must record the divergence before Task 1.5 copies the repo copy over the installed prompts. The line is outside the lines that the remediation changed, so the re-review scope rule makes the finding nonblocking."
+  ],
+  "evidence": [
+    "Provenance: HEAD is d2fdc96d54d993c687565251e4a1b544811525c6 and equals role_base_sha and audited_head_sha; phase_base_sha is c29234a91b69780debc04acc977a92f5e638e3ef; the worktree branch is measure/trial_side_b_20261220 and the tree is clean.",
+    "The phase diff c29234a..d2fdc96 holds 22 files: the three guard copies, the two orchestrator prompts, bin/install-targets.tsv, three doc files, the track plan and spec, the registry row, the follow-up card measure_install_drift_20261220, three new bun test files and three new bash test files.",
+    "A-F1 closed: plugins/dsh-measure-guard/src/core/guards.ts carries the trial code and both parity scripts print parity: ok at HEAD.",
+    "A-F3 closed: plugins/opencode-measure-guard/tests/trial-side-b-remediation.test.ts has the case 'the DSH copy holds the trial symbols and equals the mod copy after the parse import transform' and the case 'the DSH parity check passes'.",
+    "A-F3 failing-first proof: restoring the base DSH copy in a scratch tree makes bash plugins/dsh-measure-guard/scripts/check-parity.sh exit 1 and makes the remediation test file exit 1.",
+    "A-F4 closed: the plan Task 1.3 remediation line names both parity scripts and the DSH package test.",
+    "B-F1 closed: plugins/opencode-measure-guard/src/core/guards.ts:294-305 needs exactly one marker mention line whose trimmed text equals DUEL: d-<id> side b, with DUEL_SIDE_B_LINE_RE anchored at both ends.",
+    "B-F1 failing-first proof: unanchoring DUEL_SIDE_B_LINE_RE in the three copies makes the two marker cases fail, 52 pass and 2 fail.",
+    "B-F2 closed: plugins/opencode-measure-guard/src/guard.ts:340-367 selects the caller column and gives no duel row unless the caller is a non-empty string equal to the spawn session id.",
+    "B-F2 failing-first proof: reverting the caller select and the session compare makes the six caller deny cases fail, 38 pass and 6 fail.",
+    "B-F4 closed: plugins/opencode-measure-guard/src/core/guards.ts:349-353 names the review role and the maker role differently, and never says that side b never decides.",
+    "B-F4 and C-F3 failing-first proof: restoring the old note text and dropping TRIAL_HINT from the three deny texts makes the note case and the deny text case fail, 6 pass and 2 fail.",
+    "C-F1, C-F2 and C-F4 closed: the two prompts name the literal line DUEL: d-<id> side b, say an open or offered duel, and say the rule covers measure-* spawns only.",
+    "C-F1, C-F2 and C-F4 failing-first proof: restoring the pre-89b13c9 prompts makes tests/dsh/test-trial-side-b-prompt-fixes.sh exit 1 with PASS=2 and FAIL=10 of 12 checks.",
+    "C-F3 closed: TRIAL_HINT at plugins/opencode-measure-guard/src/core/guards.ts:308 ends the three deny texts, and the old refusal text stays.",
+    "A3 clean: tests/dsh/test-trial-side-b-install.sh parses counts with labeled_int and labeled_count, and the only digit match in the six new test files is the labeled integer pattern of labeled_int.",
+    "A5 clean: the plan claims hold. The Red command exits 1 at 0e2cdfd, and exits 1 at b5959de with only the six caller deny cases failing, 46 pass and 6 fail. The commit a94e11c and HEAD differ in plan.md only, and both the Red command and the Green command exit 0 at HEAD, so the a94e11c claim holds.",
+    "Live contract: the read-only probe against ~/.local/state/ra-quota/duels/duels.sqlite and ~/.config/ra-quota/stages.json returns null for the stored row, d-13157 for the same row with state open, and null without a marker. The live row d-13157 carries caller ses_e23a0ff03ffeI1CeH94Rg4cE10, so the guard binding matches the duel pick parent session.",
+    "No regression: bun test gives 259 pass and 0 fail over 19 files, tests/dsh/run.sh gives 18 passed and 0 failed, tests/spec_review_gate/run.sh gives 28 suites with PASS=28 and FAIL=0, and node --test plugins/dsh-measure-guard/tests/*.test.js gives 393 pass and 0 fail.",
+    "Contract change coverage: roleSpawnDecision gained an optional fourth parameter, and the only callers are plugins/opencode-measure-guard/src/guard.ts:212, mods/measure-guard/tests/role-spawn.test.ts and plugins/dsh-measure-guard/tests/role-spawn.test.js. The old export DUEL_SIDE_B_RE has no remaining importer.",
+    "Host coverage: the DSH plugin glue plugins/dsh-measure-guard/src/guard.js never calls roleSpawnDecision, so the third core copy carries no spawn path and stays fail closed there.",
+    "Carried open item: review-b B-F3 of round 1, a repeatable side b on one duel, was not routed and stays open. The caller binding of a94e11c limits it to the duel caller session.",
+    "Corroboration of review-b F5: the guard trims with String.prototype.trim, which drops U+FEFF, while duellib.py trims with str.strip, which keeps it. A brief line that starts with U+FEFF passes the guard and does not bind the child."
+  ],
+  "commands": [
+    "git -C /home/daniebo/Desktop/measure-wt-trial-side-b-track rev-parse HEAD -> d2fdc96d54d993c687565251e4a1b544811525c6",
+    "git -C /home/daniebo/Desktop/measure-wt-trial-side-b-track diff --name-only c29234a..d2fdc96 -> 22 files",
+    "PROJECT_LINT='bash plugins/dsh-measure-guard/scripts/check-parity.sh && bash plugins/opencode-measure-guard/scripts/check-parity.sh' -> exit 0, parity: ok twice",
+    "GREEN_TEST_COMMAND='rc=0; (cd plugins/opencode-measure-guard && bun test) || rc=1; bash plugins/opencode-measure-guard/scripts/check-parity.sh || rc=1; bash plugins/opencode-measure-guard/tests/install.sh || rc=1; bash tests/dsh/run.sh || rc=1; bash tests/spec_review_gate/run.sh test_s2_role_docs.sh || rc=1; exit $rc' -> exit 0",
+    "PROJECT_TESTS='rc=0; bash tests/spec_review_gate/run.sh || rc=1; node --test plugins/dsh-measure-guard/tests/*.test.js || rc=1; (cd plugins/opencode-measure-guard && bun test) || rc=1; exit $rc' -> exit 0, 28 suites PASS=28 FAIL=0, 393 pass 0 fail, 259 pass 0 fail",
+    "RED_TEST_COMMAND='cd plugins/opencode-measure-guard && bun test tests/trial-side-b.test.ts tests/trial-side-b-hook.test.ts tests/trial-side-b-remediation.test.ts' at HEAD -> exit 0, 52 pass 0 fail",
+    "RED_TEST_COMMAND at 0e2cdfd -> exit 1",
+    "RED_TEST_COMMAND at b5959de -> exit 1, 46 pass 6 fail, only the caller deny cases",
+    "mutation fixture 1: base DSH copy restored -> check-parity.sh exit 1, trial-side-b-remediation.test.ts exit 1",
+    "mutation fixture 2: DUEL_SIDE_B_LINE_RE unanchored in the three copies -> trial-side-b-remediation.test.ts exit 1, 50 pass 2 fail",
+    "mutation fixture 3: caller select and session compare reverted -> trial-side-b.test.ts and trial-side-b-hook.test.ts exit 1, 38 pass 6 fail",
+    "mutation fixture 4: old note text and no TRIAL_HINT -> trial-side-b-remediation.test.ts exit 1, 6 pass 2 fail",
+    "mutation fixture 5: pre-89b13c9 prompts -> tests/dsh/test-trial-side-b-prompt-fixes.sh exit 1, PASS=2 FAIL=10 of 12 checks",
+    "live read-only probe of the duel database and stages file -> null, d-13157, null"
+  ],
+  "changed_files": [
+    "README.md",
+    "agents/coder-orchestrator.md",
+    "agents/measure-orchestrator.md",
+    "bin/install-targets.tsv",
+    "measure/tech-stack.md",
+    "measure/tracks.md",
+    "measure/tracks/measure_install_drift_20261220/index.md",
+    "measure/tracks/measure_install_drift_20261220/metadata.json",
+    "measure/tracks/measure_install_drift_20261220/plan.md",
+    "measure/tracks/measure_trial_side_b_20261220/plan.md",
+    "measure/tracks/measure_trial_side_b_20261220/spec.md",
+    "mods/measure-guard/hooks/guards.ts",
+    "plugins/dsh-measure-guard/src/core/guards.ts",
+    "plugins/opencode-measure-guard/README.md",
+    "plugins/opencode-measure-guard/src/core/guards.ts",
+    "plugins/opencode-measure-guard/src/guard.ts",
+    "plugins/opencode-measure-guard/tests/trial-side-b-hook.test.ts",
+    "plugins/opencode-measure-guard/tests/trial-side-b-remediation.test.ts",
+    "plugins/opencode-measure-guard/tests/trial-side-b.test.ts",
+    "tests/dsh/test-trial-side-b-install.sh",
+    "tests/dsh/test-trial-side-b-prompt-fixes.sh",
+    "tests/dsh/test-trial-side-b-prompts.sh"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "none",
+  "confidence": "high",
+  "role": "review-a",
+  "track": "measure_trial_side_b_20261220",
+  "phase": "Phase 1: Trial side b",
+  "phase_base_sha": "c29234a91b69780debc04acc977a92f5e638e3ef",
+  "role_base_sha": "d2fdc96d54d993c687565251e4a1b544811525c6",
+  "audited_head_sha": "d2fdc96d54d993c687565251e4a1b544811525c6",
+  "baseline_sha": "d2fdc96d54d993c687565251e4a1b544811525c6",
+  "route": "minimax-cn-coding-plan/MiniMax-M3.1-Flash",
+  "ratings": [
+    {
+      "axis": "correctness",
+      "score": 4,
+      "evidence": "plugins/opencode-measure-guard/src/core/guards.ts:294-305 and src/guard.ts:340-367 implement FR-1 as the spec writes it, and the live read-only probe returns null, d-13157, null; the untested edge is the U+FEFF trim divergence that review-b F5 names."
+    },
+    {
+      "axis": "test_meaning",
+      "score": 4,
+      "evidence": "Four mutation fixtures make the marker, caller, note and prompt tests fail, so the claims are not vacuous; the U+FEFF edge of the guard and the duel tool has no case."
+    },
+    {
+      "axis": "scope_discipline",
+      "score": 5,
+      "evidence": "git diff --name-only c29234a..d2fdc96 holds 22 files and every one is a file the plan lists for phase 1, including the follow-up card that the amended FR-5 names."
+    },
+    {
+      "axis": "evidence_quality",
+      "score": 5,
+      "evidence": "Every claim names a command result or a file line, for example the b5959de run with 46 pass and 6 fail and the sha256 pair of the two prompt copies."
+    }
+  ]
+}

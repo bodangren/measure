@@ -1,0 +1,49 @@
+review-b (security) audit at c6098474e38598d0e3b4719565c328012ba7956c
+Track: measure_trial_side_b_20261220, Phase: "Phase 1: Trial side b" (P1)
+phase_base_sha: c29234a91b69780debc04acc977a92f5e638e3ef
+role_base_sha: c6098474e38598d0e3b4719565c328012ba7956c
+audited_head_sha: c6098474e38598d0e3b4719565c328012ba7956c
+security_applicability: applicable (test strategy section 1 says Review B applies; the diff widens a guard authorization decision)
+
+Verdict: FAIL (two blocking findings, retry_implementation to Green)
+
+Gates run (no redirection):
+- heavy-run.sh -c "(cd plugins/opencode-measure-guard && bun test)" -> 243 pass, 0 fail, 887 expect() calls
+- heavy-run.sh -c "bash plugins/opencode-measure-guard/scripts/check-parity.sh" -> parity: ok
+
+Read-only probes (never wrote the real files):
+- ~/.local/state/ra-quota/duels/duels.sqlite: journal_mode delete; columns include caller; 0 open/offered rows without caller; open row d-13142 is role coder, b_class free; no open trial duel; no -wal/-shm/-journal created.
+- ~/.config/ra-quota/stages.json unchanged (mtime 2026-12-20 19:13); 20 routes; trial records present.
+- ~/.config/ra-quota/routes.json: trialMakerRoles mode all, trialRotation mode repo minSides 10.
+
+What is good:
+- SQL is parameterized (`WHERE id = ?`), no brief text in SQL.
+- SQLite opens with { readonly: true }, closes in finally; readFile only; no writes (H5).
+- Fail closed: missing/locked/malformed stages.json, DB, table, or column -> null -> refuse (H4).
+- Exact match on model, role, b_class trial, state open/offered; stage trial; repos all or includes duel.repo.
+- Prototype model keys refuse; parity check passes; note names the duel id.
+- Maker roles are constrained to the duel role/route; repos scopes the route to the duel repo (spec FR-1).
+
+Blocking findings:
+F1 [Blocker] review-b: Marker match is an unanchored substring and first match only (guards.ts:271,281-285), so a brief that quotes another duel's marker, spans lines, or holds two markers is allowed; FR-1 says "the line", and duellib.py:_has_marker:1153-1195 requires a whole trimmed line. Fix: exactly one trimmed line equal to `Duel: d-<id> side b`; deny on zero or multiple markers; add tests.
+F2 [Blocker] review-b: No caller binding (guard.ts:212 passes only prompt; guard.ts:349 selects no caller). Any session with subagent permission for measure-* can start side b of an open/offered duel by pasting its marker. DB rows carry caller and the hook has event.sessionID. Fix: select caller and require duel.caller === event.sessionID (deny when null); optionally require session repo equals duel.repo; stay read-only. Note: for maker roles trialMakerRoles is live and duellib.ship:1039-1061 can return ship b, so this is not only a ranking concern.
+
+Nonblocking findings:
+F3 [Major] review-b: Same-caller repeat side b is possible because the guard is read-only (NFR, H5) and cannot consume the duel; bounded by duel state/sweep; nonblocking once F2 binds caller. Document it.
+F4 [Major] review-b: Allow note says "never decides" for all roles, but maker trial side b can ship (duellib.py:1039-1061); test-strategy and README repeat the unqualified claim (A6). Fix wording; confirm maker trial ship policy with orchestrator/user.
+
+A2 not applicable (no publish status flip in this diff). A6: tracks.md makes no "resolved" claim; plugin README overstates the line check and caller boundary, noted in F1/F4.
+
+MEASURE_AGENT_RESULT
+run_id: 13144
+role: review-b
+status: complete
+track: measure_trial_side_b_20261220
+phase: Phase 1: Trial side b
+commits: none
+tests_run: heavy-run.sh -c "(cd plugins/opencode-measure-guard && bun test)" -> 243 pass, 0 fail; heavy-run.sh -c "bash plugins/opencode-measure-guard/scripts/check-parity.sh" -> parity: ok
+files_changed: measure/runs/measure_trial_side_b_20261220/review-b-c609847.json, measure/runs/measure_trial_side_b_20261220/review-b-c609847.log
+plan_updates: none
+known_failures: none
+handoff: FAIL. Route F1 (anchor marker to one whole line, reject multiple markers) and F2 (bind duel.caller to event.sessionID) to Green; F3 and F4 are nonblocking. Result JSON at measure/runs/measure_trial_side_b_20261220/review-b-c609847.json.
+END_MEASURE_AGENT_RESULT

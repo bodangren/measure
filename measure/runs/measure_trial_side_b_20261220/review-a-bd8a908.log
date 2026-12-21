@@ -1,0 +1,25 @@
+Review A, duel d-13253 side a. Route: openai/gpt-6.3-astra#high.
+Phase: c29234a91b69780debc04acc977a92f5e638e3ef..bd8a908b541525056d183341e8a0fcf447949f35. Re-review: 7b38735..bd8a908.
+I confirmed HEAD and the escalation. No CONTEST item came with this review.
+I replayed the session tests and guard from 6c251fd in memory. Only the equal automation control failed before the fix.
+The mutation removed exact equality and allowed empty segments. It broke five denials, including all four new ones.
+The read-only snapshot had 174 rows, 23 trial rows and 10 distinct callers. All matched. None used the automation form.
+I used the SDK ascending and descending generators with the host ID formats in a temporary strict hook fixture.
+The probe checked the note for d-100, the refusal text and the database hash. It gave 52 approvals and 156 refusals as expected.
+The code-point sweep checked four positions. Both missing-export fixtures failed for each missing symbol. The JSON lists the gate results and probe corrections.
+Graph Caller Check: Pass. The graph traced the two expression tests to Guard.trialEvidence. I confirmed the hook registration at src/index.ts:29.
+Graph checkpoint: no-report-warranted. The open and closed searches for callers hook in bodangren/repo-graph returned no matches. I found no utility defect.
+A-ID1 concerns an old test comment, not a wrong product result. Route it to measure/tech-debt.md at closeout.
+
+MEASURE_AGENT_RESULT
+role: review-a
+status: pass
+track: measure_trial_side_b_20261220
+phase: Phase 1: Trial side b
+commits: none
+tests_run: Both parity checks passed. Bun passed 334 tests, including 127 trial tests. DSH passed 18 suites. Node passed 393 tests. The installer and 90 role checks passed.
+files_changed: measure/runs/measure_trial_side_b_20261220/review-a-bd8a908.json and .log
+plan_updates: none
+known_failures: No product failures. A-ID1: The test header still describes the old ID form.
+handoff: ra-quota run_id: 13253. F9 passes. All 174 recorded callers matched. Route A-ID1 to measure/tech-debt.md, not Green.
+END_MEASURE_AGENT_RESULT

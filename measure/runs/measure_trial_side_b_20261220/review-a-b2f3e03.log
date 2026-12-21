@@ -1,0 +1,46 @@
+Review A, round 4. HEAD and role base: b2f3e034e751f07176b14b46d3b329be1537dd71.
+Phase base: c29234a91b69780debc04acc977a92f5e638e3ef. Re-review: 890b5f7..b2f3e03.
+
+ADV-2 reproduction at HEAD:
+I used the strict hook fixture in plugins/opencode-measure-guard/tests/trial-side-b-adversarial.test.ts.
+The in-memory probe ran the positive control at line 90 before the following loop.
+
+for (let n = 0; n < 0x110000; n++) {
+  const c = String.fromCodePoint(n)
+  if (!/\p{White_Space}/u.test(c)) continue
+  change("UPDATE duel SET caller = ?", c)
+  await refuse({ ...event(), sessionID: c })
+}
+
+The probe collected all errors instead of stopping at the first error.
+Result: 24 denials, 1 approval. U+0085 produced this error:
+Expected a refusal, got: done
+measure-guard: "fixture/trial#high" is a stage trial route and the side b of duel d-100, so the guard allowed it. The side b of a review duel ranks the route only.
+
+JavaScript trim() retains U+0085. The new checks at src/guard.ts:364-366 treat two identical whitespace-only strings as a session.
+This needs malformed values on both sides. The original ADV-2 case has the same precondition.
+The remediation changed these lines. This is an incomplete ADV-2 fix, not a request for a new feature.
+The round limit still applies. The retry recommendation identifies the implementation owner, not permission for another round.
+
+The 812b27f replay loaded the guard, core and test file from git show into Bun.
+It used the test callbacks, beforeEach, afterEach and Bun assertions. Only the four new cases failed.
+At HEAD, the adversarial file passed all 33 cases. The full Bun run passed 292 tests.
+The focused four-file run timed out once on the other-route matrix. The same command then passed 85 tests.
+Both parity scripts, the DSH suites, the installer and the role documentation passed.
+An in-memory fixture removed the trial exports from all three copies. Both symbol assertions failed as expected.
+The repo-graph in-memory scan confirmed the callers. The brief probe confirmed unchanged picture decisions and route trimming.
+The initial repo-graph stats command found no schema and created an empty graph.db. A subsequent git status showed no untracked file.
+The open and closed issue searches for 'stats missing database' returned no matches. Graph checkpoint: no-report-warranted for caller analysis; the skill requires an existing graph for stats.
+
+MEASURE_AGENT_RESULT
+role: review-a
+status: fail
+track: measure_trial_side_b_20261220
+phase: Phase 1: Trial side b
+commits: none
+tests_run: Both parity checks passed. Bun passed 292 tests, DSH passed 18 suites, and Node passed 393 tests. The four-file retry passed 85 tests. The Unicode probe failed for U+0085.
+files_changed: measure/runs/measure_trial_side_b_20261220/review-a-b2f3e03.json and .log
+plan_updates: none
+known_failures: ADV-2: The guard approved d-100 when caller and sessionID each contained only U+0085.
+handoff: ra-quota run_id: 13174. ADV-1 and ADV-3 pass. Apply the round limit to ADV-2. Route F1 to measure/tech-debt.md, not Green.
+END_MEASURE_AGENT_RESULT

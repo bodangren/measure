@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "role": "review-c",
+  "route": "deepseek/deepseek-flash#high",
+  "track": "measure_trial_side_b_20261220",
+  "phase": "Phase 1: Trial side b",
+  "phase_base_sha": "c29234a91b69780debc04acc977a92f5e638e3ef",
+  "role_base_sha": "bd8a908b541525056d183341e8a0fcf447949f35",
+  "audited_head_sha": "bd8a908b541525056d183341e8a0fcf447949f35",
+  "baseline_sha": "bd8a908b541525056d183341e8a0fcf447949f35",
+  "contract_applicability": "applicable",
+  "ux_applicability": "not_applicable",
+  "webbridge_status": "not_run",
+  "webbridge_evidence": {"screenshots": [], "accessibility_snapshots": [], "interactions": []},
+  "status": "pass",
+  "summary": "F9 is fixed. The session id form accepts the OpenCode automation child id ses_aut_<id>_<run> in the 2.3.2 SDK and in the 2.6.5 runtime form when the duel caller equals the session. The ordinary form, the OpenChamber workflow id, all 174 stored callers, and all 18149 stored session ids match. Mismatched callers and malformed forms remain refused.",
+  "blocking_findings": [],
+  "nonblocking_findings": [],
+  "evidence": [
+    "F9 withdrawn: HEAD bd8a908 equals role_base_sha and audited_head_sha; phase_base c29234a is an ancestor; working tree clean.",
+    "git diff 7b38735..bd8a908 lists four files: src/guard.ts, tests/trial-side-b-session-class.test.ts, metadata.json, plan.md. Only 252c511 changed product code: line 78 SESSION_ID_RE = /^ses_[0-9A-Za-z]+(?:_[0-9A-Za-z]+)*$/ and the comment at line 77.",
+    "The OpenCode 2.6.5 binary strings hold the SessionID generator o.make('ses_'+q5()) and the automation child generator OSH=(o,c)=>qr.make('ses_'+o+'_'+c), with Automation.ID 'aut_'+Ss(). Both use the 26-character generator (12 hex digits plus 14 base62 characters) at binary offsets 175341969, 176006715 and the identifier function.",
+    "The @opencode/schema 2.3.2 SDK generated 100 ordinary and 100 automation child ids (SessionID.create and Automation.runSessionID). The guard expression from guard.ts accepted 100/100 ordinary and 100/100 automation ids; Automation.isRunSession returned true for the automation sample.",
+    "A probe of the exact 2.6.5 generator accepted 100/100 ordinary ids and 100/100 automation ids (ses_aut_<26>_<run>). The OpenChamber workflow id ses_<64 hex>, the binary fallback ses_<16 hex>, the current OPENCODE_SESSION_ID, and all stored samples matched.",
+    "Read-only probes: 174/174 duel callers in ~/.local/state/ra-quota/duels/duels.sqlite match the new expression (174/174 also matched the old one). All 18149 session ids in ~/.local/share/opencode/opencode.db session_v2 match and all have the ordinary 30-character shape.",
+    "Hook probe with the real Guard: the ordinary control, the 2.3.2 automation id ses_aut_294f844aa002WfSlmuJ8BODS63_1, and the 2.6.5 automation id ses_aut_294f85c65001USEMKISovAeUkg_1 were allowed when caller equaled sessionID, and the note named duel d-100. The same automation id with a different run (ses_aut_294f844aa002WfSlmuJ8BODS63_2), a different ordinary caller, ses__abc, and ses_abc_ were refused with not an approved route.",
+    "The five trial test files pass: 127 pass, 0 fail, 573 expect() calls. Both parity checks print parity: ok. The new tests cover the automation allow control, two automation runs refused, ses__abc, ses_abc_, and ses_aut__1.",
+    "Scope is a re-review of F9 only. No CONTEST item was routed and no kept finding remains. Review C contract scope applies per test-strategy.md:14 (prompt, marker, and guard note contract); UX browser review is not applicable per test-strategy.md:13 and PROJECT_DEV_URL is empty."
+  ],
+  "commands": [
+    "git rev-parse HEAD; git status --short; git merge-base --is-ancestor c29234a91b69780debc04acc977a92f5e638e3ef HEAD: bd8a908b541525056d183341e8a0fcf447949f35, clean, ancestor exit 0.",
+    "/home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c 'cd /home/daniebo/Desktop/measure-wt-trial-side-b-track/plugins/opencode-measure-guard && bun test --timeout 30000 tests/trial-side-b*.test.ts': 127 pass, 0 fail, 573 expect() calls.",
+    "bash plugins/opencode-measure-guard/scripts/check-parity.sh and bash plugins/dsh-measure-guard/scripts/check-parity.sh: parity: ok, both exit 0.",
+    "node --preserve-symlinks --input-type=module -e with @opencode/schema 2.3.2 and effect 4.1.0: 100/100 ordinary and 100/100 automation ids match; 100/100 ordinary and 100/100 automation ids from the 2.6.5 generator replication match; known forms match; malformed forms rejected.",
+    "python3 sqlite3.connect with uri mode=ro on duels.sqlite: 174/174 callers match. Read-only opencode.db session_v2: 18149/18149 ids match.",
+    "bun --no-install -e hook probe on the real Guard: the three allow controls allowed with the d-100 note; the four deny controls refused.",
+    "python3 measure_interphase_checks.py role-gate --repo /home/daniebo/Desktop/measure-wt-trial-side-b-track --role review-c --track measure_trial_side_b_20261220 --phase \"Phase 1: Trial side b\" --baseline bd8a908b541525056d183341e8a0fcf447949f35 --result-file measure/runs/measure_trial_side_b_20261220/review-c-bd8a908.json --log-file measure/runs/measure_trial_side_b_20261220/review-c-bd8a908.log (run from the worktree): PASS: review-c gate passed, exit 0."
+  ],
+  "changed_files": [
+    "measure/tracks/measure_trial_side_b_20261220/metadata.json",
+    "measure/tracks/measure_trial_side_b_20261220/plan.md",
+    "plugins/opencode-measure-guard/src/guard.ts",
+    "plugins/opencode-measure-guard/tests/trial-side-b-session-class.test.ts"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "none",
+  "confidence": "high",
+  "ratings": [
+    {"axis": "correctness", "score": 5, "evidence": "guard.ts:78 matched 100/100 2.3.2 and 2.6.5 automation ids and 174/174 stored callers; the hook allowed the automation control with the d-100 note and refused mismatches."},
+    {"axis": "test_meaning", "score": 4, "evidence": "trial-side-b-session-class.test.ts:95-109 adds the automation allow and mismatch controls plus malformed forms; the 2.6.5 exact-form id is checked by probe, not by a unit test."},
+    {"axis": "scope_discipline", "score": 5, "evidence": "git diff 7b38735..bd8a908 changes only guard.ts line 78, its test, and two track records."},
+    {"axis": "evidence_quality", "score": 5, "evidence": "The SDK, SQLite, hook, and test runs give a measured result for each claim, using the exact SESSION_ID_RE expression from guard.ts:78."}
+  ]
+}

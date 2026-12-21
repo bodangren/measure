@@ -1,0 +1,52 @@
+review-b (security) re-review after the ADV-1 to ADV-3 fix round at b2f3e034e751f07176b14b46d3b329be1537dd71
+Track: measure_trial_side_b_20261220, Phase: "Phase 1: Trial side b"
+phase_base_sha: c29234a91b69780debc04acc977a92f5e638e3ef
+role_base_sha: b2f3e034e751f07176b14b46d3b329be1537dd71
+audited_head_sha: b2f3e034e751f07176b14b46d3b329be1537dd71 (HEAD confirmed current on branch measure/trial_side_b_20261220)
+security_applicability: applicable (test strategy log says Review B applies; the diff changes guard authorization semantics)
+
+Provisional verdict written first: PASS (no blocking findings). Refined after the checks below; verdict stays PASS.
+
+Gates run (no shell redirection, through heavy-run.sh):
+- heavy-run.sh -c "(cd plugins/opencode-measure-guard && bun test)" -> 292 pass, 0 fail, 1128 expect() calls, 20 files
+- heavy-run.sh -c "bash plugins/opencode-measure-guard/scripts/check-parity.sh && bash plugins/dsh-measure-guard/scripts/check-parity.sh" -> parity: ok (twice)
+- heavy-run.sh -c "cd ... && node --test plugins/dsh-measure-guard/tests/*.test.js" -> 393 pass, 0 fail
+
+Fix closure and failing-first:
+- ADV-1 (BOM at marker edges): plugins/opencode-measure-guard/src/core/guards.ts:241-244 firstBrief returns the first non-blank string untrimmed; roleSpawnOf:254 uses firstBrief for the prompt; guards.ts:294 MARKER_EDGE_RE and guards.ts:317 replace line.trim() with line.replace(MARKER_EDGE_RE, ''). An exhaustive 0..0x10FFFF code-point probe confirms the regex strips exactly the 29 Python str.strip() characters; U+FEFF and U+180E are kept. duellib.py:1200-1220 _has_marker returns True for every edge case the guard allows and False for leading, trailing, and middle-line trailing BOM. Hook probes deny both BOM prompts.
+- ADV-2 (blank caller or session): guard.ts:361-368 adds row.caller.trim() !== '' and sessionID.trim() !== ''; a non-string sessionID throws inside the try and the catch at guard.ts:372 returns null. Hook probes deny caller ' ' with session ' ', caller ' ' with the real session, the session with a trailing space, NBSP caller and session, BOM session, and 0x1c session. The suite test at trial-side-b-adversarial.test.ts:126 denies a missing sessionID.
+- ADV-3 (one duel row): guard.ts:357-360 uses .all(id) and accepts a row only when rows.length === 1. Hook probes deny two identical open rows, the open row plus one void row, and all void rows. The test at trial-side-b-adversarial.test.ts:176-181 covers the conflicting-row table.
+- Failing-first proof: extracted the plugin at 890b5f7 to /tmp/opencode/old-adv and overlaid the b2f3e03 tests/trial-side-b-adversarial.test.ts. bun test gives 29 pass, 4 fail: leading BOM, trailing BOM on a middle line, blank caller and blank event, malformed table with conflicting rows, each with "Expected a refusal, got: done". The four cases pass in the full suite at b2f3e03.
+
+Bypass probes on b2f3e03 (bun /tmp/opencode/probe-adv.ts, temporary HOME, real bun:sqlite):
+- Pure duelSideBId (39 cases): allows exact, spaces, tab, VT, FF, 0x1c, NEL, NBSP, U+1680, U+2000, U+200a, U+2028, U+2029, U+202f, U+205f, U+3000 edges and trailing NBSP. Denies leading BOM, trailing BOM, middle-line trailing BOM, U+180E, ZWSP, NBSP after the colon or in side b, VT inside, marker pairs separated by U+2028, U+2029, VT, or 0x1c, a U+2028-separated second mention, CRLF and CR pairs, quoted duplicates, SQL id text, and row lookup for a 400-digit id. Every edge string the guard allows returns True in duellib _has_marker; the guard is equal or stricter (a U+2028 marker pair is denied by the guard although _has_marker returns True).
+- Hook probes: control allow; SQL text in the brief after a valid marker allows and leaves duel row count 1; a caller with a trailing space does not match the plain session and vice versa; two open rows, open plus void, and all-void deny; the DB sha256 is unchanged after every allow and deny.
+- Fail closed: missing or unreadable stages file, malformed JSON, missing DB, garbage DB, and lock cases stay covered by the adversarial suite (292 pass).
+
+Read-only probe of the real files:
+- ~/.local/state/ra-quota/duels/duels.sqlite opened with bun:sqlite { readonly: true }: caller TEXT nullable; 164 rows, 1 open/offered row, 0 rows with null or blank caller; journal_mode delete. sha256, mtime, size of duels.sqlite, stages.json, routes.json and the duels directory listing are unchanged; no -wal/-shm/-journal file created.
+
+Earlier findings:
+- F5 closed by this fix (BOM now refused, matching duellib Python strip).
+- F3 remains accepted nonblocking: the guard is read-only (spec NFR, strategy H5), so one trusted caller session can repeat an open or offered duel; no write is allowed by the spec.
+
+A2: not applicable (no draft -> published status flip in the diff).
+A6: measure/tracks.md makes no resolved security claim; plugins/opencode-measure-guard/README.md:73 states the whole trimmed line exactly once and the duel and stage conditions; the fix matches it and does not overstate.
+
+Scope: git diff --stat 890b5f7..b2f3e03 touches only plan.md, the three guard copies, guard.ts, and trial-side-b-adversarial.test.ts. No new finding outside the changed lines.
+
+Result JSON: measure/runs/measure_trial_side_b_20261220/review-b-b2f3e03.json
+
+MEASURE_AGENT_RESULT
+run_id: 13176
+role: review-b
+status: complete
+track: measure_trial_side_b_20261220
+phase: Phase 1: Trial side b
+commits: none
+tests_run: heavy-run.sh -c "(cd plugins/opencode-measure-guard && bun test)" -> 292 pass, 0 fail; heavy-run.sh -c "check-parity.sh (opencode and dsh)" -> parity: ok twice; node --test plugins/dsh-measure-guard/tests/*.test.js -> 393 pass, 0 fail; old-tree overlay at 890b5f7 -> 29 pass, 4 fail
+files_changed: measure/runs/measure_trial_side_b_20261220/review-b-b2f3e03.json, measure/runs/measure_trial_side_b_20261220/review-b-b2f3e03.log
+plan_updates: none
+known_failures: none
+handoff: PASS at b2f3e03. ADV-1 (Python str.strip marker edges, brief untrimmed), ADV-2 (blank caller or session refused), and ADV-3 (exactly one duel row) are closed with failing-first tests and parity. F5 is closed. F3 remains accepted nonblocking (same-caller repeat on an open duel, inherent to the read-only NFR). No new finding. Result JSON at measure/runs/measure_trial_side_b_20261220/review-b-b2f3e03.json.
+END_MEASURE_AGENT_RESULT

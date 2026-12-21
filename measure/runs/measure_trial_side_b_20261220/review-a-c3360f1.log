@@ -1,0 +1,12 @@
+MEASURE_AGENT_RESULT
+role: review-a
+status: pass
+track: measure_trial_side_b_20261220
+phase: Phase 1: Trial side b
+commits: none
+tests_run: Both parity checks passed. Bun passed 338 tests, DSH passed 18 suites, and the spec gate passed 28 suites. All ten new cases failed before the fix and passed afterward. ADV-4 went from 18 incorrect decisions to zero.
+files_changed: measure/runs/measure_trial_side_b_20261220/review-a-c3360f1.json and .log
+plan_updates: none
+known_failures: No failing gates. A-R7-1: The plan records ADV-4 twice.
+handoff: ra-quota run_id: 13376. FR-9 passes. Route A-R7-1 and any new findings outside the changed lines to measure/tech-debt.md. Include measure_prereq.py in the rollout backups.
+END_MEASURE_AGENT_RESULT

@@ -1,0 +1,82 @@
+{
+  "schema_version": 1,
+  "role": "review-b",
+  "route": "openkodo/deepseek-v4.1-flash-1214#high",
+  "ra_quota_run_id": "13430",
+  "track": "measure_trial_side_b_20261220",
+  "phase": "Phase 1: Trial side b",
+  "phase_base_sha": "c29234a91b69780debc04acc977a92f5e638e3ef",
+  "role_base_sha": "2e267c77d3c716d183bbd47212f7011cbdf33a33",
+  "audited_head_sha": "2e267c77d3c716d183bbd47212f7011cbdf33a33",
+  "baseline_sha": "2e267c77d3c716d183bbd47212f7011cbdf33a33",
+  "security_applicability": "applicable",
+  "status": "fail",
+  "summary": "Fail at 2e267c7 on one blocking fail-open (B-R8-1). The readable-stage path closes PA-R7-4 in all three roleSpawnDecision branches: isTrialStage blocks allowlist approval, trialSideB still requires marker, open/offered duel row, b_class trial, role and route match, and repos coverage, and guard.ts now reads the stage file for every named measure-* spawn. Probes confirm closed paths for the ux vision list, wrong duel role, wrong repo, and role mismatch. But guard.ts:348-356 and guards.ts:372-376 treat a missing, unreadable, or malformed stages.json as isTrialStage=false. Probe P4 shows a review-c spawn of the staged trial route openkodo/subq-savant-1.4#high on the allowlist returns denied=false output=done when stages.json is missing, a folder, or broken JSON. The real routes.json lists staged trial routes in each review role, so the same fallback approves them without a side b duel, which FR-1 forbids. The new test 'allow with no note: the stage file is missing, so the allowlist decides as before' locks in that fail-open. Two nonblocking notes: exact-string stage lookup leaves allowlisted variant aliases of trial models unguarded (N2), and Task 1.10 has no command/exit evidence line (N3). Gates pass: bun test 353 pass 0 fail, both parity checks parity: ok. A2 and A6 do not apply.",
+  "blocking_findings": [
+    "B-R8-1 [Blocker] review-b: plugins/opencode-measure-guard/src/guard.ts:348-356 and plugins/opencode-measure-guard/src/core/guards.ts:372-376 treat a missing, unreadable, or malformed stages.json as isTrialStage=false, so the role allowlist approves a route that stages.json marks trial with no duel. Probe P4 at 2e267c7: with stages.json missing, a folder, or broken JSON, a review-c spawn of the staged trial route openkodo/subq-savant-1.4#high on the fixture allowlist returned denied=false output=done. The real ~/.config/ra-quota/routes.json lists trial routes (openkodo/deepseek-v4.1-flash-1214#high, opendesign/deepseek-v4.1-flash-1214, minimax-cn-coding-plan/DeepSeek-Flash#high) in every review role, so the same fallback approves them without side b. FR-1 allows a stage trial route only as side b of an open duel and requires fail-closed refusal; test-strategy.md section 7 says missing, unreadable, or malformed evidence keeps the refusal. The new test 'allow with no note: the stage file is missing, so the allowlist decides as before' in tests/trial-side-b-allowlist-overlap.test.ts locks in the fail-open. Rationale: the round-8 fix makes the guard depend on stage evidence for every spawn, but its I/O error branch falls back to the pre-fix allowlist decision instead of failing closed."
+  ],
+  "nonblocking_findings": [
+    "N2 [Nit] review-b: plugins/opencode-measure-guard/src/core/guards.ts:352-375 and :396 look up stages.json by exact model-string key, so an allowlisted variant spelling of a trial model without its own stage record is approved by the allowlist without a duel. Probe P2/P3 at 2e267c7: uppercase TRIAL and openkodo/subq-savant-1.4#low on the allowlist returned denied=false output=done. The real routes.json lists minimax-cn-coding-plan/DeepSeek-Flash and openkodo/deepseek-v4.1-flash-1214#low in small/record while their #high siblings are stage trial. Under FR-1's exact routes[model] key these are not stage trial routes, so this is not a fail-open on a readable stage trial route; record it in measure/tech-debt.md for the operator rule that every variant alias of a trial model needs its own stage record or denial. Rationale: exact-string stage lookup is faithful to FR-1 but leaves an input-class gap for model aliases.",
+    "N3 [Nit] review-b: measure/tracks/measure_trial_side_b_20261220/plan.md Task 1.10 line records commit shas fa6c8b6 and 9ede5e0 but no test command, exit code, or pass count, unlike sibling tasks and test-strategy A5. Rationale: record-only gap, not a security behavior; route to measure/tech-debt.md or the phase record, not a Green fix."
+  ],
+  "evidence": [
+    "HEAD identity: git rev-parse HEAD = 2e267c77d3c716d183bbd47212f7011cbdf33a33, equal to role_base_sha and audited_head_sha. phase_base_sha c29234a91b69780debc04acc977a92f5e638e3ef. git diff --check c3360f1..2e267c7 is clean.",
+    "Scope diff c3360f1..2e267c7: plugins/opencode-measure-guard/src/core/guards.ts, plugins/opencode-measure-guard/src/guard.ts, mods/measure-guard/hooks/guards.ts, plugins/dsh-measure-guard/src/core/guards.ts (36 added lines each in the three guards copies), tests/trial-side-b-allowlist-overlap.test.ts (209 lines, committed at fa6c8b6), metadata.json and plan.md. No publish gate and no tracks.md change in this range.",
+    "Fix lines: guard.ts:216-218 computes named = spawn.agent.startsWith('measure-') && spawn.model !== null and calls trialEvidence for every named spawn; :348-383 returns stagesText plus duel row (duel null when no marker or db error). guards.ts:336-349 trialSideB checks marker, duel id/bRoute/role/bClass/state, stage trial, repos; :352-365 stageRecordOf parses stages.json; :372-376 isTrialStage returns false on null trial, null stagesText, null model, or parse error; :396 computes trialRoute; :406, :429, :451 gate allowlist approval on !trialRoute.",
+    "Probe P1 (ux vision list): vision-review allowlist holds TRIAL and review-c only ESTABLISHED. Picture brief spawn of measure-ux-browser-review: no marker denied=true 'not an approved route'; valid duel role review-c with marker denied=false hasNote=true; duel row role vision-review with marker denied=true.",
+    "Probe P4 (blocking B-R8-1): fixture allowlist holds TRIAL and stages.json marks it stage trial. With stages.json missing, replaced by a folder, or text '{broken', measure-review-c-ux-api spawn with TRIAL returns denied=false output=done, so an allowlisted trial route is approved without a duel. Source: guard.ts:352-356 catch returns null; guards.ts:372-376 isTrialStage treats null stagesText as not trial; the new test 'allow with no note: the stage file is missing, so the allowlist decides as before' asserts this.",
+    "Real config: python3 read of ~/.config/ra-quota/stages.json and routes.json lists trial routes openkodo/deepseek-v4.1-flash-1214#high, opendesign/deepseek-v4.1-flash-1214, minimax-cn-coding-plan/DeepSeek-Flash#high in coder, red, green, strategy, review-a, review-b, review-c, adversarial, acceptance, final-acceptance allowlists. With stages.json unreadable, those exact allowlisted trial routes fall to the allowlist path.",
+    "Probe P5/P6 and wrong-repo: stage trial with repos ['other-repo'] and TRIAL on allowlist -> no marker denied=true, with marker denied=true. Duel role review-c for review-b spawn -> denied=true. So trialSideB and the !trialRoute gate fail closed when the stage file is readable.",
+    "Probe P2/P3 (N2): uppercase TRIAL on allowlist and openkodo/subq-savant-1.4#low on allowlist denied=false output=done because stages.json has no record for those strings; exact TRIAL denied=true. Real routes.json has minimax-cn-coding-plan/DeepSeek-Flash (small, record) and openkodo/deepseek-v4.1-flash-1214#low (small, record) with no stage record while their #high siblings are trial.",
+    "Injection/path check: STAGES_FILE is a constant; joinPath(home, STAGES_FILE) uses no spawn data; the model is only a property key after JSON.parse; stageRecordOf and isTrialStage only read record.stage and write nothing; prototype keys in tests/trial-side-b-hook.test.ts deny; no eval, shell, or path from input. Reading the file per named spawn adds one file read and no secret output.",
+    "A2 not applicable: the diff changes no draft or published status and adds no publish gate. A6: measure/tracks.md is unchanged in c3360f1..2e267c7 and holds no new security-state 'resolved' claim; plan Task 1.10 marks the task done with the commit shas only.",
+    "No CONTEST items were routed to this role in this round; my earlier nonblocking N1 (measure_prereq *-duel-* name filter) is still recorded for measure/tech-debt.md at closeout and is outside this diff.",
+    "Scope discipline: git diff --name-status c3360f1..2e267c7 lists only the four guard files, the new overlap test, metadata.json, and plan.md."
+  ],
+  "commands": [
+    "cd /home/daniebo/Desktop/measure-wt-trial-side-b-track && git rev-parse HEAD; git status --short -> 2e267c77d3c716d183bbd47212f7011cbdf33a33",
+    "git diff --stat c3360f1..2e267c7; git diff --name-status c3360f1..2e267c7; git diff --check c3360f1..2e267c7 -> 7 files, check clean",
+    "git diff c3360f1..2e267c7 -- plugins/opencode-measure-guard/src/core/guards.ts plugins/opencode-measure-guard/src/guard.ts -> isTrialStage, stageRecordOf, trialRoute gates, trialEvidence change",
+    "git diff c3360f1..2e267c7 -- mods/measure-guard/hooks/guards.ts plugins/dsh-measure-guard/src/core/guards.ts -> same 36-line guards change in both copies",
+    "python3 -B read of ~/.config/ra-quota/stages.json and routes.json -> trial routes listed in review role allowlists",
+    "heavy-run.sh -c combined at 2e267c7 -> bun test 353 pass, 0 fail, 1271 expect() calls across 22 files (BUN_EXIT=0); parity: ok twice (PARITY1_EXIT=0, PARITY2_EXIT=0); probe 6 pass 0 fail (PROBE_EXIT=0)",
+    "heavy-run.sh probe test measure/runs/measure_trial_side_b_20261220/probe-review-b-2e267c7.test.ts -> P1 no marker denied true, valid duel note true, vision duel denied true; P2 uppercase allowed, exact denied; P3 variant allowed; P4 missing/folder/broken stages allowed; P5 wrong repo denied; P6 role mismatch denied"
+  ],
+  "changed_files": [
+    "mods/measure-guard/hooks/guards.ts",
+    "plugins/dsh-measure-guard/src/core/guards.ts",
+    "plugins/opencode-measure-guard/src/core/guards.ts",
+    "plugins/opencode-measure-guard/src/guard.ts",
+    "plugins/opencode-measure-guard/tests/trial-side-b-allowlist-overlap.test.ts",
+    "measure/tracks/measure_trial_side_b_20261220/metadata.json",
+    "measure/tracks/measure_trial_side_b_20261220/plan.md"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "escalate_human",
+  "confidence": "high",
+  "ratings": [
+    {
+      "axis": "correctness",
+      "score": 3,
+      "evidence": "With a readable stage file, guards.ts:396 and :406/:429/:451 close PA-R7-4 in all three branches and trialSideB still fails closed (probes P1/P5/P6), but missing or malformed stages.json falls back to allowlist approval for allowlisted trial routes (guard.ts:352-356, guards.ts:372-376, probe P4)."
+    },
+    {
+      "axis": "test_meaning",
+      "score": 3,
+      "evidence": "tests/trial-side-b-allowlist-overlap.test.ts (15 cases) proves deny without marker, allow with duel and note, and established-route pass across the three branches, but its missing-stage case asserts allow and no test covers variant aliases (probes P2/P3)."
+    },
+    {
+      "axis": "scope_discipline",
+      "score": 5,
+      "evidence": "git diff --name-status c3360f1..2e267c7 lists only the three guards copies, guard.ts, the new overlap test, metadata.json, and plan.md; no unrelated edits."
+    },
+    {
+      "axis": "evidence_quality",
+      "score": 5,
+      "evidence": "heavy-run gate output (353 pass 0 fail, parity: ok twice) and six probe results are recorded with exact file lines and commands."
+    }
+  ]
+}

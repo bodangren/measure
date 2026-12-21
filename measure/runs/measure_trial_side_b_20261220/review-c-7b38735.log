@@ -1,0 +1,12 @@
+MEASURE_AGENT_RESULT
+role: review-c
+status: fail
+track: measure_trial_side_b_20261220
+phase: Phase 1: Trial side b
+commits: none
+tests_run: bun test --timeout 30000 tests/trial-side-b*.test.ts passed 122/122. The read-only probe matched 165/165 stored callers. The SDK probe matched 100/100 ordinary IDs and 0/100 automation IDs. The hook refused the automation control. The review-c gate exited 1 for F9.
+files_changed: measure/runs/measure_trial_side_b_20261220/review-c-7b38735.json, measure/runs/measure_trial_side_b_20261220/review-c-7b38735.log
+plan_updates: none
+known_failures: F9 [Blocker] guard.ts:78,367-369 rejects ses_aut_<id>_<run> even when the duel caller equals event.sessionID.
+handoff: ra-quota run_id: 13185. Escalate F9 under the round limit. OpenCode 2.3.2 generates this ID for automation children. The FR-7 live smoke remains pending.
+END_MEASURE_AGENT_RESULT

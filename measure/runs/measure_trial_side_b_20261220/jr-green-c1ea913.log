@@ -1,0 +1,24 @@
+Role: measure-jr-green, escalation round (ADV-4, Task 1.9 FR-9). Track: measure_trial_side_b_20261220. Phase: Phase 1: Trial side b.
+phase_base_sha: c29234a91b69780debc04acc977a92f5e638e3ef. role_base_sha: c1ea91392a29497b537c465e70513a5806435c77.
+ra-quota run_id: 13359.
+
+Step 1 (e5e549c): Task 1.9 set [~] and three tests (ten subtests) added to tests/spec_review_gate/test_prereq.py, which the spec_review_gate runner picks up: side a fail plus newer side b pass must be PREREQ FAIL (three roles, two targets); side a missing plus side b pass must be FAIL with "no result file"; side a pass plus newer side b fail must be PASS (three roles). All use temporary git repos. At c1ea913 the run gave 18 tests, 10 failures.
+Step 2 (6ff8801): skills/measure-orchestrator/scripts/measure_prereq.py load_results skips file names that match `*-duel-*.json` (constant DUEL_SIDE_B_GLOB, import fnmatch). The result of a real side b file (review-a-duel-bd8a908.json) has no field that marks side b, so the file name is the only mark; nothing else changed and nothing new is printed on PASS.
+bin/measure-prereq only runs the python script (exec), so it needs no change.
+After the fix test_prereq gives 18 tests OK, and the executable probe of adversarial-f10f016.log gives "cases: 30 incorrect decisions: 0" (run with a temporary HOME and TMPDIR; it calls only the pure ship function of duellib.py).
+Note: the file name rule also hides any other result named like `x-duel-y.json`; the prompt path for side b is the only producer of such names.
+
+GREEN_TEST_COMMAND (with the full tests/spec_review_gate/run.sh) at 6ff8801: exit 0. bun test 338 pass, 0 fail; both parity checks parity: ok; plugins/opencode-measure-guard/tests/install.sh PASS; tests/dsh/run.sh 18 passed, 0 failed; spec_review_gate 28 suites PASS=28 FAIL=0; node --test pass 393, fail 0.
+
+MEASURE_AGENT_RESULT
+role: jr-green
+status: complete
+track: measure_trial_side_b_20261220
+phase: Phase 1: Trial side b
+commits: e5e549c, 6ff8801, plan evidence commit (git log -1)
+tests_run: GREEN_TEST_COMMAND at 6ff8801 exits 0: bun test 338 pass 0 fail; both check-parity.sh parity: ok; plugins/opencode-measure-guard/tests/install.sh PASS; tests/dsh/run.sh 18 passed 0 failed; tests/spec_review_gate/run.sh 28 suites PASS=28 FAIL=0; node --test pass 393 fail 0. test_prereq 18 tests OK. ADV-4 probe: cases 30, incorrect decisions 0.
+files_changed: skills/measure-orchestrator/scripts/measure_prereq.py, tests/spec_review_gate/test_prereq.py, measure/tracks/measure_trial_side_b_20261220/plan.md
+plan_updates: Task 1.9 is [x] with e5e549c and 6ff8801 and an evidence line. No test counts in plan.md.
+known_failures: none
+handoff: ra-quota run_id 13359. ADV-4 closed: measure_prereq.py ignores `*-duel-*.json`. bin/measure-prereq unchanged. No prompt edit was needed. Real HOME, ~/.agents, and /home/daniebo/Desktop/measure were not touched.
+END_MEASURE_AGENT_RESULT

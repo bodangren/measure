@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "role": "review-c",
+  "track": "measure_trial_side_b_20261220",
+  "phase": "Phase 1: Trial side b",
+  "phase_base_sha": "c29234a91b69780debc04acc977a92f5e638e3ef",
+  "role_base_sha": "c3360f19e09826180aff2c60218658a0ed5b1580",
+  "audited_head_sha": "c3360f19e09826180aff2c60218658a0ed5b1580",
+  "status": "pass",
+  "summary": "The FR-9 fix makes measure_prereq.py ignore duel side b JSON results. The prompt names side b files as ROLE-duel-SHORTHEAD.json, which matches the DUEL_SIDE_B_GLOB filter. Deciding result names and jr-green logs do not match the filter. The bin/measure-prereq wrapper and PREREQ output lines are unchanged. The new tests pass and cover the three required masking cases.",
+  "blocking_findings": [],
+  "nonblocking_findings": [],
+  "evidence": [
+    "Audited HEAD c3360f19e09826180aff2c60218658a0ed5b1580 equals role_base_sha and is current (git rev-parse HEAD). phase_base_sha c29234a91b69780debc04acc977a92f5e638e3ef confirmed.",
+    "Scope f10f016..c3360f1 (effective FR-9 diff): e5e549c adds tests in tests/spec_review_gate/test_prereq.py; 6ff8801 adds DUEL_SIDE_B_GLOB='*-duel-*.json' and skips matching files in load_results (skills/measure-orchestrator/scripts/measure_prereq.py:30-31,177-179); c3360f1 records plan evidence only.",
+    "Contract chain: agents/measure-orchestrator.md:233 names side b result/log paths as measure/runs/<track>/<role>-duel-<short-head>.json and .log. That name matches fnmatchcase '*-duel-*.json' exactly.",
+    "Deciding names do not match: review-a/b/c/adversarial/phase-acceptance/final-acceptance results use ROLE-SHORTHEAD.json (no '-duel-'); jr-green logs are .log files and load_results reads only *.json (measure_prereq.py:176).",
+    "bin/measure-prereq is an unchanged wrapper to skills/measure-orchestrator/scripts/measure_prereq.py and was not in the FR-9 diff. PREREQ PASS/FAIL output strings and exit-code behavior are unchanged; only the file-selection filter was added before parsing.",
+    "Tests: python3 -B -m unittest tests.spec_review_gate.test_prereq -v => Ran 18 tests in 3.637s, OK. New cases cover: side b pass does not mask failed side a (review-a/b/c x adversarial,phase-acceptance), side b pass does not replace missing side a, side b fail does not override passing side a."
+  ],
+  "commands": [
+    "git status -sb; git rev-parse HEAD; git rev-parse c29234a91b69780debc04acc977a92f5e638e3ef (confirmed clean worktree on measure/trial_side_b_20261220, HEAD=c3360f1)",
+    "git diff --unified=5 c29234a91b69780debc04acc977a92f5e638e3ef..c3360f19e09826180aff2c60218658a0ed5b1580 -- skills/measure-orchestrator/scripts/measure_prereq.py tests/spec_review_gate/test_prereq.py (reviewed FR-9 code/test diff)",
+    "python3 -B -m unittest tests.spec_review_gate.test_prereq -v (18 tests, OK)"
+  ],
+  "changed_files": [
+    "skills/measure-orchestrator/scripts/measure_prereq.py",
+    "tests/spec_review_gate/test_prereq.py",
+    "measure/tracks/measure_trial_side_b_20261220/plan.md"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "none",
+  "confidence": "high",
+  "route": "opencode/iceman-free",
+  "ratings": [
+    {"axis": "correctness", "score": 5, "evidence": "load_results skips *-duel-*.json before parse (measure_prereq.py:177-179), which matches the prompt's ROLE-duel-SHORTHEAD.json name and leaves deciding ROLE-SHORTHEAD.json selection unchanged."},
+    {"axis": "test_meaning", "score": 5, "evidence": "test_prereq.py adds three duel-side-b cases covering mask, missing-side-a, and override scenarios; python3 -B -m unittest tests.spec_review_gate.test_prereq -v passed (18 OK)."},
+    {"axis": "scope_discipline", "score": 5, "evidence": "FR-9 diff touches only skills/measure-orchestrator/scripts/measure_prereq.py, tests/spec_review_gate/test_prereq.py, and plan evidence (git diff c29234a..c3360f1)."},
+    {"axis": "evidence_quality", "score": 5, "evidence": "HEAD/phase_base confirmed by git rev-parse, contract naming confirmed at agents/measure-orchestrator.md:233, and test command output recorded (18 tests OK)."}
+  ]
+}

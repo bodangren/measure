@@ -4,17 +4,17 @@ This file tracks all major tracks for the Measure project.
 
 ## Active Tracks
 
-- [~] **Track: Trial routes run as duel side b** — *created 2026-12-20*
-  *Link: [./tracks/measure_trial_side_b_20261220/](./tracks/measure_trial_side_b_20261220/)*
-  *Trial routes run as side b of an open duel: measure-guard allows them, both orchestrator prompts run the duels, and one repo source installs both prompts (PM 2026-12-20).*
-
 - [ ] **Track: Fold the 15 drifted installed Measure files into source** — *created 2026-12-20*
   *Link: [./tracks/measure_install_drift_20261220/](./tracks/measure_install_drift_20261220/)*
-  *Fold or adopt the 15 drifted installed Measure files (13 role prompts in ~/.config/opencode/agents and two SKILL.md files) that bin/install-measure-skill --check lists as local edits (follow-up of measure_trial_side_b_20261220, decision D1).*
+  *Fold or adopt the 15 drifted installed Measure files (13 role prompts in ~/.config/opencode/agents and two SKILL.md files) that bin/install-measure-skill --check lists as local edits (follow-up of the trial side b track, decision D1).*
 
 - [ ] **Track: Roll out trial side b: backups, install, smoke, cleanup** — *created 2026-12-21*
   *Link: [./tracks/measure_trial_side_b_rollout_20261221/](./tracks/measure_trial_side_b_rollout_20261221/)*
-  *Roll out trial side b after the closeout of measure_trial_side_b_20261220: dated backups, fast-forward of main and push, install, smoke on an open trial duel, cleanup of worktrees and branches (phase acceptance F4).*
+  *Roll out trial side b after the closeout of the trial side b track: dated backups, fast-forward of main and push, install, smoke on an open trial duel, cleanup of worktrees and branches (phase acceptance F4).*
+
+- [ ] **Track: Maker pair gives Claude to Green first** — *created 2026-12-21*
+  *Link: [./tracks/measure_maker_pair_green_first_20261221/](./tracks/measure_maker_pair_green_first_20261221/)*
+  *Pick the Green route before the Red route so that Claude goes to Green, the role that runs more, and Red excludes the Green family (PM 2026-12-21, P0).*
 
 ---
 
@@ -37,6 +37,10 @@ Cancelled on 2026-10-05. Each `metadata.json` has the reason in `cancel_reason`.
 ---
 
 ## Archived Tracks
+
+- [x] **Track: Trial routes run as duel side b**
+  *Link: [./archive/measure_trial_side_b_20261220/](./archive/measure_trial_side_b_20261220/)*
+  *Adversarial checks passed at 35fa7a0. Off-list trial routes require side b of an open or offered duel. The rollout card covers deployment.*
 
 - [x] **Track: DSH Measure development environment**
   *Link: [./archive/dsh_measure_dev_20261107/](./archive/dsh_measure_dev_20261107/)*

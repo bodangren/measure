@@ -1,0 +1,12 @@
+MEASURE_AGENT_RESULT
+role: review-c
+status: pass
+track: measure_trial_side_b_20261220
+phase: Phase 1: Trial side b
+commits: none
+tests_run: bun test --timeout 30000 tests/trial-side-b*.test.ts passed 127/127 with 573 expect() calls. Both parity checks print parity: ok. The SDK probe matched 100/100 ordinary ids and 100/100 automation ids; the 2.6.5 generator probe matched 100/100 ordinary and 100/100 automation ids. Read-only probes matched 174/174 duel callers, 18149/18149 stored session ids, and the current OPENCODE_SESSION_ID. The hook probe allowed the ordinary and both automation controls with the d-100 note and refused mismatches and malformed forms. The review-c role gate exits 0 with PASS: review-c gate passed.
+files_changed: measure/runs/measure_trial_side_b_20261220/review-c-bd8a908.json, measure/runs/measure_trial_side_b_20261220/review-c-bd8a908.log
+plan_updates: none
+known_failures: none
+handoff: ra-quota run_id: 13255. F9 is withdrawn. The session id form accepts the OpenCode 2.3.2 and 2.6.5 automation child id ses_aut_<id>_<run>, the ordinary form, and the OpenChamber workflow id; mismatched callers and malformed forms stay refused. No CONTEST item remained. Tasks 1.5 and 1.6 still need installation and live smoke evidence.
+END_MEASURE_AGENT_RESULT

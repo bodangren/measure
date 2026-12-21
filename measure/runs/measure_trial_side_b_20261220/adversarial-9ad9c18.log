@@ -1,0 +1,70 @@
+Run 13163. Phase base c29234a. Role base and pre-adversarial HEAD 9ad9c18. Final HEAD 890b5f7.
+The test and record commits do not change the product. Each test uses a temporary HOME and a temporary SQLite file.
+The guard gave this output for all four failures:
+measure-guard: "fixture/trial#high" is a stage trial route and the side b of duel d-100, so the guard allowed it. The side b of a review duel ranks the route only.
+
+The role brief requests the failing tests in the report rather than a failing commit.
+Apply this patch to 890b5f7 in a test worktree. Run bun test tests/trial-side-b-adversarial.test.ts in plugins/opencode-measure-guard through heavy-run.sh.
+The first hunk covers ADV-1. The next two cover ADV-2 and ADV-3.
+BEGIN PROBE PATCH
+--- a/plugins/opencode-measure-guard/tests/trial-side-b-adversarial.test.ts
++++ b/plugins/opencode-measure-guard/tests/trial-side-b-adversarial.test.ts
+@@ -105,6 +105,8 @@
+     ['zero-width space', `\u200b${marker}`],
+     ['zero-width joiner', 'Duel: d-100 side b\u200d'],
+     ['internal BOM', 'Duel: \ufeffd-100 side b'],
++    ['leading BOM', `\ufeff${marker}`],
++    ['trailing BOM on a middle line', `Review.\n${marker}\ufeff\nEnd.`],
+     ['internal tab', 'Duel: d-100\tside b'],
+     ['wrong case', 'Duel: d-100 side B'],
+     ['two fenced markers', `\`\`\`text\n${marker}\nDuel: d-101 side b\n\`\`\``],
+@@ -131,6 +133,11 @@
+     }
+   })
+ 
++  test('a blank caller and a blank event do not identify a session', async () => {
++    change("UPDATE duel SET caller = ' '")
++    await refuse({ ...event(), sessionID: ' ' })
++  })
++
+   test('a picture allows an approved vision model but cannot change the trial role', async () => {
+     await allow(event(picture))
+     change("UPDATE duel SET role = 'vision-review'")
+@@ -166,6 +173,13 @@
+     await refuse(event('Duel: d-101 side b'))
+   })
+ 
++  test('a malformed table with conflicting rows for one id gives no approval', async () => {
++    change('ALTER TABLE duel RENAME TO original')
++    change('CREATE TABLE duel AS SELECT * FROM original')
++    change("INSERT INTO duel SELECT id, role, repo, b_route, b_class, 'void', caller FROM original")
++    await refuse()
++  })
++
+   for (const [label, text] of [
+     ['wrong stage', stage('all', 'approved')],
+     ['different repo', stage(['measure-other', 'other'])],
+END PROBE PATCH
+
+The probe run reported 29 pass, 4 fail, exit 1. The committed test file reported 29 pass, 0 fail.
+After both commits, bun test reported 288 pass, 0 fail, 1112 assertions. Both parity scripts printed parity: ok.
+git apply --check accepted the probe patch at 890b5f7.
+The first role gate passed PROJECT_TESTS into GatesFileTest and one suite failed. The isolated GatesFileTest reproduced the issue at test_checker.py:703,718.
+Without the override, the standalone spec suite reported 28 pass, 0 fail. The final gate ran the strategy tests through heavy-run.sh.
+The child unset PROJECT_TESTS and MEASURE_HEAVY_RUN after the wrapper started. Only the audit verdict failed the final gate.
+The late findings concern incorrect decisions in product files. Check the remediation limit before routing them to Green.
+The previous review marked B-F5 nonblocking. The adversarial brief explicitly requires the BOM cases to fail closed.
+ADV-2 requires a malformed event and row. ADV-3 requires a table without the usual unique key. Normal fixtures did not reproduce these two failures.
+
+MEASURE_AGENT_RESULT
+role: adversarial-testing
+status: fail
+track: measure_trial_side_b_20261220
+phase: Phase 1: Trial side b
+commits: 5dc1e84, 890b5f7
+tests_run: Additional probes: 29 pass, 4 fail. Committed Bun suite: 288 pass, 0 fail. Both parity checks passed. The role gate exited 1 on the audit verdict.
+files_changed: plugins/opencode-measure-guard/tests/trial-side-b-adversarial.test.ts, measure/tracks/measure_trial_side_b_20261220/plan.md, adversarial-9ad9c18.json and .log
+plan_updates: Task 1.3 records the test commit and the incorrect trial approvals.
+known_failures: ADV-1: BOM at either marker edge. ADV-2: matching whitespace-only caller and session. ADV-3: conflicting rows for one ID.
+handoff: ra-quota run_id: 13163. Check the remediation limit before routing to Green. The log contains the failing test patch. Rerun the gate after remediation.
+END_MEASURE_AGENT_RESULT

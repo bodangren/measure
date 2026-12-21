@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "role": "review-a",
+  "track": "measure_trial_side_b_20261220",
+  "phase": "Phase 1: Trial side b",
+  "baseline_sha": "f10f01650c7b722c43290ba91709262a03668b3c",
+  "role_base_sha": "f10f01650c7b722c43290ba91709262a03668b3c",
+  "audited_head_sha": "f10f01650c7b722c43290ba91709262a03668b3c",
+  "phase_base_sha": "c29234a91b69780debc04acc977a92f5e638e3ef",
+  "status": "pass",
+  "summary": "A-R5-1, F10 and F11 pass. The branch check lists all six backup targets. All four maker roles can select side b without gate IDs. The test gates passed. The Green log mislabels several counts.",
+  "blocking_findings": [],
+  "nonblocking_findings": [
+    "A-R6-1 [Nit] review-a: measure/runs/measure_trial_side_b_20261220/jr-green-99d6f1d.log:15 assigns counts to the wrong suites. The installer fixture passed 21 checks, the prompts passed 28, the prompt fixes passed 24, and role docs passed 90. DSH passed 18 suites. The plugin installer printed PASS, not 21 checks. Use the measured labels at closeout. Keep counts in the log instead of pinning them in plan.md:41. This record error does not change any exit code."
+  ],
+  "evidence": [
+    "HEAD and measure/trial_side_b_20261220 both resolve to the supplied audit SHA. The phase base is an ancestor. The full phase changes 30 files. This round changes six files. metadata.json:11 records the escalation. No CONTEST item came with this review.",
+    "A-R5-1 closed: rollout plan.md:9 checks the branch before main moves at line 10. It requires .bak-20261220-trial-b and SHA-256 equality. These match spec.md:36,44 and test-strategy.md:132.",
+    "The old check against main 62bd6b0 named only the two Measure prompt copies in scope. The exact new command also named the plugin README.md, src/core/guards.ts, src/guard.ts and the OpenCode coder prompt.",
+    "All six files existed, no target reported a skip, and all six SHA-256 values stayed unchanged. These checks verify the backup list. The rollout card still owns the backups, install, smoke and cleanup.",
+    "F10 closed: agents/measure-orchestrator.md:227 gives --checked-by test for all four commands. agents/coder-orchestrator.md:76 specifies identical commands and no gate run IDs. duel:2222-2227,2294-2301 and duellib.py:1120-1130 support this pairing.",
+    "The duel parser accepted all four commands. With trialMakerRoles enabled, each admitted the trial fixture. The check retained costs 5 and 2 without gate IDs. Side b won when only b passed or both passed. Side a won when b failed. With gate and no IDs, the same fail/pass pair selected neither side.",
+    "F11 and A-R5-2 closed: the live trialFirst rule selects Green. The ra-quota replay returned none, test, none, none for plain red, green, small and record. F1e now limits the none statement to red, small and record.",
+    "The trial review replay applied only side a for all nine verdict pairs. This round did not change the review rule at agents/measure-orchestrator.md:233.",
+    "Failing first: ac3a51a changed only the test. Its assertions failed on the 99d6f1d prompt for F1a, F1d, F1e, F1g and F1h. They passed on the f67e49b prompt. The prompt and tests at HEAD match f67e49b.",
+    "A4: A missing Measure prompt failed 16 assertions. Each gate substitution failed its role assertion and F1g. Adding a gate clause, changing the default or removing the verification rule failed F1g, F1e or F1h respectively.",
+    "A3: The new assertions check text, not bare digits. The unchanged installer fixture parses labeled integers at test-trial-side-b-install.sh:35-50,148-164. The earlier missing-export controls still apply because all TypeScript inputs match 6b276cf.",
+    "A5: The replay confirms the five failures and all 24 passes at plan.md:41. The Green log mislabels other counts, but the reruns confirm the exit codes. A11: the role documentation checks confirm 14 Measure roles.",
+    "The installed plan_closeout_feedback returned no issues. Tasks 1.5-1.7 record transfers, not completed rollout work. The earlier A-R5-3 concerns the transfer reference and stays outside this round. Route it and A-ID1 to measure/tech-debt.md. The plan already routes F12 there.",
+    "Graph Caller Check: Pass. The in-memory repo-graph scan covered 38 files. Guard.onToolBefore calls roleSpawnOf, roleSpawnDecision and Guard.trialEvidence. Both trialSideB and Guard.trialEvidence call duelSideBId. No TypeScript input changed.",
+    "Graph checkpoint: no-report-warranted. The open and closed searches for callers hook returned no matches. The graph resolved all five queried functions."
+  ],
+  "commands": [
+    "git rev-parse HEAD measure/trial_side_b_20261220 main; git merge-base --is-ancestor c29234a HEAD; git diff --check c29234a91b69780debc04acc977a92f5e638e3ef..f10f01650c7b722c43290ba91709262a03668b3c; git diff 6b276cf..f10f016; git branch --contains f67e49b: only the trial branch contains Green.",
+    "git diff --quiet confirmed no changes in plugins, mods, bin, the coder prompt, spec or test strategy since 6b276cf. Only the plan and the Green log changed after f67e49b.",
+    "heavy-run.sh -c: bin/install-measure-skill --check and bin/install-measure-skill --ref measure/trial_side_b_20261220 --check each exited 1 for expected drift. Python compared target sets and hashes. The branch recovered four paths.",
+    "heavy-run.sh -c: Python -B replay of ac3a51a tests/dsh/test-trial-side-b-prompt-fixes.sh with in-memory prompt paths. Old PASS=19 FAIL=5 exit 1; fixed PASS=24 FAIL=0 exit 0. The missing prompt and all seven mutations exited 1.",
+    "heavy-run.sh -c: Python -B read-only replay of duel._parse_opts, duellib.challenger, side_money, ship, ra-quota rule_live and duel_hook_argv with local rules and fixture runs. All assertions passed. No live pick ran.",
+    "heavy-run.sh -c: (cd plugins/opencode-measure-guard && bun test tests/trial-side-b*.test.ts): 131 pass 0 fail; bash plugins/opencode-measure-guard/tests/install.sh: PASS; node --test plugins/dsh-measure-guard/tests/*.test.js: 393 pass 0 fail. All exited 0.",
+    "heavy-run.sh -c: installed plan_closeout_feedback returned []; phase_counts returned (7, 7, 0, 0, 7). All ten cited commit ancestry checks passed.",
+    "heavy-run.sh -c: Bun repo-graph scanAndPersist, runCallers and runImpact on SQLite :memory: with the plugin tsconfig returned exit 0.",
+    "heavy-run.sh -c: bash plugins/dsh-measure-guard/scripts/check-parity.sh && bash plugins/opencode-measure-guard/scripts/check-parity.sh && (cd plugins/opencode-measure-guard && bun test) && bash tests/dsh/run.sh && bash tests/spec_review_gate/run.sh test_s2_role_docs.sh: exit 0. Both parity checks passed. Bun 338 pass 0 fail. DSH 18 passed 0 failed. Role docs PASS=90 FAIL=0.",
+    "heavy-run.sh -c: bash tests/dsh/test-trial-side-b-install.sh, bash tests/dsh/test-trial-side-b-prompts.sh and bash tests/dsh/test-trial-side-b-prompt-fixes.sh each exited 0. The labeled summaries gave 21, 28 and 24 passes respectively, with no failures."
+  ],
+  "changed_files": [
+    "agents/measure-orchestrator.md",
+    "measure/runs/measure_trial_side_b_20261220/jr-green-99d6f1d.log",
+    "measure/tracks/measure_trial_side_b_20261220/metadata.json",
+    "measure/tracks/measure_trial_side_b_20261220/plan.md",
+    "measure/tracks/measure_trial_side_b_rollout_20261221/plan.md",
+    "tests/dsh/test-trial-side-b-prompt-fixes.sh"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "none",
+  "confidence": "high",
+  "route": "openai/gpt-6.3-astra#high",
+  "ratings": [
+    {"axis":"correctness","score":5,"evidence":"The branch check recovered four missing paths, and the duellib.ship replay selected the cheaper passing side b for all four roles."},
+    {"axis":"test_meaning","score":5,"evidence":"The ac3a51a script caught all five expected failures on the old prompt and rejected each of seven independent mutations."},
+    {"axis":"scope_discipline","score":5,"evidence":"git diff --name-only 6b276cf..f10f016 lists only the requested prompt, test, rollout card, track records and Green log."},
+    {"axis":"evidence_quality","score":4,"evidence":"The replays support plan.md:41, but jr-green-99d6f1d.log:15 mislabels several passing suite counts."}
+  ]
+}

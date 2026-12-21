@@ -1,0 +1,16 @@
+review-b security re-review at f10f016 (ra-quota run_id 13331)
+
+Verdict: pass. The scope diff 6b276cf..f10f016 changes no guard code (git diff -- plugins mods is empty). The prompt fix f67e49b changes only agents/measure-orchestrator.md:227: red, green, small, and record all use duel pick --json --checked-by test, the line states that test means the same verification commands run on both worktrees, and the plain-pick sentence names only red, small, and record as passing none. The checked pick only unlocks trial candidates (duellib.py:598-606 rotation_kind); agents/coder-orchestrator.md is unchanged and step 4d verifies both worktrees with the same commands, step 4e merges only the shipped branch. duellib.py:1039-1062 ship() has no trial exception for maker duels. The review duel trial rule is unchanged: side a alone decides, side b ranks only. Rollout card Task 1.1 builds the backup list with bin/install-measure-skill --ref measure/trial_side_b_20261220 --check before main moves; the read-only check at HEAD names the three changed plugin files, the unstamped OpenCode coder prompt, and both measure-orchestrator prompt copies, with a sha256 done check, before the :17 cron can act. Gates: bun test 338 pass 0 fail; both parity checks parity: ok; prompt checks 24 pass 0 fail. A2 and A6 do not apply; no new finding outside the changed lines.
+
+MEASURE_AGENT_RESULT
+role: review-b
+status: complete
+track: measure_trial_side_b_20261220
+phase: Phase 1: Trial side b
+commits: 99d6f1d, ac3a51a, f67e49b, 3b9dfba, f10f016
+tests_run: heavy-run bun test in plugins/opencode-measure-guard -> 338 pass, 0 fail, 1252 expect() calls; check-parity.sh opencode and dsh -> parity: ok twice; tests/dsh/test-trial-side-b-prompt-fixes.sh -> PASS=24, FAIL=0
+files_changed: measure/runs/measure_trial_side_b_20261220/review-b-f10f016.json, measure/runs/measure_trial_side_b_20261220/review-b-f10f016.log
+plan_updates: none (audit-only)
+known_failures: none
+handoff: ra-quota run_id 13331; audit pass at f10f01650c7b722c43290ba91709262a03668b3c; guard code unchanged in 6b276cf..f10f016; trial maker side b merges only through coder-orchestrator step 4 a to f after both-worktree verification; rollout card backup list uses --ref measure/trial_side_b_20261220 --check before main moves
+END_MEASURE_AGENT_RESULT

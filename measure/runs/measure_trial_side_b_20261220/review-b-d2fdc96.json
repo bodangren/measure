@@ -1,0 +1,94 @@
+{
+  "schema_version": 1,
+  "role": "review-b",
+  "route": "deepseek/deepseek-flash#high",
+  "track": "measure_trial_side_b_20261220",
+  "phase": "Phase 1: Trial side b",
+  "phase_base_sha": "c29234a91b69780debc04acc977a92f5e638e3ef",
+  "role_base_sha": "d2fdc96d54d993c687565251e4a1b544811525c6",
+  "audited_head_sha": "d2fdc96d54d993c687565251e4a1b544811525c6",
+  "baseline_sha": "d2fdc96d54d993c687565251e4a1b544811525c6",
+  "security_applicability": "applicable",
+  "status": "pass",
+  "summary": "F1 and F2 are closed at d2fdc96 with tests that fail without the fixes. duelSideBId accepts exactly one whole trimmed line equal to `Duel: d-<id> side b`, and trialEvidence requires a non-empty duel caller equal to event.sessionID. Bypass probes (leading/trailing text, quotes, two markers, a fence duplicate, CRLF, CR, unicode lookalikes, SQL text) deny or keep the DB intact. Reads stay readonly and fail closed. bun test 259 pass 0 fail and both parity checks print parity: ok. Two nonblocking notes remain: F3 (same-caller repeat, inherent to the read-only NFR) and F5 (U+FEFF BOM prefix trimmed by JS trim but not by duellib Python strip).",
+  "blocking_findings": [],
+  "nonblocking_findings": [
+    "F3 [Major] review-b: The same caller session can start side b of one open or offered duel more than once, because the guard is read-only (NFR H5) and never consumes the duel; the F2 caller binding limits this to the trusted duel caller session and the window ends when the duel leaves open/offered. Rationale: single use would need a write the spec forbids; the plugin README does not state the limit. Accepted nonblocking.",
+    "F5 [Nit] review-b: duelSideBId trims each line with String.prototype.trim(), which strips a leading U+FEFF BOM, while duellib.py:_has_marker compares Python str.strip() output, which keeps U+FEFF; a brief line with a BOM prefix is allowed by the guard but the duel tool does not bind that child. Rationale: every other FR-1 condition holds and the actor is still the duel caller session, so this is trim drift and not a new authorization path; match _has_marker or reject a BOM in a later change."
+  ],
+  "evidence": [
+    "F1 closed: 89b13c9 changed plugins/opencode-measure-guard/src/core/guards.ts:277-307 (mods/measure-guard/hooks/guards.ts and plugins/dsh-measure-guard/src/core/guards.ts stay byte equal) to DUEL_SIDE_B_LINE_RE /^Duel: (d-\\d+) side b$/ and DUEL_SIDE_B_MENTION_RE /Duel:\\s*d-\\d+\\s+side b\\b/; duelSideBId counts mention lines and returns the id only when seen === 1 and the trimmed line matches the line regex.",
+    "F1 failing-first: at c6098474e38598d0e3b4719565c328012ba7956c, overlaying the new tests/trial-side-b-remediation.test.ts gives bun test 2 pass, 4 fail, 1 error; failures include `> Duel: d-100 side b` expected null received 'd-100' at line 41 and the hook deny case at line 120 expected denied true received false.",
+    "F2 closed: a94e11c changed plugins/opencode-measure-guard/src/guard.ts:212 and 340-361; trialEvidence(prompt, event.sessionID) selects `caller` with one bound parameter and sets duel only when typeof row.caller === 'string' && row.caller !== '' && row.caller === sessionID.",
+    "F2 failing-first: at 2a374e6, overlaying the d2fdc96 Red files tests/trial-side-b.test.ts and tests/trial-side-b-hook.test.ts gives bun test 36 pass, 8 fail; the six caller cases (other caller, null caller, empty caller in both files) fail with resolved instead of refused.",
+    "Bypass probes on the Green source (temporary HOME, real sqlite): pure duelSideBId denies leading text, trailing text, quote, blockquote, two lines, two markers with one in a code fence, same-line pair, CR pair, NBSP, fullwidth colon, Cyrillic e, ZWSP inside and trailing, U+2028 separator, double space, tab, missing space, side a, side bravo, SQL id text; it allows exact, indented/trailing tab, CRLF, CR, and one-fence-only lines.",
+    "Hook probes on the Green source: caller ses_1 with session ses_1 allows; caller ses_2 with session ses_1 denies; caller ses_1 with session ses_2 denies; null, empty, undefined and null-typed sessionID deny; marker with SQL text `'; DROP TABLE duel; --` allows by marker and leaves the duel table intact (count 1); db and stages sha256 unchanged; missing stages file, stages folder, bad JSON, missing DB and garbage DB all deny.",
+    "Read-only probe of the real files: bun:sqlite { readonly: true } opened ~/.local/state/ra-quota/duels/duels.sqlite; schema has caller TEXT nullable; 0 open/offered rows (0 bad caller); journal_mode delete; sha256, mtime, and directory listing of duels.sqlite, stages.json, routes.json unchanged; no -wal/-shm/-journal file created. routes.json trialMakerRoles mode all; stages.json has 8 trial routes.",
+    "Gates at d2fdc96: heavy-run.sh -c \"(cd plugins/opencode-measure-guard && bun test)\" -> 259 pass, 0 fail, 946 expect() calls, 19 files; heavy-run.sh -c check-parity.sh (opencode and dsh) -> parity: ok twice.",
+    "F4 fixed: guards.ts:350-353 gives review roles `The side b of a review duel ranks the route only.` and maker roles `The role is <role>: the duel tool judges side b by its own rules.`; trial-side-b-remediation.test.ts asserts the maker note does not match /decid/i and fails at c609847 with the old `never decides` text.",
+    "A2 not applicable: the diff has no draft -> published status flip. A6: measure/tracks.md adds only the follow-up card measure_install_drift_20261220 and makes no resolved security claim; plugins/opencode-measure-guard/README.md:73 states the whole trimmed line exactly once and the duel and stage conditions; agents/measure-orchestrator.md:233 and agents/coder-orchestrator.md:74-75 state the literal line once from the duel caller.",
+    "F5 evidence: probe duelSideBId('\\ufeffDuel: d-100 side b') returns 'd-100'; python3 reports '\\ufeffDuel: d-100 side b'.strip() keeps U+FEFF and is not equal to the marker, and duellib.py:1200-1220 _has_marker compares line.strip() == want.",
+    "F3 remains accepted nonblocking: the guard is read-only per spec NFR and test-strategy H5; the caller binding limits the repeat to the session that created the duel."
+  ],
+  "commands": [
+    "/home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"(cd /home/daniebo/Desktop/measure-wt-trial-side-b-track/plugins/opencode-measure-guard && bun test)\" -> 259 pass, 0 fail",
+    "/home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bash /home/daniebo/Desktop/measure-wt-trial-side-b-track/plugins/opencode-measure-guard/scripts/check-parity.sh && bash /home/daniebo/Desktop/measure-wt-trial-side-b-track/plugins/dsh-measure-guard/scripts/check-parity.sh\" -> parity: ok (twice)",
+    "/home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /tmp/opencode/old-f1/plugins/opencode-measure-guard && bun test tests/trial-side-b-remediation.test.ts\" -> 2 pass, 4 fail, 1 error (c609847 without F1 fix)",
+    "/home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /tmp/opencode/old-f2/plugins/opencode-measure-guard && bun test tests/trial-side-b.test.ts tests/trial-side-b-hook.test.ts\" -> 36 pass, 8 fail (2a374e6 without F2 fix; 6 caller cases plus 2 parity path errors from the partial tree)",
+    "bun -e inline probes of duelSideBId and Guard.onToolBefore with a temporary HOME and bun:sqlite duel fixtures -> all expected allow/deny results; DB hash unchanged",
+    "bun -e read-only probe of ~/.local/state/ra-quota/duels/duels.sqlite with { readonly: true } plus sha256/mtime/dir snapshots -> unchanged",
+    "python3 -c strip check for U+FEFF -> kept by Python str.strip()"
+  ],
+  "changed_files": [
+    "README.md",
+    "agents/coder-orchestrator.md",
+    "agents/measure-orchestrator.md",
+    "bin/install-targets.tsv",
+    "measure/tech-stack.md",
+    "measure/tracks.md",
+    "measure/tracks/measure_install_drift_20261220/index.md",
+    "measure/tracks/measure_install_drift_20261220/metadata.json",
+    "measure/tracks/measure_install_drift_20261220/plan.md",
+    "measure/tracks/measure_trial_side_b_20261220/plan.md",
+    "measure/tracks/measure_trial_side_b_20261220/spec.md",
+    "mods/measure-guard/hooks/guards.ts",
+    "plugins/dsh-measure-guard/src/core/guards.ts",
+    "plugins/opencode-measure-guard/README.md",
+    "plugins/opencode-measure-guard/src/core/guards.ts",
+    "plugins/opencode-measure-guard/src/guard.ts",
+    "plugins/opencode-measure-guard/tests/trial-side-b-hook.test.ts",
+    "plugins/opencode-measure-guard/tests/trial-side-b-remediation.test.ts",
+    "plugins/opencode-measure-guard/tests/trial-side-b.test.ts",
+    "tests/dsh/test-trial-side-b-install.sh",
+    "tests/dsh/test-trial-side-b-prompt-fixes.sh",
+    "tests/dsh/test-trial-side-b-prompts.sh"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "none",
+  "confidence": "high",
+  "ratings": [
+    {
+      "axis": "correctness",
+      "score": 4,
+      "evidence": "guards.ts:277-307 (whole-line marker exactly once) and guard.ts:340-361 (duel caller must equal event.sessionID) close F1 and F2; all 30 pure and 12 hook bypass probes behave as specified; F5 BOM trim drift remains."
+    },
+    {
+      "axis": "test_meaning",
+      "score": 5,
+      "evidence": "trial-side-b-remediation.test.ts fails at c609847 (2 pass, 4 fail, 1 error) and the caller Red cases fail at 2a374e6 (36 pass, 8 fail); the full suite is 259 pass, 0 fail at d2fdc96."
+    },
+    {
+      "axis": "scope_discipline",
+      "score": 4,
+      "evidence": "git diff c29234a..d2fdc96 touches 22 planned files across the three guard copies, prompts, installer, tests, docs, and the decision D1 follow-up card; no unplanned file."
+    },
+    {
+      "axis": "evidence_quality",
+      "score": 5,
+      "evidence": "heavy-run bun test 259 pass 0 fail, both check-parity.sh parity: ok, two failing-first runs on old trees, and a read-only real-file probe with sha256 and mtime before and after at d2fdc96."
+    }
+  ]
+}

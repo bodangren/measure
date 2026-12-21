@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "role": "phase-acceptance",
+  "track": "measure_trial_side_b_20261220",
+  "phase": "Phase 1: Trial side b",
+  "baseline_sha": "35fa7a0881ac1d9efe654254fa20e919d3d8bf2d",
+  "phase_base_sha": "c29234a91b69780debc04acc977a92f5e638e3ef",
+  "role_base_sha": "35fa7a0881ac1d9efe654254fa20e919d3d8bf2d",
+  "audited_head_sha": "35fa7a0881ac1d9efe654254fa20e919d3d8bf2d",
+  "status": "pass",
+  "summary": "Phase acceptance passes at 35fa7a0. The narrowed guard and both prompts meet the trial rule. All project gates passed. The rollout and live smoke remain pending.",
+  "blocking_findings": [],
+  "nonblocking_findings": [
+    "PA-R7-1 [Nit] phase-acceptance: plan.md:46-49 still pins historical test counts. Keep the command results and log links. Remove the counts at closeout.",
+    "PA-R7-2 [Nit] phase-acceptance: plan.md:53-55 cites the previous audited HEAD for the rollout transfer. The actual transfer commit is 6ae1033, and each referenced rollout task exists.",
+    "PA-R7-3 [Nit] phase-acceptance: Rollout Task 1.5 calls both local branches merged. The phase replaces pm/trial-side-b without merging it. Confirm replacement and check the worktrees before removal.",
+    "PA-R10-1 [Nit] phase-acceptance: metadata.json records the escalation through round nine. plan.md:21 records round ten. Add the tenth-round reason to metadata at closeout."
+  ],
+  "evidence": [
+    "PREREQ PASS; head: 35fa7a0881ac1d9efe654254fa20e919d3d8bf2d; Review A, B, C and adversarial bind exactly; no ancestor-ok bindings; UX browser review is not applicable.",
+    "PA-R7-4 withdrawn: spec.md:22-29 records the PM decision. An allowlisted route gets ordinary approval without a marker. A valid marked trial gets the duel note, and an off-list route needs valid evidence.",
+    "FR-1: guards.ts:398 selects the trial check for a marked trial route. The three approval paths at lines 408, 431, and 453 preserve ordinary picks.",
+    "FR-1: guard.ts:348-383 reads stage evidence and requires one read-only duel row and the exact caller. guards.ts:336-348 checks the marker, route, role, class, state, and repo scope.",
+    "FR-1: The overlap fixture tests both approval paths, missing or malformed stages on ordinary picks, invalid marked cases, and the trial approval note. The adversarial hook results cover review and maker role mappings.",
+    "FR-1: Without readable stage evidence, an allowlisted route can receive ordinary approval, but the guard cannot grant trial approval or emit the trial note. An off-list route still cannot get trial approval.",
+    "The picker keeps ordinary routes on stage-file damage, and the offer rejects damaged evidence. See ra-quota:8213-8216.",
+    "FR-2: The OpenCode guard copy is byte equal to the mod copy. The DSH copy differs only in the import extension that Node ESM requires.",
+    "FR-3: agents/measure-orchestrator.md:227 keeps the checked picks for Red, Green, Small, and Record. Line 233 keeps trial review side b non-deciding.",
+    "FR-3 and FR-4: Both shipped prompts now limit the side b requirement to off-list trial routes and preserve ordinary picks. The new prompt tests cover both clauses.",
+    "FR-5: The installer keeps the old ~/.agents/agents pattern and extends only the OpenCode agents row. The target fixture checks both folders, exact bytes, decoys, and check mode.",
+    "FR-5: The prompt blobs at 31a6451 match the PM source at 2ecf71921. The current installed prompts differ only on the trial and duel rule lines.",
+    "FR-6 to FR-8: The rollout requires verified backups before main moves, copies kept prompts before install, and requires the live duel note before cleanup.",
+    "The branch comparison lists the prerequisite script under ~/.agents/skills and the prompt and plugin files for backup. The advantage-pr cleanup stays with the PM.",
+    "FR-9: measure_prereq.py:174-187 ignores the reserved side b basename before reading JSON. The prereq tests cover failed, missing, and passing deciding results.",
+    "Task state: git show HEAD:measure/tracks/measure_trial_side_b_20261220/plan.md shows Task 1.2 as [x] with Red SHA 0e2cdfd. The session note shows an older marker. Task 1.8 alone is deferred.",
+    "The completed task evidence SHAs all resolve. The follow-up task lines cite the previous audit SHA, and 6ae1033 contains the actual transfer. The PM input ddf2e7a is a separate branch commit, not the Red task SHA.",
+    "NFR: The phase diff makes no changes to ra-quota, duel, stages.json, or the Thai filter. Main remains at 62bd6b0. No install, live spawn, or cleanup ran.",
+    "A3: Installer tests parse labeled counts. Prereq tests assert exit status and report fields. A4: Hook tests require a nonempty role matrix and prereq refuses a missing deciding result.",
+    "A4: No task-marker gate changed. The adversarial all-open negative control rejected closeout.",
+    "A5: All three project gates passed. Historical pinned counts are a record issue. The old global install check criterion is marked superseded.",
+    "A6: The registry adds planned rollout and drift cards. It does not claim live smoke or resolved drift.",
+    "A7: The prompt tests select named lines and assert on their terms. The prereq filter reserves a side b basename and retains deciding filenames."
+  ],
+  "commands": [
+    "git rev-parse HEAD and git diff --check c29234a..HEAD: exact audited SHA and clean phase diff.",
+    "git merge-base --is-ancestor for each completed task result: all evidence SHAs resolve to phase history or its base.",
+    "git show HEAD:measure/tracks/measure_trial_side_b_20261220/plan.md and git diff on that path: Task 1.2 is [x] in the commit and working tree.",
+    "heavy-run.sh -c 'bash bin/install-measure-skill --ref measure/trial_side_b_20261220 --check': exit 1 as expected before install; backup discovery names the prerequisite script.",
+    "heavy-run.sh -c combined PROJECT_LINT, PROJECT_CHECKS, and PROJECT_TESTS: both parity checks, the installer fixture, 18 DSH shell suites, 28 spec suites, 393 Node tests, and 364 Bun tests passed.",
+    "measure_interphase_checks.py role-gate --role phase-acceptance with all three PROJECT_* exports and baseline 35fa7a0: PASS, exit 0."
+  ],
+  "changed_files": ["measure/runs/measure_trial_side_b_20261220/phase-acceptance-35fa7a0.json", "measure/runs/measure_trial_side_b_20261220/phase-acceptance-35fa7a0.log"],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "none",
+  "confidence": "high",
+  "route": "openai/gpt-6.2-sol#high",
+  "ratings": [
+    {"axis": "correctness", "score": 5, "evidence": "guards.ts:398 and 408-453 preserve ordinary approval and validate marked trial spawns under narrowed FR-1."},
+    {"axis": "test_meaning", "score": 4, "evidence": "The overlap tests exercise the real hook, while the prompt tests verify instructions rather than a live spawn."},
+    {"axis": "scope_discipline", "score": 5, "evidence": "git diff 40d7a85..HEAD contains only the prompt corrections, their contract tests, and the plan record."},
+    {"axis": "evidence_quality", "score": 4, "evidence": "The branch install check verifies the backup list, while plan.md:53-55 still cites the wrong transfer commit."}
+  ],
+  "reviewer_ratings": [
+    {"reviewer_role": "review-a", "reviewer_route": "opencode/mimo-v2.6-flash-free", "agreed": true, "score": 5, "evidence": "Both prompt clauses match narrowed FR-1 and the tests in test-trial-side-b-prompt-fixes.sh."},
+    {"reviewer_role": "review-b", "reviewer_route": "deepseek/deepseek-flash#high", "agreed": true, "score": 4, "evidence": "The off-list refusal proof matches guards.ts:453, but the report summary does not distinguish ordinary fallback when stages are unreadable."},
+    {"reviewer_role": "review-c", "reviewer_route": "opencode-go/mimo-v2.6-flash", "agreed": true, "score": 5, "evidence": "agents/measure-orchestrator.md:233 and agents/coder-orchestrator.md:75 now distinguish ordinary picks from the trial exception."},
+    {"reviewer_role": "adversarial", "reviewer_route": "openkodo/deepseek-v4.1-flash-1214#high", "agreed": true, "score": 5, "evidence": "The overlap controls match the ordinary approvals and the marked trial path in guards.ts:398-454."}
+  ]
+}

@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "role": "review-a",
+  "track": "measure_trial_side_b_20261220",
+  "phase": "Phase 1: Trial side b",
+  "phase_base_sha": "c29234a91b69780debc04acc977a92f5e638e3ef",
+  "baseline_sha": "c29234a91b69780debc04acc977a92f5e638e3ef",
+  "role_base_sha": "2e267c77d3c716d183bbd47212f7011cbdf33a33",
+  "audited_head_sha": "2e267c77d3c716d183bbd47212f7011cbdf33a33",
+  "status": "pass",
+  "summary": "The 9ede5e0 fix closes PA-R7-4. A stage-trial route is no longer approved by the role allowlist alone; all three roleSpawnDecision branches gate allowlist approval with isTrialStage and fall back to trialSideB, which still requires a valid side-b marker and matching open/offered duel row. Guard.ts now reads stage evidence for every named measure-* spawn, so the check runs even without a marker. Missing or unreadable stage files keep the prior behavior (trialEvidence returns null, isTrialStage false). Established routes and non-trial routes behave as before. The new 15-case overlap test (fa6c8b6) covers ordinary, review-c, and ux text/picture branches and was committed before the fix. Parity scripts pass for opencode and dsh copies; full plugin tests pass (353 pass, 0 fail).",
+  "blocking_findings": [],
+  "nonblocking_findings": [],
+  "evidence": [
+    "HEAD equals audited_head_sha 2e267c77d3c716d183bbd47212f7011cbdf33a33 (git rev-parse HEAD).",
+    "Diff c3360f1..2e267c7 changes only: plugins/opencode-measure-guard/src/guard.ts, plugins/opencode-measure-guard/src/core/guards.ts, mods/measure-guard/hooks/guards.ts, plugins/dsh-measure-guard/src/core/guards.ts, plugins/opencode-measure-guard/tests/trial-side-b-allowlist-overlap.test.ts, and two track metadata/plan lines.",
+    "Fix in guard.ts (trialEvidence): reads stage file for every named measure-* spawn with a model; returns {stagesText, duel:null} when no marker or DB/row unavailable; returns null only when HOME unset or stage file unreadable. This supplies stage evidence even when no side-b marker is present (closes PA-R7-4 root cause).",
+    "Fix in core/guards.ts (all three copies): adds stageRecordOf and isTrialStage; roleSpawnDecision computes trialRoute=isTrialStage(trial, spawn.model) and blocks allowlist return with && !trialRoute in all three branches (ux text, ux picture, ordinary). trialNote/trialSideB still enforces marker+duel+role+route+class+state+repo+stage=trial.",
+    "Parity: mods/measure-guard/hooks/guards.ts and plugins/opencode-measure-guard/src/core/guards.ts diff is identical in logic to DSH copy (DSH keeps ./parse.ts import per parity script). bash plugins/opencode-measure-guard/scripts/check-parity.sh => parity: ok. bash plugins/dsh-measure-guard/scripts/check-parity.sh => parity: ok.",
+    "Missing-stage-file behavior preserved: guard.ts catch on readFileSync returns null; test 'allow with no note: the stage file is missing, so the allowlist decides as before' passes (trial-side-b-allowlist-overlap.test.ts).",
+    "Established-route behavior preserved: isTrialStage returns false for stage='established'; overlap tests confirm established allowlist routes pass with no note in ordinary/review-c/ux-text/ux-picture branches.",
+    "Tests: bun test tests/trial-side-b-allowlist-overlap.test.ts => 15 pass, 0 fail. bun test six trial-side-b files => 146 pass, 0 fail. node --test plugins/dsh-measure-guard/tests/*.test.js => 393 pass, 0 fail. bun test (full opencode plugin) => 353 pass, 0 fail, 22 files.",
+    "Red-then-green ordering confirmed: fa6c8b6 adds the 15-case overlap test (before fix), 9ede5e0 applies the fix; plan records this sequence."
+  ],
+  "commands": [
+    "git rev-parse HEAD (confirmed 2e267c77d3c716d183bbd47212f7011cbdf33a33)",
+    "git diff --name-only c3360f1..2e267c7",
+    "git show --stat c3360f1..2e267c7",
+    "git diff c3360f1..2e267c7 -- plugins/opencode-measure-guard/src/guard.ts",
+    "git diff c3360f1..2e267c7 -- plugins/opencode-measure-guard/src/core/guards.ts",
+    "git diff c3360f1..2e267c7 -- mods/measure-guard/hooks/guards.ts",
+    "git diff c3360f1..2e267c7 -- plugins/dsh-measure-guard/src/core/guards.ts",
+    "heavy-run.sh -c \"cd .../plugins/opencode-measure-guard && bun test tests/trial-side-b-allowlist-overlap.test.ts\" (pass)",
+    "heavy-run.sh -c \"cd .../plugins/opencode-measure-guard && bun test tests/trial-side-b.test.ts tests/trial-side-b-hook.test.ts tests/trial-side-b-remediation.test.ts tests/trial-side-b-adversarial.test.ts tests/trial-side-b-session-class.test.ts tests/trial-side-b-allowlist-overlap.test.ts\" (pass)",
+    "heavy-run.sh -c \"cd ... && bash plugins/opencode-measure-guard/scripts/check-parity.sh && bash plugins/dsh-measure-guard/scripts/check-parity.sh\" (pass)",
+    "heavy-run.sh -c \"cd ... && node --test plugins/dsh-measure-guard/tests/*.test.js\" (pass)",
+    "heavy-run.sh -c \"cd .../plugins/opencode-measure-guard && bun test\" (pass)"
+  ],
+  "changed_files": [
+    "mods/measure-guard/hooks/guards.ts",
+    "plugins/dsh-measure-guard/src/core/guards.ts",
+    "plugins/opencode-measure-guard/src/core/guards.ts",
+    "plugins/opencode-measure-guard/src/guard.ts",
+    "plugins/opencode-measure-guard/tests/trial-side-b-allowlist-overlap.test.ts",
+    "measure/tracks/measure_trial_side_b_20261220/metadata.json",
+    "measure/tracks/measure_trial_side_b_20261220/plan.md"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "none",
+  "confidence": "high",
+  "route": "opencode/iceman-free",
+  "ratings": [
+    {
+      "axis": "correctness",
+      "score": 5,
+      "evidence": "isTrialStage + allowlist gate blocks trial-stage routes in all three roleSpawnDecision branches (plugins/opencode-measure-guard/src/core/guards.ts:385-451) and guard.ts reads stage evidence for every named measure-* spawn (src/guard.ts:212-219,338-383); 146 targeted trial tests pass."
+    },
+    {
+      "axis": "test_meaning",
+      "score": 5,
+      "evidence": "trial-side-b-allowlist-overlap.test.ts adds 15 cases covering deny-without-marker, allow-with-valid-duel, established-no-note, wrong-caller, duplicate-id, closed-duel, wrong-b-route, and missing-stage-file across ordinary/review-c/ux branches; committed before fix (fa6c8b6 then 9ede5e0)."
+    },
+    {
+      "axis": "scope_discipline",
+      "score": 5,
+      "evidence": "Diff c3360f1..2e267c7 touches only the three core/guards.ts copies, opencode guard.ts trialEvidence, the new overlap test, and plan/metadata evidence lines (git diff --name-only)."
+    },
+    {
+      "axis": "evidence_quality",
+      "score": 5,
+      "evidence": "Both parity scripts print parity: ok, DSH node --test reports 393 pass, and opencode bun test reports 353 pass / 0 fail across 22 files (commands recorded in this result)."
+    }
+  ]
+}

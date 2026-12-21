@@ -1,0 +1,12 @@
+MEASURE_AGENT_RESULT
+role: phase-acceptance
+status: pass
+track: measure_trial_side_b_20261220
+phase: Phase 1: Trial side b
+commits: none
+tests_run: PROJECT_LINT, PROJECT_CHECKS, PROJECT_TESTS, and the phase role gate pass. Branch-ref install check lists the prerequisite script and exits 1 as expected.
+files_changed: phase-acceptance-35fa7a0.json and phase-acceptance-35fa7a0.log
+plan_updates: none
+known_failures: No blocking findings. The missing escalation sentence and the other record items are for closeout.
+handoff: PA-R7-4 withdrawn. Task 1.2 is complete at the audited HEAD. Run final acceptance and branch closeout before rollout and live smoke. ra-quota run_id: 13587.
+END_MEASURE_AGENT_RESULT

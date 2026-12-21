@@ -1,0 +1,103 @@
+{
+  "schema_version": 1,
+  "role": "review-c",
+  "route": "minimax-cn-coding-plan/MiniMax-M3.1-Flash",
+  "track": "measure_trial_side_b_20261220",
+  "phase": "Phase 1: Trial side b",
+  "phase_base_sha": "c29234a91b69780debc04acc977a92f5e638e3ef",
+  "role_base_sha": "d2fdc96d54d993c687565251e4a1b544811525c6",
+  "audited_head_sha": "d2fdc96d54d993c687565251e4a1b544811525c6",
+  "baseline_sha": "d2fdc96d54d993c687565251e4a1b544811525c6",
+  "contract_applicability": "applicable",
+  "ux_applicability": "not_applicable",
+  "status": "pass",
+  "summary": "Final verdict: the end-to-end contract of the trial side b path holds at d2fdc96, and all four findings of round 1 are closed. The duel tool prints the marker `Duel: d-<id> side b` and writes the caller session into the duel row. Both prompts name the literal line the guard needs. The guard reads the marker as one whole trimmed line, maps the agent to the ra-quota role, and binds the allow to the duel caller session. The RED and GREEN test commands pass at the audited HEAD. Three new nonblocking findings remain: the refusal text names the marker line but not the caller condition, the prompts use the undefined term `the duel caller`, and the plugin README keeps the old `an open duel` headline.",
+  "blocking_findings": [],
+  "nonblocking_findings": [
+    "F5 [Nit] guard: The refusal text for a trial route names the marker line but not the caller condition. `TRIAL_HINT` (plugins/opencode-measure-guard/src/core/guards.ts:308) reads `A stage trial route is allowed only as side b, with the line `Duel: d-<id> side b` in the brief of the duel caller.` and is the only recovery text of the three deny paths (guards.ts:379, :402, :424). The guard denies a trial route when the brief holds no whole marker line (guards.ts:294-305) and when the spawn session is not the duel caller (plugins/opencode-measure-guard/src/guard.ts:359, added in a94e11c). The hint names only the first condition. Rationale: a spawn refused for the caller condition gets advice that cannot yield the allowed route, because adding the marker line leaves the same refusal. The prompt states both conditions (agents/measure-orchestrator.md:233), the refusal fails closed, and no unsafe action follows. The impact is the recovery text only. Fix: name the caller condition in the hint, for example `and the spawn comes from the session that ran `duel pick``.",
+    "F6 [Nit] agents: Neither prompt defines `the duel caller`. `agents/measure-orchestrator.md:233` says `the spawn comes from the duel caller` and `agents/coder-orchestrator.md:75` says `exactly once from the duel caller`. The refusal repeats the term in the wrong place (`in the brief of the duel caller`, guards.ts:308). The duel tool field is `caller`: `scripts/jobs/duel:137-139` reads `OPENCODE_SESSION_ID` and `scripts/jobs/duel:1963-1968` writes it into the row. `scripts/jobs/duellib.py:1159-1197` binds the side b to a child of that session. The guard now requires the same session id (plugins/opencode-measure-guard/src/guard.ts:359). Rationale: the guard compares two session ids, and a prompt that names only the field leaves the reader to work out which session the field holds. The paragraph that runs `duel pick` makes the term inferable, and the natural flow is right. The impact is small. Fix: write `the session that ran `duel pick`` once in each prompt.",
+    "F7 [Nit] docs: The plugin README states the rule with the old headline wording. `plugins/opencode-measure-guard/README.md:73` reads `A stage `trial` route is approved only as the trial side b of an open duel:` and then names `state `open` or `offered`` in the same sentence. The guard allows both states (guards.ts:311 `SIDE_B_STATES`, :326), and the prompts now say `an open or offered duel` (agents/measure-orchestrator.md:233). Rationale: the C-F2 fix of round 1 changed the two prompts and left the third place that states the same rule. The README is installed to every project session. The detail in the same sentence is correct, so no reader is misled about the behaviour. Fix: change `an open duel` to `an open or offered duel` in that paragraph."
+  ],
+  "evidence": [
+    "F1 closed: both prompts now name the literal line. `agents/measure-orchestrator.md:233` reads `The value of `marker_b` is the literal line `Duel: d-<id> side b`: put it once, alone on its own line, with no quote mark and no other text on that line` and `agents/coder-orchestrator.md:74` reads the same. The check `tests/dsh/test-trial-side-b-prompt-fixes.sh` covers it with C-F1a to C-F1f (12 checks, PASS=12, FAIL=0).",
+    "F2 closed: the prompts say `an open or offered duel` (`agents/measure-orchestrator.md:233`, `agents/coder-orchestrator.md:75`). The checks C-F2a, C-F2b and C-F2c pass, and C-F2c fails when the old wording `side b of an open duel` comes back.",
+    "F3 closed: the refusal names the marker line. `TRIAL_HINT` at `plugins/opencode-measure-guard/src/core/guards.ts:308` sits in the three deny paths (:379, :402, :424). `plugins/opencode-measure-guard/tests/trial-side-b-remediation.test.ts:139-147` asserts that the deny text holds `Duel: d-<id> side b` and `stage trial route is allowed only as side b` next to the old text.",
+    "F4 closed: the prompts say the rule covers `measure-*` spawns only and name the `small` case. `agents/measure-orchestrator.md:233` reads `This guard rule covers `measure-*` spawns only: a `small` maker duel side b spawns `coder`, which the guard does not check.` and `agents/coder-orchestrator.md:75` reads `The `small` role spawns `coder`, which the guard does not check.` The checks C-F4a, C-F4b and C-F4c pass. The guard maps no agent to `small` (`ROLE_OF_AGENT`, guards.ts:196-209), and `coder` is not a `measure-` agent (guards.ts:356), so the statement matches the code.",
+    "Marker chain, read only: `scripts/jobs/duel:1997-1998` prints `marker_a` `Duel: %s side a` and `marker_b` `Duel: %s side b`. `scripts/jobs/ra-quota:6638-6639` requires that literal. `scripts/jobs/duellib.py:1200-1220` binds a side when one stripped line of the first user message equals the marker. `plugins/opencode-measure-guard/src/core/guards.ts:278` matches `^Duel: (d-\\d+) side b$` and :281 counts every marker-like line. The guard therefore accepts a strict subset of what the duel tool accepts, and fails closed.",
+    "Caller chain, read only: `scripts/jobs/duel:137-139` reads `OPENCODE_SESSION_ID` into `caller`, and `scripts/jobs/duel:1963-1968` writes it into the row. `scripts/jobs/ra-quota:7890-7903` runs `duel offer` with `env = dict(os.environ)`, so `ra-quota pick` and `duel pick` write the same session id. `scripts/jobs/duellib.py:1168-1171` binds the side b to a session whose `parent_id` is that caller. The guard compares the same two ids: `plugins/opencode-measure-guard/src/guard.ts:359` keeps the row only when `caller` is a non-empty string equal to `event.sessionID`. That id is the session that made the spawn call, the same id the guard uses for the parent context at guard.ts:211. The guard and the duel tool therefore require the same thing: the side b must be spawned by the session that ran `duel pick`.",
+    "Guard wiring: `plugins/opencode-measure-guard/src/guard.ts:212` passes the trial evidence to `roleSpawnDecision`. The reader at :340-367 opens `stages.json` and the duel database read only, with one bound SELECT, and gives no evidence on any failure. The row select at :357 names `caller`. The allow note reaches the tool output through `callNotes` (:214 set, :255 read).",
+    "Route parity: the guard role map (`ROLE_OF_AGENT`, guards.ts:196-209) holds red, green, review-a, review-b, review-c, adversarial, strategy, spec-review, phase-acceptance, final-acceptance and record. Every one of those role names is a ra-quota role of `~/.config/ra-quota/routes.json` (acceptance, adversarial, coder, final-acceptance, green, phase-acceptance, record, red, review-a, review-b, review-c, small, spec-review, strategy, vision-review). The live duel table holds the roles adversarial, coder, green, record, red, review-a, review-b and review-c. The live trial rows hold coder, green, review-a, review-b and review-c, which matches `MAKER_ROLES` (`scripts/jobs/ra-quota:4208`) and `TRIAL_REVIEW_ROLES` (`scripts/jobs/ra-quota:6298`). The roles `coder` and `small` have no `measure-` agent, which is the gap the prompts now name.",
+    "Prompt source check: `agents/measure-orchestrator.md` and `agents/coder-orchestrator.md` differ from advantage-pr `2ecf71921` (`factory/live/opencode/agents/`) in one line each, and each diff holds only the C-F1, C-F2 and C-F4 prompt fixes. `git log c609847..d2fdc96 -- agents/` names only `89b13c9`, so the round 3 commit changed no prompt.",
+    "Live data, read only: the duel table holds no row in the state `open` or `offered`. The newest trial row `d-13150` (green, measure, `openkodo/muse-ember-1.1#high`, `void (delivery)`) has the caller `ses_e73252deeffeRQHx0RUemocC7g`. The `side` table shows side b `unbound` for every trial duel from `d-13049` on, and both sides bound only for `d-11453`, an older coder trial. That is the defect the track fixes, and its live proof is still owed. `stages.json` holds the stage `trial` record for `openkodo/muse-ember-1.1#high` and `openkodo/subq-savant-1.4#high` with `repos` `all`.",
+    "Install state: the live plugin `~/.config/opencode/plugins/opencode-measure-guard/src/core/guards.ts` holds no `trialSideB`, so the live guard has no trial path, and the live prompts carry no trial rule. The plan defers the install to Task 1.5 after final acceptance, and the smoke to Task 1.6, so the live proof of FR-7 is still owed.",
+    "Observation for the adversarial role, not a finding: the marker of side a (`Duel: d-<id> side a`) and the marker of side b live in one caller session, and `scripts/jobs/duel:2276-2280` binds each side with its own marker. The prompt wording `the same brief` (`agents/measure-orchestrator.md:233`) and `Both sides get the same brief` (`agents/coder-orchestrator.md:74`) is older than this track and comes from advantage-pr `2ecf71921`, and the duel tool is out of scope, so this audit does not rule on it. A side b that also carried the side a marker would make the side a binding ambiguous (`scripts/jobs/duellib.py:1193-1197`).",
+    "Strategy limits: `measure/tracks/measure_trial_side_b_20261220/test-strategy.md` section 1 gives Review C the prompt contract (FR-3, FR-4), the marker contract and the guard note text, and records that no screen applies, so `ux_applicability` is `not_applicable` and `webbridge_status` is `not_run`. Section 4.3 keeps the prompt checks as file content checks, so no test proves that an orchestrator obeys the prompt. Section 6 holds the L3 smoke as the only live proof."
+  ],
+  "commands": [
+    "git -C /home/daniebo/Desktop/measure-wt-trial-side-b-track rev-parse HEAD -> d2fdc96d54d993c687565251e4a1b544811525c6 (the audited head of the brief, confirmed); git status --short -> empty",
+    "/home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c 'rc=0; (cd plugins/opencode-measure-guard && bun test) || rc=1; bash plugins/opencode-measure-guard/scripts/check-parity.sh || rc=1; bash plugins/dsh-measure-guard/scripts/check-parity.sh || rc=1; bash plugins/opencode-measure-guard/tests/install.sh || rc=1; bash tests/dsh/run.sh || rc=1; bash tests/spec_review_gate/run.sh test_s2_role_docs.sh || rc=1; exit $rc' in the worktree -> exit 0: bun test 259 pass 0 fail over 19 files, both parity checks print parity: ok, install.sh prints [PASS], tests/dsh/run.sh 18 passed 0 failed, test_s2_role_docs.sh 90 checks (PASS=90, FAIL=0)",
+    "/home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c 'rc=0; (cd plugins/opencode-measure-guard && bun test tests/trial-side-b.test.ts tests/trial-side-b-hook.test.ts tests/trial-side-b-remediation.test.ts) || rc=1; bash tests/dsh/test-trial-side-b-install.sh || rc=1; bash tests/dsh/test-trial-side-b-prompts.sh || rc=1; bash tests/dsh/test-trial-side-b-prompt-fixes.sh || rc=1; exit $rc' in the worktree -> exit 0: 52 pass 0 fail over 3 files, 21 checks (PASS=21, FAIL=0), 28 checks (PASS=28, FAIL=0), 12 checks (PASS=12, FAIL=0)",
+    "diff <(git -C /home/daniebo/Desktop/advantage-pr show 2ecf71921:factory/live/opencode/agents/measure-orchestrator.md) agents/measure-orchestrator.md -> one changed line (233); the same for coder-orchestrator.md -> one changed line (74)",
+    "git log --oneline c609847..d2fdc96 -- agents/measure-orchestrator.md agents/coder-orchestrator.md -> 89b13c9 only",
+    "read only python probes of ~/.local/state/ra-quota/duels/duels.sqlite (the duel and side tables) and ~/.config/ra-quota/stages.json and ~/.config/ra-quota/routes.json -> no writes",
+    "read only greps of /home/daniebo/Desktop/advantage-pr/scripts/jobs/duel, duellib.py and ra-quota for the marker, the caller column and the binding"
+  ],
+  "changed_files": [
+    "README.md",
+    "agents/coder-orchestrator.md",
+    "agents/measure-orchestrator.md",
+    "bin/install-targets.tsv",
+    "measure/tech-stack.md",
+    "measure/tracks.md",
+    "measure/tracks/measure_install_drift_20261220/index.md",
+    "measure/tracks/measure_install_drift_20261220/metadata.json",
+    "measure/tracks/measure_install_drift_20261220/plan.md",
+    "measure/tracks/measure_trial_side_b_20261220/plan.md",
+    "measure/tracks/measure_trial_side_b_20261220/spec.md",
+    "mods/measure-guard/hooks/guards.ts",
+    "plugins/dsh-measure-guard/src/core/guards.ts",
+    "plugins/opencode-measure-guard/README.md",
+    "plugins/opencode-measure-guard/src/core/guards.ts",
+    "plugins/opencode-measure-guard/src/guard.ts",
+    "plugins/opencode-measure-guard/tests/trial-side-b-hook.test.ts",
+    "plugins/opencode-measure-guard/tests/trial-side-b-remediation.test.ts",
+    "plugins/opencode-measure-guard/tests/trial-side-b.test.ts",
+    "tests/dsh/test-trial-side-b-install.sh",
+    "tests/dsh/test-trial-side-b-prompt-fixes.sh",
+    "tests/dsh/test-trial-side-b-prompts.sh"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "none",
+  "confidence": "high",
+  "webbridge_status": "not_run",
+  "webbridge_evidence": {
+    "screenshots": [],
+    "accessibility_snapshots": [],
+    "interactions": []
+  },
+  "ratings": [
+    {
+      "axis": "correctness",
+      "score": 4,
+      "evidence": "The marker, duel row, stage record, role, repo and state checks of the trial path match the spec FR-1 (plugins/opencode-measure-guard/src/core/guards.ts:320-342), and the caller binding matches the duel tool (plugins/opencode-measure-guard/src/guard.ts:359 against scripts/jobs/duellib.py:1168-1171). The refusal text names only one of the two denial causes (F5), and the prompts leave `the duel caller` undefined (F6)."
+    },
+    {
+      "axis": "test_meaning",
+      "score": 4,
+      "evidence": "The Red tests fail at the phase base and pass at the audited HEAD (52 pass and 0 fail over the three trial files, 12 prompt-fix checks, 21 install checks, 28 prompt checks). Every claim of the round 1 fixes has a check. No test covers the caller condition in the refusal text (F5) or the README headline (F7)."
+    },
+    {
+      "axis": "scope_discipline",
+      "score": 5,
+      "evidence": "git diff --name-only c29234a d2fdc96 lists 22 files, all of them the two prompts, the three guard copies, the DSH copy, the installer row, the docs, the trial tests, the new remediation tests, and the track files of the plan tasks 1.1 to 1.4 plus the follow-up card of the strategy decision D1."
+    },
+    {
+      "axis": "evidence_quality",
+      "score": 5,
+      "evidence": "Every claim carries a command result or a file:line: the GREEN_TEST_COMMAND run and the trial-file run at d2fdc96, the two diffs against advantage-pr 2ecf71921, the read only probes of the duel database and the two ra-quota files, and the line references in scripts/jobs/duel, duellib.py and ra-quota."
+    }
+  ]
+}

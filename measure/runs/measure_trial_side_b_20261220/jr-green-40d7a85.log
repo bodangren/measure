@@ -1,0 +1,13 @@
+MEASURE_AGENT_RESULT
+role: jr-green
+status: complete
+track: measure_trial_side_b_20261220
+phase: Phase 1: Trial side b
+commits: caf4adc (tests, A-R9-1), d1006ea (prompt fix), 35fa7a0 (plan evidence, Task 1.12; final Green HEAD)
+tests_run: tests/dsh/test-trial-side-b-prompt-fixes.sh on 40d7a85 plus the new checks: 24 pass, 8 fail (A-R9-1a to h). After the fix, RED_TEST_COMMAND exit 0: bun 131 pass 0 fail; install 21/21; prompts 28/28; prompt-fixes 32/32. GREEN_TEST_COMMAND exit 0 through the role-gate (full tests/spec_review_gate/run.sh).
+files_changed: agents/measure-orchestrator.md (line 233); agents/coder-orchestrator.md (line 75, step 4 c); tests/dsh/test-trial-side-b-prompt-fixes.sh (+8 checks); measure/tracks/measure_trial_side_b_20261220/plan.md
+plan_updates: Late finding A-R9-1 line added; Task 1.12 set to [x] with caf4adc and d1006ea.
+known_failures: none. No Red assertion blocked the wording: every Red-asserted substring is kept. Guard code unchanged.
+handoff: Both prompts now say: "measure-guard requires side b only for a trial route that is not on the approved routes of the role: it approves that route only as the side b of an open or offered duel, ..." and "A trial route on the approved routes of the role is an ordinary pick: a route that `ra-quota pick` hands out, such as an exempt trial route, needs no marker." role_base_sha: 40d7a852cfe40d09b1be65900d6b2a9707615a43. phase_base_sha: c29234a91b69780debc04acc977a92f5e638e3ef. ra-quota run_id: 13528. Route: claude-agent/sonnet#high.
+dispositions: A-R9-1=FIX
+END_MEASURE_AGENT_RESULT

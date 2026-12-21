@@ -1,0 +1,12 @@
+MEASURE_AGENT_RESULT
+role: review-c
+status: pass
+track: measure_trial_side_b_20261220
+phase: Phase 1: Trial side b
+commits: none
+tests_run: HEAD matched c3360f19e09826180aff2c60218658a0ed5b1580. HEAD unittest: 18 tests, OK. Base c1ea913 script with HEAD tests: 18 tests, 10 failures, exit 1. ADV-4 probe at HEAD: cases 30, incorrect decisions 0. The role-gate passed.
+files_changed: measure/runs/measure_trial_side_b_20261220/review-c-c3360f1.json, measure/runs/measure_trial_side_b_20261220/review-c-c3360f1.log
+plan_updates: none
+known_failures: none
+handoff: ra-quota run_id: 13377. The prompt side b path ROLE-duel-SHORTHEAD.json matches *-duel-*.json, and every deciding result name does not match it. bin/measure-prereq and the PREREQ output lines are unchanged. One record note goes to measure/tech-debt.md at closeout: plan.md:18-19 holds two Late finding ADV-4 lines where contracts.md asks for one line per finding.
+END_MEASURE_AGENT_RESULT

@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "role": "final-acceptance",
+  "track": "measure_trial_side_b_20261220",
+  "phase": "Phase 1: Trial side b",
+  "baseline_sha": "35fa7a0881ac1d9efe654254fa20e919d3d8bf2d",
+  "phase_base_sha": "c29234a91b69780debc04acc977a92f5e638e3ef",
+  "role_base_sha": "35fa7a0881ac1d9efe654254fa20e919d3d8bf2d",
+  "audited_head_sha": "35fa7a0881ac1d9efe654254fa20e919d3d8bf2d",
+  "status": "pass",
+  "summary": "Pass at 35fa7a0. Every FR and NFR holds in code, tests, and the rollout card. All three project gates pass and the final-acceptance role gate passes. Task 1.8 waits for closeout.",
+  "blocking_findings": [],
+  "nonblocking_findings": [
+    "PA-R7-1 [Nit] phase-acceptance: plan.md:46-49 keeps historical test counts in task evidence. Closeout removes the counts and keeps the command results and log links.",
+    "PA-R7-2 [Nit] phase-acceptance: plan.md:53-55 cites the previous audited HEAD for the rollout transfer. The transfer commit is 6ae1033.",
+    "PA-R7-3 [Nit] phase-acceptance: Rollout Task 1.5 calls both local branches merged. The track replaces pm/trial-side-b and does not merge it. Confirm the replacement before removal.",
+    "PA-R10-1 [Nit] phase-acceptance: metadata.json records the escalation through round nine. plan.md:21 records round ten. Closeout adds the tenth-round sentence.",
+    "A-R9-1n1 [Nit] review-a: plan.md Task 1.10 to 1.12 lines record SHAs without a command and exit code. The jr-green logs hold the commands.",
+    "A-R9-1n2 [Nit] review-a: closeout records the plugin README old rule (review-c F15), the guard.ts:215 comment and TRIAL_HINT (A-R9-3), and the quoted-marker policy (A-R9-2) in measure/tech-debt.md.",
+    "PA-CARD-1 [Nit] final-acceptance: Rollout Task 1.1 names measure_prereq.py only through the --check list. Its done line says 'sha256 of its installed source'. Closeout confirms the pre-install hash and the prerequisite script backup.",
+    "FA-ENV-1 [Nit] final-acceptance: tests/spec_review_gate/test_checker.py GatesFileTest fails when the PROJECT_* gate variables are exported, because gate_value reads the environment first. The role-gate PROJECT_TESTS value unsets them in its child, as the adversarial run did. This predates the track."
+  ],
+  "evidence": [
+    "HEAD identity: git rev-parse HEAD = 35fa7a0881ac1d9efe654254fa20e919d3d8bf2d, equal to role_base_sha and audited_head_sha. The worktree is clean. git merge-base --is-ancestor c29234a HEAD exits 0.",
+    "Prerequisite: measure_prereq.py --for final-acceptance prints PREREQ PASS with head 35fa7a0881ac1d9efe654254fa20e919d3d8bf2d. The phase-acceptance result binds exactly. No later commit exists.",
+    "Path diff command: git -c core.quotepath=off diff --no-renames -z --name-only 35fa7a0881ac1d9efe654254fa20e919d3d8bf2d HEAD. Output: empty, exit 0. The audited HEAD equals current HEAD.",
+    "track-scope command: /home/daniebo/Desktop/advantage-pr/scripts/jobs/track-scope measure_trial_side_b_20261220 c29234a91b69780debc04acc977a92f5e638e3ef..35fa7a0881ac1d9efe654254fa20e919d3d8bf2d. PATH lines: PATH measure/tracks/measure_trial_side_b_20261220/plan.md; PATH measure/tracks.md; PATH measure/tracks/measure_install_drift_20261220/index.md; PATH measure/tracks/measure_install_drift_20261220/metadata.json; PATH measure/tracks/measure_install_drift_20261220/plan.md; PATH measure/tracks/measure_trial_side_b_20261220/spec.md; PATH measure/tracks/measure_trial_side_b_20261220/metadata.json; PATH measure/tracks/measure_trial_side_b_20261220/test-strategy.md; PATH measure/tracks/measure_trial_side_b_rollout_20261221/index.md; PATH measure/tracks/measure_trial_side_b_rollout_20261221/metadata.json; PATH measure/tracks/measure_trial_side_b_rollout_20261221/plan.md; PATH measure/runs/measure_trial_side_b_20261220/jr-green-99d6f1d.log; PATH tests/spec_review_gate/test_prereq.py.",
+    "track-scope output: the plan and record commits are IN SCOPE. The Green commits with conventional subjects and no plan Paths line are SKIPPED no tag, no path. No later commit exists to cover.",
+    "Gates via heavy-run.sh: PROJECT_LINT exits 0 and both check-parity.sh scripts print parity: ok. PROJECT_CHECKS exits 0, tests/dsh/run.sh reports 18 passed and 0 failed, and install.sh prints [PASS]. PROJECT_TESTS exits 0, tests/spec_review_gate/run.sh reports 28 suites PASS=28 FAIL=0, node --test reports 393 pass and 0 fail, and bun test reports 364 pass and 0 fail across 22 files.",
+    "Role gate: measure_interphase_checks.py role-gate --role final-acceptance with baseline 35fa7a0 and the three PROJECT_* exports prints PASS: final-acceptance gate passed and exits 0. Its PROJECT_TESTS value unsets PROJECT_TESTS, PROJECT_CHECKS, PROJECT_LINT, and MEASURE_HEAVY_RUN in the child, as the adversarial run did, because test_checker.py GatesFileTest reads those variables.",
+    "FR-1: guards.ts:398 computes checkAsTrial from isTrialStage and DUEL_SIDE_B_MENTION_RE. Lines 408, 431, and 453 keep ordinary approval for allowlisted routes. trialSideB at 336-350 requires one marker line, one duel row, open or offered state, exact b_route, b_class trial, role match, stage trial, and repo coverage. guard.ts:348-383 binds the caller to the spawn session.",
+    "FR-1: tests/trial-side-b-allowlist-overlap.test.ts and tests/trial-side-b-hook.test.ts cover allowlisted trial routes with no marker, missing or malformed stages, valid marked side b, invalid marked side b, off-list denies, and caller binding.",
+    "FR-2: diff -q mods/measure-guard/hooks/guards.ts plugins/opencode-measure-guard/src/core/guards.ts exits 0. plugins/dsh-measure-guard/src/core/guards.ts differs only in the ./parse.ts import. Both parity checks pass.",
+    "FR-3 and FR-4: agents/measure-orchestrator.md:227 and 233 run maker duels for red, green, small, and record and keep the trial review side b non-deciding. agents/coder-orchestrator.md:75 and 86 carry the same trial rule. Both prompts limit side b to trial routes off the role allowlist.",
+    "FR-5: bin/install-targets.tsv has one row per target. The ~/.config/opencode/agents row uses @(measure-*|coder-orchestrator).md and the ~/.agents/agents row keeps measure-*.md. bin/install-measure-skill enables extglob at line 200 and rejects a second line for one target at line 132. The install fixture reports 21 checks PASS=21 FAIL=0.",
+    "FR-6 to FR-8: the rollout card measure_trial_side_b_rollout_20261221 Task 1.1 builds the backup list with install-measure-skill --ref measure/trial_side_b_20261220 --check before main moves and backs up every named file with suffix .bak-20261220-trial-b. Task 1.2 fast-forwards main and pushes. Task 1.3 copies the kept prompts, runs the installer, and requires --check to name none of this track's files. Task 1.4 smokes on an open trial duel. Task 1.5 removes the worktrees and branches and sends the advantage-pr handoff. The order is safe: backups come before main moves.",
+    "FR-9: skills/measure-orchestrator/scripts/measure_prereq.py:174-176 skips *-duel-*.json in load_results. tests/spec_review_gate/test_prereq.py checks side b pass against failed and missing side a results.",
+    "NFR: git diff --stat c29234a..35fa7a0 lists only guard copies, guard.ts, prompts, installer targets, docs, tests, the prerequisite script, and Measure records. No ra-quota, duel, stages.json, or Workbooks filter file changed. main is 62bd6b0 and does not contain 35fa7a0.",
+    "Task SHA evidence: git rev-parse resolves every task SHA: 557cd8c, 0e2cdfd, 204988b, 31a6451, e5e549c, 6ff8801, fa6c8b6, 9ede5e0, 721baea, 2d07eee, caf4adc, d1006ea, d9ee8f8.",
+    "A5: plan.md holds no PASS=N FAIL=0 claim or all-checks-pass claim. The historical counts at lines 46-47 are PA-R7-1 for closeout. A6: measure/tracks.md active entries make no resolved or live claim. A9: no test in tests/ names measure/tracks/measure_trial_side_b_20261220 or an archived track path.",
+    "Reviewer results at 35fa7a0: review-a, review-b, review-c, and adversarial all report pass with empty blocking_findings. Their gate results match my runs.",
+    "Closeout readiness: all non-deferred tasks are [x]. Task 1.8 is [b] deferred to the orchestrator after final acceptance. The repo has no measure/doctor.sh, so the configured project gates apply. measure/tech-debt.md and the tenth-round metadata sentence remain for closeout."
+  ],
+  "commands": [
+    "git rev-parse HEAD; git status --porcelain; git merge-base --is-ancestor c29234a HEAD -> 35fa7a0881ac1d9efe654254fa20e919d3d8bf2d, clean, exit 0.",
+    "git -c core.quotepath=off diff --no-renames -z --name-only 35fa7a0881ac1d9efe654254fa20e919d3d8bf2d HEAD -> empty, exit 0.",
+    "/home/daniebo/Desktop/advantage-pr/scripts/jobs/track-scope measure_trial_side_b_20261220 c29234a91b69780debc04acc977a92f5e638e3ef..35fa7a0881ac1d9efe654254fa20e919d3d8bf2d -> 13 PATH lines recorded in evidence.",
+    "python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_prereq.py --for final-acceptance --repo /home/daniebo/Desktop/measure-wt-trial-side-b-track --track measure_trial_side_b_20261220 -> PREREQ PASS, exit 0.",
+    "heavy-run.sh -c 'bash plugins/dsh-measure-guard/scripts/check-parity.sh && bash plugins/opencode-measure-guard/scripts/check-parity.sh' -> parity: ok twice, exit 0.",
+    "heavy-run.sh -c 'bash tests/dsh/run.sh && bash plugins/opencode-measure-guard/tests/install.sh' -> 18 passed, 0 failed; [PASS], exit 0.",
+    "heavy-run.sh -c 'bash tests/spec_review_gate/run.sh && node --test plugins/dsh-measure-guard/tests/*.test.js && (cd plugins/opencode-measure-guard && bun test)' -> 28 suites PASS=28 FAIL=0; 393 pass, 0 fail; 364 pass, 0 fail; exit 0.",
+    "PROJECT_LINT/PROJECT_CHECKS exports and PROJECT_TESTS with an unset prefix, plus MEASURE_HEAVY_RUN: python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py role-gate --repo /home/daniebo/Desktop/measure-wt-trial-side-b-track --role final-acceptance --track measure_trial_side_b_20261220 --baseline 35fa7a0881ac1d9efe654254fa20e919d3d8bf2d --result-file measure/runs/measure_trial_side_b_20261220/final-acceptance-35fa7a0.json --log-file measure/runs/measure_trial_side_b_20261220/final-acceptance-35fa7a0.log -> PASS: final-acceptance gate passed, exit 0."
+  ],
+  "changed_files": [
+    "measure/runs/measure_trial_side_b_20261220/final-acceptance-35fa7a0.json",
+    "measure/runs/measure_trial_side_b_20261220/final-acceptance-35fa7a0.log"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "none",
+  "confidence": "high",
+  "route": "deepseek/deepseek-flash#high",
+  "ratings": [
+    {"axis": "correctness", "score": 5, "evidence": "guards.ts:398,408,431,453 implement narrowed FR-1; measure-orchestrator.md:227,233 and coder-orchestrator.md:75,86 match it; measure_prereq.py:174-176 ignores side b results; all project gates exit 0."},
+    {"axis": "test_meaning", "score": 4, "evidence": "trial-side-b-allowlist-overlap.test.ts, trial-side-b-hook.test.ts, test-trial-side-b-install.sh, and test_prereq.py cover each claim with failing-first cases, but no test proves prompt obedience or the live smoke."},
+    {"axis": "scope_discipline", "score": 5, "evidence": "git diff --stat c29234a..35fa7a0 lists only guard copies, guard.ts, prompts, installer targets, docs, tests, the prerequisite script, and Measure records; main stays at 62bd6b0."},
+    {"axis": "evidence_quality", "score": 4, "evidence": "Every FR has file:line or command evidence and all gates pass, but plan.md Task 1.10-1.12 lines omit command and exit code and lines 46-47 keep historical counts."}
+  ],
+  "reviewer_ratings": [
+    {"reviewer_role": "review-a", "reviewer_route": "opencode/mimo-v2.6-flash-free", "agreed": true, "score": 5, "evidence": "Its A-R9-1 proof matches agents/measure-orchestrator.md:233 and agents/coder-orchestrator.md:75 and my 32-check prompt-fixes run."},
+    {"reviewer_role": "review-b", "reviewer_route": "deepseek/deepseek-flash#high", "agreed": true, "score": 5, "evidence": "Its guards.ts:398-453 reading and P1-P9 probes match my code reading and gate results; its verdict is pass."},
+    {"reviewer_role": "review-c", "reviewer_route": "opencode-go/mimo-v2.6-flash", "agreed": true, "score": 5, "evidence": "Its prompt and ra-quota checks match my reading of both prompts, guards.ts, and the 32-check prompt-fixes run."},
+    {"reviewer_role": "adversarial", "reviewer_route": "openkodo/deepseek-v4.1-flash-1214#high", "agreed": true, "score": 5, "evidence": "Its 634 plain-pick allows and 160 off-list denies match guards.ts:398-453 and my gate results; its verdict is pass."}
+  ]
+}

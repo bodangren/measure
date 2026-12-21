@@ -1,0 +1,23 @@
+Role: measure-jr-green, escalation round F9. Track: measure_trial_side_b_20261220. Phase: Phase 1: Trial side b.
+phase_base_sha: c29234a91b69780debc04acc977a92f5e638e3ef. role_base_sha: f3cd4b046a7be87bdab1b5bb4555cf7353ebc649.
+ra-quota run_id: 13226.
+
+Step 1 (6c251fd): trial-side-b-session-class.test.ts (a file of this track, not a Red file) gets the automation control ses_aut_29493d48b001vSZDYdteeNhf48_1 equal on both sides (allowed), ses_aut_X_1 against ses_aut_X_2 (refused), and the malformed forms ses__abc, ses_abc_, ses_aut__1 (refused). At f3cd4b0: 41 pass, 1 fail (the automation control). The three new malformed forms were already refused by the old allowlist and stay refused; they are guards for the wider pattern.
+Step 2 (252c511): src/guard.ts SESSION_ID_RE = /^ses_[0-9A-Za-z]+(?:_[0-9A-Za-z]+)*$/ (no flags). Exact equality of caller and session stays; the reader stays read only; one row still required. guards.ts is unchanged, so the three guard copies are in parity (both check-parity.sh print parity: ok).
+No committed Red test edited.
+
+RED_TEST_COMMAND (five trial files) at 252c511: exit 0, 127 pass, 0 fail.
+GREEN_TEST_COMMAND at 252c511: exit 0. bun test 334 pass, 0 fail; both parity checks parity: ok; plugins/opencode-measure-guard/tests/install.sh PASS; tests/dsh/run.sh 18 passed, 0 failed; test_s2_role_docs.sh PASS=90 FAIL=0; node --test pass 393, fail 0.
+
+MEASURE_AGENT_RESULT
+role: jr-green
+status: complete
+track: measure_trial_side_b_20261220
+phase: Phase 1: Trial side b
+commits: 6c251fd, 252c511, plan evidence commit (HEAD)
+tests_run: RED_TEST_COMMAND at 252c511 exits 0 (127 pass, 0 fail). GREEN_TEST_COMMAND at 252c511 exits 0: bun test 334 pass 0 fail; both check-parity.sh parity: ok; plugins/opencode-measure-guard/tests/install.sh PASS; tests/dsh/run.sh 18 passed 0 failed; test_s2_role_docs.sh PASS=90 FAIL=0; node --test pass 393 fail 0.
+files_changed: plugins/opencode-measure-guard/src/guard.ts, plugins/opencode-measure-guard/tests/trial-side-b-session-class.test.ts, measure/tracks/measure_trial_side_b_20261220/plan.md
+plan_updates: evidence line under Task 1.3 names 6c251fd and 252c511. No test counts in plan.md.
+known_failures: none
+handoff: ra-quota run_id 13226. F9 closed: the automation child session id form is allowed, equality stays exact, malformed forms stay refused. Real HOME, ~/.agents, and /home/daniebo/Desktop/measure were not touched.
+END_MEASURE_AGENT_RESULT

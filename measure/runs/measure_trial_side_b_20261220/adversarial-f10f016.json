@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "role": "adversarial-testing",
+  "track": "measure_trial_side_b_20261220",
+  "phase": "Phase 1: Trial side b",
+  "phase_base_sha": "c29234a91b69780debc04acc977a92f5e638e3ef",
+  "role_base_sha": "f10f01650c7b722c43290ba91709262a03668b3c",
+  "baseline_sha": "f10f01650c7b722c43290ba91709262a03668b3c",
+  "audited_head_sha": "6d830728d867f0a324f8dbcd47fef30e34540f33",
+  "status": "fail",
+  "summary": "The duel tool leaves trial review decisions to side a. The prompt stores side b where the prerequisite checker can select it instead. This violated FR-3 in 18 of 30 cases.",
+  "blocking_findings": [
+    "ADV-4 [Blocker] adversarial-testing: agents/measure-orchestrator.md:233 puts trial side b JSON in the primary review directory. Line 255 requires the prerequisite check. A newer trial pass yielded PREREQ PASS when side a failed or had no result. A newer trial failure overrode a primary pass and directed the orchestrator to send trial findings to Green. The prompt must keep ranking results separate from deciding results. See the executable probe in adversarial-f10f016.log."
+  ],
+  "nonblocking_findings": [],
+  "evidence": [
+    "The clean worktree and all three passing review results matched f10f016. Commit 6d83072 adds plan evidence only.",
+    "The diff d9ee8f8..f10f016 is empty for plugins, mods and src. The guard source also matches bd8a908. ADV-1 through ADV-3 remain closed.",
+    "The actual duellib.py:1039-1062 ship function returned pass, fail or repeat solely from side a for all nine trial review verdict pairs. Ordinary pass/fail returned fail.",
+    "For trial pass/fail, the tool returned apply pass and outcome open. A valid finding can award b the ranking win. The settle update at scripts/jobs/duel:2390-2404 does not change apply.",
+    "The prompt at agents/measure-orchestrator.md:233 restricts trial remediation to side a. Its artifact path nevertheless matches the prerequisite reader at skills/measure-orchestrator/scripts/measure_prereq.py:165-183.",
+    "measure_prereq.py:220,244-251 selects the newest bound result for that role. It does not distinguish the trial file. skills/measure-orchestrator/SKILL.md:194-204 directs failures on HEAD to Green.",
+    "The probe used the prompt path, temporary Git projects, the real prerequisite CLI and the pure ship function. It covered review-a, review-b and review-c before adversarial and phase acceptance.",
+    "The 12 primary-newest controls agreed with the tool. A newer trial pass masked six primary failures and six missing primary results. Six trial failures wrongly triggered remediation.",
+    "The separate side a role gate remains mandatory. The observed false pass concerns the prerequisite decision, not proof of a completed phase acceptance.",
+    "The four maker commands at agents/measure-orchestrator.md:227 parsed as checked-by test. All four qualified for maker rotation with extra roles enabled. The none controls did not.",
+    "Across 216 maker verdict and cost combinations, the tool selected no failing or void side. It selected b only on a pass with a lower known cost.",
+    "agents/coder-orchestrator.md:72-78 requires verification of both worktrees before reporting verdicts and merging only the selected branch. This verifies the instructions, not actual model compliance.",
+    "Both prompts require starting an offered trial side b. Their delivery exception applies after the sweep voids an unstarted duel, not to an active offer. No live duel or quota run was created.",
+    "A4: the closeout hook refused an all-[~] plan. A5: no blanket pass claim matched. A7: the forbidden option still matched a line containing Never.",
+    "repo-graph callers trialSideB returned roleSpawnDecision. Graph checkpoint: no-report-warranted; the scan and caller query worked."
+  ],
+  "commands": [
+    "git status -sb; git rev-parse HEAD; git diff --exit-code d9ee8f8..f10f016 -- plugins mods src; git diff --name-status f10f016..6d83072",
+    "heavy-run.sh -c 'cd plugins/opencode-measure-guard && bun test tests/trial-side-b*.test.ts': 131 pass, 0 fail",
+    "heavy-run.sh -c '(cd plugins/opencode-measure-guard && bun test)': 338 pass, 0 fail at f10f016 and 6d83072",
+    "heavy-run.sh -c 'bash plugins/opencode-measure-guard/scripts/check-parity.sh && bash plugins/dsh-measure-guard/scripts/check-parity.sh': both parity: ok at both heads",
+    "heavy-run.sh -c 'bash tests/dsh/test-trial-side-b-prompt-fixes.sh && bash tests/dsh/test-trial-side-b-prompts.sh': 24 and 28 checks passed, respectively",
+    "python3 -B: parse the four checked picks with the tool option parser and replay duellib.rotation_kind, side_money, ship and settle in memory: exit 0",
+    "heavy-run.sh -c 'sed -n \"/^BEGIN PYTHON$/,/^END PYTHON$/p\" measure/runs/measure_trial_side_b_20261220/adversarial-f10f016.log | sed \"1d;\\$d\" | python3 -B -': 18 incorrect decisions in 30 cases, exit 1 at f10f016 and 6d83072",
+    "measure_interphase_checks.py role-gate --role adversarial --baseline f10f01650c7b722c43290ba91709262a03668b3c: exit 1 for ADV-4 only. The strategy PROJECT_TESTS passed under heavy-run.sh."
+  ],
+  "changed_files": ["measure/tracks/measure_trial_side_b_20261220/plan.md"],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "escalate_human",
+  "confidence": "high",
+  "route": "openai/gpt-6.3-astra#high",
+  "ratings": [
+    {"axis": "correctness", "score": 2, "evidence": "The prompt path caused 18 incorrect prerequisite decisions despite correct trial verdicts in duellib.ship."},
+    {"axis": "test_meaning", "score": 3, "evidence": "All 24 prompt-fix checks passed, but they did not run the prompt paths through the prerequisite checker."},
+    {"axis": "scope_discipline", "score": 5, "evidence": "git diff --name-status f10f016..6d83072 lists only the assigned plan evidence."},
+    {"axis": "evidence_quality", "score": 5, "evidence": "The executable test in adversarial-f10f016.log reproduced the same 18 incorrect decisions on both heads."}
+  ]
+}

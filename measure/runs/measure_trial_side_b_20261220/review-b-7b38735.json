@@ -1,0 +1,74 @@
+{
+  "schema_version": 1,
+  "role": "review-b",
+  "route": "deepseek/deepseek-flash#high",
+  "track": "measure_trial_side_b_20261220",
+  "phase": "Phase 1: Trial side b",
+  "phase_base_sha": "c29234a91b69780debc04acc977a92f5e638e3ef",
+  "role_base_sha": "7b38735b37c3ca6be63140b5db5b088ef7f16316",
+  "audited_head_sha": "7b38735b37c3ca6be63140b5db5b088ef7f16316",
+  "baseline_sha": "7b38735b37c3ca6be63140b5db5b088ef7f16316",
+  "security_applicability": "applicable",
+  "status": "pass",
+  "summary": "ADV-2r is closed at 7b38735. src/guard.ts:78 SESSION_ID_RE = /^ses_[0-9A-Za-z]+$/ (no flags) must match both row.caller and the spawn sessionID, and the two must be equal; any other form gives no duel row and the spawn is denied. The allowlist covers the whole input class: 8 forms failed at 269b315 and pass at 824234f, 9 new hook probes deny unicode digits, U+2028/CR/LF suffixes, empty, undefined session and uppercase prefix, and 18093 of 18093 real OpenCode session ids match the regex. The reader stays read-only (DB sha256 unchanged, no journal files), no earlier fix regressed, all gates pass, and A2/A6 do not apply.",
+  "blocking_findings": [],
+  "nonblocking_findings": [],
+  "evidence": [
+    "HEAD matched both role_base_sha and audited_head_sha (7b38735b37c3ca6be63140b5db5b088ef7f16316). git status --short was clean. The phase diff c29234a..7b38735 touches 25 files; the escalation-round diff b2f3e03..7b38735 touches only src/guard.ts, tests/trial-side-b-session-class.test.ts (new), metadata.json and plan.md. git diff --check is clean.",
+    "Anchoring: plugins/opencode-measure-guard/src/guard.ts:78 defines SESSION_ID_RE = /^ses_[0-9A-Za-z]+$/ with re.flags = '' (no m, g or y), so ^ and $ match only the whole input, .test() has no lastIndex state, and [0-9A-Za-z] is ASCII only. Probes: 'ses_abc\\n', 'ses_abc\\r', 'ses_abc\\u2028', 'ses_abc\\u2029', 'ses_'+U+0660, 'ses_'+U+FF10, 'ses_'+U+06F1, 'ses_a'+U+00E9, 'ses_ab\\u0085', 'ses_', 'ses_abc\\nses_def', 'SES_abc', 'ses_abc\\u200b', 'ses_abc\\u180e', 'ses_ab-', ' ses_abc', 'ses_abc ', 'x\\nses_abc', 'ses_abc\\ufeff' all return false; 5 valid ids including a real 26-char id return true.",
+    "Fail-closed at the hook: guard.ts:364-371 requires row !== null, typeof row.caller === 'string', SESSION_ID_RE.test(row.caller), SESSION_ID_RE.test(sessionID) and row.caller === sessionID. Hook probes on a real bun:sqlite fixture: valid real caller 'ses_e91f29337ffeQ3heyz490CeBFO' allowed; caller/session 'ses_'+U+0660, 'ses_'+U+FF10, 'ses_abc'+U+2028, 'ses_abc\\r', 'ses_abc\\n', '', undefined session with caller 'ses_abc', and 'SES_abc' all DENY with the approved-routes refusal and no trial approval note.",
+    "Input-class fit: every distinct nonblank caller in the real duels.sqlite (10 values; 165 rows) and 18093 of 18093 session ids in ~/.local/share/opencode/opencode.db session_v2 match /^ses_[0-9A-Za-z]+$/, so the allowlist does not refuse real sessions.",
+    "Tests cover the class: trial-side-b-session-class.test.ts:16-43 lists all 25 Unicode White_Space code points plus U+FEFF, U+200B, empty, 'ses_', trailing and leading space, uppercase prefix, hyphen inside and trailing newline; each case sets caller and session to the same value, so a refusal can come only from the form. Controls allow 'ses_abc' on both sides and refuse 'ses_abc' against 'ses_abd'.",
+    "Failing-first: git archive 269b315 with the 3789b6e test file gives 29 pass, 8 fail (U+0085, U+200B, prefix only, trailing space, leading space, upper case prefix, hyphen inside, trailing newline); at 7b38735 the file gives 37 pass, 0 fail.",
+    "Read-only: guard.ts:358 opens the database with { readonly: true } and the query is parameterized (.all(id)); the 9 hook probes show the duels.sqlite sha256 is unchanged after allow and deny and only duels.sqlite exists (no -wal, -shm or -journal).",
+    "No earlier fix regressed: git diff b2f3e03..7b38735 changes only the regex, its comment and the two blank-trim checks in guard.ts; core/guards.ts (MARKER_EDGE_RE, untrimmed brief, DUEL_SIDE_B_LINE_RE), the three guard copies and the one-row query are unchanged. The full plugin suite (329 pass) includes trial-side-b-adversarial (BOM, blank, duplicate rows), trial-side-b-remediation, trial-side-b-hook and trial-side-b.",
+    "Gates: heavy-run.sh -c \"(cd plugins/opencode-measure-guard && bun test)\" -> 329 pass, 0 fail, 1201 expect() calls, 21 files, exit 0; heavy-run.sh -c both check-parity.sh scripts -> parity: ok twice; heavy-run.sh -c node --test plugins/dsh-measure-guard/tests/*.test.js -> 393 pass, 0 fail; heavy-run.sh -c the four trial files plus trial-side-b-session-class.test.ts -> 122 pass, 0 fail.",
+    "Escalation record: measure/tracks/measure_trial_side_b_20261220/metadata.json holds a non-empty escalation key with a reason, and plan.md:14 holds '- Late finding ADV-2r: one-fix-round (third round by escalation: ...)' in the contract form. plan.md:31 claims only that the regex is required and that U+0085 and seven more forms failed at 269b315, which my run confirms.",
+    "A2 not applicable: the phase diff adds no draft -> published status flip (grep of the added lines for published/draft returns nothing); the duel states checked are open and offered. A6: measure/tracks.md adds only the measure_install_drift_20261220 follow-up track and makes no resolved security claim; plugins/opencode-measure-guard/README.md:73 does not overstate the caller rule."
+  ],
+  "commands": [
+    "git rev-parse HEAD; git status --short; git diff --stat c29234a91b69780debc04acc977a92f5e638e3ef..7b38735; git diff --check c29234a91b69780debc04acc977a92f5e638e3ef..7b38735 -> HEAD 7b38735, clean, 25 files, check ok",
+    "heavy-run.sh -c \"(cd /home/daniebo/Desktop/measure-wt-trial-side-b-track/plugins/opencode-measure-guard && bun test)\" -> 329 pass, 0 fail, 1201 expect() calls, 21 files",
+    "heavy-run.sh -c \"bash plugins/opencode-measure-guard/scripts/check-parity.sh && bash plugins/dsh-measure-guard/scripts/check-parity.sh\" -> parity: ok twice",
+    "heavy-run.sh -c \"node --test plugins/dsh-measure-guard/tests/*.test.js\" -> 393 pass, 0 fail",
+    "heavy-run.sh -c \"cd plugins/opencode-measure-guard && bun test tests/trial-side-b.test.ts tests/trial-side-b-hook.test.ts tests/trial-side-b-remediation.test.ts tests/trial-side-b-adversarial.test.ts tests/trial-side-b-session-class.test.ts\" -> 122 pass, 0 fail",
+    "heavy-run.sh -c \"cd /tmp/opencode/old-sess-7b38735/plugins/opencode-measure-guard && bun test tests/trial-side-b-session-class.test.ts\" (tree at 269b315 plus the 3789b6e test) -> 29 pass, 8 fail",
+    "bun -e regex probe of SESSION_ID_RE over 5 valid and 20 malformed ids -> all_ok true, flags empty, multiline false, global false",
+    "heavy-run.sh -c bun -e hook probe with real bun:sqlite fixture (9 cases) -> all expected allow/deny, hashSame true, only duels.sqlite present",
+    "python3 read-only sqlite query of ~/.local/state/ra-quota/duels/duels.sqlite and ~/.local/share/opencode/opencode.db -> 10 of 10 callers and 18093 of 18093 session ids match the regex"
+  ],
+  "changed_files": [
+    "measure/tracks/measure_trial_side_b_20261220/metadata.json",
+    "measure/tracks/measure_trial_side_b_20261220/plan.md",
+    "plugins/opencode-measure-guard/src/guard.ts",
+    "plugins/opencode-measure-guard/tests/trial-side-b-session-class.test.ts"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "none",
+  "confidence": "high",
+  "ratings": [
+    {
+      "axis": "correctness",
+      "score": 5,
+      "evidence": "guard.ts:78 and 364-371 accept only equal caller and sessionID matching /^ses_[0-9A-Za-z]+$/ with no flags; 20 malformed regex probes and 9 hook probes all deny, and 18093 of 18093 real session ids match."
+    },
+    {
+      "axis": "test_meaning",
+      "score": 5,
+      "evidence": "trial-side-b-session-class.test.ts covers all 25 White_Space code points and 9 named bad forms with equal caller and session; the file gives 29 pass, 8 fail at 269b315 and 37 pass, 0 fail at 7b38735."
+    },
+    {
+      "axis": "scope_discipline",
+      "score": 5,
+      "evidence": "git diff --name-only b2f3e03..7b38735 lists only src/guard.ts, the new session-class test, metadata.json and plan.md."
+    },
+    {
+      "axis": "evidence_quality",
+      "score": 5,
+      "evidence": "heavy-run bun test 329 pass 0 fail, both parity checks parity: ok, node --test 393 pass 0 fail, the failing-first 8 fails, and read-only hash probes are all recorded with results."
+    }
+  ]
+}

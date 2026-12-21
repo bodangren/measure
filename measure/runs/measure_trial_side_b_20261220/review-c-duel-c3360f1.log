@@ -1,0 +1,35 @@
+Measure Review C (UX/API contract) - duel side b
+Route: opencode/iceman-free (duel second of d-13377, class free)
+ra-quota run_id: 13378
+Track: measure_trial_side_b_20261220
+Phase: Phase 1: Trial side b
+phase_base_sha: c29234a91b69780debc04acc977a92f5e638e3ef
+role_base_sha: c3360f19e09826180aff2c60218658a0ed5b1580
+audited_head_sha: c3360f19e09826180aff2c60218658a0ed5b1580
+
+Scope checked (FR-9 / ADV-4): e5e549c, 6ff8801, c3360f1 (f10f016..c3360f1).
+Focus: prerequisite check reads only deciding results; side b result files must be ignored.
+
+Evidence:
+- Confirmed clean worktree on measure/trial_side_b_20261220 and HEAD == role_base_sha == audited_head_sha (git rev-parse).
+- Confirmed phase_base_sha c29234a91b69780debc04acc977a92f5e638e3ef.
+- agents/measure-orchestrator.md:233 names side b result/log paths as measure/runs/<track>/<role>-duel-<short-head>.json and .log.
+- measure_prereq.py adds DUEL_SIDE_B_GLOB='*-duel-*.json' and skips matching JSON files in load_results before parse/select (skills/measure-orchestrator/scripts/measure_prereq.py:30-31,177-179).
+- Deciding result names (review-a/b/c/adversarial/phase-acceptance/final-acceptance ROLE-SHORTHEAD.json) do not contain '-duel-'; jr-green logs are .log and prereq reads only *.json.
+- bin/measure-prereq wrapper unchanged; PREREQ PASS/FAIL output lines and exit behavior unchanged by the diff.
+- Test run: python3 -B -m unittest tests.spec_review_gate.test_prereq -v => Ran 18 tests in 3.637s, OK.
+
+Verdict: PASS. No blocking findings. No UX/API contract drift found in the FR-9 fix.
+
+MEASURE_AGENT_RESULT
+role: review-c
+status: complete
+track: measure_trial_side_b_20261220
+phase: Phase 1: Trial side b
+commits: e5e549c, 6ff8801, c3360f1 (audited range); none created by this audit
+tests_run: python3 -B -m unittest tests.spec_review_gate.test_prereq -v (18 tests, PASS)
+files_changed: measure/runs/measure_trial_side_b_20261220/review-c-duel-c3360f1.json, measure/runs/measure_trial_side_b_20261220/review-c-duel-c3360f1.log
+plan_updates: none
+known_failures: none
+handoff: FR-9 contract is consistent. Side b naming in agents/measure-orchestrator.md (ROLE-duel-SHORTHEAD.json) matches measure_prereq.py DUEL_SIDE_B_GLOB; deciding ROLE-SHORTHEAD.json and jr-green logs do not match. bin/measure-prereq and PREREQ output lines unchanged. run_id 13378.
+END_MEASURE_AGENT_RESULT

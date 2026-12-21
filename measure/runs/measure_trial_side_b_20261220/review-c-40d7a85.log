@@ -1,0 +1,146 @@
+review-c re-review (ninth round), track measure_trial_side_b_20261220, phase "Phase 1: Trial side b"
+ra-quota run_id: 13520; route: opencode-go/mimo-v2.6-flash
+phase_base_sha c29234a91b69780debc04acc977a92f5e638e3ef
+role_base_sha and audited_head_sha 40d7a852cfe40d09b1be65900d6b2a9707615a43 (confirmed by git rev-parse HEAD at the start of this run)
+Cause: review-c F13 at 2e267c7, accepted. PM decision 2026-12-21 08:35 narrows FR-1 at 8b4c1d2.
+Scope: 721baea (tests), 2d07eee (fix), 40d7a85 (plan evidence).
+Mode: report only. No implementation, test, plan or registry file was edited.
+
+== HEAD moved during this audit ==
+
+HEAD was 40d7a852cfe40d09b1be65900d6b2a9707615a43 when this run started.
+HEAD is 35fa7a0881ac1d9efe654254fa20e919d3d8bf2d now.
+The move is the tenth round A-R9-1: caf4adc tests, d1006ea fix, 35fa7a0 plan.
+git diff 40d7a85..35fa7a0 touches only agents/coder-orchestrator.md,
+agents/measure-orchestrator.md, tests/dsh/test-trial-side-b-prompt-fixes.sh
+and plan.md.
+git diff 40d7a85..35fa7a0 over plugins/ and mods/ is empty.
+The guard is byte-identical, so every guard result below binds to both SHAs.
+The result keeps audited_head_sha at the briefed 40d7a85 to stay exact with
+review-a and review-b of this round. plan.md line 21 records review-a at 40d7a85.
+
+== Narrowed FR-1 ==
+
+spec.md at 8b4c1d2 states two additions.
+1. A route on the approved routes of the role keeps ordinary approval without
+   a side b marker. This holds when the route is trial-stage. It also holds
+   when stages.json is missing or malformed.
+2. A brief with a side b marker on any trial-stage route is judged by the
+   side b rule. A valid side b gets the trial note. An invalid side b is
+   denied.
+
+The fix 2d07eee computes
+  checkAsTrial = isTrialStage(trial, model) && DUEL_SIDE_B_MENTION_RE.test(prompt ?? '')
+and uses it at guards.ts:406, 429 and 451.
+That is the smallest fix this review proposed for F13.
+It keeps PA-R7-4 second half.
+
+== Replay ==
+
+Read-only script: measure/runs/measure_trial_side_b_20261220/review-c-40d7a85-replay.ts
+It mirrors guard.ts and reads only the installed routes.json and stages.json.
+It never spawns an agent and never writes a duel row.
+Result: 748 checks, 0 fails, exit 0.
+
+What it proves at narrowed FR-1:
+  - pickPool: every staged trial route that survives ra-quota trialIsolation
+    into the ordinary pool allows with no note. That is 3 routes for each of
+    review-a, review-b, review-c, adversarial, red, green and strategy, and
+    1 for record. The previous run denied all 22 pairs. F13 is closed.
+  - a valid side b on an allowlisted trial route allows and carries the note
+    text "is a stage trial route and the side b of duel d-9001", for all eight
+    roles and for both ux browser branches. PA-R7-4 second half holds.
+  - six bad marker forms deny on every allowlisted trial route: no row, closed
+    duel, another route, another role, two markers, quoted marker.
+  - an off-allowlist trial route denies with no marker and with a marker that
+    names no row. It allows only with a valid side b. Fail closed holds.
+  - established routes allow with no note, with and without a marker.
+  - a stage file of '', '{', '[]', 'null', '{"routes":[]}' or an absent
+    stagesText still allows an allowlisted trial route with no note.
+
+== Tests ==
+
+heavy-run.sh -c 'cd plugins/opencode-measure-guard && bun test tests/trial-side-b-allowlist-overlap.test.ts'
+  26 pass, 0 fail
+heavy-run.sh -c 'cd plugins/opencode-measure-guard && bun test'
+  364 pass, 0 fail, 22 files
+heavy-run.sh -c 'bash tests/dsh/test-trial-side-b-prompt-fixes.sh'
+  32 checks, PASS=32, FAIL=0, exit 0
+heavy-run.sh -c 'bash tests/dsh/test-trial-side-b-prompts.sh'
+  28 checks, PASS=28, FAIL=0, exit 0
+
+== The prompt question ==
+
+Green asked for a judgment on the review-duel line.
+At 40d7a85 the line read:
+  measure-guard approves a trial route only as the side b of an open or
+  offered duel, and only when the brief has the line ... exactly once and
+  the spawn comes from the duel caller.
+
+Judgment: that claim was FALSE at 40d7a85.
+Counter-example: spawn measure-review-b-security with model
+openkodo/deepseek-v4.1-flash-1214#high, brief with no marker.
+stages.json marks that route stage trial. routes.json holds it on the
+review-b allowlist. ra-quota trialIsolation.exempt keeps it in the ordinary
+pool. The guard allows it with no note. Orchestrator run 13430 returned that
+route with duel null.
+So the guard approves a trial route that is not a side b.
+
+The claim on the pick side is this. ra-quota trial_isolation_exempt states
+that an exempt route is kept in the role list. The exempt bases are
+minimax-cn-coding-plan/DeepSeek-Flash, opendesign/deepseek-v4.1-flash-1214,
+opendesign/deepseek-v4.1-flash-eco-1214 and openkodo/deepseek-v4.1-flash-1214.
+Those routes are trial candidates and ordinary picks at once.
+The prompt sentence did not qualify by the allowlist, so it was false.
+
+This claim is A-R9-1, review-a at the same HEAD 40d7a85.
+plan.md line 21 records it as the tenth round by escalation.
+Green fixed it at d1006ea with tests at caf4adc.
+It is not a new finding of this run, so this run does not raise it again.
+
+The fix is semantic, not a wording dodge. Both prompts now read:
+  measure-guard requires side b only for a trial route that is not on the
+  approved routes of the role: it approves that route only as the side b of
+  an open or offered duel, and only when the brief has the line ...
+  A trial route on the approved routes of the role is an ordinary pick: a
+  route that ra-quota pick hands out, such as an exempt trial route, needs
+  no marker.
+That matches the guard at 40d7a85 and at 35fa7a0.
+Tests A-R9-1a to A-R9-1h pin both halves, and they pass.
+
+The installed ~/.config/opencode/agents/measure-orchestrator.md of
+2026-12-20 14:17 holds no copy of the claim.
+No live prompt outside this track states it.
+
+== Items checked and not raised as blockers ==
+
+plugins/opencode-measure-guard/README.md:73 still reads
+  A stage `trial` route is approved only as the trial side b of an open duel
+  ... Any other case keeps the deny.
+That is false at narrowed FR-1. It is a shipped file but not a prompt.
+It does not make narrowed FR-1 fail or fail open.
+It is F15 and it goes to measure/tech-debt.md at closeout, with F7.
+F14 from the previous run is unchanged and also goes to measure/tech-debt.md.
+The Claude Code mod and the DSH adapter do not call the spawn guard.
+plugins/opencode-measure-guard/README.md:73 records that as a known limit.
+Route parity holds across the three guard copies.
+No CONTEST item was routed to this run, so there is no dispositions line.
+
+== Result ==
+
+F13 is closed. Narrowed FR-1 holds with no fail and no fail open.
+The shipped prompts match the guard at the current HEAD.
+One documentation claim remains false and goes to measure/tech-debt.md.
+
+MEASURE_AGENT_RESULT
+role: review-c
+status: pass
+track: measure_trial_side_b_20261220
+phase: Phase 1: Trial side b
+commits: 40d7a85
+tests_run: heavy-run.sh -c 'bun run measure/runs/measure_trial_side_b_20261220/review-c-40d7a85-replay.ts' -> 748 checks, 0 fails; heavy-run.sh -c 'cd plugins/opencode-measure-guard && bun test tests/trial-side-b-allowlist-overlap.test.ts' -> 26 pass, 0 fail; heavy-run.sh -c 'cd plugins/opencode-measure-guard && bun test' -> 364 pass, 0 fail, 22 files; heavy-run.sh -c 'bash tests/dsh/test-trial-side-b-prompt-fixes.sh' -> 32 checks PASS=32 FAIL=0; heavy-run.sh -c 'bash tests/dsh/test-trial-side-b-prompts.sh' -> 28 checks PASS=28 FAIL=0
+files_changed: none (report only); run artifacts review-c-40d7a85.json, review-c-40d7a85.log, review-c-40d7a85-replay.ts
+plan_updates: none (audit only). F15 goes to measure/tech-debt.md at closeout with F7 and F14.
+known_failures: none in the five commands above.
+handoff: F13 is closed. checkAsTrial = isTrialStage(...) and DUEL_SIDE_B_MENTION_RE.test(prompt) at guards.ts:406, 429 and 451 is the fix this review proposed. My replay passes 748 checks: plain-pick routes allow with no note, a valid side b gets the trial note, an off-allowlist trial route without a valid side b denies, established routes are unchanged, and a malformed or absent stages.json keeps the allowlist decision. On the prompt question: the old wording was false at 40d7a85, because ra-quota trialIsolation.exempt keeps trial routes in the ordinary pool and run 13430 returned one with duel null. That claim is A-R9-1, review-a at the same HEAD, fixed at d1006ea with tests caf4adc, and A-R9-1a to A-R9-1h pass, so this run does not raise it again. HEAD moved to 35fa7a0 during this run; the guard is byte-identical across 40d7a85..35fa7a0, so all guard results bind to both. audited_head_sha stays at the briefed 40d7a85 to keep the round exact with review-a and review-b. F15 is the plugin README, which still states the old rule; it goes to measure/tech-debt.md at closeout. ra-quota run_id 13520. Route: opencode-go/mimo-v2.6-flash.
+END_MEASURE_AGENT_RESULT

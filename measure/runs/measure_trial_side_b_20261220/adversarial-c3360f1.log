@@ -1,0 +1,79 @@
+Additional FR-9 probe. Run this block from the worktree root with python3 -B under heavy-run.sh.
+BEGIN PYTHON
+import os, runpy, json, subprocess
+from pathlib import Path
+fixtures = runpy.run_path("tests/spec_review_gate/test_prereq.py")
+t = fixtures["PrereqTest"]()
+t.setUp()
+count = 0
+try:
+    track = fixtures["TRACK"]
+    folder = t.tmp / "measure/runs" / track
+    role = "adversarial-testing"
+    h = t.head1
+    prefix = "adversarial-" + h[:7]
+    primary = folder / (prefix + ".json")
+    t.all_reviews(h)
+    def check():
+        run = subprocess.run(["bash", "bin/measure-prereq", "--repo", str(t.tmp), "--track", track, "--phase", "Phase 1", "--for", "phase-acceptance", "--require", role, "--strict-binding"], capture_output=True, text=True)
+        assert run.returncode in (0,1), run.stderr
+        data, last = run.stdout.rstrip().rsplit("\n", 1)
+        report = json.loads(data)
+        row = next(x for x in report["checks"] if x["role"] == role)
+        return run.returncode, last, report, row
+    for state in ["pass", "fail", "missing", "violation"]:
+        t.result(role, h, "fail" if state=="fail" else "pass", name="adversarial", live_contract_violations=["bad"] if state=="violation" else [])
+        (folder / f"adversarial-{h[:8]}.json").replace(primary)
+        os.utime(primary,(100,100))
+        if state == "missing":
+            primary.unlink()
+        control = check()
+        assert control[0] == int(state != "pass"), control
+        assert control[3]["file"] == (None if state=="missing" else str(primary.relative_to(t.tmp))), control
+        payload = {"role":role, "phase":"Phase 1", "track":track, "status":"fail" if state=="pass" else "pass", "audited_head_sha":h}
+        for name in ["adversarial-duel-"+h[:7]+".json","adversarial-testing-duel-"+h+".json","adversarial-duel-retry-2.json","adversarial-duel-.json","nested/"+primary.name,"adversarial-duel-"+h[:7]+".log",prefix+".json.tmp",prefix+".log","adversarial-duel-invalid.json"]:
+            path = folder / name
+            path.parent.mkdir(exist_ok=True)
+            path.write_bytes(b"\xff" if "invalid" in name else json.dumps(payload).encode())
+            for stamp in [100,200]:
+                os.utime(path,(stamp,stamp))
+                assert check() == control, (state,name,stamp)
+                count += 1
+            path.unlink()
+    print("adversarial required: identical reports", count, "controls", 4)
+    assert count == 72
+finally:
+    t.doCleanups()
+END PYTHON
+
+Run 13395. Phase base c29234a91b69780debc04acc977a92f5e638e3ef.
+Role base and audited HEAD: c3360f19e09826180aff2c60218658a0ed5b1580.
+All tests ran under /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c.
+The original ADV-4 probe from adversarial-f10f016.log returned cases: 30 incorrect decisions: 0.
+The additional probe returned adversarial required: identical reports 72 controls 4.
+The repository prerequisite CLI returned PREREQ PASS with exact review-a, review-b and review-c files.
+The ten failing subtests at c1ea913 came only from test_duel_side_b_*; all 18 tests passed at HEAD.
+The trial tests passed 131 checks with 615 assertions. The full plugin suite passed 338 tests with 1252 assertions.
+Both parity scripts printed parity: ok. The spec_review_gate runner reported 28 suites (PASS=28, FAIL=0).
+The prompt scripts passed 24 and 28 checks. A fixture with Never use --checked-by gate failed only F1g.
+The closeout guard refused an all-[~] plan with two open tasks. It allowed the all-[x] control.
+The plan has no blanket pass claim. The graph scan found roleSpawnDecision as the caller of trialSideB.
+No live duel ran. The committed regression tests cover ADV-4. The extra boundary checks stay in this log.
+The first role gate runs inherited PROJECT_TESTS in the suite and failed one of 28 suites.
+The isolated reproduction with that variable failed GatesFileTest.test_file_supplies_the_commands and test_malformed_file_falls_back_with_an_info_line.
+As in adversarial-bd8a908.log, the runner cleared the overrides in the child after heavy-run.sh started.
+PROJECT_TESTS='unset PROJECT_TESTS PROJECT_CHECKS PROJECT_LINT MEASURE_HEAVY_RUN; bash tests/spec_review_gate/run.sh && node --test plugins/dsh-measure-guard/tests/*.test.js && (cd plugins/opencode-measure-guard && bun test)'
+All three suites ran without exclusions. The role gate printed PASS: adversarial-testing gate passed. Exit 0.
+
+MEASURE_AGENT_RESULT
+role: adversarial-testing
+status: pass
+track: measure_trial_side_b_20261220
+phase: Phase 1: Trial side b
+commits: none
+tests_run: ADV-4: 30 correct decisions. Strict binding: 72 unchanged reports. Bun: 338 passed. Both parity checks, 28 spec suites and the role gate passed.
+files_changed: measure/runs/measure_trial_side_b_20261220/adversarial-c3360f1.json and .log
+plan_updates: none
+known_failures: none
+handoff: ra-quota run_id: 13395. ADV-4 is closed. Proceed to phase acceptance at c3360f1 with --require adversarial-testing.
+END_MEASURE_AGENT_RESULT

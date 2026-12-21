@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "role": "measure-review-a-correctness",
+  "track": "measure_trial_side_b_20261220",
+  "phase": "Phase 1: Trial side b",
+  "baseline_sha": "bd8a908b541525056d183341e8a0fcf447949f35",
+  "phase_base_sha": "c29234a91b69780debc04acc977a92f5e638e3ef",
+  "role_base_sha": "bd8a908b541525056d183341e8a0fcf447949f35",
+  "audited_head_sha": "bd8a908b541525056d183341e8a0fcf447949f35",
+  "status": "pass",
+  "summary": "The F9 fix accepts OpenCode automation child IDs and keeps exact caller equality. All requested gates passed. The live install and smoke test remain deferred.",
+  "blocking_findings": [],
+  "nonblocking_findings": [
+    "A-ID-DOC [Nit] review-a: trial-side-b-session-class.test.ts:1-4 still describes the old single-segment form and says every test uses equal IDs. Route this unchanged header to measure/tech-debt.md at closeout."
+  ],
+  "evidence": [
+    "The worktree HEAD equals both supplied SHAs. The phase base is an ancestor. The exact phase diff has 25 files, and the fourth fix changes four files.",
+    "F9 closed: the committed 6c251fd tests against the f3cd4b0 Guard gave 41 pass and one expected refusal at trial-side-b-session-class.test.ts:101.",
+    "The five trial suites gave 127 pass and 0 fail on the audited HEAD. The product and test files equal those at 252c511.",
+    "The OpenCode 2.3.2 SDK generated 100 ordinary IDs and 100 automation child IDs. The old expression rejected all 100 automation IDs. The new expression accepted all 200 generated IDs and rejected all 900 malformed variations in the probe.",
+    "guard.ts:363-371 still requires one row, two matching ID forms, and exact equality. The mismatched automation runs and empty segments still give the standard refusal.",
+    "Python sqlite3 opened the live duel ledger with mode=ro. The expression matched all 174 stored callers across 10 distinct IDs, including all 23 trial rows. The snapshot had no automation child callers.",
+    "The graph identified Guard.onToolBefore as the caller of roleSpawnDecision. The graph was stale, so I checked the path in src/index.ts:29 and src/guard.ts:212-218. The fix does not change an export or a signature.",
+    "A4: the prompt check failed P1a and exited 1 with the coder prompt path absent. The registry suite also rejected an archive directory with no entry.",
+    "A3: test-trial-side-b-install.sh:35-50 parses labeled integers. The suite reported source: 14, installed: 14, and installed: 14.",
+    "A5: plan.md:33 agrees with the Red replay, the five trial suites, both parity checks, and the Green checks. The source and test files do not change between 252c511 and HEAD.",
+    "The Green checks include 334 Bun tests, 18 DSH shell suites, 393 DSH Node tests, the OpenCode installer test, and 90 role doc checks. Each reported zero failures.",
+    "build-graph checkpoint: no-report-warranted. The old index reported its stale files, and current source confirmed the caller."
+  ],
+  "commands": [
+    "git rev-parse --show-toplevel HEAD; git merge-base --is-ancestor c29234a91b69780debc04acc977a92f5e638e3ef bd8a908b541525056d183341e8a0fcf447949f35",
+    "git diff c29234a91b69780debc04acc977a92f5e638e3ef..bd8a908b541525056d183341e8a0fcf447949f35; git diff --check c29234a91b69780debc04acc977a92f5e638e3ef..HEAD; git diff 7b38735..bd8a908",
+    "heavy-run.sh -c 'bash plugins/opencode-measure-guard/scripts/check-parity.sh && bash plugins/dsh-measure-guard/scripts/check-parity.sh && (cd plugins/opencode-measure-guard && bun test) && bash tests/dsh/run.sh && node --test plugins/dsh-measure-guard/tests/*.test.js'",
+    "heavy-run.sh -c '(cd plugins/opencode-measure-guard && bun test tests/trial-side-b*.test.ts); bash plugins/opencode-measure-guard/tests/install.sh; bash tests/spec_review_gate/run.sh test_s2_role_docs.sh' (the run aggregated each exit status)",
+    "heavy-run.sh -c 'bun test --preload <data URL with Bun onLoad for f3cd4b0 Guard> plugins/opencode-measure-guard/tests/trial-side-b-session-class.test.ts'",
+    "heavy-run.sh -c 'bash -s' with test-trial-side-b-prompts.sh on stdin and CODER_PROMPT set to an absent path",
+    "Python sqlite3 mode=ro: SELECT caller, state, b_class FROM duel; Bun compared every caller with SESSION_ID_RE.",
+    "Node SDK probe: SessionID.create(), Automation.ID.create(), and Automation.runSessionID() from cached @opencode/schema 2.3.2.",
+    "repo-graph callers /tmp/opencode/measure-trial-13163.9YZscw/graph.db roleSpawnDecision --depth 2; repo-graph impact /tmp/opencode/measure-trial-13163.9YZscw/graph.db roleSpawnDecision --depth 1"
+  ],
+  "changed_files": [
+    "measure/tracks/measure_trial_side_b_20261220/metadata.json",
+    "measure/tracks/measure_trial_side_b_20261220/plan.md",
+    "plugins/opencode-measure-guard/src/guard.ts",
+    "plugins/opencode-measure-guard/tests/trial-side-b-session-class.test.ts"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "none",
+  "confidence": "high",
+  "route": "openai/gpt-6.2-sol#high",
+  "ratings": [
+    {"axis": "correctness", "score": 4, "evidence": "The SDK probe matched all 200 generated IDs, but the read-only ledger snapshot contained no automation child caller."},
+    {"axis": "test_meaning", "score": 5, "evidence": "The F9 hook control at trial-side-b-session-class.test.ts:97 failed on the old Guard and passed on HEAD."},
+    {"axis": "scope_discipline", "score": 5, "evidence": "The 7b38735..bd8a908 diff changes one predicate, its test cases, and two track records."},
+    {"axis": "evidence_quality", "score": 5, "evidence": "The replay, five trial suites, and Green checks support the F9 record in plan.md:33."}
+  ]
+}

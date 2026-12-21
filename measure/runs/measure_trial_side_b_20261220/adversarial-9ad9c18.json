@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "role": "adversarial-testing",
+  "track": "measure_trial_side_b_20261220",
+  "phase": "Phase 1: Trial side b",
+  "phase_base_sha": "c29234a91b69780debc04acc977a92f5e638e3ef",
+  "role_base_sha": "9ad9c184cfd1fa6a77a417956ec97631e5bd72a3",
+  "baseline_sha": "9ad9c184cfd1fa6a77a417956ec97631e5bd72a3",
+  "audited_head_sha": "890b5f7ca6e039ca45c57b82a28bd18fcc4fbd77",
+  "status": "fail",
+  "summary": "Four probes received a trial approval instead of the route refusal. The committed suite and both parity scripts pass. The log contains the failing test patch.",
+  "blocking_findings": [
+    "ADV-1 [Blocker] adversarial-testing: The guard allowed d-100 with a leading U+FEFF or a trailing U+FEFF on an interior marker line. The duel tool does not bind those lines (review-b B-F5). Both firstText and duelSideBId trim U+FEFF at plugins/opencode-measure-guard/src/core/guards.ts:233,244,301. The log reproduces both failures through the hooks.",
+    "ADV-2 [Blocker] adversarial-testing: A single space in both caller and event.sessionID produced the trial approval for d-100. Neither value identifies a session. The reader at plugins/opencode-measure-guard/src/guard.ts:359 rejects only the empty string. The log includes the blank caller test.",
+    "ADV-3 [Blocker] adversarial-testing: In a malformed table without a primary key, an open row followed by a void row for d-100 produced the trial approval. The reader at plugins/opencode-measure-guard/src/guard.ts:356-359 uses only the first row. The log includes the conflicting rows test. Separate IDs work correctly."
+  ],
+  "nonblocking_findings": [],
+  "evidence": [
+    "The pre-adversarial HEAD matched 9ad9c18. The diff from c29234a covered 22 files. Reviews at d2fdc96 passed. Only the plan changed before 9ad9c18.",
+    "Commits 5dc1e84 and 890b5f7 add tests and plan evidence only. The implementation at 890b5f7 matches 9ad9c18.",
+    "The same fixture passed a positive control before each probe. Each failure returned the trial approval note for fixture/trial#high and d-100 instead of the refusal.",
+    "The initial corrected probe suite reported 29 pass and 4 fail. See measure/runs/measure_trial_side_b_20261220/adversarial-9ad9c18.log for the patch and output.",
+    "The strict hook tests use temporary HOME folders, real SQLite files and real stage records. The reader preserved the database SHA-256 across calls, including concurrent calls and an exclusive lock.",
+    "The hook rejected absent sessions, mismatched callers, lookalikes, internal tabs, internal BOM, zero-width characters, two fenced markers, and nonmatching IDs. An unknown agent kept the old warning.",
+    "The guard rejected trial role confusion, changed states, invalid stage records, unreadable stages, missing columns, and missing or invalid databases. An approved vision model kept its original decision.",
+    "A4: an all-[~] plan produced a closeout refusal with 2 open tasks. A7: the C-F2c grep retained the forbidden phrase on a line with never. A5: no blanket success claim matched.",
+    "repo-graph callers trialSideB returned roleSpawnDecision. The test update indexed one file. Graph checkpoint: no-report-warranted; the graph operations worked as expected."
+  ],
+  "commands": [
+    "git rev-parse HEAD; git diff c29234a..9ad9c18; git diff --name-only 9ad9c18..890b5f7",
+    "repo-graph scan plugins/opencode-measure-guard <temporary-db>; repo-graph stats <temporary-db>; repo-graph callers <temporary-db> trialSideB",
+    "heavy-run.sh -c 'cd plugins/opencode-measure-guard && bun test tests/trial-side-b-adversarial.test.ts' with the log patch: exit 1; without it: exit 0",
+    "heavy-run.sh -c '(cd plugins/opencode-measure-guard && bun test)' at 890b5f7: exit 0, 288 pass, 0 fail",
+    "heavy-run.sh -c 'bash plugins/opencode-measure-guard/scripts/check-parity.sh' at 890b5f7: exit 0, parity: ok",
+    "heavy-run.sh -c 'bash plugins/dsh-measure-guard/scripts/check-parity.sh' at 890b5f7: exit 0, parity: ok",
+    "git apply --check on the log patch: exit 0",
+    "GatesFileTest: inherited PROJECT_TESTS caused two failures. Without that override, all five tests passed. Standalone tests/spec_review_gate/run.sh: 28 suites passed.",
+    "measure_interphase_checks.py role-gate --role adversarial --baseline 9ad9c184cfd1fa6a77a417956ec97631e5bd72a3: exit 1 for ADV-1 through ADV-3 only. The child unset PROJECT_TESTS and MEASURE_HEAVY_RUN after the wrapper started. The strategy test command passed."
+  ],
+  "changed_files": [
+    "plugins/opencode-measure-guard/tests/trial-side-b-adversarial.test.ts",
+    "measure/tracks/measure_trial_side_b_20261220/plan.md"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "retry_implementation",
+  "confidence": "high",
+  "route": "openai/gpt-6.3-astra#high",
+  "ratings": [
+    {"axis": "correctness", "score": 3, "evidence": "The 29 passing cases cover the main paths, but the four additional probes received an incorrect approval."},
+    {"axis": "test_meaning", "score": 3, "evidence": "The original hook suite missed the failures in adversarial-9ad9c18.log, including the known BOM mismatch."},
+    {"axis": "scope_discipline", "score": 5, "evidence": "git diff --name-only c29234a..9ad9c18 lists the planned guard, prompt, installer, tests, documentation and D1 records."},
+    {"axis": "evidence_quality", "score": 5, "evidence": "The log includes a reproducible test patch and the actual trial note, and both parity checks returned parity: ok."}
+  ]
+}

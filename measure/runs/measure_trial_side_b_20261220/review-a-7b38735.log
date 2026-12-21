@@ -1,0 +1,34 @@
+Review A: c29234a91b69780debc04acc977a92f5e638e3ef..7b38735b37c3ca6be63140b5db5b088ef7f16316
+Re-review scope: b2f3e03..7b38735. The branch contains the escalation reason at metadata.json:11.
+The test commit 3789b6e uses the same guard as 269b315. The in-memory replay loaded that guard and the new tests from git.
+The replay ran the original setup, test callbacks, Bun assertions and teardown. It gave 29 passes and eight expected failures.
+U+0085, U+200B, prefix only, trailing space, leading space, uppercase prefix, internal hyphen and trailing newline all received approval before 824234f.
+
+I reran the strict hook probe with the temporary HOME and SQLite fixture in trial-side-b-adversarial.test.ts.
+It ran allow() first. The loop used change() for each caller and refuse() for the matching event.
+The hook refused all 25 Unicode White_Space inputs. The check matched the refusal message and verified the database hash.
+The extended probe gave 117 refusals and five approvals. The current session produced the expected trial note in the fixture.
+The full code-point probe accepted only the 62 ASCII letters and digits in the suffix.
+SQLite mode=ro and query_only: 18,093 of 18,093 session_v2 IDs matched the rule.
+All 165 duel callers matched the rule and an existing session. This included 18 trial rows and 10 distinct callers overall.
+
+The committed table matches the Unicode property. An in-memory substitution of U+001C for U+0085 left all 37 tests green.
+The table assertion only compares lengths. A-WS1 concerns test coverage, not a wrong approval at HEAD.
+Each parity assertion rejected each missing trial export in the in-memory fixture.
+The gate commands and results appear in the JSON. The installation tests used temporary fixtures.
+Graph Caller Check: Pass. I used repo-graph in memory on the plugin tsconfig.
+The open and closed issue searches for "callers ambiguous" returned no matches.
+Graph checkpoint: no-report-warranted. The graph listed multiple name matches as documented. Guard.trialEvidence resolved the relevant calls.
+
+MEASURE_AGENT_RESULT
+role: review-a
+status: pass
+track: measure_trial_side_b_20261220
+phase: Phase 1: Trial side b
+commits: none
+tests_run: Both parity checks passed. Bun passed 329 tests, including 122 trial tests. DSH passed 18 suites. Node passed 393 tests. The installer and 90 role checks passed.
+files_changed: measure/runs/measure_trial_side_b_20261220/review-a-7b38735.json and .log
+plan_updates: none
+known_failures: No product failures. A-WS1: The table assertion missed a substitution for U+0085.
+handoff: ra-quota run_id: 13184. ADV-2r passes. Route A-WS1 to measure/tech-debt.md, not Green.
+END_MEASURE_AGENT_RESULT

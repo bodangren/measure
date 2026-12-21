@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "role": "review-a",
+  "track": "measure_trial_side_b_20261220",
+  "phase": "Phase 1: Trial side b",
+  "baseline_sha": "c3360f19e09826180aff2c60218658a0ed5b1580",
+  "role_base_sha": "c3360f19e09826180aff2c60218658a0ed5b1580",
+  "audited_head_sha": "c3360f19e09826180aff2c60218658a0ed5b1580",
+  "phase_base_sha": "c29234a91b69780debc04acc977a92f5e638e3ef",
+  "status": "pass",
+  "summary": "FR-9 passes. The ADV-4 probe went from 18 incorrect decisions to zero. The filter kept all 272 deciding filenames. All test gates passed. The plan records ADV-4 twice.",
+  "blocking_findings": [],
+  "nonblocking_findings": [
+    "A-R7-1 [Nit] review-a: measure/tracks/measure_trial_side_b_20261220/plan.md:18-19 records ADV-4 twice. The second line still calls for escalation. metadata.json:11 already records that escalation. Keep one disposition per finding, as contracts.md:176-180 requires. Route this record issue to measure/tech-debt.md, not Green."
+  ],
+  "evidence": [
+    "The phase base is an ancestor of HEAD. HEAD and the trial branch match the audited SHA. Only that branch contains 6ff8801. The full phase changes 32 files. This round changes five. No CONTEST item came with the brief.",
+    "spec.md:39 and plan.md:45-46 require the prerequisite checker to ignore side b. agents/measure-orchestrator.md:233 reserves ROLE-duel-SHORTHEAD.json for side b. Line 255 invokes the checker before dispatch.",
+    "The entire phase adds six lines to measure_prereq.py:20,27-29,175-176. They import fnmatch, define the pattern and skip matching basenames before stat, JSON parsing and role selection. No other line changed.",
+    "run at measure_prereq.py:322 is the only caller of load_results. Both check_role and check_final receive the filtered list. The filter also precedes the fallback search for the phase base. The wrapper at bin/measure-prereq:11 still executes the same file.",
+    "A7: No supported role contains the separator -duel-. A hexadecimal SHA cannot supply it. The filter examines path.name rather than the track directory. It reserves the separator even in custom filenames, as jr-green-c1ea913.log notes.",
+    "A3: The new tests use exit codes, report fields and labeled prerequisite output, not digit matches. A9: They use temporary Git repositories without an active track path. A11: git ls-files still names 14 Measure role files.",
+    "Graph Caller Check: Pass. No TypeScript inputs changed since the f10f016 scan of 38 files. Guard.onToolBefore remains the caller of roleSpawnOf, roleSpawnDecision and Guard.trialEvidence. The Python caller check used git grep. Graph checkpoint: no-report-warranted.",
+    "The installed script still matches the phase base by SHA-256. The branch check now lists measure_prereq.py as a seventh target for this track. Rollout Task 1.1 requires a backup for every target that the branch check names. Route new findings outside the changed lines to measure/tech-debt.md.",
+    "A4: The old checker accepted a passing side b without a primary. The fixed checker rejected that fixture with PREREQ FAIL: review-a: no result file. It also rejected missing adversarial and phase acceptance primaries.",
+    "A5: All ten new cases failed by assertion on the old checker. Six accepted a failed primary, three rejected a passing primary and one accepted a missing primary. All passed on the fix. The independent ADV-4 replay matched the result in plan.md:46.",
+    "The loader kept exactly 272 primary filenames and excluded their 272 side b counterparts, even under demo-duel-track. The matrix covered eight role names and SHA lengths 7 through 40. It included review-a-c3360f1.json, phase-acceptance-c3360f1.json and adversarial-c3360f1.json.",
+    "The bin/measure-prereq replay used a newer side b. For both adversarial and phase acceptance results, the wrapper rejected a missing or failed primary and accepted a passing primary."
+  ],
+  "commands": [
+    "git rev-parse HEAD measure/trial_side_b_20261220 main; git branch --contains 6ff8801; git merge-base --is-ancestor c29234a HEAD; git diff --check c29234a91b69780debc04acc977a92f5e638e3ef..c3360f19e09826180aff2c60218658a0ed5b1580: passed.",
+    "git diff f10f016..c3360f1; git log --oneline --stat f10f016..c3360f1; git diff --numstat c29234a..c3360f1 -- skills/measure-orchestrator/scripts/measure_prereq.py: 6 additions, 0 deletions. Only plan.md changed after 6ff8801.",
+    "git diff --quiet f10f016..c3360f1 confirmed identical TypeScript, agents, installer, plugin and mod files. git grep for load_results and measure_prereq.py confirmed the wrapper and the consumers.",
+    "heavy-run.sh -c: Python -B ran e5e549c test_prereq.py against in-memory Git blobs in temporary repositories. c1ea913: 18 tests, 10 failures, 0 errors. 6ff8801: 18 tests, 0 failures, 0 errors. Git blobs matched the pre-fix and current sources.",
+    "heavy-run.sh -c: Python replayed the prompt and duellib.ship probe from adversarial-f10f016.log against both blobs. Incorrect decisions: 18 of 30 before, 0 of 30 after. The filename matrix and six bin/measure-prereq controls passed.",
+    "heavy-run.sh -c: plan_closeout_feedback returned []; phase_counts returned (8, 8, 0, 0, 8). The 16 ancestry checks and five paths matched.",
+    "heavy-run.sh -c: bin/install-measure-skill --ref measure/trial_side_b_20261220 --check exited 1 for expected drift. bash plugins/opencode-measure-guard/tests/install.sh passed. node --test plugins/dsh-measure-guard/tests/*.test.js passed 393 tests with 0 failures.",
+    "The runner stopped the first gate and fixture attempts before execution with exit 75 because the host load exceeded 18. The retries used the same wrapper.",
+    "heavy-run.sh -c: bash plugins/dsh-measure-guard/scripts/check-parity.sh && bash plugins/opencode-measure-guard/scripts/check-parity.sh && (cd plugins/opencode-measure-guard && bun test) && bash tests/dsh/run.sh && bash tests/spec_review_gate/run.sh: exit 0. Both parity checks passed. Bun 338 pass, 0 fail. DSH 18 passed, 0 failed. The spec gate reported PASS=28, FAIL=0, including test_prereq.py with 18 tests."
+  ],
+  "changed_files": [
+    "measure/tracks/measure_trial_side_b_20261220/metadata.json",
+    "measure/tracks/measure_trial_side_b_20261220/plan.md",
+    "measure/tracks/measure_trial_side_b_20261220/spec.md",
+    "skills/measure-orchestrator/scripts/measure_prereq.py",
+    "tests/spec_review_gate/test_prereq.py"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "none",
+  "confidence": "high",
+  "route": "openai/gpt-6.3-astra#high",
+  "ratings": [
+    {"axis":"correctness","score":5,"evidence":"The ADV-4 replay returned 0 incorrect decisions in 30 cases, and load_results kept all 272 primary filenames."},
+    {"axis":"test_meaning","score":5,"evidence":"The e5e549c tests reported 10 assertion failures on c1ea913 and no failures on 6ff8801."},
+    {"axis":"scope_discipline","score":5,"evidence":"git diff c29234a..c3360f1 shows only the six filter-related additions in measure_prereq.py."},
+    {"axis":"evidence_quality","score":4,"evidence":"The reruns confirm plan.md:46, but plan.md:18-19 duplicates the ADV-4 disposition."}
+  ]
+}

@@ -1,0 +1,69 @@
+{
+  "schema_version": 1,
+  "status": "pass",
+  "summary": "F9 passes. Matching automation children receive the trial note. The guard refused mismatches and malformed IDs. All 174 recorded callers matched. One test comment needs correction.",
+  "blocking_findings": [],
+  "nonblocking_findings": [
+    "A-ID1 [Nit] review-a: plugins/opencode-measure-guard/tests/trial-side-b-session-class.test.ts:1-4 still describes a single alphanumeric suffix and equal inputs in every case. Rationale: Lines 97-109 now exercise an automation ID and different runs. Describe nonempty alphanumeric segments and limit the equal-input statement to the BAD table. Route the comment to measure/tech-debt.md, not Green."
+  ],
+  "evidence": [
+    "HEAD matched the supplied role base and audit SHA. The phase base is an ancestor. The phase diff covers 25 paths. The F9 diff covers four.",
+    "metadata.json:11 and plan.md:15 record the fourth escalation. Commit 6c251fd changes only the test. Commit 252c511 changes only guard.ts. Commit bd8a908 changes only plan.md.",
+    "F9: The replay used the guard and test at 6c251fd. The guard matches f3cd4b0. Only the automation control failed, with the expected route refusal.",
+    "OpenCode 2.3.2 dist/automation.js:8-10,52-55 builds the child ID from an automation ID and a run. scripts/jobs/duel:137-139,1962-1969 stores the caller unchanged.",
+    "src/guard.ts:78 allows nonempty ASCII alphanumeric segments after ses_. Lines 358-374 still require a single row, a string caller, two full matches and exact equality.",
+    "Python sqlite3 mode=ro and Bun readonly each checked 174 caller rows. All matched, including 23 trial rows. The 10 distinct callers included no automation children.",
+    "A strict hook probe gave 52 approval notes and 156 expected refusals. It used 25 ordinary and 25 automation IDs with the SDK identifier generators and two extra approvals.",
+    "The probe tested different runs, prefix matches in both directions, case differences, empty segments, controls, and all 25 Unicode White_Space characters. It checked open, offered and decided states.",
+    "The expression matched expectations for all 1,114,112 code points in four positions. It accepted no prefix insertion, 62 segment characters and one additional internal separator.",
+    "The negative controls caught an in-memory mutation that removed equality and permitted empty segments. Both mismatch tests and all three malformed underscore tests failed.",
+    "Graph Caller Check: Pass. The in-memory repo-graph scan covered 38 plugin files. Guard.onToolBefore calls roleSpawnOf, Guard.trialEvidence and roleSpawnDecision. Only Guard.trialEvidence uses the expression.",
+    "roleSpawnDecision calls trialSideB. Both trialSideB and Guard.trialEvidence call duelSideBId. src/index.ts:29 forwards the event to the hook. No exported signature changed in this round.",
+    "A3: tests/dsh/test-trial-side-b-install.sh:35-50 parses labeled integers. The new table assertion compares numeric lengths. The existing A-WS1 follow-up remains at plan.md:53.",
+    "A4: Both parity assertions failed when either trial export was absent from all in-memory source views. Both controls passed with intact sources.",
+    "A5: The replay and suite exits support plan.md:33. Product and test sources match 252c511. The historical Red, Green and adversarial logs support the earlier test results.",
+    "Task 1.1 traces to 557cd8c. The PM test at 0e2cdfd and three guard sources at 204988b match ddf2e7a. The prompts at 31a6451 match 2ecf71921.",
+    "Only coder lines 74-75 and Measure line 233 differ from those prompts. The role check counted 14 Measure roles. The fixture installed 14 in each target.",
+    "Tasks 1.5-1.8 remain with the orchestrator. This review did not install the plugin or run the live smoke. The fixture evidence does not replace those tasks."
+  ],
+  "commands": [
+    "git rev-parse HEAD; git status --short --branch; git merge-base --is-ancestor c29234a HEAD; git diff --check c29234a91b69780debc04acc977a92f5e638e3ef..bd8a908b541525056d183341e8a0fcf447949f35; git diff 7b38735..bd8a908",
+    "git diff --quiet f3cd4b0..6c251fd -- plugins/opencode-measure-guard/src && git diff --quiet 252c511..bd8a908 -- plugins tests mods agents: exit 0",
+    "python3 sqlite3.connect with mode=ro and query_only on ~/.local/state/ra-quota/duels/duels.sqlite: SELECT caller,b_class FROM duel; zero mismatches",
+    "heavy-run.sh -c: Bun.plugin replay of the original setup, 42 callbacks and teardown at 6c251fd: 41 pass, 1 fail, expected exit 1",
+    "heavy-run.sh -c: Bun readonly check of stored callers and mutation of equality and separator checks: five expected failures, probe exit 0",
+    "heavy-run.sh -c: Bun code-point sweep, strict hook fixture and missing-export fixtures. Two initial probes lost template values through shell expansion. Corrected probes used concatenation and passed.",
+    "heavy-run.sh -c: repo-graph scanAndPersist, runCallers and runImpact with tsconfig.json and SQLite :memory: returned exit 0",
+    "heavy-run.sh -c: bash plugins/dsh-measure-guard/scripts/check-parity.sh && bash plugins/opencode-measure-guard/scripts/check-parity.sh: parity: ok twice, exit 0",
+    "heavy-run.sh -c: (cd plugins/opencode-measure-guard && bun test): 334 pass, 0 fail, exit 0",
+    "heavy-run.sh -c: bash tests/dsh/run.sh: 18 passed, 0 failed, exit 0",
+    "heavy-run.sh -c: node --test plugins/dsh-measure-guard/tests/*.test.js: 393 pass, 0 fail, exit 0",
+    "heavy-run.sh -c: bash plugins/opencode-measure-guard/tests/install.sh && bash tests/spec_review_gate/run.sh test_s2_role_docs.sh && (cd plugins/opencode-measure-guard && bun test tests/trial-side-b*.test.ts): install PASS, role checks PASS=90 FAIL=0, trial tests 127 pass 0 fail, exit 0"
+  ],
+  "changed_files": [
+    "measure/tracks/measure_trial_side_b_20261220/metadata.json",
+    "measure/tracks/measure_trial_side_b_20261220/plan.md",
+    "plugins/opencode-measure-guard/src/guard.ts",
+    "plugins/opencode-measure-guard/tests/trial-side-b-session-class.test.ts"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "none",
+  "confidence": "high",
+  "role": "review-a",
+  "track": "measure_trial_side_b_20261220",
+  "phase": "Phase 1: Trial side b",
+  "phase_base_sha": "c29234a91b69780debc04acc977a92f5e638e3ef",
+  "role_base_sha": "bd8a908b541525056d183341e8a0fcf447949f35",
+  "baseline_sha": "bd8a908b541525056d183341e8a0fcf447949f35",
+  "audited_head_sha": "bd8a908b541525056d183341e8a0fcf447949f35",
+  "route": "openai/gpt-6.3-astra#high",
+  "ratings": [
+    {"axis":"correctness","score":5,"evidence":"The strict hook probe gave 52 approval notes and 156 expected refusals with the guard at src/guard.ts:78,358-374."},
+    {"axis":"test_meaning","score":5,"evidence":"The 6c251fd replay caught the wrong refusal, and all four new denial cases failed when the mutation removed their protections."},
+    {"axis":"scope_discipline","score":5,"evidence":"git diff --name-only 7b38735..bd8a908 lists only the guard, its test and the two track records."},
+    {"axis":"evidence_quality","score":5,"evidence":"The replay reproduced the failure in plan.md:33, and all 127 trial tests passed with the 252c511 product tree."}
+  ]
+}

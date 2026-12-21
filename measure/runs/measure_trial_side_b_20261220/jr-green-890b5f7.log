@@ -1,0 +1,28 @@
+Role: measure-jr-green, late finding fix round. Track: measure_trial_side_b_20261220. Phase: Phase 1: Trial side b.
+phase_base_sha: c29234a91b69780debc04acc977a92f5e638e3ef. role_base_sha: 890b5f7ca6e039ca45c57b82a28bd18fcc4fbd77.
+ra-quota run_id: 13170.
+
+Step 1: the probe patch of adversarial-9ad9c18.log applied cleanly to plugins/opencode-measure-guard/tests/trial-side-b-adversarial.test.ts (4 added cases, kept as written) and is commit 812b27f. At 890b5f7 the file gave 29 pass, 4 fail: leading BOM, trailing BOM on a middle line, blank caller and blank event, conflicting rows for one id.
+Step 2 (87d0202):
+- ADV-1: the spawn brief is no longer trimmed (new firstBrief in roleSpawnOf; firstText unchanged for agent, model, routes). duelSideBId trims each line with MARKER_EDGE_RE, the character set of Python str.strip (no U+FEFF).
+- ADV-2: caller and sessionID must be non-blank (trim) and equal as given.
+- ADV-3: the reader runs .all(id) and needs exactly one row. Still read only.
+Guard copies: mods/measure-guard/hooks/guards.ts is the source; the plugin copy is equal; the DSH copy has the ./parse.ts transform. Both check-parity.sh print parity: ok.
+No committed Red test edited.
+
+RED_TEST_COMMAND (four trial files) at 87d0202: exit 0, 85 pass, 0 fail.
+GREEN_TEST_COMMAND at 87d0202: exit 0. bun test 292 pass, 0 fail; both parity checks parity: ok; plugins/opencode-measure-guard/tests/install.sh PASS; tests/dsh/run.sh 18 passed, 0 failed; test_s2_role_docs.sh PASS=90 FAIL=0; node --test pass 393, fail 0.
+Plan: the three late finding lines are under the Phase 1 heading; evidence under Task 1.3 names 812b27f and 87d0202.
+
+MEASURE_AGENT_RESULT
+role: jr-green
+status: complete
+track: measure_trial_side_b_20261220
+phase: Phase 1: Trial side b
+commits: 812b27f, 87d0202, plan evidence commit (HEAD)
+tests_run: RED_TEST_COMMAND at 87d0202 exits 0 (85 pass, 0 fail). GREEN_TEST_COMMAND at 87d0202 exits 0: bun test 292 pass 0 fail; both check-parity.sh parity: ok; plugins/opencode-measure-guard/tests/install.sh PASS; tests/dsh/run.sh 18 passed 0 failed; test_s2_role_docs.sh PASS=90 FAIL=0; node --test pass 393 fail 0.
+files_changed: mods/measure-guard/hooks/guards.ts, plugins/opencode-measure-guard/src/core/guards.ts, plugins/dsh-measure-guard/src/core/guards.ts, plugins/opencode-measure-guard/src/guard.ts, plugins/opencode-measure-guard/tests/trial-side-b-adversarial.test.ts, measure/tracks/measure_trial_side_b_20261220/plan.md
+plan_updates: three late finding lines under the Phase 1 heading; evidence line under Task 1.3 names 812b27f and 87d0202. No test counts in plan.md.
+known_failures: none
+handoff: ra-quota run_id 13170. ADV-1 to ADV-3 closed in one round. Note for reviewers: the spawn brief is now passed untrimmed to the guard (firstBrief); only the marker check reads it, plus the picture check. The marker trim does not use the Python line split set (splitlines also splits on \x0b, \x0c, \x1c to \x1e, \x85, U+2028, U+2029), so such a separator inside a brief gives a longer line and a refusal (fail closed). No further finding was found in this round. Real HOME, ~/.agents, and /home/daniebo/Desktop/measure were not touched.
+END_MEASURE_AGENT_RESULT

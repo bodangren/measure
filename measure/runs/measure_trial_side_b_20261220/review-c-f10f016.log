@@ -1,0 +1,12 @@
+MEASURE_AGENT_RESULT
+role: review-c
+status: pass
+track: measure_trial_side_b_20261220
+phase: Phase 1: Trial side b
+commits: none
+tests_run: HEAD matched f10f01650c7b722c43290ba91709262a03668b3c. Prompt checks passed 24/24 and 28/28. Four dry runs offered trials. All 24 maker cases and four default checks passed. The review-c gate passed.
+files_changed: measure/runs/measure_trial_side_b_20261220/review-c-f10f016.json, measure/runs/measure_trial_side_b_20261220/review-c-f10f016.log
+plan_updates: none
+known_failures: none
+handoff: ra-quota run_id: 13330. F10 and F11 are closed. A cheaper passing side b can ship without gate run IDs. F12 stays on the closeout list for measure/tech-debt.md. No real duel ran.
+END_MEASURE_AGENT_RESULT

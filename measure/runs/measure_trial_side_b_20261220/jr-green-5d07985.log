@@ -1,0 +1,24 @@
+Role: measure-jr-green, remediation round 3. Track: measure_trial_side_b_20261220. Phase: Phase 1: Trial side b.
+phase_base_sha: c29234a91b69780debc04acc977a92f5e638e3ef. role_base_sha: 5d07985a0c6d96c21d387c37c4963bcf07561232.
+ra-quota run_id: 13150.
+
+B-F2 closed in plugins/opencode-measure-guard/src/guard.ts only: the duel reader selects `caller` and sets the duel row only when caller is a non-empty string equal to event.sessionID (passed to trialEvidence). The reader stays read only (readonly sqlite, one bound SELECT). The pure trialSideB and DuelSideRow are unchanged, so the three guard copies stay in parity (both check-parity.sh print parity: ok).
+Before the change the six Red caller cases failed (Mid Red log); after it the three trial files give 52 pass, 0 fail.
+No Red test edited.
+
+Commits: a94e11c (fix), plan evidence commit after it (see handoff).
+RED_TEST_COMMAND at a94e11c: exit 0 (52 pass, 0 fail).
+GREEN_TEST_COMMAND at a94e11c: exit 0. bun test 259 pass, 0 fail; opencode and dsh parity: ok; plugins/opencode-measure-guard/tests/install.sh PASS; tests/dsh/run.sh 18 passed, 0 failed; test_s2_role_docs.sh PASS=90 FAIL=0; node --test pass 393, fail 0.
+
+MEASURE_AGENT_RESULT
+role: jr-green
+status: complete
+track: measure_trial_side_b_20261220
+phase: Phase 1: Trial side b
+commits: a94e11c, plan evidence commit (git log -1 --format=%h at HEAD)
+tests_run: RED_TEST_COMMAND at a94e11c exits 0 (52 pass, 0 fail). GREEN_TEST_COMMAND at a94e11c exits 0: bun test 259 pass 0 fail; both check-parity.sh parity: ok; plugins/opencode-measure-guard/tests/install.sh PASS; tests/dsh/run.sh 18 passed 0 failed; test_s2_role_docs.sh PASS=90 FAIL=0; node --test pass 393 fail 0.
+files_changed: plugins/opencode-measure-guard/src/guard.ts, measure/tracks/measure_trial_side_b_20261220/plan.md
+plan_updates: evidence line under Task 1.3 names a94e11c (B-F2 closed); the round 2 line no longer says B-F2 is open. No test counts in plan.md.
+known_failures: none
+handoff: ra-quota run_id 13150. B-F2 is closed; all routed findings of review round 1 are fixed (A-F1, A-F3, A-F4, B-F1, B-F2, B-F4, C-F1, C-F2, C-F3, C-F4 across rounds 2 and 3). The trial side b allow now needs the duel caller to equal the session id of the spawn. Open note for reviewers: B-F3 (repeatable side b on one open duel) is documented as nonblocking; the guard stays read only. Real HOME, ~/.agents, and /home/daniebo/Desktop/measure were not touched.
+END_MEASURE_AGENT_RESULT

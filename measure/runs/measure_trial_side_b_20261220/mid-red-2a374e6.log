@@ -1,0 +1,58 @@
+Role: measure-mid-red, retry for review-b finding B-F2 (bind the trial allow to the duel caller). Track: measure_trial_side_b_20261220. Phase: Phase 1: Trial side b.
+phase_base_sha: c29234a91b69780debc04acc977a92f5e638e3ef. role_base_sha: 2a374e6d22ff13660ac9cd3fd6e3442de27a112d.
+Worktree: /home/daniebo/Desktop/measure-wt-trial-side-b-track (branch measure/trial_side_b_20261220).
+ra-quota run_id: 13149.
+
+Git status before edit: clean (no stderr output of `git status --short`). Both SHAs resolve.
+No dirty path was relevant, generated/ignorable, or unrelated user work.
+
+Commits of this role:
+- b5959de test(trial-side-b): Add caller column to duel fixtures and caller binding Red cases
+- 5d07985 measure(plan): Record Mid Red retry evidence for caller binding
+
+Changes (tests and plan only):
+- plugins/opencode-measure-guard/tests/trial-side-b.test.ts: writeDuel now creates the `caller` column and inserts the value `ses_1` by default. The call helper takes an optional sessionID (default `ses_1`). New cases: allow control for the same caller; deny for a spawn from another session (both directions); deny for a null caller; deny for an empty caller.
+- plugins/opencode-measure-guard/tests/trial-side-b-hook.test.ts: DuelRow and row() now hold `caller` (default `ses_1`). writeDuel creates and inserts `caller`. before() and runSpawn() take an optional sessionID (default `ses_1`). New cases: allow control for the same caller; deny for a spawn from another session (both directions); deny for a null caller; deny for an empty caller.
+- plugins/opencode-measure-guard/tests/trial-side-b-remediation.test.ts (Green file): not changed. It already creates the `caller` column and sets it to SESSION = `ses_1`, equal to the event sessionID. It stays consistent.
+
+Red command, run in the worktree at HEAD 5d07985 (tests in b5959de):
+  cd plugins/opencode-measure-guard && bun test tests/trial-side-b.test.ts tests/trial-side-b-hook.test.ts tests/trial-side-b-remediation.test.ts
+  exit code 1.
+Summary lines: 46 pass, 6 fail; Ran 52 tests across 3 files.
+At role_base 2a374e6 before the edit, the same command was 44 pass, 0 fail, exit 0.
+
+Failing cases (only the new caller deny cases fail):
+1. trial-side-b.test.ts, "the guard spawn hook > deny: a spawn from another session than the duel caller is refused": `caller = ses_2`, spawn `ses_1` is allowed at HEAD (promise resolved, no rejection), so `rejects.toThrow(/not an approved route/)` fails with "Expected promise that rejects / Received promise that resolved".
+2. trial-side-b.test.ts, "the guard spawn hook > deny: a duel with a null caller is refused": `caller = null` is allowed at HEAD (promise resolved).
+3. trial-side-b.test.ts, "the guard spawn hook > deny: a duel with an empty caller is refused": `caller = ''` is allowed at HEAD (promise resolved).
+4. trial-side-b-hook.test.ts, "the trial side b spawn path > deny: a spawn from another session than the duel caller is refused": span with another session is allowed at HEAD; `expectRefused` fails with `outcome.denied` false.
+5. trial-side-b-hook.test.ts, "the trial side b spawn path > deny: a duel row with a null caller is refused": `caller = null` is allowed at HEAD; `expectRefused` fails with `outcome.denied` false.
+6. trial-side-b-hook.test.ts, "the trial side b spawn path > deny: a duel row with an empty caller is refused": `caller = ''` is allowed at HEAD; `expectRefused` fails with `outcome.denied` false.
+
+Passing at HEAD:
+- The same-caller allow controls in both files pass.
+- All 44 pre-existing cases across the three files pass, including every allow case with the new `caller` column. The current guard SELECT names no `caller` column, so the new column and value do not move the allow cases.
+
+Pure-function note: at HEAD, `trialSideB`, `TrialEvidence`, and `DuelSideRow` take no caller (plugins/opencode-measure-guard/src/core/guards.ts:284-320). The caller binding belongs to the evidence reader in plugins/opencode-measure-guard/src/guard.ts (`trialEvidence`, `event.sessionID`). The new tests exercise that hook path, so no pure-signature case was added.
+
+Satisfiability proof (read only on the worktree, temporary copy under /tmp/opencode, removed after use):
+- Copy plugins/ and mods/ to /tmp/opencode/measure-trial-side-b-sat.
+- Patch the copy of plugins/opencode-measure-guard/src/guard.ts: pass `event.sessionID` to `trialEvidence`; select `caller`; keep the row only when `typeof row.caller === 'string' && row.caller !== '' && row.caller === sessionID`.
+- The Red command on the copy gives 52 pass, 0 fail across the 3 files, exit 0.
+- The worktree src/ was not changed.
+
+Scope: this role changed only the two committed Red test files and the track plan.md. No production source, prompt, bin/, mods, or src/ file changed. The plan has an evidence line under Task 1.2 naming b5959de.
+
+MEASURE_AGENT_RESULT
+role: mid-red
+status: complete
+track: measure_trial_side_b_20261220
+phase: Phase 1: Trial side b
+commits: b5959de, 5d07985
+tests_run: RED_TEST_COMMAND (cd plugins/opencode-measure-guard && bun test tests/trial-side-b.test.ts tests/trial-side-b-hook.test.ts tests/trial-side-b-remediation.test.ts) at 5d07985 exits 1: 46 pass, 6 fail, 52 tests across 3 files. Only the new caller deny cases fail. Satisfiability on a temp copy with the proposed caller binding in guard.ts: 52 pass, 0 fail, exit 0.
+files_changed: plugins/opencode-measure-guard/tests/trial-side-b.test.ts, plugins/opencode-measure-guard/tests/trial-side-b-hook.test.ts, measure/tracks/measure_trial_side_b_20261220/plan.md
+plan_updates: Task 1.2 has a remediation round 2 Mid Red retry evidence line naming b5959de and the Red command.
+known_failures: the six new caller-binding deny cases fail at 5d07985 (another session, null caller, empty caller in trial-side-b.test.ts and trial-side-b-hook.test.ts) because the guard does not bind the allow to duel.caller. The same-caller allow controls pass.
+handoff: Green must select `caller` in plugins/opencode-measure-guard/src/guard.ts (trialEvidence takes event.sessionID) and allow only when duel.caller equals it; a null or empty caller is refused. All allow fixtures now carry caller ses_1. Keep trial-side-b-remediation.test.ts consistent (it already uses caller ses_1). The pure trialSideB signature does not take a caller at HEAD; the hook tests cover the binding. ra-quota run_id 13149.
+baseline_sha: c29234a91b69780debc04acc977a92f5e638e3ef
+END_MEASURE_AGENT_RESULT

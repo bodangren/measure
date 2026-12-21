@@ -1,0 +1,16 @@
+review-b security re-review at c3360f1 (ra-quota run_id 13379)
+
+Verdict: pass with one nonblocking note (N1). The scope diff f10f016..c3360f1 changes no guard code (git diff -- plugins mods is empty). Fix 6ff8801 adds DUEL_SIDE_B_GLOB = "*-duel-*.json" and skips matching basenames in load_results (measure_prereq.py:175-176); nothing else in the script changed. The three new tests (10 subtests) in tests/spec_review_gate/test_prereq.py prove that a newer side b pass cannot mask a failed or missing side a and that a newer side b fail cannot override a passing side a; the ADV-4 probe reports 0 incorrect decisions in 30 cases. The filter checks path.name only: a track folder name with -duel- does not filter deciding results (A1 PASS, A2 FAIL), a payload role with -duel- under a normal filename is read (D1 PASS), and a lone deciding file named with -duel- fails closed with no result file (C1 FAIL). Boundary N1: a deciding result whose own filename matches *-duel-*.json is ignored, and a newer failing one beside an older passing ancestor-compatible result gives PREREQ PASS (probe B1); the prompt reserves -duel- for side b, so this needs a naming violation. N1 is a round-7 new finding on a gate script and per the late-finding stop rule belongs in measure/tech-debt.md at closeout. Gates at c3360f1 through heavy-run.sh: bun test 338 pass 0 fail, both parity checks parity: ok, test_prereq 18 tests OK. A2 and A6 do not apply.
+
+MEASURE_AGENT_RESULT
+role: review-b
+status: complete
+track: measure_trial_side_b_20261220
+phase: Phase 1: Trial side b
+commits: c1ea913, 6d83072, e5e549c, 6ff8801, c3360f1
+tests_run: heavy-run.sh combined: bun test in plugins/opencode-measure-guard -> 338 pass, 0 fail, 1252 expect() calls (BUN_EXIT=0); check-parity.sh opencode and dsh -> parity: ok twice (PARITY1_EXIT=0, PARITY2_EXIT=0); python3 tests/spec_review_gate/test_prereq.py -> Ran 18 tests OK (PREREQ_EXIT=0)
+files_changed: measure/runs/measure_trial_side_b_20261220/review-b-c3360f1.json, measure/runs/measure_trial_side_b_20261220/review-b-c3360f1.log
+plan_updates: none (audit-only); N1 goes to measure/tech-debt.md at closeout per the late-finding stop rule
+known_failures: none in the gates; N1 is a nonblocking boundary note
+handoff: ra-quota run_id 13379; audit pass at c3360f19e09826180aff2c60218658a0ed5b1580; guard code unchanged in f10f016..c3360f1; measure_prereq.py ignores *-duel-*.json side b results; new tests prove side b pass cannot mask failed or missing side a and side b fail cannot override side a pass; N1 notes that a deciding file misnamed with -duel- is also ignored and needs measure/tech-debt.md, not a Green fix
+END_MEASURE_AGENT_RESULT

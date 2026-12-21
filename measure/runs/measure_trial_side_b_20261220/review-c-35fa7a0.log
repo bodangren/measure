@@ -1,0 +1,139 @@
+review-c short re-audit, track measure_trial_side_b_20261220, phase "Phase 1: Trial side b"
+ra-quota run_id: 13554; route: opencode-go/mimo-v2.6-flash
+phase_base_sha c29234a91b69780debc04acc977a92f5e638e3ef
+role_base_sha and audited_head_sha 35fa7a0881ac1d9efe654254fa20e919d3d8bf2d (confirmed by git rev-parse HEAD)
+Scope: caf4adc (prompt tests) and d1006ea (prompt fix), plus the plan evidence 35fa7a0.
+Reason: the prerequisite check needs every review bound to the final HEAD, and 40d7a85..35fa7a0 changes agents/*.md.
+Mode: report only. No implementation, test, plan or registry file was edited.
+
+== Provenance ==
+
+HEAD is 35fa7a0881ac1d9efe654254fa20e919d3d8bf2d. The worktree is clean.
+git diff 40d7a85..35fa7a0 names four files:
+  agents/coder-orchestrator.md
+  agents/measure-orchestrator.md
+  tests/dsh/test-trial-side-b-prompt-fixes.sh
+  measure/tracks/measure_trial_side_b_20261220/plan.md
+git diff 40d7a85..35fa7a0 over plugins/ and mods/ is empty.
+The guard is byte-identical to the SHA this review passed at run 13520.
+The run 13520 replay of 748 checks with 0 fails still binds.
+contract_applicability is applicable: test-strategy.md:14 marks Review C for the
+prompt contract, the marker contract and the guard note text.
+No screen path changed, so ux_applicability is not_applicable.
+
+== Correction to run 13520 ==
+
+The three allow sites are guards.ts:408, 431 and 453 at both SHAs.
+Run 13520 cited 406, 429 and 451, which were the line numbers at 2e267c7
+before 2d07eee added two comment lines above them.
+The claim and the fix are unchanged.
+
+== Contract of the new prompt sentences ==
+
+New sentence, agents/measure-orchestrator.md:233:
+  measure-guard requires side b only for a trial route that is not on the
+  approved routes of the role: it approves that route only as the side b of
+  an open or offered duel, and only when the brief has the line
+  `Duel: d-<id> side b` (the `marker_b` line) exactly once and the spawn
+  comes from the duel caller.
+  A trial route on the approved routes of the role is an ordinary pick: a
+  route that `ra-quota pick` hands out, such as an exempt trial route, needs
+  no marker.
+
+Clause 1. 'requires side b only for a trial route that is not on the
+approved routes of the role'.
+guards.ts:453 reads `if (routes.includes(spawn.model) && !checkAsTrial)
+return { decision: null, note: null }`, and the same form sits at guards.ts:408
+and 431. An allowlisted route allows without side b. A route off the list
+reaches trialNote and denies without a valid side b. The run 13520 replay
+allowed all 22 plain-pick pairs and denied all 6 off-list trial routes with
+no marker. Holds.
+
+Clause 2. 'only as the side b of an open or offered duel'.
+guards.ts:327 sets SIDE_B_STATES to open and offered. guards.ts:342 refuses
+any other state. trialSideB also binds b_route, b_class trial, role, the stage
+record and the repos list. Holds.
+
+Clause 3. 'the line `Duel: d-<id> side b` exactly once'.
+guards.ts:288 holds DUEL_SIDE_B_LINE_RE. guards.ts:297 holds
+DUEL_SIDE_B_MENTION_RE. duelSideBId counts the mentions and needs exactly one
+whole trimmed line. The run 13520 replay denied a two-marker brief and a
+quoted marker on every allowlisted trial route. Holds.
+
+Clause 4. 'the spawn comes from the duel caller'.
+src/guard.ts:371 to 373 test SESSION_ID_RE on both sides and then require
+row.caller === sessionID. src/guard.ts:78 defines SESSION_ID_RE.
+trial-side-b-allowlist-overlap.test.ts denies a wrong caller. Holds.
+
+Clause 5. 'A trial route on the approved routes of the role is an ordinary
+pick ... needs no marker'.
+ra-quota:5347 trial_isolation_exempt states that an exempt route is kept in
+the role list. ra-quota:8217 to 8218 strip only the non-exempt bases.
+Every staged trial route left in an ordinary role list is therefore exempt,
+so 'such as an exempt trial route' is exact. Orchestrator run 13430 returned
+openkodo/deepseek-v4.1-flash-1214#high with duel null. Holds.
+
+Clause 6. 'only for a `measure-*` spawn' and 'the `small` role spawns
+`coder`, which the guard does not check'.
+roleSpawnDecision returns early when the agent name does not start with
+measure-. ROLE_OF_AGENT holds no coder entry.
+plugins/opencode-measure-guard/README.md:73 records that the Claude Code mod
+and the DSH adapter do not call the guard. Holds.
+
+coder-orchestrator.md:75 repeats the same sentences and adds 'only for a
+`measure-*` spawn'. It also states that a duel.second of class trial is a
+stage trial route. ra-quota builds trial sides from duel_stage_trials, which
+keeps only records whose stage is trial, so that claim holds on the pick side.
+
+The old claim is gone. grep for 'measure-guard approves a trial route only'
+over agents/ returns nothing.
+
+Corner case checked and not raised. An allowlisted trial route whose brief
+carries a side b marker that fails validation is denied. That rejects a false
+claim, it does not demand a marker, and no prompt instruction leads there.
+marker_a carries no 'side b' match and a correct marker_b validates.
+
+== Tests ==
+
+heavy-run.sh -c 'bash tests/dsh/test-trial-side-b-prompt-fixes.sh'
+  32 checks, PASS=32, FAIL=0, exit 0
+heavy-run.sh -c 'bash tests/dsh/test-trial-side-b-prompts.sh'
+  28 checks, PASS=28, FAIL=0, exit 0
+
+A-R9-1a to A-R9-1d pin both halves of the new claim in both prompts.
+A-R9-1e and A-R9-1f pin the ra-quota pick half.
+A-R9-1g and A-R9-1h reject the old unqualified wording, so a regression
+cannot pass.
+
+== Items kept out of the blocker list ==
+
+F15 stays. plugins/opencode-measure-guard/README.md:73 still states
+  A stage `trial` route is approved only as the trial side b of an open duel
+  ... Any other case keeps the deny.
+That is false at narrowed FR-1, and it says 'open duel' while the guard also
+accepts 'offered'. It is a shipped file but not a prompt. It does not make
+narrowed FR-1 fail or fail open. It goes to measure/tech-debt.md at closeout
+with F7.
+F14 from run 13520 is unchanged and is already on the plan.md deferred list
+for measure/tech-debt.md at closeout.
+No CONTEST item was routed to this run, so there is no dispositions line.
+
+== Result ==
+
+The new prompt sentences match the guard and the pick tool.
+The guard is byte-identical to 40d7a85.
+Both prompt suites pass in full.
+One documentation claim remains false and goes to measure/tech-debt.md.
+
+MEASURE_AGENT_RESULT
+role: review-c
+status: pass
+track: measure_trial_side_b_20261220
+phase: Phase 1: Trial side b
+commits: 35fa7a0
+tests_run: heavy-run.sh -c 'bash tests/dsh/test-trial-side-b-prompt-fixes.sh' -> 32 checks PASS=32 FAIL=0 exit 0; heavy-run.sh -c 'bash tests/dsh/test-trial-side-b-prompts.sh' -> 28 checks PASS=28 FAIL=0 exit 0; run 13520 replay at the byte-identical guard -> 748 checks, 0 fails
+files_changed: none (report only); run artifacts review-c-35fa7a0.json, review-c-35fa7a0.log
+plan_updates: none (audit only). F15 stays on measure/tech-debt.md at closeout with F7 and F14.
+known_failures: none in the two prompt suites above.
+handoff: This result binds the review to 35fa7a0 as the prerequisite check needs. Scope is caf4adc and d1006ea. The guard is byte-identical to 40d7a85, so the run 13520 replay of 748 checks with 0 fails still holds. The new sentences at agents/measure-orchestrator.md:233 and agents/coder-orchestrator.md:75 match the guard: allowlisted trial routes allow with no note at guards.ts:408, 431 and 453, side b needs state open or offered at guards.ts:327 and 342, exactly one whole marker line at guards.ts:288 and 297, and caller equality at src/guard.ts:371 to 373. They match the pick tool: ra-quota:5347 keeps exempt bases in the role lists and ra-quota:8217 to 8218 strip only the rest, so every staged trial route in an ordinary role list is exempt, and run 13430 returned one with duel null. The old claim is gone from both prompts. prompt-fixes passes 32 of 32 and prompts passes 28 of 28. Correction: the allow sites are guards.ts:408, 431 and 453, not the 406, 429 and 451 that run 13520 cited. F15 stays on plugins/opencode-measure-guard/README.md:73 and goes to measure/tech-debt.md at closeout. ra-quota run_id 13554. Route: opencode-go/mimo-v2.6-flash.
+END_MEASURE_AGENT_RESULT

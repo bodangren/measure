@@ -1,0 +1,38 @@
+Role: measure-review-b-security, re-review after the fourth fix round (escalation, F9 automation child ids). Track: measure_trial_side_b_20261220. Phase: Phase 1: Trial side b.
+ra-quota run_id: 13256.
+
+phase_base_sha: c29234a91b69780debc04acc977a92f5e638e3ef. role_base_sha: bd8a908b541525056d183341e8a0fcf447949f35. audited_head_sha: bd8a908b541525056d183341e8a0fcf447949f35. HEAD confirmed current and the tree is clean.
+
+Scope: escalation-round diff 7b38735..bd8a908 (f3cd4b0 record, 6c251fd tests, 252c511 fix, bd8a908 record). No CONTEST item was routed to review-b; my round 4 result had no findings.
+
+Findings: none blocking, none nonblocking.
+
+Security checks:
+- Authorization fails closed: src/guard.ts:363-369 needs rows.length === 1, typeof row.caller === 'string', SESSION_ID_RE.test(row.caller), SESSION_ID_RE.test(sessionID) and row.caller === sessionID. Exact equality is unchanged from 7b38735. Any other case gives duel = null and the spawn is denied as not an approved route.
+- Widened pattern stays anchored and flag-free: src/guard.ts:78 SESSION_ID_RE = /^ses_[0-9A-Za-z]+(?:_[0-9A-Za-z]+)*$/ with re.flags = ''. No m, g or y flag, so no multiline anchor and no lastIndex state. JS '$' without m matches only end of input, so a trailing newline is refused.
+- Malformed forms fail closed: empty segments (ses__abc, ses_aut__1, ses__), trailing underscore (ses_abc_, ses_aut_X_), trailing LF/CR/U+2028/U+2029/U+2028 form, leading and trailing space, uppercase prefix, hyphen, Unicode digits (U+0660, U+06F1, U+FF10), Unicode letter (U+00E9), U+0085, U+200B, U+180E, U+FEFF all return false. Valid plain and automation ids return true.
+- Regex cost: the classes [0-9A-Za-z] and the separator '_' are disjoint, so the parse is unique and linear. 100000-character id true in 0.13 ms; 'ses_' + 100000 'a' + '_' false in 0.62 ms; 2000 segments with a trailing underscore false in 0.62 ms. No catastrophic backtracking.
+- Hook probes (real bun:sqlite fixture, 19 cases): 4 expected allows (ses_abc, ses_aut_29493d48b001vSZDYdteeNhf48_1, ses_aut_X_1_2, a 5000-character id) and 15 expected denies (trailing LF/CR, U+2028, U+200B, Arabic-Indic and fullwidth digits, e-acute, trailing underscore, empty segment, underscores only, leading and trailing space, uppercase prefix, hyphen). All match.
+- Reader stays read-only: guard.ts:358 opens the database with { readonly: true } and the parameterized .all(id) query is unchanged. Across all 19 hook probes the duels.sqlite sha256 is unchanged and the folder holds only duels.sqlite (no -wal, -shm or -journal).
+- Input-class fit: every distinct nonblank caller in the real duels.sqlite (10 values) and 18147 of 18147 ids in ~/.local/share/opencode/opencode.db session_v2 match the widened regex.
+- Failing-first: at f3cd4b0 with the 6c251fd test file, 41 pass and 1 fail (the automation child id control is refused); at bd8a908, 42 pass and 0 fail. The three new BAD rows and the two-run refusal control pass at HEAD.
+- No earlier fix regressed: 7b38735..bd8a908 changes only the regex line and its comment in guard.ts, the new tests and records. core/guards.ts, the three guard copies, the one-row query and the blank checks are unchanged; both parity checks print parity: ok. Full plugin suite: 334 pass, 0 fail, 1210 expect() calls, 21 files.
+- Records: plan.md:15 holds the F9 Late finding line in the contract form; plan.md:33 claims match the failing-first and refusal results of this run; metadata.json holds a non-empty escalation key with the fourth-round reason.
+- A2 not applicable: no draft -> published status flip in the phase diff. A6: measure/tracks.md and the plugin README are unchanged and make no resolved security claim. No new finding outside the changed lines; nothing for measure/tech-debt.md.
+
+Gates (through heavy-run.sh):
+- (cd plugins/opencode-measure-guard && bun test): 334 pass, 0 fail, 1210 expect() calls, 21 files.
+- bash plugins/opencode-measure-guard/scripts/check-parity.sh && bash plugins/dsh-measure-guard/scripts/check-parity.sh: parity: ok twice.
+
+MEASURE_AGENT_RESULT
+role: review-b
+status: complete
+track: measure_trial_side_b_20261220
+phase: Phase 1: Trial side b
+commits: none (report only; audited HEAD bd8a908)
+tests_run: heavy-run.sh bun test in plugins/opencode-measure-guard -> 334 pass, 0 fail; both check-parity.sh -> parity: ok twice; session-class test -> 42 pass, 0 fail at HEAD and 41 pass, 1 fail at f3cd4b0; regex probe -> 30 malformed false, 5 valid true, long-id cost under 1 ms; hook probe -> 19 of 19 expected; sqlite fit -> 10 of 10 callers and 18147 of 18147 session ids match.
+files_changed: measure/runs/measure_trial_side_b_20261220/review-b-bd8a908.json and .log
+plan_updates: none
+known_failures: none
+handoff: ra-quota run_id 13256. F9 is closed at bd8a908. SESSION_ID_RE /^ses_[0-9A-Za-z]+(?:_[0-9A-Za-z]+)*$/ with no flags is anchored, linear and fails closed on empty segments, trailing underscores, newlines, Unicode and zero-width characters; exact equality and the read-only query are unchanged. No finding for Green; nothing for measure/tech-debt.md.
+END_MEASURE_AGENT_RESULT

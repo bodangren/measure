@@ -1,0 +1,12 @@
+MEASURE_AGENT_RESULT
+role: review-a
+status: fail
+track: measure_trial_side_b_20261220
+phase: Phase 1: Trial side b
+commits: none
+tests_run: heavy-run.sh: Bun 364 pass, overlap 26 pass, both parity checks pass, installer and prompt tests pass, prerequisite tests pass. Four Red controls denied and four HEAD controls allowed. The missing-prompt check failed as expected.
+files_changed: review-a-duel-40d7a85.json; review-a-duel-40d7a85.log
+plan_updates: none
+known_failures: A-R9-1: Both shipped prompts omit the ordinary approval exception. The guard passed the narrowed FR-1 checks.
+handoff: Duel d-13518 side b; ra-quota run_id: 13519. Route the prompt correction and its contract test to Green under the late-finding rule.
+END_MEASURE_AGENT_RESULT

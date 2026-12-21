@@ -1,0 +1,12 @@
+MEASURE_AGENT_RESULT
+role: review-a
+status: pass
+track: measure_trial_side_b_20261220
+phase: Phase 1: Trial side b
+commits: none
+tests_run: Both parity checks passed. Bun passed 338 tests, DSH passed 18 suites, role docs passed 90 checks, and Node passed 393 tests. The installer passed. The prompt replay went from five failures to 24 passes.
+files_changed: measure/runs/measure_trial_side_b_20261220/review-a-f10f016.json and .log
+plan_updates: none
+known_failures: No failing gates. A-R6-1: The Green log mislabels several counts.
+handoff: ra-quota run_id: 13329. A-R5-1, F10 and F11 pass. The branch check lists all six backup targets. Use the corrected counts at closeout.
+END_MEASURE_AGENT_RESULT

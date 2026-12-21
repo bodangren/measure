@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "status": "pass",
+  "summary": "ADV-2r passes. The hook refused all Unicode whitespace cases. All recorded duel callers matched the rule. All requested suites passed. One test-only nit remains.",
+  "blocking_findings": [],
+  "nonblocking_findings": [
+    "A-WS1 [Nit] review-a: plugins/opencode-measure-guard/tests/trial-side-b-session-class.test.ts:99-102 checks only the table lengths. Rationale: Replacing U+0085 with U+001C in memory left all 37 tests green. Compare the table with the Unicode White_Space property. The current table is correct. Route this test-only improvement to measure/tech-debt.md, not Green."
+  ],
+  "evidence": [
+    "HEAD matched the role base and audited head. The phase diff covers 25 files. The re-review covers four paths in b2f3e03..7b38735.",
+    "metadata.json:11 gives the escalation reason. plan.md:14 records ADV-2r. Commit 3789b6e adds only the test file. Commit 824234f changes only src/guard.ts. Commit 7b38735 adds only plan evidence.",
+    "ADV-2 withdrawn: The strict hook refused all 25 Unicode White_Space characters, including U+0085, with identical caller and event values. The positive control produced the trial note.",
+    "src/guard.ts:78,344-378 requires a unique row, a string caller, two whole session IDs and exact equality. The query remains read-only. No export changed in this round.",
+    "The production expression accepted only the 62 ASCII letters and digits across all 1,114,112 code points in both suffix positions. No prefix insertion passed.",
+    "The strict hook refused 117 additional cases. These included leading, embedded and trailing characters, different IDs, case changes and a non-string event. Five controls passed, including the current session.",
+    "Read-only SQLite snapshots: all 18,093 OpenCode session_v2 IDs matched. All 165 caller rows matched, including 18 trial rows and 10 distinct callers overall. Each caller existed in session_v2. No session identifier appears in this report.",
+    "The repo-graph scan covered 38 plugin files. Guard.onToolBefore calls Guard.trialEvidence, roleSpawnOf and roleSpawnDecision. Both Guard.trialEvidence and trialSideB call duelSideBId. roleSpawnDecision calls trialSideB.",
+    "The graph showed both SESSION_ID_RE.test calls under Guard.trialEvidence. src/index.ts:29 connects the before hook to Guard.onToolBefore. src/guard.ts:215 passes event.sessionID unchanged.",
+    "A3: tests/dsh/test-trial-side-b-install.sh:35-50 parses labeled integers. The new tests compare numeric lengths, not text digits.",
+    "A4: Both parity tests failed when I removed either trial export from all three in-memory source views. The new denial cases check the refusal text. The table matched the Unicode property exactly before mutation.",
+    "A5: The replay at 3789b6e used the same product code as 269b315. Eight cases received approval instead of refusal: U+0085, U+200B, prefix only, trailing space, leading space, uppercase prefix, internal hyphen and trailing newline.",
+    "The historical Red, Green and adversarial logs support Tasks 1.2-1.4. The PM test at 0e2cdfd and guard sources at 204988b match ddf2e7a. Commit 557cd8c created the track.",
+    "Both prompts at 31a6451 match 2ecf71921. Only coder lines 74-75 and Measure line 233 differ at HEAD, as Task 1.4 records. The repository still has 14 Measure roles.",
+    "Tasks 1.5-1.8 remain deferred to the orchestrator. No live install or live spawn took place in this review. The prior B-F5 record issue at plan.md:46 remains outside this remediation.",
+    "The five trial files passed at HEAD. The regression exits support plan.md:31. The test and product trees match 824234f."
+  ],
+  "commands": [
+    "git rev-parse HEAD; git status --short --branch; git diff --check c29234a91b69780debc04acc977a92f5e638e3ef..7b38735b37c3ca6be63140b5db5b088ef7f16316; git diff b2f3e03..7b38735",
+    "Python sqlite3 mode=ro and query_only on opencode.db and duels.sqlite: zero mismatches",
+    "heavy-run.sh -c: repo-graph scanAndPersist, runCallers and runImpact on Bun SQLite :memory: with the plugin tsconfig",
+    "heavy-run.sh -c: in-memory Bun replay of the 3789b6e guard and session-class callbacks with beforeEach and afterEach: 29 pass, 8 fail, expected exit 1",
+    "heavy-run.sh -c: Unicode property comparison, full code-point probe, strict hook probes and missing-export fixtures: exit 0",
+    "heavy-run.sh -c: in-memory U+001C substitution for U+0085 in the table: 37 pass, 0 fail",
+    "heavy-run.sh -c 'bash plugins/dsh-measure-guard/scripts/check-parity.sh && bash plugins/opencode-measure-guard/scripts/check-parity.sh': parity: ok twice, exit 0",
+    "heavy-run.sh -c '(cd plugins/opencode-measure-guard && bun test)': 329 pass, 0 fail, exit 0",
+    "heavy-run.sh -c 'bash tests/dsh/run.sh': 18 passed, 0 failed, exit 0",
+    "heavy-run.sh -c 'node --test plugins/dsh-measure-guard/tests/*.test.js': 393 pass, 0 fail, exit 0",
+    "heavy-run.sh -c 'bash plugins/opencode-measure-guard/tests/install.sh && bash tests/spec_review_gate/run.sh test_s2_role_docs.sh': installer passed, role docs PASS=90 FAIL=0, exit 0",
+    "heavy-run.sh -c 'cd plugins/opencode-measure-guard && bun test tests/trial-side-b*.test.ts': 122 pass, 0 fail, exit 0"
+  ],
+  "changed_files": [
+    "measure/tracks/measure_trial_side_b_20261220/metadata.json",
+    "measure/tracks/measure_trial_side_b_20261220/plan.md",
+    "plugins/opencode-measure-guard/src/guard.ts",
+    "plugins/opencode-measure-guard/tests/trial-side-b-session-class.test.ts"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "none",
+  "confidence": "high",
+  "role": "review-a",
+  "track": "measure_trial_side_b_20261220",
+  "phase": "Phase 1: Trial side b",
+  "phase_base_sha": "c29234a91b69780debc04acc977a92f5e638e3ef",
+  "role_base_sha": "7b38735b37c3ca6be63140b5db5b088ef7f16316",
+  "baseline_sha": "7b38735b37c3ca6be63140b5db5b088ef7f16316",
+  "audited_head_sha": "7b38735b37c3ca6be63140b5db5b088ef7f16316",
+  "route": "openai/gpt-6.3-astra#high",
+  "ratings": [
+    {"axis":"correctness","score":5,"evidence":"The strict hook denied all 25 White_Space inputs, and all 165 stored callers matched the rule at src/guard.ts:78."},
+    {"axis":"test_meaning","score":4,"evidence":"Eight cases failed before the fix, but the table check at trial-side-b-session-class.test.ts:99-102 missed the U+001C substitution."},
+    {"axis":"scope_discipline","score":5,"evidence":"git diff --name-only b2f3e03..7b38735 lists only the reader, its new tests, the escalation and the plan."},
+    {"axis":"evidence_quality","score":5,"evidence":"The replay at 3789b6e reproduced the eight expected failures in plan.md:31, and the full Bun suite passed 329 tests."}
+  ]
+}

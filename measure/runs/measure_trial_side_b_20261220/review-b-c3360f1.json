@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "role": "review-b",
+  "route": "deepseek/deepseek-flash#high",
+  "ra_quota_run_id": "13379",
+  "track": "measure_trial_side_b_20261220",
+  "phase": "Phase 1: Trial side b",
+  "phase_base_sha": "c29234a91b69780debc04acc977a92f5e638e3ef",
+  "role_base_sha": "c3360f19e09826180aff2c60218658a0ed5b1580",
+  "audited_head_sha": "c3360f19e09826180aff2c60218658a0ed5b1580",
+  "baseline_sha": "c3360f19e09826180aff2c60218658a0ed5b1580",
+  "security_applicability": "applicable",
+  "status": "pass",
+  "summary": "Pass at c3360f1 with one nonblocking note. The scope diff f10f016..c3360f1 changes no guard code (git diff -- plugins mods is empty). The fix 6ff8801 adds DUEL_SIDE_B_GLOB = \"*-duel-*.json\" and skips matching basenames in load_results (measure_prereq.py:175-176); nothing else in the script changed. The three new test methods (10 subtests) in tests/spec_review_gate/test_prereq.py prove that a newer side b pass cannot mask a failed or missing side a and that a newer side b fail cannot override a passing side a, and the ADV-4 probe reports 0 incorrect decisions in 30 cases. The filter applies to path.name only, so a track folder name with -duel- does not filter deciding results; a payload role with -duel- under a normal filename is still read; a lone deciding result named with -duel- fails closed with no result file. One boundary remains: any deciding result file whose own name uses the reserved side b pattern *-duel-*.json is ignored, and a newer failing one beside an older passing ancestor-compatible result yields PREREQ PASS. The prompt assigns that pattern only to side b, so this requires a naming violation; I record it as N1 for measure/tech-debt.md under the late-finding stop rule. Gates pass: bun test 338 pass 0 fail, both parity checks parity: ok, test_prereq 18 tests OK. A2 and A6 do not apply.",
+  "blocking_findings": [],
+  "nonblocking_findings": [
+    "N1 [Nit] review-b: skills/measure-orchestrator/scripts/measure_prereq.py:175-176 treats a resulting file as duel side b only by its basename glob *-duel-*.json, so a deciding result whose name contains -duel- (for example review-a-duel-<head>.json) is skipped; a newer failing deciding file with that name beside an older passing result bound to an ancestor-compatible head gives PREREQ PASS in a probe. A lone deciding file named that way fails closed with no result file, and agents/measure-orchestrator.md:357,233 reserves -duel- for side b, so the gap needs a naming violation. Rationale: the filter relies on a naming convention, not a folder or content marker. This is a new finding in round 7 on a gate script, so per the late-finding stop rule it belongs in measure/tech-debt.md at closeout, not a Green fix."
+  ],
+  "evidence": [
+    "HEAD identity: git rev-parse HEAD = c3360f19e09826180aff2c60218658a0ed5b1580, equal to role_base_sha and audited_head_sha. git status --short is empty. git diff --check f10f016..c3360f1 is clean.",
+    "Guard code unchanged: git diff f10f016..c3360f1 -- plugins mods prints nothing. git diff --stat f10f016..c3360f1 lists only skills/measure-orchestrator/scripts/measure_prereq.py (6 added lines), tests/spec_review_gate/test_prereq.py (41 added lines), measure/tracks/measure_trial_side_b_20261220/metadata.json, plan.md, and spec.md. Commits: c1ea913, 6d83072, e5e549c, 6ff8801, c3360f1.",
+    "Fix content: measure_prereq.py:20 adds import fnmatch; :27-28 adds DUEL_SIDE_B_GLOB = \"*-duel-*.json\"; :175-176 continues load_results when fnmatch.fnmatchcase(path.name, DUEL_SIDE_B_GLOB). No other code in the script changed. The matched name is the basename only (path.name), not the track folder or full path.",
+    "Targeted probes with tests/spec_review_gate/test_prereq.py fixtures: A1 a track folder named demo-duel-track_20261220 with all reviews pass gives PREREQ PASS; A2 with a standard failing review-a result at that track gives PREREQ FAIL (verdict is 'fail'), so the track name does not filter deciding results. C1 a single failing review-a result named review-a-duel-<head>.json gives PREREQ FAIL 'no result file' (fail closed). D1 a passing result with payload role 'review-a-duel-extra' at the normal filename gives PREREQ PASS (payload role name does not filter). B1 a newer failing result named review-a-duel-<head>.json beside an older passing review-a-<head>.json gives PREREQ PASS (the nonblocking boundary in N1).",
+    "fnmatch boundary: fnmatchcase('review-a-duel-abc.json', '*-duel-*.json') is True; 'foo-duel-bar.json' True; 'phase-acceptance-duel-x.json' True; 'review-a-abc.json' False; uppercase 'REVIEW-A-DUEL-abc.json' False (the prompt and existing side b files use lowercase -duel-). Only two files in measure/runs match the glob today (review-a-duel-bd8a908.json and review-c-duel-f2b322f.json), both side b artifacts.",
+    "New tests: tests/spec_review_gate/test_prereq.py adds duel_side_b and three methods (test_duel_side_b_pass_does_not_mask_a_failed_side_a across review-a/b/c and adversarial/phase-acceptance, test_duel_side_b_pass_does_not_replace_a_missing_side_a, test_duel_side_b_fail_does_not_override_a_passing_side_a across review-a/b/c). Each asserts the chosen check file contains no '-duel-'. jr-green-c1ea913.log records 18 tests with 10 failures at c1ea913 (no filter) and 18 tests OK at 6ff8801; the old script at c1ea913 has no fnmatch or duel filter.",
+    "ADV-4 probe re-run at c3360f1: the BEGIN PYTHON block of adversarial-f10f016.log reports 'cases: 30 incorrect decisions: 0', using the prompt path, temporary Git repositories, the real prerequisite CLI and duellib ship(). No side b pass makes PREREQ PASS and no side b fail triggers a FAIL or Green routing for a passing side a.",
+    "Scrouting check: agents/measure-orchestrator.md:233 is unchanged in this range and still says a trial duel sends only side a findings to remediation and side b ranks only; the prerequisite failure message for a side b fail file no longer appears because side b files are ignored. Side b fail findings are not routed to Green by the prerequisite check.",
+    "Gates at c3360f1 through heavy-run.sh: bun test in plugins/opencode-measure-guard gives 338 pass, 0 fail, 1252 expect() calls across 21 files (BUN_EXIT=0); check-parity.sh for opencode-measure-guard and dsh-measure-guard both print parity: ok (PARITY1_EXIT=0, PARITY2_EXIT=0); python3 tests/spec_review_gate/test_prereq.py runs 18 tests OK (PREREQ_EXIT=0). First attempts exited 75 on the heavy-run load hold; the combined run completed once load dropped.",
+    "A2 not applicable: the diff changes no draft or published status and adds no publish gate. A6: measure/tracks.md is unchanged in this range; spec.md FR-9 and metadata.json record the prerequisite rule without a security state 'resolved' claim. No new finding outside the changed lines; N1 is the only new note and belongs in measure/tech-debt.md."
+  ],
+  "commands": [
+    "cd /home/daniebo/Desktop/measure-wt-trial-side-b-track && git status --short; git rev-parse HEAD -> clean, c3360f19e09826180aff2c60218658a0ed5b1580",
+    "git diff --stat f10f016..c3360f1; git diff f10f016..c3360f1 -- plugins mods; git diff --check f10f016..c3360f1 -> 5 files, plugins/mods empty, check clean",
+    "git diff f10f016..c3360f1 -- skills/measure-orchestrator/scripts/measure_prereq.py tests/spec_review_gate/test_prereq.py -> fnmatch filter lines 20,27-28,175-176 and three new tests",
+    "python3 -B probe with tests/spec_review_gate/test_prereq.py fixtures -> A1 PASS, A2 FAIL fail verdict, C1 FAIL no result file, D1 PASS, B1 PASS (N1 boundary)",
+    "python3 -B fnmatchcase probe -> lowercase -duel- matches, uppercase does not, normal review-a file does not; find measure/runs -name *-duel-*.json -> 2 side b files",
+    "sed block extraction from adversarial-f10f016.log piped to python3 -B - at c3360f1 -> cases: 30 incorrect decisions: 0",
+    "heavy-run.sh -c combined gates at c3360f1 -> bun test 338 pass 0 fail (BUN_EXIT=0), parity: ok twice (0), test_prereq 18 tests OK (0)",
+    "git show c1ea913:skills/measure-orchestrator/scripts/measure_prereq.py | grep duel/fnmatch -> no output (no filter before fix)"
+  ],
+  "changed_files": [
+    "measure/tracks/measure_trial_side_b_20261220/metadata.json",
+    "measure/tracks/measure_trial_side_b_20261220/plan.md",
+    "measure/tracks/measure_trial_side_b_20261220/spec.md",
+    "skills/measure-orchestrator/scripts/measure_prereq.py",
+    "tests/spec_review_gate/test_prereq.py"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "none",
+  "confidence": "high",
+  "ratings": [
+    {
+      "axis": "correctness",
+      "score": 4,
+      "evidence": "measure_prereq.py:175-176 ignores side b filenames and the 30-case probe gives 0 incorrect decisions, but a deciding file named in the reserved *-duel-*.json namespace is also ignored (probe B1)."
+    },
+    {
+      "axis": "test_meaning",
+      "score": 4,
+      "evidence": "tests/spec_review_gate/test_prereq.py covers masking, missing side a and fail override across roles and targets (18 tests OK; 10 failed at c1ea913), but track and payload role names with -duel- are only covered by this audit's probes."
+    },
+    {
+      "axis": "scope_discipline",
+      "score": 5,
+      "evidence": "git diff --stat f10f016..c3360f1 lists only measure_prereq.py, test_prereq.py, and three measure track record files; guard diff -- plugins mods is empty."
+    },
+    {
+      "axis": "evidence_quality",
+      "score": 5,
+      "evidence": "heavy-run gates (338 pass 0 fail, parity: ok twice, 18 tests OK), the 30-case probe, and five direct fixture probes all carry recorded outputs."
+    }
+  ]
+}

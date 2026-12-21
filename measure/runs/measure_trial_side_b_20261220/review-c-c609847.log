@@ -1,0 +1,48 @@
+review-c (UX and API end-to-end contract) audit at c6098474e38598d0e3b4719565c328012ba7956c
+Track: measure_trial_side_b_20261220, Phase: "Phase 1: Trial side b" (P1)
+phase_base_sha: c29234a91b69780debc04acc977a92f5e638e3ef
+role_base_sha: c6098474e38598d0e3b4719565c328012ba7956c
+audited_head_sha: c6098474e38598d0e3b4719565c328012ba7956c
+ux_applicability: not_applicable (test-strategy.md section 1: no screen and no TUI path changes; Review C covers the prompt contract FR-3 and FR-4, the marker contract, and the guard note text)
+
+Verdict: PASS (provisional; no blocking finding, four nonblocking findings)
+
+Contract chain checked (read only):
+1. The duel tool prints marker_b as the literal `Duel: d-<id> side b` (scripts/jobs/duel:1997-1998); ra-quota publishes it in the duel object and refuses a different value (scripts/jobs/ra-quota:6308-6309, 6638-6639).
+2. The guard accepts only that literal (plugins/opencode-measure-guard/src/core/guards.ts:274), checks the duel row (route, role, class trial, state open or offered), the stage record (stage trial, repos all or the duel repo) and the repo (:299-321).
+3. The guard reads stages.json and the duel row read only, returns null on any failure, and passes the evidence from the spawn hook (plugins/opencode-measure-guard/src/guard.ts:212, 338-363); the note reaches the tool output through callNotes (:214, :255).
+4. The prompts carry the trial rule: agents/measure-orchestrator.md:223 (rule 4), :227 (Duels are live), :233 (Review duel) and agents/coder-orchestrator.md:75 (step 4 c), :86 (cost guardrail). The checks P1 to P5 pass.
+5. Route parity: the guard role map matches the live ra-quota roles and the live duel row roles; a staged trial route is in no role list, so the approved list check cannot open a trial route for a normal spawn.
+
+Gates run (no redirection):
+- heavy-run.sh -c "GREEN_TEST_COMMAND" at c609847 -> exit 0. Plugin bun test 243 pass, 0 fail (18 files); check-parity.sh "parity: ok"; install.sh "[PASS]"; tests/dsh/run.sh 17 passed, 0 failed; spec_review_gate test_s2_role_docs.sh 90 checks (PASS=90, FAIL=0), 1 suite (PASS=1, FAIL=0).
+- heavy-run.sh -c "bun test tests/trial-side-b.test.ts tests/trial-side-b-hook.test.ts" in /tmp/opencode/reviewc-base (phase base c29234a plus the Red test files) -> 13 pass, 7 fail, 1 error (the link error of the PM file and the allow cases with "not an approved route").
+- bash tests/dsh/test-trial-side-b-install.sh in the base copy -> 21 checks (PASS=18, FAIL=3).
+- bash tests/dsh/test-trial-side-b-prompts.sh in the base copy -> 28 checks (PASS=0, FAIL=28).
+- Read only probes of ~/.local/state/ra-quota/duels/duels.sqlite, ~/.config/ra-quota/stages.json and ~/.config/ra-quota/routes.json: no open or offered trial duel, the only open row is d-13142 (coder, free), nine stage trial routes, no trial route in any role list.
+- sha256 and diff against advantage-pr 2ecf71921 and e532056a0: the repo prompts hold the PM trial edits and nothing else.
+
+Blocking findings:
+- none.
+
+Nonblocking findings:
+F1 [Major] agents: The prompts state the side b marker as the JSON key `marker_b`, not the literal line the guard needs (agents/measure-orchestrator.md:233; agents/coder-orchestrator.md:74; no `Duel:` literal in either prompt; guards.ts:274; plugins/opencode-measure-guard/README.md:73; scripts/jobs/duel:1997-1998). Fix: name the literal in both prompts and add a prompt check; P3f needs no change.
+F2 [Nit] agents: The prompt says "an open duel" (agents/measure-orchestrator.md:233) while the guard also allows the state `offered` (guards.ts:290, :305). Fix: write "an open or offered duel".
+F3 [Nit] guard: The refusal for a trial side b spawn names no marker and its advice ("Run ra-quota pick <role>") cannot yield the allowed route (guards.ts:394-403; a staged trial route is in no role list). Fix: add one line that names the marker line for a stage trial route; keep the existing text.
+F4 [Nit] agents: The maker role `small` spawns the `coder` agent, so the guard does not check it, while both prompts name `small` (agents/measure-orchestrator.md:227; agents/coder-orchestrator.md:75; guards.ts:332; README.md:73). Fix: say that the trial rule covers `measure-*` spawns.
+
+Overlap: review-b filed the marker anchoring defect as F1 and the allow note wording as F4. This audit does not repeat them; F1 here is the prompt side of the marker contract.
+
+MEASURE_AGENT_RESULT
+run_id: 13140
+role: review-c
+status: complete
+track: measure_trial_side_b_20261220
+phase: Phase 1: Trial side b
+commits: none
+tests_run: heavy-run.sh -c "GREEN_TEST_COMMAND" at c609847 -> 243 pass, 0 fail, parity: ok, [PASS], 17 passed 0 failed, 90 checks PASS=90 FAIL=0; heavy-run.sh -c "bun test tests/trial-side-b.test.ts tests/trial-side-b-hook.test.ts" in /tmp/opencode/reviewc-base -> 13 pass, 7 fail, 1 error; bash tests/dsh/test-trial-side-b-install.sh in the base copy -> PASS=18, FAIL=3; bash tests/dsh/test-trial-side-b-prompts.sh in the base copy -> PASS=0, FAIL=28
+files_changed: measure/runs/measure_trial_side_b_20261220/review-c-c609847.json, measure/runs/measure_trial_side_b_20261220/review-c-c609847.log
+plan_updates: none
+known_failures: none in the audited HEAD; review-b reports two blocking findings for the same HEAD, so the phase goes to Green anyway
+handoff: PASS for Review C. Route F1 (name the literal marker line in both prompts and add a prompt check), F2 (write "an open or offered duel"), F3 (name the marker line in the refusal for a stage trial route), F4 (say that the trial rule covers `measure-*` spawns) to Green. The install of Task 1.5 stays with the orchestrator; the installed prompts still lack the trial text. Result JSON at measure/runs/measure_trial_side_b_20261220/review-c-c609847.json.
+END_MEASURE_AGENT_RESULT

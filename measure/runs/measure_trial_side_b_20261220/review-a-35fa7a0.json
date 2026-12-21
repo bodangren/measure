@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "role": "review-a",
+  "track": "measure_trial_side_b_20261220",
+  "phase": "Phase 1: Trial side b",
+  "baseline_sha": "35fa7a0881ac1d9efe654254fa20e919d3d8bf2d",
+  "role_base_sha": "35fa7a0881ac1d9efe654254fa20e919d3d8bf2d",
+  "audited_head_sha": "35fa7a0881ac1d9efe654254fa20e919d3d8bf2d",
+  "phase_base_sha": "c29234a91b69780debc04acc977a92f5e638e3ef",
+  "status": "pass",
+  "summary": "A-R9-1 is closed in both prompts. The new text matches narrowed FR-1 and the guard. No other prompt sentence claims that every trial route needs side b. The eight new checks fail on the 40d7a85 prompts and pass at HEAD. All four gates pass. Two record Nits go to measure/tech-debt.md.",
+  "blocking_findings": [],
+  "nonblocking_findings": [
+    "A-R9-1n1 [Nit] review-a: plan.md line 52 marks Task 1.12 [x] with shas but no command and no exit code, which test-strategy.md section 9 A5 requires in the line. No pass claim is made, and jr-green-40d7a85.log holds the commands and exits. Tasks 1.10 and 1.11 share the form. Route to measure/tech-debt.md at closeout (late in the phase).",
+    "A-R9-1n2 [Nit] review-a: the known nonblocking items are not yet in plan.md Task 1.8 deferred list nor in measure/tech-debt.md: plugins/opencode-measure-guard/README.md:73 old rule (review-c F15), guard.ts:215 comment and guards.ts TRIAL_HINT (A-R9-3), quoted-marker policy (A-R9-2). Record them at closeout in measure/tech-debt.md."
+  ],
+  "evidence": [
+    "HEAD 35fa7a0881ac1d9efe654254fa20e919d3d8bf2d equals audited_head_sha and role_base_sha. phase_base_sha is an ancestor. The worktree is clean.",
+    "Scope 40d7a85..35fa7a0 holds four files: both prompts, plan.md, and the prompt-fixes script. The diff over plugins/ and mods/ is empty, so the guard is byte-identical.",
+    "A-R9-1 closed: agents/measure-orchestrator.md:233 and agents/coder-orchestrator.md:75 say the side b requirement covers only a trial route that is not on the approved routes of the role.",
+    "Both prompts state that a trial route on the approved routes is an ordinary pick that needs no marker. This matches FR-1 bullet 3 and the approval at guards.ts:453.",
+    "The text matches the guard: guards.ts:391 limits the rule to measure-* spawns; guards.ts:396-398 checks a marker before the trial rule; guards.ts:336-348 requires open or offered, b_route, b_class trial, role, stage trial, and repos; guards.ts:310-324 requires exactly one marker line.",
+    "Greps for trial, side b, measure-guard, approves a, allowed only as, and approved only as found no other sentence in either prompt that claims every trial route needs side b.",
+    "Failing-first: the new script on the 40d7a85 prompts gives 24 pass, 8 fail, exit 1. The eight failures are A-R9-1a to A-R9-1h. At HEAD the same script gives 32 pass, 0 fail, exit 0.",
+    "A4: with agents/measure-orchestrator.md removed, the suite gives 13 pass, 19 fail, exit 1. The positive checks A-R9-1a, A-R9-1c, and A-R9-1e fail on the missing line.",
+    "A3: neither prompt script compares counts. The new checks match labeled sentences. No bare-digit assertion exists in either script.",
+    "A5: plan.md Task 1.12 makes no pass claim. The Green log claims 24 pass and 8 fail on 40d7a85, then 32/32, 28/28, and install 21/21. My runs match every number.",
+    "Gates through heavy-run.sh: test-trial-side-b-prompt-fixes.sh 32 checks PASS=32 FAIL=0; test-trial-side-b-prompts.sh 28 checks PASS=28 FAIL=0; spec_review_gate test_s2_role_docs.sh 90 checks PASS=90 FAIL=0, 1 suite PASS; both check-parity.sh scripts print parity: ok.",
+    "Caller coverage: tests/dsh/run.sh reports 18 passed, 0 failed. Plugin bun test reports 364 pass, 0 fail across 22 files, which covers context.test.ts as a prompt caller.",
+    "build-graph: no code file changed in this round. The four changed files are three .md and one .sh. Phase code changes belong to earlier rounds, graph-checked at 40d7a85.",
+    "Known nonblocking: README:73 (review-c F15), guard.ts:215 and the guards.ts TRIAL_HINT (A-R9-3), and A-R9-2 stay routed to measure/tech-debt.md. They are not prompts and they do not make narrowed FR-1 fail."
+  ],
+  "commands": [
+    "heavy-run.sh -c 'bash tests/dsh/test-trial-side-b-prompt-fixes.sh': 32 checks, PASS=32, FAIL=0, exit 0.",
+    "heavy-run.sh -c 'bash tests/dsh/test-trial-side-b-prompts.sh': 28 checks, PASS=28, FAIL=0, exit 0.",
+    "heavy-run.sh -c 'bash tests/spec_review_gate/run.sh test_s2_role_docs.sh': 90 checks, PASS=90, FAIL=0; spec_review_gate 1 suites PASS=1, FAIL=0.",
+    "heavy-run.sh -c 'bash plugins/dsh-measure-guard/scripts/check-parity.sh && bash plugins/opencode-measure-guard/scripts/check-parity.sh': both print parity: ok.",
+    "heavy-run.sh -c 'cd /tmp/opencode/r9base && bash tests/dsh/test-trial-side-b-prompt-fixes.sh' with prompts exported from 40d7a85 and the script from 35fa7a0: 24 pass, 8 fail, exit 1.",
+    "heavy-run.sh -c 'cd /tmp/opencode/r9missing && bash tests/dsh/test-trial-side-b-prompt-fixes.sh' with agents/measure-orchestrator.md removed: 13 pass, 19 fail, exit 1.",
+    "heavy-run.sh -c 'bash tests/dsh/run.sh': 18 passed, 0 failed.",
+    "heavy-run.sh -c 'cd plugins/opencode-measure-guard && bun test': 364 pass, 0 fail.",
+    "git rev-parse HEAD; git merge-base --is-ancestor c29234a HEAD; git status --short; git diff 40d7a85..35fa7a0 --name-only; git diff 40d7a85..35fa7a0 -- plugins mods: HEAD confirmed, ancestor exit 0, clean tree, four files, empty guard diff."
+  ],
+  "changed_files": [
+    "agents/coder-orchestrator.md",
+    "agents/measure-orchestrator.md",
+    "measure/tracks/measure_trial_side_b_20261220/plan.md",
+    "tests/dsh/test-trial-side-b-prompt-fixes.sh"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "none",
+  "confidence": "high",
+  "route": "opencode/mimo-v2.6-flash-free",
+  "ratings": [
+    {"axis": "correctness", "score": 5, "evidence": "agents/measure-orchestrator.md:233 and agents/coder-orchestrator.md:75 match guards.ts:391-453 and trialSideB at guards.ts:336-348 on every condition of narrowed FR-1."},
+    {"axis": "test_meaning", "score": 5, "evidence": "All eight A-R9-1 checks fail on the 40d7a85 prompts (24 pass, 8 fail, exit 1) and pass at HEAD (32 pass, 0 fail)."},
+    {"axis": "scope_discipline", "score": 5, "evidence": "git diff 40d7a85..35fa7a0 names only both prompts, plan.md, and one test script; the plugins/ and mods/ diff is empty."},
+    {"axis": "evidence_quality", "score": 5, "evidence": "Every claim carries a heavy-run command result or a file:line; the Green log numbers 24/8, 32/32, 28/28, and 21/21 all match my runs."}
+  ]
+}

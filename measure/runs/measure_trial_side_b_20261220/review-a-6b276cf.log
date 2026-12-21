@@ -1,0 +1,12 @@
+MEASURE_AGENT_RESULT
+role: review-a
+status: fail
+track: measure_trial_side_b_20261220
+phase: Phase 1: Trial side b
+commits: none
+tests_run: Both parity checks passed. Bun passed 338 tests. DSH passed 18 suites. Role docs passed 90 checks. The old prompt failed all ten new checks.
+files_changed: measure/runs/measure_trial_side_b_20261220/review-a-6b276cf.json and .log
+plan_updates: none
+known_failures: A-R5-1: The rollout backup check uses old main and misses four files.
+handoff: ra-quota run_id: 13282. Route A-R5-1 to the rollout plan owner. Check the closed branch explicitly before moving main. Tasks 1.5-1.7 pass the mechanical plan check.
+END_MEASURE_AGENT_RESULT

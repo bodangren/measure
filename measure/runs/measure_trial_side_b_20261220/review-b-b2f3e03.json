@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "role": "review-b",
+  "route": "deepseek/deepseek-flash#high",
+  "track": "measure_trial_side_b_20261220",
+  "phase": "Phase 1: Trial side b",
+  "phase_base_sha": "c29234a91b69780debc04acc977a92f5e638e3ef",
+  "role_base_sha": "b2f3e034e751f07176b14b46d3b329be1537dd71",
+  "audited_head_sha": "b2f3e034e751f07176b14b46d3b329be1537dd71",
+  "baseline_sha": "b2f3e034e751f07176b14b46d3b329be1537dd71",
+  "security_applicability": "applicable",
+  "status": "pass",
+  "summary": "ADV-1, ADV-2, and ADV-3 are closed at b2f3e03 with tests that fail at 890b5f7. MARKER_EDGE_RE strips exactly the 29 Python str.strip() characters (exhaustive code-point probe) and keeps U+FEFF; firstBrief keeps the brief untrimmed; trialEvidence refuses a blank caller, a blank session, and a duel id that does not return exactly one row. Bypass probes deny BOM-edged markers, NBSP and other unicode whitespace inside the line, two markers, and SQL text; the query stays parameterized and read-only. Full plugin suite 292 pass 0 fail, both parity checks parity: ok, DSH node tests 393 pass 0 fail. F5 (BOM trim drift) is closed by this fix. F3 (same-caller repeat on an open duel) remains an accepted nonblocking limit of the read-only guard.",
+  "blocking_findings": [],
+  "nonblocking_findings": [
+    "F3 [Major] review-b: The same caller session can start side b of one open or offered duel more than once, because the guard is read-only (NFR H5) and never consumes the duel; the caller binding limits this to the trusted duel caller session and the window ends when the duel leaves open/offered. Rationale: single use would need a write the spec forbids; the plugin README does not state the limit. Accepted nonblocking and unchanged at b2f3e03."
+  ],
+  "evidence": [
+    "F5 closed: plugins/opencode-measure-guard/src/core/guards.ts:294 MARKER_EDGE_RE covers exactly the Python str.strip set; an exhaustive 0..0x10FFFF probe reports js stripped count 29, equal to python set true, onlyJs [], onlyPy []; U+FEFF and U+180E are not stripped; a Python probe of duellib.py:_has_marker at advantage-pr/scripts/jobs/duellib.py:1200-1220 returns True for every edge case the guard allows (spaces, tab, VT, FF, 0x1c, NEL, NBSP, U+2028, U+2029, U+3000) and False for leading/trailing BOM and middle-line trailing BOM, matching duelSideBId.",
+    "ADV-1 closed: guards.ts:241-244 firstBrief returns the first non-blank string untrimmed, and roleSpawnOf:254 uses it for the prompt so a leading BOM is not cut; guards.ts:317 applies MARKER_EDGE_RE instead of line.trim(). Probes: duelSideBId('\\ufeffDuel: d-100 side b') null, ('Duel: d-100 side b\\ufeff') null, ('Review.\\nDuel: d-100 side b\\ufeff\\nEnd.') null; hook DENY for leading and trailing BOM prompts; hook ALLOW for indented VT marker (Python binds too).",
+    "ADV-2 closed: guard.ts:361-368 requires row.caller.trim() !== '' and sessionID.trim() !== '' before row.caller === sessionID; a non-string sessionID throws inside the try and the catch at guard.ts:372 returns null. Probes: caller ' ' with session ' ' DENY; caller ' ' with real session DENY; session trailing space DENY; session NBSP DENY; caller NBSP plus session NBSP DENY; session 0x1c DENY; session BOM DENY; missing sessionID denied by the suite test at trial-side-b-adversarial.test.ts:126.",
+    "ADV-3 closed: guard.ts:357-360 uses .all(id) and takes a row only when rows.length === 1. Hook probes DENY for two identical open rows, original open plus one void row, and all void rows; test trial-side-b-adversarial.test.ts:176-181 covers the conflicting-row table.",
+    "Failing-first proof: extracted plugins/opencode-measure-guard at 890b5f7 to /tmp/opencode/old-adv and overlaid the b2f3e03 tests/trial-side-b-adversarial.test.ts; bun test gives 29 pass, 4 fail (leading BOM, trailing BOM on a middle line, blank caller and blank event, malformed table with conflicting rows), each with Expected a refusal, got: done. At b2f3e03 the full suite is 292 pass, 0 fail.",
+    "Bypass probes on b2f3e03 (bun /tmp/opencode/probe-adv.ts, temporary HOME, real bun:sqlite): pure duelSideBId allows the exact marker, spaces/tab/VT/FF/0x1c/NEL/NBSP/U+1680/U+2000/U+200a/U+2028/U+2029/U+202f/U+205f/U+3000 edges, and trailing NBSP; it denies BOM edges, U+180E, ZWSP, NBSP after the colon or in side b, VT inside, marker pairs separated by U+2028/U+2029/VT/0x1c, CRLF and CR pairs, quoted duplicates, SQL id text, and a 400-digit id row lookup. Every allowed edge string is True in duellib _has_marker; the guard is equal or stricter (for example a U+2028 marker pair is denied by the guard though _has_marker returns True).",
+    "Hook probes on b2f3e03: control allow; SQL text in the brief after a valid marker allows and leaves duel row count 1; two open rows, open plus void, and all-void all DENY; the DB sha256 is unchanged after every allow and deny (spawn() asserts hash equality).",
+    "Read-only probe of the real files with bun:sqlite { readonly: true }: duels.sqlite schema has caller TEXT nullable, 164 rows, 1 open/offered row, 0 rows with null or blank caller, journal_mode delete; sha256, mtime, size of duels.sqlite, stages.json, routes.json and the duels directory listing are unchanged; no -wal/-shm/-journal file created.",
+    "Gates at b2f3e03: heavy-run.sh -c \"(cd plugins/opencode-measure-guard && bun test)\" -> 292 pass, 0 fail, 1128 expect() calls, 20 files; heavy-run.sh -c \"bash plugins/opencode-measure-guard/scripts/check-parity.sh && bash plugins/dsh-measure-guard/scripts/check-parity.sh\" -> parity: ok twice; heavy-run.sh -c \"node --test plugins/dsh-measure-guard/tests/*.test.js\" -> 393 pass, 0 fail.",
+    "Scope: git diff --stat 890b5f7..b2f3e03 touches only plan.md, the three guard copies, guard.ts, and trial-side-b-adversarial.test.ts (812b27f tests, 87d0202 fix, b2f3e03 plan). The plan.md late-finding lines follow the contract form `- Late finding ADV-n: one-fix-round (reason)`.",
+    "A2 not applicable: the diff has no draft -> published status flip. A6: measure/tracks.md makes no resolved security claim; plugins/opencode-measure-guard/README.md:73 states the whole trimmed line exactly once and the duel and stage conditions; the new fix matches it and does not overstate."
+  ],
+  "commands": [
+    "/home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"(cd /home/daniebo/Desktop/measure-wt-trial-side-b-track/plugins/opencode-measure-guard && bun test)\" -> 292 pass, 0 fail, 1128 expect() calls, 20 files",
+    "/home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bash /home/daniebo/Desktop/measure-wt-trial-side-b-track/plugins/opencode-measure-guard/scripts/check-parity.sh && bash /home/daniebo/Desktop/measure-wt-trial-side-b-track/plugins/dsh-measure-guard/scripts/check-parity.sh\" -> parity: ok twice",
+    "/home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/Desktop/measure-wt-trial-side-b-track && node --test plugins/dsh-measure-guard/tests/*.test.js\" -> 393 pass, 0 fail",
+    "cd /tmp/opencode/old-adv/plugins/opencode-measure-guard && bun test tests/trial-side-b-adversarial.test.ts -> 29 pass, 4 fail at 890b5f7 with the new test file",
+    "bun -e exhaustive code-point probe of MARKER_EDGE_RE vs Python isspace -> 29 equal, no extra JS character",
+    "bun /tmp/opencode/probe-adv.ts -> pure and hook bypass probes; all expected deny and allow; DB hash unchanged",
+    "bun /tmp/opencode/ro-probe.ts -> read-only real file probe; unchanged true; journal_mode delete; 164 rows, 1 open/offered, 0 bad caller"
+  ],
+  "changed_files": [
+    "measure/tracks/measure_trial_side_b_20261220/plan.md",
+    "mods/measure-guard/hooks/guards.ts",
+    "plugins/dsh-measure-guard/src/core/guards.ts",
+    "plugins/opencode-measure-guard/src/core/guards.ts",
+    "plugins/opencode-measure-guard/src/guard.ts",
+    "plugins/opencode-measure-guard/tests/trial-side-b-adversarial.test.ts"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "none",
+  "confidence": "high",
+  "ratings": [
+    {
+      "axis": "correctness",
+      "score": 5,
+      "evidence": "MARKER_EDGE_RE at guards.ts:294 equals the Python str.strip set across all code points; guard.ts:357-368 requires exactly one duel row with a non-blank caller equal to the non-blank session; all 39 pure and 20 hook probes match fail-closed behaviour."
+    },
+    {
+      "axis": "test_meaning",
+      "score": 5,
+      "evidence": "Overlaying the b2f3e03 trial-side-b-adversarial.test.ts on 890b5f7 gives 29 pass, 4 fail (the four new cases), and the full suite is 292 pass, 0 fail at b2f3e03."
+    },
+    {
+      "axis": "scope_discipline",
+      "score": 5,
+      "evidence": "git diff --stat 890b5f7..b2f3e03 touches only the plan late-finding lines, the three guard copies, guard.ts, and the adversarial test file."
+    },
+    {
+      "axis": "evidence_quality",
+      "score": 5,
+      "evidence": "heavy-run bun test 292 pass 0 fail, both check-parity.sh parity: ok, DSH node tests 393 pass 0 fail, an old-tree failing-first run, and read-only real-file probes with sha256/mtime unchanged."
+    }
+  ]
+}

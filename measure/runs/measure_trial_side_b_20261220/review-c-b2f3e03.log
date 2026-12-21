@@ -1,0 +1,52 @@
+Role: measure-review-c-ux-api, re-review after the late finding fix round (round 4). Track: measure_trial_side_b_20261220. Phase: Phase 1: Trial side b.
+phase_base_sha: c29234a91b69780debc04acc977a92f5e638e3ef. role_base_sha: b2f3e034e751f07176b14b46d3b329be1537dd71. audited_head_sha: b2f3e034e751f07176b14b46d3b329be1537dd71.
+ra-quota run_id: 13175.
+Worktree: /home/daniebo/Desktop/measure-wt-trial-side-b-track (branch measure/trial_side_b_20261220).
+
+Final verdict: pass. The changed lines of 890b5f7..b2f3e03 close ADV-1, ADV-2 and ADV-3. The guard accepts a strict subset of the marker forms the duel tool binds, and every mismatch fails closed.
+
+Scope:
+- HEAD is b2f3e034e751f07176b14b46d3b329be1537dd71, equal to role_base_sha and the audited head in the brief. git status --short is empty.
+- 890b5f7..b2f3e03 holds three commits: 812b27f (4 added test cases), 87d0202 (the three guard copies and guard.ts), and b2f3e03 (5 plan.md lines).
+- The prompts did not change since d2fdc96: git diff d2fdc96..HEAD --stat -- agents/ prints nothing, and the prompt checks C-F1a to C-F4c pass.
+
+The three late findings:
+- ADV-1 closed. firstBrief keeps the spawn brief untrimmed (plugins/opencode-measure-guard/src/core/guards.ts:241-244, :254). duelSideBId trims each line with MARKER_EDGE_RE (:294, :317). The regex class equals the 29 code points of Python str.strip (BMP probe 29, astral probe 0). U+FEFF is not in the set, so a leading or trailing BOM marker line is refused. The two new cases at trial-side-b-adversarial.test.ts:108-109 cover both edges.
+- ADV-2 closed. The reader keeps a duel row only when row.caller is a string, row.caller.trim() is non-empty, sessionID.trim() is non-empty, and row.caller === sessionID (plugins/opencode-measure-guard/src/guard.ts:360-368). The new case at trial-side-b-adversarial.test.ts:136-139 sets both to one space and gets the refusal.
+- ADV-3 closed. The reader runs .all(id) and keeps a row only when rows.length === 1 (plugins/opencode-measure-guard/src/guard.ts:357-360). The new case at trial-side-b-adversarial.test.ts:176-182 drops the primary key and adds a void row for d-100; the spawn is refused.
+
+Marker contract check (read only):
+- scripts/jobs/duel:1998 prints marker_b as `Duel: %s side b`, and duel:1858 and :1736 build the id as `d-%d`.
+- scripts/jobs/duellib.py:1216-1218 compares line.strip() == marker.strip() for each line of text.splitlines().
+- The guard regex is ^Duel: (d-\d+) side b$ (guards.ts:288). Its line trim set equals Python str.strip.
+- Probe of 144 marker strings: 35 mismatches, all guard=false and Python=true; 0 fail-open.
+  - Mismatch class (a): two marker lines. The guard refuses on purpose (exactly one marker-like line).
+  - Mismatch class (b): a marker line beside other text across U+000B, U+000C, U+001C, U+001D, U+001E, U+0085, U+2028 or U+2029, the Python splitlines separators beyond CR and LF (Green note in jr-green-890b5f7.log:27). The guard fails closed.
+  - Accept cases agree: every strip-set edge case (leading, trailing, both) agreed; a marker line with only a splitlines separator at its edge is accepted by both; a quoted or prose marker line next to the valid line is refused by the guard (fail closed).
+- New late finding F8 (Nit, nonblocking) records mismatch class (b). It is outside the lines changed by 87d0202, so it goes to measure/tech-debt.md, not Green. No wrong approval follows.
+
+Earlier findings:
+- F5, F6 and F7 of review-c-d2fdc96 stay deferred as nonblocking items at plan.md:45-47. Their lines did not change in this range. No CONTEST item of this role was received.
+
+Tests run at b2f3e03:
+- Four trial files with bun test: exit 0, 85 pass, 0 fail (491 expect() calls, 8.40s). A first run in parallel with a probe hit the 5000ms timeout on 2 hook tests with no assertion failure; the clean rerun above passed all 85.
+- GREEN_TEST_COMMAND with both parity checks: exit 0. bun test 292 pass, 0 fail over 20 files; both check-parity.sh print parity: ok; plugins/opencode-measure-guard/tests/install.sh prints [PASS]; tests/dsh/run.sh 18 passed, 0 failed (install script 21 checks PASS=21 FAIL=0, prompt-fixes 12 checks PASS=12 FAIL=0, prompts 28 checks PASS=28 FAIL=0); test_s2_role_docs.sh 90 checks PASS=90 FAIL=0.
+- node --test plugins/dsh-measure-guard/tests/*.test.js: 393 pass, 0 fail.
+
+No file of the repository was changed by this role. The result file and this log are the only writes.
+
+Gate:
+- python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py role-gate --repo /home/daniebo/Desktop/measure-wt-trial-side-b-track --role review-c --track measure_trial_side_b_20261220 --phase "Phase 1: Trial side b" --baseline b2f3e034e751f07176b14b46d3b329be1537dd71 --result-file measure/runs/measure_trial_side_b_20261220/review-c-b2f3e03.json --log-file measure/runs/measure_trial_side_b_20261220/review-c-b2f3e03.log -> exit 0, PASS: review-c gate passed.
+
+MEASURE_AGENT_RESULT
+role: review-c
+status: complete
+track: measure_trial_side_b_20261220
+phase: Phase 1: Trial side b
+commits: none (audit only; no commit)
+tests_run: Four trial bun files at b2f3e03 exit 0 (85 pass, 0 fail). GREEN_TEST_COMMAND with both parity checks exits 0 (bun test 292 pass 0 fail; parity: ok twice; install.sh [PASS]; tests/dsh/run.sh 18 passed 0 failed; test_s2_role_docs.sh PASS=90 FAIL=0). node --test of the DSH plugin exits 0 (393 pass, 0 fail). 144-case marker probe: 35 mismatches, all fail-closed, 0 fail-open. Python strip-set probe: 29 BMP code points, 0 astral, equal to MARKER_EDGE_RE.
+files_changed: measure/runs/measure_trial_side_b_20261220/review-c-b2f3e03.json, measure/runs/measure_trial_side_b_20261220/review-c-b2f3e03.log
+plan_updates: none (this role does not edit plan.md)
+known_failures: none. One nonblocking late finding F8 (Python splitlines separators; fail closed; send to measure/tech-debt.md, not Green). F5, F6 and F7 stay deferred at plan.md:45-47.
+handoff: ra-quota run_id: 13175. ADV-1, ADV-2 and ADV-3 are closed at b2f3e03, and no CONTEST item of this role is open. The marker trim now equals Python str.strip, the brief is untrimmed, the blank caller and session are refused, and the duel read needs exactly one row. The guard accepts a strict subset of what the duel tool binds: the only mismatches are two-marker briefs (intentional) and the splitlines separators (fail closed, F8 for tech-debt). The prompts are unchanged since d2fdc96. Task 1.5 install and Task 1.6 smoke stay deferred, so FR-6 and FR-7 remain owed.
+END_MEASURE_AGENT_RESULT

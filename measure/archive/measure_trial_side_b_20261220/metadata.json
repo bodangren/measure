@@ -1,0 +1,13 @@
+{
+  "track_id": "measure_trial_side_b_20261220",
+  "title": "Trial routes run as duel side b",
+  "type": "chore",
+  "status": "done",
+  "lane": "standard",
+  "created_at": "2026-12-20T00:00:00Z",
+  "updated_at": "2026-12-21T00:00:00Z",
+  "description": "Adversarial checks passed at 35fa7a0. Off-list trial routes require side b of an open or offered duel. The rollout card covers deployment.",
+  "estimated_tasks": 8,
+  "escalation": "third round: the review A re-review at b2f3e03 found an ADV-2 residue in the changed lines (U+0085 caller and session pass the blank check); the fix closes the input class with a session id allowlist. fourth round: the review C re-review at 7b38735 found that the allowlist refuses OpenCode automation child ids ses_aut_<id>_<run> (F9, a wrong refusal in the changed lines). fifth round: phase acceptance at d9ee8f8 found that the maker trial pick needs --checked-by and that trial side b findings must not go to remediation (F1, F2), plus two plan record faults (F3, F4). sixth round: the re-review at 6b276cf found that gate checks for red and record need gate run ids (F10), a false default statement for green (F11), and a rollout backup check against the old main (A-R5-1). seventh round: the adversarial pass at f10f016 found that measure_prereq.py lets a duel side b result mask the deciding side a result (ADV-4); this track makes trial side b run on every duel, so the fault would go live at install. eighth round: phase acceptance at c3360f1 found that the guard approves a trial-stage route by the role allowlist before the trial rule, so a trial route that is also on the allowlist runs without a duel (PA-R7-4, fail open against FR-1). ninth round: the re-review at 2e267c7 found that the eighth-round guard denies routes the pick tool hands out as ordinary picks (F13); PM decision 2026-12-21 08:35: the routes file decides. tenth round: the re-review at 40d7a85 found that both orchestrator prompts claimed every trial route needs side b (A-R9-1); fixed at d1006ea.",
+  "completed": "2026-12-21"
+}

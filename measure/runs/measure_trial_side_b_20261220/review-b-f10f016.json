@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "role": "review-b",
+  "route": "deepseek/deepseek-flash#high",
+  "ra_quota_run_id": "13331",
+  "track": "measure_trial_side_b_20261220",
+  "phase": "Phase 1: Trial side b",
+  "phase_base_sha": "c29234a91b69780debc04acc977a92f5e638e3ef",
+  "role_base_sha": "f10f01650c7b722c43290ba91709262a03668b3c",
+  "audited_head_sha": "f10f01650c7b722c43290ba91709262a03668b3c",
+  "baseline_sha": "f10f01650c7b722c43290ba91709262a03668b3c",
+  "security_applicability": "applicable",
+  "status": "pass",
+  "summary": "Pass at f10f016. The scope diff 6b276cf..f10f016 changes no guard code (git diff -- plugins mods is empty). The prompt fix f67e49b changes only agents/measure-orchestrator.md:227: all four maker roles (red, green, small, record) use duel pick --json --checked-by test, the line states that test means the same verification commands run on both worktrees, and the plain-pick sentence now names only red, small, and record as passing none and losing the trial candidates. The checked pick only unlocks trial candidates (duellib.py:598-606 rotation_kind); agents/coder-orchestrator.md is unchanged and the maker duel still runs through step 4 a to f, where step 4d verifies both worktrees with the same commands and step 4e merges only the shipped branch (ship: a or ship: b). duellib.py:1039-1062 ship() makes no trial exception: a maker side b can ship only after it passes verification. The trial review side b rule in the review duel line is unchanged: side a alone decides. The rollout card Task 1.1 now builds the backup list with bin/install-measure-skill --ref measure/trial_side_b_20261220 --check before main moves, and that read-only check at HEAD names the three changed plugin files, the unstamped OpenCode coder prompt, and both measure-orchestrator prompt copies; with a sha256 equality done-check this covers every file the install or the Task 1.3 copy changes before the :17 cron can act. Gates pass: bun test 338 pass 0 fail, both parity checks parity: ok, prompt checks 24 pass 0 fail. A2 and A6 do not apply; no new finding outside the changed lines.",
+  "blocking_findings": [],
+  "nonblocking_findings": [],
+  "evidence": [
+    "HEAD identity: git rev-parse HEAD = f10f01650c7b722c43290ba91709262a03668b3c, equal to role_base_sha and audited_head_sha. git status --short is empty. git diff --check 6b276cf..f10f016 is clean.",
+    "Guard code unchanged: git diff 6b276cf..f10f016 -- plugins mods prints nothing. git diff --stat 6b276cf..f10f016 lists only agents/measure-orchestrator.md (1 line changed), tests/dsh/test-trial-side-b-prompt-fixes.sh, the trial track metadata.json and plan.md, the rollout card plan.md, and the jr-green-99d6f1d.log record. commits touched are 99d6f1d, ac3a51a, f67e49b, 3b9dfba, f10f016.",
+    "Prompt scope: agents/measure-orchestrator.md:227 now gives --checked-by test for red, green, small, and record; states 'test` means the same verification commands run on both worktrees'; and replaces the false default sentence with 'A plain pick passes `--checked-by none` for `red`, `small`, and `record`, and the duel tool then leaves out the trial candidates; always pass the explicit check.' ra-quota:6498-6505 trial_first_checked shows only roles in TRIAL_FIRST_ROLES (green) turn none into test, so naming only red, small, and record is accurate and makes no green claim. The review duel line is unchanged.",
+    "No widening of maker trial authority: duellib.py:598-606 rotation_kind serves a maker trial only when checked_by is gate or test; this prompt change only makes the fallback choice test. agents/coder-orchestrator.md is unchanged in 6b276cf..f10f016 (git diff --stat is empty) and :76 (step 4d) verifies each worktree with the same commands, then :77 (step 4e) merges only ship: a or ship: b. duellib.py:1039-1062 ship() has no trial branch for maker duels, so a trial maker side b ships only by the same pass-and-cost or shipped-side rule after the 4 a to f flow. Trial review side b still never ships.",
+    "No widening of trial spawn rules: the guard rule text, marker_b literal rule, open or offered duel condition, and measure-* scope are unchanged. A trial side b still needs the open duel row, the marker_b line, and the exact caller match that the guard enforces.",
+    "Rollout card Task 1.1: measure/tracks/measure_trial_side_b_rollout_20261221/plan.md now makes dated .bak-20261220-trial-b backups of every installed file the installer names for this track, listing the plugin README.md, src/core/guards.ts, src/guard.ts, ~/.config/opencode/agents/coder-orchestrator.md (if present), the plugin files under ~/.config/opencode/plugins/opencode-measure-guard/, ~/.config/opencode/agents/measure-orchestrator.md, and ~/.agents/agents/measure-orchestrator.md. It builds the list with bin/install-measure-skill --ref measure/trial_side_b_20261220 --check run before main moves, and the done condition checks each backup sha256 against its installed source. Task 1.1 still precedes Task 1.2 (fast-forward main and push), so the 17 * * * * install from main cannot overwrite a file before its backup.",
+    "Read-only installer check at HEAD: bin/install-measure-skill --ref measure/trial_side_b_20261220 --check exits 1 and names different for ~/.config/opencode/plugins/opencode-measure-guard/README.md, src/core/guards.ts, and src/guard.ts; unstamped for ~/.config/opencode/agents/coder-orchestrator.md; and local-edit for ~/.config/opencode/agents/measure-orchestrator.md and ~/.agents/agents/measure-orchestrator.md, plus 15 unrelated pre-existing drift files. That is exactly the set of installed files that the install (different) or the Task 1.3 copy of kept prompts (local-edit and unstamped) changes; no stale or missing target is reported. ~/.agents/agents/coder-orchestrator.md is not an installer target and Task 1.3 leaves it alone.",
+    "Prompt fix failing-first: the jr-green-99d6f1d.log record shows the new prompt-fixes file fails 5 of 24 checks at 99d6f1d (F1a, F1d, F1e, F1g, F1h), and at f10f016 tests/dsh/test-trial-side-b-prompt-fixes.sh prints 24 checks, PASS=24, FAIL=0. The diff 6b276cf..f10f016 changes the prompt only at line 227, and the 5 failing checks are exactly the changed assertions.",
+    "Gates at f10f016: heavy-run bun test in plugins/opencode-measure-guard gives 338 pass, 0 fail, 1252 expect() calls across 21 files. Both parity scripts print parity: ok.",
+    "A2 not applicable: the diff 6b276cf..f10f016 changes no draft or published status and adds no publish gate. A6: measure/tracks.md is unchanged in this range and the rollout card plan makes no security state resolved claim. No new finding outside the changed lines; nothing to send to measure/tech-debt.md."
+  ],
+  "commands": [
+    "cd /home/daniebo/Desktop/measure-wt-trial-side-b-track && git status --short; git rev-parse HEAD -> clean, f10f01650c7b722c43290ba91709262a03668b3c",
+    "git diff --stat 6b276cf..f10f016; git diff 6b276cf..f10f016 -- plugins mods; git diff --check 6b276cf..f10f016 -> 6 files, plugins/mods empty, check clean",
+    "git diff 6b276cf..f10f016 -- agents/measure-orchestrator.md -> only line 227 changed (--checked-by test for four maker roles, test means same verification commands, corrected plain-pick sentence)",
+    "git diff 6b276cf..f10f016 -- agents/coder-orchestrator.md -> empty; sed -n 70,80p agents/coder-orchestrator.md -> step 4d same commands on both worktrees, step 4e merge only ship: a or ship: b",
+    "grep rotation_kind /home/daniebo/Desktop/advantage-pr/scripts/jobs/duellib.py -> maker trial only when checked_by in (gate, test), lines 598-606; grep ship() lines 1039-1062 -> no trial branch for maker duels",
+    "sed -n 6490,6515p /home/daniebo/Desktop/advantage-pr/scripts/jobs/ra-quota -> trial_first_checked turns none into test only for TRIAL_FIRST_ROLES, not for red, small, or record",
+    "cd worktree && bin/install-measure-skill --ref measure/trial_side_b_20261220 --check -> exit 1; names different for the 3 plugin files, unstamped coder-orchestrator.md, local-edit for both measure-orchestrator.md copies (plus 15 other drift files); no missing or stale",
+    "heavy-run.sh -c \"cd /home/daniebo/Desktop/measure-wt-trial-side-b-track/plugins/opencode-measure-guard && bun test\" -> 338 pass, 0 fail, 1252 expect() calls, 21 files",
+    "heavy-run.sh -c \"cd /home/daniebo/Desktop/measure-wt-trial-side-b-track && bash plugins/opencode-measure-guard/scripts/check-parity.sh && bash plugins/dsh-measure-guard/scripts/check-parity.sh\" -> parity: ok twice",
+    "bash tests/dsh/test-trial-side-b-prompt-fixes.sh -> 24 checks, PASS=24, FAIL=0"
+  ],
+  "changed_files": [
+    "agents/measure-orchestrator.md",
+    "measure/runs/measure_trial_side_b_20261220/jr-green-99d6f1d.log",
+    "measure/tracks/measure_trial_side_b_20261220/metadata.json",
+    "measure/tracks/measure_trial_side_b_20261220/plan.md",
+    "measure/tracks/measure_trial_side_b_rollout_20261221/plan.md",
+    "tests/dsh/test-trial-side-b-prompt-fixes.sh"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "none",
+  "confidence": "high",
+  "ratings": [
+    {
+      "axis": "correctness",
+      "score": 5,
+      "evidence": "agents/measure-orchestrator.md:227 passes --checked-by test for all four maker roles, matching duellib.py:598-606 rotation_kind; agents/coder-orchestrator.md:76-77 keeps same-command verification and shipped-side-only merge; rollout card plan.md Task 1.1 uses --ref branch --check before Task 1.2 moves main."
+    },
+    {
+      "axis": "test_meaning",
+      "score": 5,
+      "evidence": "tests/dsh/test-trial-side-b-prompt-fixes.sh has 24 checks, 24 pass at f10f016, and the 5 changed assertions F1a, F1d, F1e, F1g, F1h fail at 99d6f1d per jr-green-99d6f1d.log and the prompt diff."
+    },
+    {
+      "axis": "scope_discipline",
+      "score": 5,
+      "evidence": "git diff --stat 6b276cf..f10f016 lists only the one-line prompt fix, its prompt test, the rollout card plan, the plan and metadata records, and the jr-green log; git diff -- plugins mods is empty."
+    },
+    {
+      "axis": "evidence_quality",
+      "score": 5,
+      "evidence": "heavy-run bun test 338 pass 0 fail, both parity checks parity: ok, prompt test PASS=24 FAIL=0, and the read-only installer --ref check output names the exact install-changed file set."
+    }
+  ]
+}

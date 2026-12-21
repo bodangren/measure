@@ -1,0 +1,14 @@
+review-b re-review at 35fa7a0881ac1d9efe654254fa20e919d3d8bf2d (ninth and tenth fix rounds), run_id 13556.
+result: pass. No fail-open against narrowed FR-1. One nonblocking record gap N4 goes to measure/tech-debt.md.
+MEASURE_AGENT_RESULT
+role: review-b
+status: complete
+track: measure_trial_side_b_20261220
+phase: Phase 1: Trial side b
+commits: none
+tests_run: heavy-run.sh bun test -> 364 pass, 0 fail, 22 files (exit 0); both parity scripts -> parity: ok twice (exit 0); heavy-run.sh tests/dsh/test-trial-side-b-prompt-fixes.sh -> 32 pass, 0 fail (exit 0); heavy-run.sh probe test -> 9 pass, 0 fail, 43 expect() calls (exit 0)
+files_changed: measure/runs/measure_trial_side_b_20261220/review-b-35fa7a0.json, measure/runs/measure_trial_side_b_20261220/review-b-35fa7a0.log
+plan_updates: none
+known_failures: none
+handoff: ra-quota run_id 13556; pass at 35fa7a0881ac1d9efe654254fa20e919d3d8bf2d; narrowed FR-1 fail-closed paths verified by probes for model variants, ux vision union, missing or malformed stages.json, regex-matching invalid markers, and forged side b; prompts narrow only the marker requirement; A2 and A6 not applicable; nonblocking N4 (Tasks 1.11 and 1.12 plan evidence lines lack command/exit text, same as N3) to measure/tech-debt.md
+END_MEASURE_AGENT_RESULT

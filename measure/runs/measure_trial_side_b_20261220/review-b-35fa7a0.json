@@ -1,0 +1,83 @@
+{
+  "schema_version": 1,
+  "role": "review-b",
+  "route": "deepseek/deepseek-flash#high",
+  "ra_quota_run_id": "13556",
+  "track": "measure_trial_side_b_20261220",
+  "phase": "Phase 1: Trial side b",
+  "phase_base_sha": "c29234a91b69780debc04acc977a92f5e638e3ef",
+  "role_base_sha": "35fa7a0881ac1d9efe654254fa20e919d3d8bf2d",
+  "audited_head_sha": "35fa7a0881ac1d9efe654254fa20e919d3d8bf2d",
+  "baseline_sha": "35fa7a0881ac1d9efe654254fa20e919d3d8bf2d",
+  "security_applicability": "applicable",
+  "status": "pass",
+  "summary": "Pass at 35fa7a0. Narrowed FR-1 is implemented in all three guard copies at guards.ts:398 as checkAsTrial = isTrialStage(...) && DUEL_SIDE_B_MENTION_RE.test(prompt), gating the three allowlist approvals at :408, :431, :453. Probes at 35fa7a0 show no fail-open for a trial-stage route off the role's approved routes: deny without valid side b for model case and variant strings, the ux vision union, missing or malformed stages.json, and markers matching the regex but failing validation; a valid side b requires caller binding, one duel row, open or offered state, exact b_route, b_class trial, role match, stage trial, and repo coverage. An allowlisted trial route keeps ordinary approval without a marker, gets the trial note with a valid marker, and is denied with an invalid marker or missing/malformed stages per the PM narrowed rule. Both prompt changes narrow only when side b is required and do not widen trial side powers. Gates pass: bun test 364 pass 0 fail, parity ok twice, prompt-fix script 32 checks pass. A2 and A6 do not apply. One nonblocking record gap (N4) goes to measure/tech-debt.md.",
+  "blocking_findings": [],
+  "nonblocking_findings": [
+    "N4 [Nit] review-b: measure/tracks/measure_trial_side_b_20261220/plan.md Task 1.11 (40d7a85) and Task 1.12 (35fa7a0) lines record commit shas but no test command, exit code, or pass count, the same record gap as N3 for Task 1.10. Rationale: record-only gap with no security behavior; route to measure/tech-debt.md, not a Green fix."
+  ],
+  "evidence": [
+    "HEAD identity: git rev-parse HEAD = 35fa7a0881ac1d9efe654254fa20e919d3d8bf2d, equal to role_base_sha and audited_head_sha; git status --porcelain is empty; git diff --check 2e267c7..35fa7a0 is clean.",
+    "Scope 2e267c7..35fa7a0: 8b4c1d2 docs (spec FR-1 narrowed, metadata escalation, late-finding lines), 721baea overlap tests, 2d07eee fix in the three guard copies, 40d7a85 plan, caf4adc prompt-fix test, d1006ea both orchestrator prompts, 35fa7a0 plan. Ten files, all in scope; measure/tracks.md unchanged.",
+    "Fix lines: plugins/opencode-measure-guard/src/core/guards.ts:398 computes checkAsTrial = isTrialStage(trial, spawn.model) && DUEL_SIDE_B_MENTION_RE.test(spawn.prompt ?? ''); :408 (ux text), :431 (ux picture union), :453 (other roles) allow an allowlisted route only when !checkAsTrial; otherwise trialNote runs trialSideB, which at :336-352 requires exactly one marker line, one duel row with exact id, bRoute, role, bClass trial, state open or offered, stage trial record, and repo coverage. The mod and dsh copies are byte-equal by parity.",
+    "Probe P1/P2 (fail closed off allowlist): measure-review-b-security spawns on the off-allowlist trial route openkodo/off-list-trial#high and on uppercase, #low, and mixed-case variants deny with and without a marker (9 checks pass).",
+    "Probe P3/P9 (stages evidence absent): off-allowlist trial route with stages.json removed or broken JSON denies with and without a valid marker; an unrecorded route with a matching duel row denies.",
+    "Probe P4 (regex match but invalid marker): quoted marker, marker inside a longer line, two markers, and a split marker on the off-allowlist trial route all deny; on an allowlisted trial route quoted marker also denies (P7).",
+    "Probe P5 (forged side b): on the off-allowlist trial route, wrong caller, null caller, malformed session id, two rows of one id, and states decided, void, closed all deny; offered and open allow with the trial note; wrong b_route, uppercase b_route, b_class established, wrong role, and repo mismatch deny; repo other-repo allows only when the stage repos list holds that exact repo.",
+    "Probe P6 (ux vision union): vision-review-only trial route allowed ordinary only for a picture brief and denied for a text brief; off-union trial route denied without marker; valid review-c side b on off-union route allows with the trial note; wrong caller denies.",
+    "Probe P7/P8 (allowlisted trial route, narrowed FR-1): no marker allows ordinary with no trial note; valid marker adds the duel note; wrong caller and quoted marker deny; missing or malformed stages.json allows ordinary per FR-1.",
+    "Prompt check: agents/coder-orchestrator.md:75 and agents/measure-orchestrator.md:233 both state side b is required only for a trial route off the role's approved routes and that an allowlisted trial route is an ordinary pick; the trial duel non-deciding rule and never-skip rule are unchanged; no new permission or deciding power is granted to a trial side. tests/dsh/test-trial-side-b-prompt-fixes.sh has 32 checks, 0 fail.",
+    "Prior items: B-R8-1 is moot under the PM decision of 2026-12-21 08:35 (routes file decides) and the narrowed FR-1; N2 (variant alias stage key) is resolved for off-allowlist routes by probes P2/P3 and allowlisted routes follow the routes file; no CONTEST items were routed to this role. N3 remains for Task 1.10 and N4 covers Tasks 1.11 and 1.12.",
+    "A2 not applicable: the diff changes no draft or published status and adds no publish gate. A6: measure/tracks.md is unchanged in 2e267c7..35fa7a0 and holds no new security-state resolved claim.",
+    "Gate evidence: heavy-run.sh bun test -> 364 pass, 0 fail, 1285 expect() calls across 22 files (exit 0); both parity scripts -> parity: ok twice (exit 0); heavy-run.sh tests/dsh/test-trial-side-b-prompt-fixes.sh -> 32 pass, 0 fail (exit 0); heavy-run.sh probe test -> 9 pass, 0 fail, 43 expect() calls (exit 0). The probe file was removed after the run and git status is clean."
+  ],
+  "commands": [
+    "cd /home/daniebo/Desktop/measure-wt-trial-side-b-track && git rev-parse HEAD; git status --porcelain; git diff --check 2e267c7..35fa7a0 -> 35fa7a0881ac1d9efe654254fa20e919d3d8bf2d, clean, check clean",
+    "git diff --name-status 2e267c7..35fa7a0; git show --stat caf4adc d1006ea 721baea 2d07eee 8b4c1d2 40d7a85 35fa7a0 -> ten in-scope files",
+    "git diff 2e267c7..35fa7a0 -- plugins/opencode-measure-guard/src/core/guards.ts agents/ tests/dsh/test-trial-side-b-prompt-fixes.sh spec.md plan.md metadata.json -> checkAsTrial gate, narrowed prompt wording, narrowed spec FR-1",
+    "heavy-run.sh -c 'cd .../plugins/opencode-measure-guard && bun test' -> 364 pass, 0 fail, 22 files, exit 0",
+    "heavy-run.sh -c 'cd .../plugins/opencode-measure-guard && bash scripts/check-parity.sh && cd .../plugins/dsh-measure-guard && bash scripts/check-parity.sh' -> parity: ok twice, exit 0",
+    "heavy-run.sh -c 'cd ... && bash tests/dsh/test-trial-side-b-prompt-fixes.sh' -> 32 checks, PASS=32, FAIL=0, exit 0",
+    "heavy-run.sh -c 'cd ... && bun test measure/runs/measure_trial_side_b_20261220/probe-review-b-35fa7a0.test.ts' -> 9 pass, 0 fail, 43 expect() calls, exit 0"
+  ],
+  "changed_files": [
+    "plugins/opencode-measure-guard/src/core/guards.ts",
+    "mods/measure-guard/hooks/guards.ts",
+    "plugins/dsh-measure-guard/src/core/guards.ts",
+    "plugins/opencode-measure-guard/tests/trial-side-b-allowlist-overlap.test.ts",
+    "agents/coder-orchestrator.md",
+    "agents/measure-orchestrator.md",
+    "tests/dsh/test-trial-side-b-prompt-fixes.sh",
+    "measure/tracks/measure_trial_side_b_20261220/spec.md",
+    "measure/tracks/measure_trial_side_b_20261220/plan.md",
+    "measure/tracks/measure_trial_side_b_20261220/metadata.json"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "none",
+  "confidence": "high",
+  "ratings": [
+    {
+      "axis": "correctness",
+      "score": 5,
+      "evidence": "guards.ts:398,408,431,453 implement narrowed FR-1, and probes P1-P9 at 35fa7a0 show off-allowlist trial routes deny across variants, ux union, missing stages, invalid markers, and forged duels while allowlisted trial routes keep ordinary approval."
+    },
+    {
+      "axis": "test_meaning",
+      "score": 4,
+      "evidence": "tests/trial-side-b-allowlist-overlap.test.ts (24 cases) and trial-side-b-hook.test.ts cover allowlisted ordinary allow, marker note, invalid marker deny, wrong caller, duplicate row, and off-list deny, but allowlisted quoted-marker and variant string cases are only in the probe run."
+    },
+    {
+      "axis": "scope_discipline",
+      "score": 5,
+      "evidence": "git diff --name-status 2e267c7..35fa7a0 lists ten files limited to the three guard copies, tests, two prompts, prompt test script, and track spec/plan/metadata."
+    },
+    {
+      "axis": "evidence_quality",
+      "score": 4,
+      "evidence": "bun test 364 pass, parity ok twice, prompt script 32 pass, and 9 probe cases are recorded with commands, but plan.md Task 1.11 and 1.12 lines lack command/exit evidence (N4)."
+    }
+  ]
+}

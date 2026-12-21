@@ -1,6 +1,6 @@
 # Spec: Trial routes run as duel side b
 
-Track: measure_trial_side_b_20261220. Type: chore. Lane: standard. Status: in progress, created 2026-12-20. Source: PM assignment, 2026-12-20.
+Track: measure_trial_side_b_20261220. Type: chore. Lane: standard. Status: done, created 2026-12-20. Source: PM assignment, 2026-12-20.
 
 Owner: the Measure session. Owner rule (Daniel and PM, 2026-12-20): the Measure session owns every change to the skill, measure-guard, and the Measure agent prompts `measure-orchestrator.md` and `coder-orchestrator.md`.
 
@@ -54,4 +54,4 @@ A PM coder built this work. It is not merged and not installed.
 
 ## Done when
 
-Each FR has a recorded result in `plan.md`. Final acceptance passes at one HEAD. The closeout archives the track and the commits are pushed.
+Each FR has a recorded result in `plan.md`. Final acceptance passes at one HEAD. The closeout archives the track on the branch. The rollout card owns the push.

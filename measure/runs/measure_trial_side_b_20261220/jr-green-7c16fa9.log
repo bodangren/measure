@@ -1,0 +1,13 @@
+MEASURE_AGENT_RESULT
+role: jr-green
+status: complete
+track: measure_trial_side_b_20261220
+phase: Phase 1: Trial side b
+commits: fa6c8b6 (tests, Red for PA-R7-4), 9ede5e0 (fix)
+tests_run: RED_TEST_COMMAND exit 0 before the new tests: 24 checks pass. Overlap file on 7c16fa9: 11 fail, 4 pass. After the fix, targeted RED_TEST_COMMAND exit 0: bun 131 pass 0 fail (5 files); install 21/21, prompts 28/28, prompt-fixes 24/24. GREEN_TEST_COMMAND exit 0: bun test 353 pass 0 fail (22 files); both check-parity.sh print parity: ok; install.sh exit 0; tests/dsh/run.sh exit 0; spec_review_gate 28 suites pass; node --test dsh tests exit 0. Not run as gate: mods/measure-guard bun test ran 13 files, 12 failed to load (Cannot find module claude-code/testing, not in this repo's dependencies); 54 tests pass, 12 errors.
+files_changed: plugins/opencode-measure-guard/src/guard.ts; mods/measure-guard/hooks/guards.ts; plugins/opencode-measure-guard/src/core/guards.ts (copy); plugins/dsh-measure-guard/src/core/guards.ts (copy with ./parse.ts transform); plugins/opencode-measure-guard/tests/trial-side-b-allowlist-overlap.test.ts (new, Red); measure/runs/measure_trial_side_b_20261220/jr-green-7c16fa9.log (new)
+plan_updates: Task 1.10 set to [x] with fa6c8b6 and 9ede5e0 in the plan-evidence commit that follows this log.
+known_failures: none in GREEN_TEST_COMMAND. mods/measure-guard bun test cannot load its files (claude-code/testing missing); this was not run as a gate and was not checked at the base.
+handoff: Fix: the guard reads the stage file for every named measure-* spawn. A model that is a stage trial route is approved only by trialSideB (valid marker, duel row, caller binding, one row, open or offered state). Otherwise the guard denies with the existing trial deny text, also when the role allowlist names the route. Established routes keep the allowlist approval with no note. A missing or unreadable stage file keeps the old behavior. Deny text for an allowlisted trial route still says "not an approved route" (existing text, not changed). ra-quota run_id: 13404. Route: claude-agent/haiku.
+dispositions: PA-R7-4=FIX
+END_MEASURE_AGENT_RESULT

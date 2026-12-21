@@ -1,0 +1,19 @@
+Audit of the phase diff c29234a..2e267c7 at HEAD 2e267c7 (audited_head_sha confirmed by git rev-parse HEAD).
+
+Scope: 7c16fa9 (escalation record, Task 1.10), fa6c8b6 (new tests/trial-side-b-allowlist-overlap.test.ts, 15 cases), 9ede5e0 (fix: src/guard.ts reads the stage file for every named measure-* spawn; src/core/guards.ts isTrialStage check in the ux text, ux vision and ordinary branches), 2e267c7 (plan Task 1.10 [x]).
+
+Verified: the fix closes PA-R7-4 in all three branches (ordinary, ux text, ux vision); established routes keep ordinary approval with no note; a missing or unreadable stage file keeps the old behavior (acceptable under FR-1 because the route is then not identifiable as a stage trial route); the overlap tests fail without the fix (4 pass, 11 fail on 7c16fa9) and pass with it (15 pass); the three guard copies are in parity; no trial side b rule regressed; the deny text for an allowlisted trial route still says not an approved route; the mods/measure-guard own suite failure (Cannot find module claude-code/testing) predates this round. Late in the phase: the kept and new record findings go to measure/tech-debt.md; only a defect that makes FR-1 fail or fail open blocks.
+
+MEASURE_AGENT_RESULT
+run_id: 13431
+role: review-a
+status: pass
+track: measure_trial_side_b_20261220
+phase: Phase 1: Trial side b
+commits: none (audit-only)
+tests_run: heavy-run.sh parity scripts (parity: ok twice); heavy-run.sh plugin bun test (353 pass, 0 fail, 22 files); heavy-run.sh tests/dsh/run.sh (18 passed, 0 failed); heavy-run.sh tests/spec_review_gate/run.sh (28 suites, PASS=28, FAIL=0); heavy-run.sh node --test dsh tests (393 pass, 0 fail); heavy-run.sh overlap test (15 pass, 0 fail); base overlap run on 7c16fa9 (4 pass, 11 fail).
+files_changed: measure/runs/measure_trial_side_b_20261220/review-a-2e267c7.json and .log
+plan_updates: none (audit-only role writes no plan)
+known_failures: the kept nonblocking findings A-WS1, A-ID1, A-R7-1, A-R6-1, F1 plan, A-R5-3, F4, Task 1.10 evidence missing.
+handoff: ra-quota run_id: 13431. The fix closes PA-R7-4; the kept items go to measure/tech-debt.md.
+END_MEASURE_AGENT_RESULT

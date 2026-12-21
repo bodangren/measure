@@ -1,0 +1,53 @@
+review-a (correctness and architecture) audit at c6098474e38598d0e3b4719565c328012ba7956c
+Track: measure_trial_side_b_20261220, Phase: "Phase 1: Trial side b" (P1)
+phase_base_sha: c29234a91b69780debc04acc977a92f5e638e3ef
+role_base_sha: c6098474e38598d0e3b4719565c328012ba7956c
+audited_head_sha: c6098474e38598d0e3b4719565c328012ba7956c
+
+Verdict: FAIL. One blocking finding, route to Green with retry_implementation.
+
+Scope audited: the exact diff c29234a..c609847 (19 files). The worktree was clean.
+
+Gates run (no shell redirection, all through the heavy-run wrapper):
+- bun test in plugins/opencode-measure-guard -> 243 pass, 0 fail, 887 expect() calls, 18 files, exit 0
+- bash plugins/opencode-measure-guard/scripts/check-parity.sh -> parity: ok, exit 0
+- bash tests/dsh/run.sh -> 17 passed, 0 failed, exit 0
+- GREEN_TEST_COMMAND as written -> exit 0
+- PROJECT_LINT (measure/gates.json) -> exit 1
+
+What is correct:
+- The trial decision (plugins/opencode-measure-guard/src/core/guards.ts:299-321) checks the marker id, the duel b_route, the duel role, the b_class trial, the state open or offered, the stage trial, and the repo scope. Any other case returns null, which keeps the refusal.
+- The trial evidence reader (plugins/opencode-measure-guard/src/guard.ts:339-366) opens the SQLite file read only, uses a bound parameter, closes the database in a finally block, and returns null on every read error. A missing file, a broken file, a missing table, and a missing column all fail closed.
+- The trial check runs only after the approved route check, so an approved route is never blocked and never carries the trial note.
+- The only production caller of roleSpawnDecision is plugins/opencode-measure-guard/src/guard.ts:212, and it passes the trial evidence. The mod tests still call it with three arguments because the fourth parameter is optional.
+- bin/install-measure-skill already had extglob and the one-row-per-target check at the base, so the installer needed no change beyond the targets file row.
+- The two prompts are byte equal to commit 2ecf71921 of the advantage-pr prompts branch.
+
+Blocking finding:
+F1 [Blocker] review-a: plugins/dsh-measure-guard/src/core/guards.ts was not updated with the trial side b code, so bash plugins/dsh-measure-guard/scripts/check-parity.sh exits 1 at HEAD and measure/gates.json PROJECT_LINT fails. The same script printed parity: ok at the phase base c29234a, where the DSH copy differed from the mod copy only by the ./parse import. The DSH package test also fails now: node --test tests/*.test.js gives 393 pass and 0 fail, then the parity check fails, exit 1. FR-2 says the existing parity check passes, so the phase breaks FR-2. The DSH host keeps a guard core without the trial path, and its exported roleSpawnDecision has three parameters where the mod has four. Fix: copy the mod guards.ts into the DSH copy with the ./parse to ./parse.ts transform, and add the DSH copy to the parity test.
+
+Nonblocking findings:
+F2 [Blocker, already raised by review-b as F1 and F2] review-a: The marker match is an unanchored substring and only the first match is used (guards.ts:274, 283-287), so FR-1's rule of one whole line is not met. The spawn call carries no session identity (guard.ts:212), so the allow is not bound to the duel caller. The correctness audit confirms the security audit here. No new work for Green beyond review-b.
+F3 [Major] review-a: No test and no gate command covers the third guard copy. The parity test reads only the mod and the OpenCode copy (tests/trial-side-b-hook.test.ts:374-382), and GREEN_TEST_COMMAND runs only the OpenCode parity script. The DSH drift passed every gate of the phase. Fix: add the DSH copy to the parity test and add the DSH parity script to GREEN_TEST_COMMAND.
+F4 [Major] review-a: The plan evidence for Task 1.3 and Task 1.4 names only the OpenCode parity check, so the plan records FR-2 as done while a parity check of the repo fails. The evidence lines must name both parity checks and the DSH package test.
+
+Anti-pattern checks:
+- A4 vacuous pass: checked in a scratch worktree at HEAD. Renaming export const trialSideB in one copy made the parity tests fail. Moving agents/coder-orchestrator.md away made the installer checks I1 and I3 fail. Mutating the step 4 c line of the coder prompt made the checks P1b and P1c fail. The RED_TEST_COMMAND also exits 1 at 0e2cdfd, so the new tests fail before the code exists.
+- A3 digit-only count: the installer script parses counts with a labeled integer function on labeled lines, and the prompts script matches whole words. No bare-digit count appears in the new tests.
+- A5 false claim: RED_TEST_COMMAND exits 1 at 0e2cdfd and GREEN_TEST_COMMAND exits 0 at HEAD, which matches the plan evidence. The plan does not claim that the DSH parity check passes, but it also does not run it, so the failure went unseen.
+
+Other checks: the live duel table holds the columns id, role, repo, b_route, b_class, state. The duel tool prints the marker as "Duel: %s side b". The stage file holds routes[<model>].stage and routes[<model>].repos. The guard reads the same names, so no live contract is broken.
+
+MEASURE_AGENT_RESULT
+ra-quota run_id: 13141
+role: review-a
+status: complete
+track: measure_trial_side_b_20261220
+phase: Phase 1: Trial side b
+commits: none
+tests_run: heavy-run.sh -c "cd plugins/opencode-measure-guard && bun test" -> 243 pass, 0 fail; heavy-run.sh -c "bash plugins/opencode-measure-guard/scripts/check-parity.sh" -> parity: ok; heavy-run.sh -c "bash tests/dsh/run.sh" -> 17 passed, 0 failed; GREEN_TEST_COMMAND -> exit 0; PROJECT_LINT -> exit 1
+files_changed: measure/runs/measure_trial_side_b_20261220/review-a-c609847.json, measure/runs/measure_trial_side_b_20261220/review-a-c609847.log
+plan_updates: none
+known_failures: bash plugins/dsh-measure-guard/scripts/check-parity.sh exits 1 at HEAD, so measure/gates.json PROJECT_LINT fails and the DSH package test fails
+handoff: FAIL. Route F1 to Green: copy mods/measure-guard/hooks/guards.ts into plugins/dsh-measure-guard/src/core/guards.ts with the ./parse to ./parse.ts transform, and add the DSH copy to the parity test. F3 and F4 are nonblocking but belong to the same fix. F2 restates the review-b findings. The result JSON is at measure/runs/measure_trial_side_b_20261220/review-a-c609847.json.
+END_MEASURE_AGENT_RESULT

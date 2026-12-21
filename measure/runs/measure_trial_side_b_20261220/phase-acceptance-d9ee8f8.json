@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "role": "phase-acceptance",
+  "track": "measure_trial_side_b_20261220",
+  "phase": "Phase 1: Trial side b",
+  "baseline_sha": "d9ee8f87acba5e228adbb6b3faa67b48a1b320a1",
+  "audited_head_sha": "d9ee8f87acba5e228adbb6b3faa67b48a1b320a1",
+  "phase_base_sha": "c29234a91b69780debc04acc977a92f5e638e3ef",
+  "role_base_sha": "d9ee8f87acba5e228adbb6b3faa67b48a1b320a1",
+  "status": "fail",
+  "summary": "The guard tests pass. The maker pick and review instructions do not meet FR-3. The plan also misstates the install check and conflicts with the branch rule.",
+  "blocking_findings": [
+    "F1 [Blocker] phase-acceptance: agents/measure-orchestrator.md:202-203 and 227 make trial maker dispatch depend on a plain pick returning a duel. The shipped instructions do not declare a check for red, small, or record. ra-quota:6498-6513 and 9505-9506 pass `none` for those roles, and duellib.py:951-956 excludes trial candidates from that maker pick. The trial side never reaches dispatch. State the checked pick for each role before it spawns, as coder step 4 does. Add a contract check for the pick step, not only the role names.",
+    "F2 [Blocker] phase-acceptance: agents/measure-orchestrator.md:233 tells the session to send findings from either reviewer on `apply: fail`, then says trial side b ranks only. When side a fails, that action also sends trial side b findings to remediation. Separate the ordinary and trial instructions. For a trial, send only side a findings to remediation and record side b for ranking.",
+    "F3 [Blocker] phase-acceptance: plan.md:36 says the FR-5 `--check exits 0` wording is unchanged and D1 is undecided. The spec diff changes that criterion, and plan.md:43 records the new criterion. Remove or mark the old text as superseded so closeout does not require a clean global check or overwrite the unrelated drift.",
+    "F4 [Blocker] phase-acceptance: plan.md:7 and spec.md:44 require closeout before the fast-forward to main. Task 1.5 fast-forwards at step 2, but Task 1.8 places closeout after the install, smoke, and cleanup in the task order. Split closeout from push or state the explicit execution order. Close out on the accepted branch before moving main. Record install and smoke only after their own checks."
+  ],
+  "nonblocking_findings": [
+    "A-ID1 [Nit] phase-acceptance: Keep Review A's test comment correction in the closeout follow-up. The header of trial-side-b-session-class.test.ts still describes a single segment and equal IDs."
+  ],
+  "evidence": [
+    "PREREQ PASS; head: d9ee8f87acba5e228adbb6b3faa67b48a1b320a1; review-a: bd8a908 ancestor-ok; review-b: bd8a908 ancestor-ok; review-c: bd8a908 ancestor-ok; adversarial: exact at d9ee8f8; UX browser review: not applicable.",
+    "The accepted binding range in the brief permits 2c1f290 (one plugin test) and d9ee8f8 (one plan record). The audit did not accept the phase.",
+    "Tasks 1.1–1.4: 557cd8c, 0e2cdfd, 204988b, and 31a6451 resolve and are ancestors of HEAD. The Red PM test and Green PM guard sources match ddf2e7a at their cited commits.",
+    "FR-1 and FR-2: src/index.ts:29-30 wires both hooks. src/guard.ts:345-378 requires a unique read-only row and exact caller. src/core/guards.ts:310-355 checks the marker, route, role, class, state, and stage scope. Both parity commands passed.",
+    "The OpenCode aggregate exercised the live hook entry methods against local SQLite and JSON fixtures. The latest tests cover automation calls, duplicate rows, and database hashes. This is not the installed smoke.",
+    "FR-3: A read-only replay of the picker and rotation functions showed red, small, and record use `none` with a plain pick, and an explicit `test` makes each eligible. The local trialFirst rule defaults to green.",
+    "FR-3: duellib.py:1046-1049 computes a trial review decision from side a. The general remediation instruction in the shipped prompt can still route findings from both sides.",
+    "FR-4 and FR-5: The prompt blobs at 31a6451 match the two PM blobs at 2ecf71921. Changes since that prompt import are the specified marker, scope, state, and caller text.",
+    "FR-5: bin/install-targets.tsv:9-14 narrows coder to the OpenCode agents target. bin/install-measure-skill:121-135 rejects duplicate targets and lines 199-206 enable extglob. The fixture checks contents, decoys, both targets, and check mode.",
+    "FR-6: The backup step precedes both the fast-forward and the copy. The copy precedes the install, so the installer can stamp matching prompts. The closeout order still needs a correction.",
+    "The read-only check at HEAD reported three plugin files as different, two Measure prompt copies as local edits, and the OpenCode coder prompt as unstamped. The 15 unrelated local edits remain. No target reported a skip.",
+    "The existing coder prompt under ~/.agents/agents is not an installer target and has two hard links. Leave it unchanged. Limit the prompt replacement to the installer targets that the check reports.",
+    "FR-7: Test strategy L3 needs a real trial review and the duel ID in the approval note. FR-8: the PM branch and worktree remain; no cleanup or external write was performed.",
+    "NFR: The phase diff changes no ra-quota, duel, stage, or Thai filter files. The Green commit is on the trial branch and not main. No install ran.",
+    "A3: test-trial-side-b-install.sh:35-50 and 148-164 parse labeled integers and compare counts. A4: the hook matrix requires nonempty role coverage and the parity tests require both symbols. No phase-marker gate changed.",
+    "A5: plan.md:36 conflicts with plan.md:43 and spec.md:35. The live-target check is a pre-install baseline, not proof of a clean install. No fixed test count is in the plan or spec.",
+    "A6: The changed registry entry adds the drift follow-up. It does not claim the drift is resolved or the smoke passed. A7: The prompt tests select named lines; test-trial-side-b-prompt-fixes.sh:40-41 looks for the prohibited phrase without dropping lines that contain `never`."
+  ],
+  "commands": [
+    "git rev-parse HEAD; git status --short --branch; git merge-base --is-ancestor c29234a HEAD; git diff --check c29234a..HEAD: verified HEAD, expected branch, and clean phase diff.",
+    "heavy-run.sh -c PROJECT_LINT: both guard parity checks printed parity: ok; exit 0.",
+    "heavy-run.sh -c PROJECT_CHECKS: DSH shell 18 suites passed; OpenCode installer fixture passed; exit 0.",
+    "heavy-run.sh -c PROJECT_TESTS: spec-review 28 suites, 0 failures; DSH Node 393 tests, 0 failures; OpenCode Bun 338 tests, 0 failures; exit 0.",
+    "heavy-run.sh -c 'bash bin/install-measure-skill --ref HEAD --check': pre-install baseline, expected exit 1.",
+    "python3 -B read-only function replay: bare red, small, and record had no trial maker rotation; each became eligible when the check was `test`.",
+    "measure_interphase_checks.py role-gate --role phase-acceptance with all three PROJECT_* exports and baseline d9ee8f8: exit 1 on the audit verdict and four blockers."
+  ],
+  "changed_files": [
+    "measure/runs/measure_trial_side_b_20261220/phase-acceptance-d9ee8f8.json",
+    "measure/runs/measure_trial_side_b_20261220/phase-acceptance-d9ee8f8.log"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "escalate_human",
+  "confidence": "high",
+  "route": "openai/gpt-6.2-sol#high",
+  "ratings": [
+    {"axis": "correctness", "score": 3, "evidence": "The OpenCode hook tests passed, but agents/measure-orchestrator.md:227 does not ensure a checked maker pick."},
+    {"axis": "test_meaning", "score": 3, "evidence": "trial-side-b-adversarial.test.ts tests the hook and database, but the prompt tests do not check the maker pick options."},
+    {"axis": "scope_discipline", "score": 5, "evidence": "git diff c29234a..HEAD lists the planned guard, prompt, and install changes, their tests, and Measure records."},
+    {"axis": "evidence_quality", "score": 3, "evidence": "All four completed tasks have commit evidence, but plan.md:36 conflicts with its own install criterion at line 43."}
+  ],
+  "reviewer_ratings": [
+    {"reviewer_role": "review-a", "reviewer_route": "openai/gpt-6.3-astra#high", "agreed": true, "score": 5, "evidence": "The current hook tests confirm that an automation child ID passes only for the matching caller."},
+    {"reviewer_role": "review-b", "reviewer_route": "deepseek/deepseek-flash#high", "agreed": true, "score": 5, "evidence": "src/guard.ts:358-374 and the duplicate-row tests confirm the read-only caller check that this re-review assessed."},
+    {"reviewer_role": "review-c", "reviewer_route": "deepseek/deepseek-flash#high", "agreed": true, "score": 5, "evidence": "The F9 hook tests confirm the narrow re-review verdict on automation IDs and distinct runs."},
+    {"reviewer_role": "adversarial", "reviewer_route": "openai/gpt-6.3-astra#high", "agreed": true, "score": 5, "evidence": "The current Bun aggregate passed the marker, caller, duplicate-row, and unchanged-hash regression tests."}
+  ]
+}

@@ -1,0 +1,12 @@
+MEASURE_AGENT_RESULT
+role: phase-acceptance
+status: fail
+track: measure_trial_side_b_20261220
+phase: Phase 1: Trial side b
+commits: none
+tests_run: PROJECT_LINT, PROJECT_CHECKS, and PROJECT_TESTS pass; pre-install check exits 1 as expected; maker pick replay confirms F1; role gate exits 1 on the audit findings.
+files_changed: phase-acceptance-d9ee8f8.json and phase-acceptance-d9ee8f8.log
+plan_updates: none
+known_failures: F1 unchecked trial maker picks; F2 trial side b remediation conflict; F3 stale install check claim; F4 closeout and fast-forward order conflict.
+handoff: Route the prompt and plan findings under the round-limit rule. Do not install or fast-forward main. Run acceptance again on the corrected HEAD. ra-quota run_id: 13264.
+END_MEASURE_AGENT_RESULT

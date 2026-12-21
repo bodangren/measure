@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "status": "fail",
+  "summary": "ADV-1 and ADV-3 pass. ADV-2 rejects spaces but still approves a caller and session containing only U+0085. All requested suites passed.",
+  "blocking_findings": [
+    "ADV-2 [Blocker] review-a: At plugins/opencode-measure-guard/src/guard.ts:364-366, JavaScript trim() retains U+0085 (NEXT LINE). When both caller and sessionID contain only this whitespace character, the hook approves d-100. Rationale: Neither value identifies a session. The new blank checks contradict plan.md:29. The hook denied 24 of 25 Unicode White_Space values. Only U+0085 received a trial approval. Cover the full whitespace class while preserving exact equality for nonblank IDs."
+  ],
+  "nonblocking_findings": [
+    "F1 [Nit] review-a: Route the stale follow-up list at measure/tracks/measure_trial_side_b_20261220/plan.md:44 to measure/tech-debt.md, not Green. Rationale: It still lists B-F5 as deferred, although ADV-1 closed that BOM defect at 87d0202. This line predates the remediation."
+  ],
+  "evidence": [
+    "HEAD matched both role_base_sha and audited_head_sha. The phase diff contains 23 files. The re-review covers six paths in 890b5f7..b2f3e03.",
+    "812b27f added only the adversarial cases. The in-memory replay of that commit produced the four wrong approval notes and no other failure. 87d0202 changed only the guards. b2f3e03 changed only the plan.",
+    "ADV-1: src/core/guards.ts:241-254 preserves the raw brief. Lines 294-317 remove the Python strip characters from each marker line. All 29 Python whitespace controls passed. The guard denied all 87 BOM variants.",
+    "The in-memory repo-graph scan linked firstBrief only to roleSpawnOf. firstText still serves approvedRoutes and roleSpawnOf. Guard.onToolBefore calls roleSpawnOf and roleSpawnDecision. Guard.trialEvidence and trialSideB call duelSideBId.",
+    "Both tools and all four brief fields retained the original picture decision across 24 variants. Agent, model and route values still trim. The existing U+2028 line-split difference denied the trial.",
+    "ADV-2: trial-side-b-adversarial.test.ts:136-139 tests one ASCII space. I used its real SQLite fixture, positive control and refusal assertion for each Unicode White_Space value. Only U+0085 returned the approval note. This requires a malformed event and stored caller, as in the original finding.",
+    "ADV-3: src/guard.ts:355-370 opens SQLite read-only and requires exactly one row for the requested ID. The hook denied conflicting and identical duplicates. It allowed one matching row without a primary key.",
+    "A3: tests/dsh/test-trial-side-b-install.sh:35-50 parses labels and integers. A4: removing the trial exports from all three in-memory source views failed both parity assertions. Each new denial follows a successful control.",
+    "A5: The historical Red and Green logs support Tasks 1.2-1.4. The four-file run passed on retry with unchanged code. The complete plugin suite passed on its first run. The test exits support plan.md:29, but the blanket claim about blank sessions does not.",
+    "Task 1.4 now records the prompt differences from 2ecf71921. No prompt changed after 89b13c9. The role documentation test confirmed 14 Measure roles. Tasks 1.5-1.8 remain deferred.",
+    "Round 4: the ADV-2 failure occurs in the new checks at 87d0202, not in unrelated code. Apply the re-review scope and the round limit before any further implementation."
+  ],
+  "commands": [
+    "git rev-parse HEAD; git status -sb; git diff --check c29234a91b69780debc04acc977a92f5e638e3ef..b2f3e034e751f07176b14b46d3b329be1537dd71; git diff 890b5f7..b2f3e03",
+    "heavy-run.sh -c: repo-graph scanAndPersist, runCallers and runImpact with Bun SQLite :memory: and the plugin tsconfig; exit 0",
+    "heavy-run.sh -c: Bun in-memory replay of git show 812b27f sources and test callbacks; 29 pass, 4 fail, exit 1",
+    "heavy-run.sh -c: both check-parity.sh scripts; parity: ok twice, exit 0",
+    "heavy-run.sh -c: (cd plugins/opencode-measure-guard && bun test); 292 pass, 0 fail, exit 0",
+    "heavy-run.sh -c: bash tests/dsh/run.sh; 18 passed, 0 failed, exit 0",
+    "heavy-run.sh -c: node --test plugins/dsh-measure-guard/tests/*.test.js; 393 pass, 0 fail, exit 0",
+    "heavy-run.sh -c: bun test tests/trial-side-b-adversarial.test.ts; 33 pass, 0 fail",
+    "heavy-run.sh -c: four trial files; first run 84 pass, 1 timeout at 5538.83 ms in trial-side-b-hook.test.ts; unchanged retry 85 pass, 0 fail",
+    "heavy-run.sh -c: bash plugins/opencode-measure-guard/tests/install.sh && bash tests/spec_review_gate/run.sh test_s2_role_docs.sh; PASS and PASS=90 FAIL=0",
+    "heavy-run.sh -c: Bun in-memory hook fixture with all Unicode White_Space values; 24 denials, 1 incorrect approval, exit 1",
+    "heavy-run.sh -c: Bun marker, brief, route, duplicate-row and absent-export probes; exit 0"
+  ],
+  "changed_files": [
+    "measure/tracks/measure_trial_side_b_20261220/plan.md",
+    "mods/measure-guard/hooks/guards.ts",
+    "plugins/dsh-measure-guard/src/core/guards.ts",
+    "plugins/opencode-measure-guard/src/core/guards.ts",
+    "plugins/opencode-measure-guard/src/guard.ts",
+    "plugins/opencode-measure-guard/tests/trial-side-b-adversarial.test.ts"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "retry_implementation",
+  "confidence": "high",
+  "role": "review-a",
+  "track": "measure_trial_side_b_20261220",
+  "phase": "Phase 1: Trial side b",
+  "phase_base_sha": "c29234a91b69780debc04acc977a92f5e638e3ef",
+  "role_base_sha": "b2f3e034e751f07176b14b46d3b329be1537dd71",
+  "baseline_sha": "b2f3e034e751f07176b14b46d3b329be1537dd71",
+  "audited_head_sha": "b2f3e034e751f07176b14b46d3b329be1537dd71",
+  "route": "openai/gpt-6.3-astra#high",
+  "ratings": [
+    {"axis":"correctness","score":3,"evidence":"The new checks at plugins/opencode-measure-guard/src/guard.ts:364-366 approved a caller and session containing only U+0085."},
+    {"axis":"test_meaning","score":4,"evidence":"The replay at 812b27f failed all four new cases, but trial-side-b-adversarial.test.ts:136-139 checks only ASCII space."},
+    {"axis":"scope_discipline","score":5,"evidence":"git diff --name-only 890b5f7..b2f3e03 lists only the three guard copies, the reader, the adversarial tests and the plan."},
+    {"axis":"evidence_quality","score":4,"evidence":"The four-file retry confirmed all 85 passes, but plan.md:29 claims more than the blank-session test establishes."}
+  ]
+}

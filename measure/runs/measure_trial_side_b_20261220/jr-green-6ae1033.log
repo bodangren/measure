@@ -1,0 +1,28 @@
+Role: measure-jr-green, escalation round (phase acceptance F1, F2). Track: measure_trial_side_b_20261220. Phase: Phase 1: Trial side b.
+phase_base_sha: c29234a91b69780debc04acc977a92f5e638e3ef. role_base_sha: 6ae10336ed32dc97b709f7c47faaab58d08f4f52.
+ra-quota run_id: 13273.
+
+Step 1 (5f737f6): ten checks added to tests/dsh/test-trial-side-b-prompt-fixes.sh (F1a to F1f, F2a to F2d). At 6ae1033 the script gave 22 checks, PASS=12, FAIL=10.
+Step 2 (7e25ef2): agents/measure-orchestrator.md only. agents/coder-orchestrator.md already runs `duel pick coder --json --checked-by test` in step 4, so it needs no change.
+The duel tool option is `--checked-by gate|test|none` (duel usage line; duellib.py 956-958). The trial candidates stay in a maker pick when checked_by is gate or test (duellib.py 951-956).
+
+Prompt differences from the previous Green HEAD (6ae1033), all in agents/measure-orchestrator.md:
+1. Line "Duels are live": before "Green counts as test-checked." a new passage: for red, green, small, and record run the checked pick `~/Desktop/advantage-pr/scripts/jobs/duel pick ROLE --json --checked-by VALUE --task "<the first 300 characters of the brief>"` with red gate, green test, small test, record gate; the values of --checked-by are gate, test, and none; a plain `ra-quota pick` passes `--checked-by none` for these roles, and then the duel tool leaves out the trial candidates; use the route, the run_id, and the duel object of that pick. The role-to-agent mapping is unchanged.
+2. Line "Review duel": the sentence "`apply: fail` sends the blocking findings of either reviewer to remediation." is now two: "For an ordinary duel, `apply: fail` sends the blocking findings of either reviewer to remediation." and "For a trial duel (`duel.class` is `trial`), `apply: fail` sends only the findings of side a to remediation and records side b for ranking only."
+Choice made: the check value per role (red gate, green test, small test, record gate) is mine. Both gate and test keep the trial candidates; the orchestrator may change a value in one line.
+
+RED_TEST_COMMAND at 7e25ef2: exit 0 (bun trial files 131 pass, 0 fail; install script 21 checks FAIL=0; prompts script 28 checks FAIL=0; prompt fixes script 22 checks FAIL=0).
+GREEN_TEST_COMMAND at 7e25ef2: exit 0. bun test 338 pass, 0 fail; both parity checks parity: ok; plugins/opencode-measure-guard/tests/install.sh PASS; tests/dsh/run.sh 18 passed, 0 failed; test_s2_role_docs.sh PASS=90 FAIL=0; node --test pass 393, fail 0.
+
+MEASURE_AGENT_RESULT
+role: jr-green
+status: complete
+track: measure_trial_side_b_20261220
+phase: Phase 1: Trial side b
+commits: 5f737f6, 7e25ef2, plan evidence commit (git log -1)
+tests_run: RED_TEST_COMMAND at 7e25ef2 exits 0 (131 pass 0 fail; install 21 checks FAIL=0; prompts 28 checks FAIL=0; prompt fixes 22 checks FAIL=0). GREEN_TEST_COMMAND at 7e25ef2 exits 0: bun test 338 pass 0 fail; both check-parity.sh parity: ok; plugins/opencode-measure-guard/tests/install.sh PASS; tests/dsh/run.sh 18 passed 0 failed; test_s2_role_docs.sh PASS=90 FAIL=0; node --test pass 393 fail 0.
+files_changed: agents/measure-orchestrator.md, tests/dsh/test-trial-side-b-prompt-fixes.sh, measure/tracks/measure_trial_side_b_20261220/plan.md
+plan_updates: evidence line under Task 1.4 (before Task 1.5) names 5f737f6 and 7e25ef2. No test counts in plan.md.
+known_failures: none
+handoff: ra-quota run_id 13273. Phase acceptance F1 and F2 closed. F3, F4 (records) were fixed by the build session; A-ID1 (header comment of trial-side-b-session-class.test.ts) stays for closeout follow-up as the finding says. Check values per role are my choice (red gate, green test, small test, record gate); change one line if the PM wants another. agents/coder-orchestrator.md is unchanged. Real HOME, ~/.agents, and /home/daniebo/Desktop/measure were not touched.
+END_MEASURE_AGENT_RESULT

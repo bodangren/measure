@@ -1,0 +1,35 @@
+Role: measure-jr-green, remediation round 2. Track: measure_trial_side_b_20261220. Phase: Phase 1: Trial side b.
+phase_base_sha: c29234a91b69780debc04acc977a92f5e638e3ef. role_base_sha: c6098474e38598d0e3b4719565c328012ba7956c.
+ra-quota run_id: 13147.
+
+Fixed (tests failed on c609847 first, checked with the sources and prompts stashed):
+- A-F1, A-F3: plugins/dsh-measure-guard/src/core/guards.ts is the mod guards.ts with the ./parse -> ./parse.ts transform. Both parity checks print parity: ok. The new test file reads the DSH copy and runs the DSH parity script.
+- B-F1: duelSideBId needs exactly one line that looks like a marker, and that line trimmed must equal `Duel: d-<id> side b`. Quoted, longer-line, two-marker, and split markers give null. CRLF and padding are allowed (same as _has_marker).
+- B-F4: the allow note says "The side b of a review duel ranks the route only." for review roles and "The role is <role>: the duel tool judges side b by its own rules." for maker roles. It never says "never decides".
+- C-F1, C-F2, C-F4: prompt edits (list below). C-F3: refusal adds one sentence (TRIAL_HINT) to the three deny texts; the old text is unchanged.
+- A-F4: plan evidence names both parity checks and the DSH package test.
+
+NOT fixed, blocked: B-F2 (caller binding). I added the caller select and the sessionID compare in src/guard.ts as a trial and ran the plugin suite: 8 committed Red cases fail (trial-side-b.test.ts: 'allow: review-c side b on a trial route', 'allow: review-a, review-b, adversarial, red, and green side b on their duel roles', 'allow: the ux browser review with a picture brief'; trial-side-b-hook.test.ts: 'allow: a duel of the same role starts every Measure agent on the trial route', 'allow: the ux browser review starts with and without a picture brief', 'allow: the state offered starts the side b', 'read only: the duel database and the stage file keep their hash', 'the note of an allowed trial spawn names the duel and the stage'). Their fixtures build the duel table without a caller column (CREATE TABLE duel (id, role, repo, b_route, b_class, state)) and use no caller value. Fail closed on a null caller contradicts those fixtures. I reverted the trial; guard.ts is unchanged. A Mid Red retry must add a caller column and a caller value equal to the session id ses_1 to the fixtures of both Red files and add the other-session, null-caller, and empty-caller deny cases. The new test file of this round already has a caller column set to ses_1, so it stays valid after B-F2.
+New tests are in new files, not in the committed Red files: plugins/opencode-measure-guard/tests/trial-side-b-remediation.test.ts and tests/dsh/test-trial-side-b-prompt-fixes.sh (the orchestrator brief named test-trial-side-b-prompts.sh; Green may not edit a committed Red test).
+
+Prompt differences from 2ecf71921 (this round only):
+- agents/measure-orchestrator.md, line "Review duel": marker_b sentence now says its value is the literal line `Duel: d-<id> side b`, put once, alone on its own line, no quote mark, no other text; the last sentence says "an open or offered duel", names the exact line, the duel caller, and that the rule covers `measure-*` spawns only (a `small` maker duel side b spawns `coder`, which the guard does not check).
+- agents/coder-orchestrator.md step 4 b: same literal-line sentence. Step 4 c: adds the guard rule sentence ("an open or offered duel", `measure-*` spawns only, the literal line exactly once from the duel caller) and "The `small` role spawns `coder`, which the guard does not check."
+Docs: plugins/opencode-measure-guard/README.md role spawn paragraph says exactly once as a whole trimmed line.
+
+Commits: 89b13c9 (fix and tests), 2a374e6 (plan evidence).
+RED_TEST_COMMAND at 89b13c9: exit 0.
+GREEN_TEST_COMMAND (with both parity checks and node --test) at 89b13c9: exit 0. bun test 251 pass, 0 fail; both parity checks parity: ok; plugins/opencode-measure-guard/tests/install.sh PASS; tests/dsh/run.sh 18 passed, 0 failed; test_s2_role_docs.sh PASS=90 FAIL=0; node --test pass 393, fail 0.
+
+MEASURE_AGENT_RESULT
+role: jr-green
+status: blocked
+track: measure_trial_side_b_20261220
+phase: Phase 1: Trial side b
+commits: 89b13c9, 2a374e6
+tests_run: RED_TEST_COMMAND at 89b13c9 exits 0. GREEN_TEST_COMMAND at 89b13c9 exits 0: bun test 251 pass 0 fail; opencode and dsh check-parity.sh parity: ok; plugins/opencode-measure-guard/tests/install.sh PASS; tests/dsh/run.sh 18 passed 0 failed; test_s2_role_docs.sh PASS=90 FAIL=0; node --test pass 393 fail 0.
+files_changed: mods/measure-guard/hooks/guards.ts, plugins/opencode-measure-guard/src/core/guards.ts, plugins/dsh-measure-guard/src/core/guards.ts, agents/measure-orchestrator.md, agents/coder-orchestrator.md, plugins/opencode-measure-guard/README.md, plugins/opencode-measure-guard/tests/trial-side-b-remediation.test.ts (new), tests/dsh/test-trial-side-b-prompt-fixes.sh (new), measure/tracks/measure_trial_side_b_20261220/plan.md
+plan_updates: remediation evidence lines under Task 1.3 and Task 1.4 name sha 89b13c9 and both parity checks; the Task 1.3 line states that B-F2 is open. No test counts in plan.md.
+known_failures: B-F2 (bind the allow to the duel caller) is not fixed. A trial of the fix fails 8 committed Red cases because their duel fixtures have no caller column. All other routed findings (A-F1, A-F3, A-F4, B-F1, B-F4, C-F1, C-F2, C-F3, C-F4) are fixed.
+handoff: Request a Mid Red retry for B-F2. Mid Red adds a `caller` column and a caller value equal to the spawn session id `ses_1` to the duel fixtures of plugins/opencode-measure-guard/tests/trial-side-b.test.ts and trial-side-b-hook.test.ts, and adds deny cases: caller of another session, caller null, caller empty string, plus an allow control. Then a Green round adds `caller` to the select in plugins/opencode-measure-guard/src/guard.ts (trialEvidence gets event.sessionID) and refuses unless duel.caller equals it; the trial used `duel = row !== null && typeof row.caller === 'string' && row.caller !== '' && row.caller === sessionID ? row : null`. Then update the prompts claim text if needed (they already say from the duel caller). Default if you disagree: none, the Red files are immutable for Green. Other findings are done at 89b13c9. ra-quota run_id 13147. dispositions: A-F1=FIX; A-F3=FIX; A-F4=FIX; B-F1=FIX; B-F2=ESCALATE(committed Red fixtures have no caller column; the fix fails 8 Red cases and needs a Mid Red retry); B-F4=FIX; C-F1=FIX; C-F2=FIX; C-F3=FIX; C-F4=FIX
+END_MEASURE_AGENT_RESULT

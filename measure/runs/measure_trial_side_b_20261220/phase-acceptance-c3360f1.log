@@ -1,0 +1,12 @@
+MEASURE_AGENT_RESULT
+role: phase-acceptance
+status: fail
+track: measure_trial_side_b_20261220
+phase: Phase 1: Trial side b
+commits: none
+tests_run: PROJECT_LINT, PROJECT_CHECKS, and PROJECT_TESTS pass. Branch-ref install check lists the prerequisite script and exits 1 as expected. The role gate exits 1 on PA-R7-4.
+files_changed: phase-acceptance-c3360f1.json and phase-acceptance-c3360f1.log
+plan_updates: none
+known_failures: PA-R7-4: The guard grants ordinary approval to trial routes that also appear in the role allowlist.
+handoff: F1-F4 are resolved. Escalate PA-R7-4 under the round-limit rule. Do not install or move main. ra-quota run_id: 13400.
+END_MEASURE_AGENT_RESULT

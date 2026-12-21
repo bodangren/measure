@@ -1,0 +1,28 @@
+review-b security re-review at 2e267c77d3c716d183bbd47212f7011cbdf33a33 (ra-quota run_id 13430, route openkodo/deepseek-v4.1-flash-1214#high)
+
+Verdict: fail on one blocking fail-open (B-R8-1), with two nonblocking notes (N2, N3).
+
+The readable-stage path closes PA-R7-4. guards.ts computes trialRoute = isTrialStage(trial, spawn.model) at line 396 and gates allowlist approval with !trialRoute at lines 406, 429, and 451, covering the ordinary role branch, the review-c branch, and both ux browser review brief forms. guard.ts:216-218 reads trial evidence for every named measure-* spawn with a model, so the stage check runs with no side b marker. trialSideB still requires the whole-line marker, one duel row bound to the session, b_route equal to the spawn model, b_class trial, the role of the agent, state open or offered, stage trial, and repos covering the duel repo. Probes confirm deny for a trial route on the ux vision list with no marker (P1), allow with the trial note for a valid review-c side b (P1), deny when the duel role is vision-review (P1), deny for a repos mismatch (P5), and deny for a role mismatch (P6). No injection or path risk was found: STAGES_FILE is a constant, joinPath takes no spawn input, the model is only a property key after JSON.parse, and the guard writes nothing.
+
+Blocking finding B-R8-1 (fail open on unreadable stage evidence). guard.ts:348-356 returns null when stages.json cannot be read (missing, folder, permission error), and guards.ts:372-376 isTrialStage treats a null or unparsable stages text as not trial. The allowlist then approves the route. Probe P4 at 2e267c7: with stages.json missing, replaced by a folder, or holding broken JSON, a measure-review-c-ux-api spawn of openkodo/subq-savant-1.4#high (stage trial, on the fixture allowlist) returns denied=false output=done. The real ~/.config/ra-quota/routes.json also lists the staged trial routes openkodo/deepseek-v4.1-flash-1214#high, opendesign/deepseek-v4.1-flash-1214, and minimax-cn-coding-plan/DeepSeek-Flash#high in every review role, so the same fallback approves known trial routes without a side b duel. FR-1 allows a stage trial route only as side b of an open duel and says other cases fail closed; test-strategy.md section 7 says missing, unreadable, or malformed evidence keeps the refusal. The new test 'allow with no note: the stage file is missing, so the allowlist decides as before' (tests/trial-side-b-allowlist-overlap.test.ts) locks in the fail-open. A fix must not approve a route by the allowlist alone when stage evidence is unavailable.
+
+N2 [Nit] (nonblocking, tech-debt): exact-string stage lookup. guards.ts:352-375 and :396 key the stage file by exact model string. Probes P2 and P3: an uppercase spelling and openkodo/subq-savant-1.4#low on the allowlist returned denied=false output=done because stages.json has no record for those strings; exact TRIAL is denied. The real routes.json lists minimax-cn-coding-plan/DeepSeek-Flash (small, record) and openkodo/deepseek-v4.1-flash-1214#low (small, record) with no stage record while their #high siblings are trial. Under FR-1's exact routes[model] key these are not stage trial routes, so this is not a fail-open on a readable stage trial route; record in measure/tech-debt.md that every alias of a trial model needs its own stage record or denial.
+
+N3 [Nit] (nonblocking, tech-debt/record): plan.md Task 1.10 records commits fa6c8b6 and 9ede5e0 but no test command, exit code, or count, unlike sibling tasks and test-strategy A5.
+
+A2 is not applicable (no draft/published status or publish gate in this diff). A6: measure/tracks.md is unchanged in c3360f1..2e267c7 and adds no security-state 'resolved' claim.
+
+Gates through heavy-run.sh at 2e267c7: bun test in plugins/opencode-measure-guard gives 353 pass, 0 fail, 1271 expect() calls across 22 files (BUN_EXIT=0); plugins/opencode-measure-guard/scripts/check-parity.sh prints parity: ok (PARITY1_EXIT=0); plugins/dsh-measure-guard/scripts/check-parity.sh prints parity: ok (PARITY2_EXIT=0). A first attempt exited 75 on the heavy-run load hold and was retried through the wrapper.
+
+MEASURE_AGENT_RESULT
+role: review-b
+status: fail
+track: measure_trial_side_b_20261220
+phase: Phase 1: Trial side b
+commits: none
+tests_run: heavy-run.sh combined at 2e267c7: bun test in plugins/opencode-measure-guard -> 353 pass, 0 fail, 1271 expect() calls across 22 files (BUN_EXIT=0); check-parity.sh opencode -> parity: ok (PARITY1_EXIT=0); check-parity.sh dsh -> parity: ok (PARITY2_EXIT=0); probe test review-b-2e267c7.test.ts -> 6 pass, 0 fail (PROBE_EXIT=0)
+files_changed: measure/runs/measure_trial_side_b_20261220/review-b-2e267c7.json, measure/runs/measure_trial_side_b_20261220/review-b-2e267c7.log
+plan_updates: none (audit-only)
+known_failures: B-R8-1 blocking fail-open: missing/unreadable/malformed stages.json lets allowlist approve staged trial routes without a duel; N2 variant alias note; N3 plan Task 1.10 evidence line
+handoff: ra-quota run_id 13430; audit fail at 2e267c77d3c716d183bbd47212f7011cbdf33a33; readable-stage PA-R7-4 fix verified in all three roleSpawnDecision branches with gates green (353 pass, parity ok); block B-R8-1 because guard.ts:352-356 and guards.ts:372-376 treat unavailable stage evidence as not trial, letting known allowlisted trial routes pass without side b (probe P4); N2 and N3 belong in measure/tech-debt.md
+END_MEASURE_AGENT_RESULT

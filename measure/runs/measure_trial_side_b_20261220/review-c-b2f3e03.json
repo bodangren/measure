@@ -1,0 +1,85 @@
+{
+  "schema_version": 1,
+  "role": "review-c",
+  "route": "deepseek/deepseek-flash#high",
+  "track": "measure_trial_side_b_20261220",
+  "phase": "Phase 1: Trial side b",
+  "phase_base_sha": "c29234a91b69780debc04acc977a92f5e638e3ef",
+  "role_base_sha": "b2f3e034e751f07176b14b46d3b329be1537dd71",
+  "audited_head_sha": "b2f3e034e751f07176b14b46d3b329be1537dd71",
+  "baseline_sha": "b2f3e034e751f07176b14b46d3b329be1537dd71",
+  "contract_applicability": "applicable",
+  "ux_applicability": "not_applicable",
+  "status": "pass",
+  "summary": "Final verdict: pass at b2f3e03. The round 4 late fix round closes ADV-1, ADV-2 and ADV-3 in the changed lines, and the marker contract matches the duel tool in every direction that could grant a trial approval. The guard trims a marker line with exactly the 29-character set of Python str.strip (verified on both Unicode planes), so a U+FEFF at an edge is refused. The guard takes the spawn brief untrimmed. It refuses a blank caller or blank session and needs exactly one duel row. A 144-case probe gave 35 mismatches, all fail-closed (guard false, Python bind true) and 0 fail-open; the mismatches are two-marker briefs and Python splitlines separators beside other text. The prompts are unchanged since d2fdc96. The four trial test files pass 85 of 85, GREEN_TEST_COMMAND exits 0, and the DSH node suite passes 393 of 393. One new late Nit F8 records the splitlines mismatch for measure/tech-debt.md. F5, F6 and F7 stay deferred in plan.md:45-47.",
+  "blocking_findings": [],
+  "nonblocking_findings": [
+    "F8 [Nit] guard: The marker-line split uses `/\\r\\n|\\r|\\n/` while the duel tool uses Python `str.splitlines()`, which also breaks on U+000B, U+000C, U+001C, U+001D, U+001E, U+0085, U+2028 and U+2029 (`scripts/jobs/duellib.py:1217-1218` against `duelSideBId` at plugins/opencode-measure-guard/src/core/guards.ts:310-322). A brief with the marker line beside other text across one of those separators binds in the duel tool but is refused by the guard. A 144-case probe gave 35 mismatches, all in that fail-closed direction and 0 fail-open; the other mismatches are briefs with two marker lines, which the guard refuses on purpose. This is a round 4 late finding outside the lines changed by 87d0202: route it to measure/tech-debt.md, not Green. Rationale: the guard fails closed, so no trial approval exceeds a duel binding; only a side b brief with an exotic line separator is refused. Fix later by splitting on the `str.splitlines()` set."
+  ],
+  "evidence": [
+    "Scope and provenance: HEAD is b2f3e034e751f07176b14b46d3b329be1537dd71, which equals the brief's role_base_sha and audited head, and `git status --short` is empty. The range 890b5f7..b2f3e03 holds 812b27f (test file, 14 added lines), 87d0202 (the three guard copies and guard.ts, 67 insertions and 10 deletions), and b2f3e03 (plan.md, 5 added lines).",
+    "ADV-1 closed: `roleSpawnOf` takes the brief with `firstBrief`, which returns the raw non-blank string without trimming (plugins/opencode-measure-guard/src/core/guards.ts:241-244, called at :254); the agent and model keep `firstText`. `duelSideBId` strips each line with `MARKER_EDGE_RE` (:294, :317). The regex character class equals the 29 code points where Python `chr(c).strip() == ''`: the BMP probe gave 29 and the astral probe gave 0. U+FEFF and U+200B are not in the set. The new cases 'reject the marker: leading BOM' and 'reject the marker: trailing BOM on a middle line' cover both edges (plugins/opencode-measure-guard/tests/trial-side-b-adversarial.test.ts:108-109).",
+    "ADV-2 closed: the reader keeps a duel row only when `row.caller` is a string, `row.caller.trim() !== ''`, `sessionID.trim() !== ''`, and `row.caller === sessionID` (plugins/opencode-measure-guard/src/guard.ts:360-368). The new case 'a blank caller and a blank event do not identify a session' sets caller to one space and sessionID to one space and gets the refusal (trial-side-b-adversarial.test.ts:136-139). The existing case 'do not trim a stored caller into a match' keeps refusing a stored caller of ' ', ' ses_trial' and 'ses_trial\\t' against the real session.",
+    "ADV-3 closed: the reader runs `.all(id)` and keeps a row only when `rows.length === 1` (plugins/opencode-measure-guard/src/guard.ts:357-360). The new case 'a malformed table with conflicting rows for one id gives no approval' drops the primary key, adds a second 'void' row for d-100, and gets the refusal (trial-side-b-adversarial.test.ts:176-182). The database is opened readonly and closed in `finally`.",
+    "Marker contract, read only: `scripts/jobs/duel:1998` prints `marker_b` as `Duel: %s side b`, and the duel id is `d-%d` (`scripts/jobs/duel:1858`, :1736). `scripts/jobs/duellib.py:1216-1218` compares `line.strip() == marker.strip()` for each `line` of `text.splitlines()`. The guard uses `^Duel: (d-\\d+) side b$` (guards.ts:288) and trims each line with the Python `str.strip` set (:294, :317). A 144-case probe compared `duelSideBId` with Python splitlines and strip: 35 mismatches, all guard=false and Python=true, and 0 fail-open. The mismatch classes are (a) two marker lines, an intentional refusal; and (b) a marker line beside other text across U+000B, U+000C, U+001C, U+001D, U+001E, U+0085, U+2028 or U+2029, the Python `splitlines()` separators beyond CR and LF (Green noted this in jr-green-890b5f7.log:27). A marker line with only one of those separators at its edge is accepted by both. Every strip-set edge case (leading, trailing, both, alone) agreed.",
+    "Fail-closed binding mismatches on purpose: the guard refuses a brief with two marker lines while `_has_marker` binds when any line equals the marker; it refuses a quoted or prose marker line next to the valid line; it refuses a brief where the marker line is joined to other text by a Python splitlines separator. The guard accepts a strict subset of the marker forms the duel tool binds, so no approval exceeds a duel binding.",
+    "Prompts unchanged: `git diff d2fdc96..HEAD --stat -- agents/` prints nothing, and `git log --oneline d2fdc96..HEAD -- agents/measure-orchestrator.md agents/coder-orchestrator.md` prints nothing; the last prompt commit is 89b13c9. The prompt checks C-F1a to C-F4c pass (12 checks, PASS=12, FAIL=0).",
+    "Earlier findings: F5, F6 and F7 of review-c-d2fdc96 remain open as deferred nonblocking items at measure/tracks/measure_trial_side_b_20261220/plan.md:45-47. The lines they name did not change in 890b5f7..b2f3e03. No CONTEST item of this role was received for this re-review.",
+    "Route parity unchanged: the diff 890b5f7..b2f3e03 changes no role map, route picker, stage reader or allow-note text. The guard note still names `stage trial route` and the duel id (guards.ts:349-355), as the H6 cases assert.",
+    "Live proof still owed: this round changes no prompt, installer or live file. The plan keeps Task 1.5 (install) and Task 1.6 (smoke) deferred after final acceptance, so FR-6 and FR-7 stay owed.",
+    "Strategy scope: test-strategy.md section 1 gives Review C the prompt contract (FR-3, FR-4), the marker contract and the guard note text, and records that no screen applies. ux_applicability is not_applicable and webbridge_status is not_run."
+  ],
+  "commands": [
+    "git rev-parse HEAD -> b2f3e034e751f07176b14b46d3b329be1537dd71; git status --short -> empty; git diff --stat 890b5f7..b2f3e03 -> 6 files, 86 insertions, 10 deletions",
+    "/home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c 'cd /home/daniebo/Desktop/measure-wt-trial-side-b-track/plugins/opencode-measure-guard && bun test tests/trial-side-b.test.ts tests/trial-side-b-hook.test.ts tests/trial-side-b-remediation.test.ts tests/trial-side-b-adversarial.test.ts' -> exit 0, 85 pass, 0 fail, 491 expect() calls over 4 files (8.40s). A first run in parallel with the probe hit the 5000ms test timeout on 2 hook tests with no assertion failure; the clean rerun above passed all 85.",
+    "/home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c 'rc=0; (cd plugins/opencode-measure-guard && bun test) || rc=1; bash plugins/opencode-measure-guard/scripts/check-parity.sh || rc=1; bash plugins/dsh-measure-guard/scripts/check-parity.sh || rc=1; bash plugins/opencode-measure-guard/tests/install.sh || rc=1; bash tests/dsh/run.sh || rc=1; bash tests/spec_review_gate/run.sh test_s2_role_docs.sh || rc=1; exit $rc' in the worktree -> exit 0: bun test 292 pass, 0 fail over 20 files; both parity checks print parity: ok; install.sh prints [PASS]; tests/dsh/run.sh 18 passed, 0 failed (test-trial-side-b-install.sh 21 checks PASS=21 FAIL=0, test-trial-side-b-prompt-fixes.sh 12 checks PASS=12 FAIL=0, test-trial-side-b-prompts.sh 28 checks PASS=28 FAIL=0); test_s2_role_docs.sh 90 checks PASS=90 FAIL=0",
+    "/home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c 'cd /home/daniebo/Desktop/measure-wt-trial-side-b-track && node --test plugins/dsh-measure-guard/tests/*.test.js' -> exit 0, tests 393, pass 393, fail 0",
+    "bun -e probe of duelSideBId against Python str.splitlines and str.strip over 144 marker strings in the worktree plugin folder -> cases=144 mismatches=35 failopen=0; every mismatch has guard=false and Python=true",
+    "python3 -c over range(0,0x10000) and range(0x10000,0x110000) for chr(c).strip() == '' -> 29 BMP code points (tab, LF, VT, FF, CR, 0x1c-0x1f, space, 0x85, 0xa0, 0x1680, 0x2000-0x200a, 0x2028, 0x2029, 0x202f, 0x205f, 0x3000) and 0 astral code points; equal to MARKER_EDGE_RE",
+    "git diff d2fdc96..HEAD --stat -- agents/ -> empty; git log --oneline d2fdc96..HEAD -- agents/measure-orchestrator.md agents/coder-orchestrator.md -> empty",
+    "read only greps of /home/daniebo/Desktop/advantage-pr/scripts/jobs/duel and duellib.py for marker_b, duel id format, _has_marker and splitlines",
+    "python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py role-gate --repo /home/daniebo/Desktop/measure-wt-trial-side-b-track --role review-c --track measure_trial_side_b_20261220 --phase \"Phase 1: Trial side b\" --baseline b2f3e034e751f07176b14b46d3b329be1537dd71 --result-file measure/runs/measure_trial_side_b_20261220/review-c-b2f3e03.json --log-file measure/runs/measure_trial_side_b_20261220/review-c-b2f3e03.log -> exit 0, PASS: review-c gate passed (rerun after the final refinement -> exit 0, PASS: review-c gate passed)"
+  ],
+  "changed_files": [
+    "mods/measure-guard/hooks/guards.ts",
+    "plugins/dsh-measure-guard/src/core/guards.ts",
+    "plugins/opencode-measure-guard/src/core/guards.ts",
+    "plugins/opencode-measure-guard/src/guard.ts",
+    "plugins/opencode-measure-guard/tests/trial-side-b-adversarial.test.ts",
+    "measure/tracks/measure_trial_side_b_20261220/plan.md"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "none",
+  "confidence": "high",
+  "webbridge_status": "not_run",
+  "webbridge_evidence": {
+    "screenshots": [],
+    "accessibility_snapshots": [],
+    "interactions": []
+  },
+  "ratings": [
+    {
+      "axis": "correctness",
+      "score": 4,
+      "evidence": "The changed lines close ADV-1, ADV-2 and ADV-3 and the strip set equals Python str.strip (29 code points); the 144-case probe found 0 fail-open mismatches, with F8 recording the fail-closed splitlines edge."
+    },
+    {
+      "axis": "test_meaning",
+      "score": 5,
+      "evidence": "The four new adversarial cases failed at 890b5f7 (adversarial-9ad9c18.log:49) and pass at b2f3e03 (85 pass, 0 fail over the four trial files); each changed behavior has a failing-first case."
+    },
+    {
+      "axis": "scope_discipline",
+      "score": 5,
+      "evidence": "git diff --stat 890b5f7..b2f3e03 lists only the four guard files, the adversarial test file and the plan.md late-finding lines: 86 insertions, 10 deletions."
+    },
+    {
+      "axis": "evidence_quality",
+      "score": 5,
+      "evidence": "Every claim has a command result or a file:line: the 85/85 trial run, GREEN_TEST_COMMAND 292 pass, node --test 393 pass, the 144-case probe, the Python strip-set probe, and the duel/duellib line references."
+    }
+  ]
+}

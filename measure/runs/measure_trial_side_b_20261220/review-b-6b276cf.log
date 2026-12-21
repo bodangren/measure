@@ -1,0 +1,16 @@
+review-b security re-review at 6b276cf (ra-quota run_id 13284)
+
+Verdict: pass. The scope diff d9ee8f8..6b276cf changes no guard code (git diff -- plugins mods is empty). The prompt change narrows trial authority: agents/measure-orchestrator.md:227 names the checked pick for red (gate), green (test), small (test), and record (gate), matching duellib.py:598-606 rotation_kind; :233 sends only side a findings of a trial duel to remediation and records side b for ranking only. agents/coder-orchestrator.md is unchanged and step 4e merges only the shipped side. The rollout card plan puts dated backups (Task 1.1) before the fast-forward of main (Task 1.2). Gates: bun test 338 pass 0 fail; both parity checks parity: ok; prompt checks 22 pass 0 fail. No new finding outside the changed lines; nothing for measure/tech-debt.md.
+
+MEASURE_AGENT_RESULT
+role: review-b
+status: complete
+track: measure_trial_side_b_20261220
+phase: Phase 1: Trial side b
+commits: 6ae1033, 5f737f6, 7e25ef2, 6b276cf
+tests_run: heavy-run bun test in plugins/opencode-measure-guard -> 338 pass, 0 fail, 1252 expect() calls; check-parity.sh opencode and dsh -> parity: ok twice; tests/dsh/test-trial-side-b-prompt-fixes.sh -> PASS=22, FAIL=0
+files_changed: measure/runs/measure_trial_side_b_20261220/review-b-6b276cf.json, measure/runs/measure_trial_side_b_20261220/review-b-6b276cf.log
+plan_updates: none (audit-only)
+known_failures: none
+handoff: ra-quota run_id 13284; audit pass at 6b276cff1cd9ca000ca7fe84eb17aa6fa14cc3dc; guard code unchanged in d9ee8f8..6b276cf; prompt change reviewed for trial widening; rollout card backups precede main move
+END_MEASURE_AGENT_RESULT

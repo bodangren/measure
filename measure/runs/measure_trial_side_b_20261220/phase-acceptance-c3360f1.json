@@ -1,0 +1,70 @@
+{
+  "schema_version": 1,
+  "role": "phase-acceptance",
+  "track": "measure_trial_side_b_20261220",
+  "phase": "Phase 1: Trial side b",
+  "baseline_sha": "c3360f19e09826180aff2c60218658a0ed5b1580",
+  "phase_base_sha": "c29234a91b69780debc04acc977a92f5e638e3ef",
+  "role_base_sha": "c3360f19e09826180aff2c60218658a0ed5b1580",
+  "audited_head_sha": "c3360f19e09826180aff2c60218658a0ed5b1580",
+  "status": "fail",
+  "summary": "The four previous findings are resolved. A stage trial route can still receive ordinary approval when it also appears in the installed role allowlist. This fails FR-1.",
+  "blocking_findings": [
+    "PA-R7-4 [Blocker] phase-acceptance: plugins/opencode-measure-guard/src/core/guards.ts:386,409,431 return ordinary approval before they check trial status. src/guard.ts:344-346 does not read stage evidence without a marker. The installed files have three exact overlapping trial routes in each review role, so the guard approves those routes without a duel. It also omits the required trial note when a valid duel uses one. Enforce the stage trial rule before ordinary approval while preserving ordinary approval for non-trial routes."
+  ],
+  "nonblocking_findings": [
+    "PA-R7-1 [Nit] phase-acceptance: plan.md:43-46 pins historical test counts. Keep the command results and log links, and remove the counts from the plan.",
+    "PA-R7-2 [Nit] phase-acceptance: plan.md:47-49 cites d9ee8f8 for the rollout transfer. That SHA records the preceding adversarial rerun. The transfer is in 6ae1033. Both commits resolve, and the rollout tasks exist.",
+    "PA-R7-3 [Nit] phase-acceptance: Rollout Task 1.5 calls both branches merged. The phase replaces pm/trial-side-b without merging it. Check the worktree for uncommitted changes and verify the replacement before removing that branch."
+  ],
+  "evidence": [
+    "PREREQ PASS; head: c3360f19e09826180aff2c60218658a0ed5b1580; Review A, B, C and adversarial bind exactly; no ancestor-ok bindings; UX browser review is not applicable.",
+    "F1 withdrawn: agents/measure-orchestrator.md:227 names a checked test pick for each maker role. The duel CLI forwards its check to the offer and suppresses the nested picker hook.",
+    "F2 withdrawn: agents/measure-orchestrator.md:233 separates ordinary and trial remediation. For trial reviews only side a can send findings to Green.",
+    "F3 withdrawn: plan.md:41 marks the old global check rule superseded. Spec line 35 and rollout Task 1.3 require that no track file differs.",
+    "F4 withdrawn: final acceptance and branch closeout precede rollout. Rollout Tasks 1.1-1.3 require verified backups from the branch comparison before main moves and copy kept prompts before install.",
+    "FR-1: The hook checks the unique row, caller, marker, and stage scope on the trial branch. It skips those checks when the same model is already on the role allowlist.",
+    "A read-only comparison of installed stage and role files found three overlapping exact routes in each of Review A, B, and C. All three Review C route records cover all repos. No spawn or duel was started.",
+    "FR-2: The OpenCode copy is byte equal to the mod. The DSH copy has only its required import extension change.",
+    "FR-3 and FR-4: the Measure prompt selects all four maker roles with `--checked-by test`. The coder prompt specifies both branches, the trial marker, stage approval, and the test-checked result.",
+    "FR-5: bin/install-targets.tsv extends only the OpenCode agents row. The installer enables extglob and rejects duplicate targets. The imported prompt blobs match the PM inputs before the documented fixes.",
+    "FR-6: The branch check lists the installed prerequisite script as different. Rollout Task 1.1 backs up each reported track file and verifies its hash before main moves.",
+    "FR-7 and FR-8: The rollout requires the guard note on a new open trial review before cleanup. It identifies the two local worktrees and leaves the advantage-pr worktree and factory files with the PM.",
+    "FR-9: measure_prereq.py:174-187 skips the reserved side b basename before stat and JSON parsing. The role and final gates use the filtered list.",
+    "Tasks 1.1-1.7 and 1.9 cite resolving ancestors. The four original task commits contain the recorded work, and 6ae1033 contains the rollout transfer. The ADV-4 test and fix are e5e549c and 6ff8801. Task 1.8 is deferred.",
+    "NFR: No affected guard code changed after d9ee8f8. The full phase diff has no ra-quota, duel, stage, or Thai filter changes. Main remains at 62bd6b0.",
+    "A3: installer count tests parse labeled integers; new prereq tests assert verdicts, exit codes, and report fields. A4: tests reject a missing primary and require nonempty role and parity coverage.",
+    "A5: The three project gates passed. The old D1 line is superseded. Pinned historical test counts remain a record finding.",
+    "A6: The new registry rows describe follow-up work and make no resolved drift or smoke claim.",
+    "A7: The filter examines only a reserved basename pattern. It preserves normal deciding names and track folders. The prompt checks search the named line without removing banned hits."
+  ],
+  "commands": [
+    "git rev-parse HEAD; git merge-base --is-ancestor c29234a HEAD; git diff --check c29234a..HEAD: verified the audited SHA, ancestry, and a clean diff.",
+    "git diff --quiet d9ee8f8..HEAD -- mods plugins bin: no guard or installer changes since the previous acceptance.",
+    "heavy-run.sh -c combined PROJECT_LINT, PROJECT_CHECKS, and PROJECT_TESTS: both parity checks passed; 18 DSH shell suites, the installer fixture, 28 spec review suites, 393 Node tests, and 338 Bun tests passed.",
+    "sha256sum on scripts/measure_prereq.py: installed bytes match main and differ from the audited branch.",
+    "heavy-run.sh -c 'bash bin/install-measure-skill --ref measure/trial_side_b_20261220 --check': exit 1 as expected before installation; the prerequisite script and six other track targets are listed.",
+    "Read-only Python comparison of exact route keys in ~/.config/ra-quota/stages.json and routes.json: each review role has three overlapping stage trial routes.",
+    "measure_interphase_checks.py role-gate --role phase-acceptance with all PROJECT_* exports: exit 1 on PA-R7-4."
+  ],
+  "changed_files": ["measure/runs/measure_trial_side_b_20261220/phase-acceptance-c3360f1.json", "measure/runs/measure_trial_side_b_20261220/phase-acceptance-c3360f1.log"],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "escalate_human",
+  "confidence": "high",
+  "route": "openai/gpt-6.2-sol#high",
+  "ratings": [
+    {"axis": "correctness", "score": 3, "evidence": "src/core/guards.ts:431 returns ordinary approval for an overlapping route before it applies the trial rule."},
+    {"axis": "test_meaning", "score": 3, "evidence": "trial-side-b-hook.test.ts:35-37 excludes the trial route from its fixture allowlist, leaving the installed overlap untested."},
+    {"axis": "scope_discipline", "score": 5, "evidence": "git diff d9ee8f8..HEAD shows the prompt corrections, prerequisite reader, tests, and track records."},
+    {"axis": "evidence_quality", "score": 4, "evidence": "The branch-ref installer check lists the backed-up script, but plan.md:47-49 cite a commit before the rollout transfer."}
+  ],
+  "reviewer_ratings": [
+    {"reviewer_role": "review-a", "reviewer_route": "openai/gpt-6.3-astra#high", "agreed": true, "score": 5, "evidence": "The branch comparison confirms Review A's prerequisite script backup evidence."},
+    {"reviewer_role": "review-b", "reviewer_route": "deepseek/deepseek-flash#high", "agreed": true, "score": 5, "evidence": "measure_prereq.py:175-176 uses the reserved result basename and does not inspect the track directory name."},
+    {"reviewer_role": "review-c", "reviewer_route": "deepseek/deepseek-flash#high", "agreed": true, "score": 5, "evidence": "The prompt path at agents/measure-orchestrator.md:233 matches the reserved pattern and bin/measure-prereq still executes the same script."},
+    {"reviewer_role": "adversarial", "reviewer_route": "openai/gpt-6.3-astra#high", "agreed": true, "score": 5, "evidence": "test_prereq.py covers failed, missing, and passing primary results with competing side b files."}
+  ]
+}

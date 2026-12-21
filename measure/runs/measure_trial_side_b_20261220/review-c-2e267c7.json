@@ -1,0 +1,74 @@
+{
+  "schema_version": 1,
+  "role": "review-c",
+  "route": "opencode-go/mimo-v2.6-flash",
+  "ra_quota_run_id": "13429",
+  "track": "measure_trial_side_b_20261220",
+  "phase": "Phase 1: Trial side b",
+  "phase_base_sha": "c29234a91b69780debc04acc977a92f5e638e3ef",
+  "role_base_sha": "2e267c77d3c716d183bbd47212f7011cbdf33a33",
+  "audited_head_sha": "2e267c77d3c716d183bbd47212f7011cbdf33a33",
+  "baseline_sha": "2e267c77d3c716d183bbd47212f7011cbdf33a33",
+  "contract_applicability": "applicable",
+  "ux_applicability": "not_applicable",
+  "webbridge_status": "not_run",
+  "status": "fail",
+  "summary": "PA-R7-4 is closed on the side b path. The guard denies an allowlisted stage trial route when the brief has no marker, and it gives the trial note for a valid side b. The replay against the installed routes and stages files passes 803 checks. A new contract defect blocks the phase. The live pick returns those same routes as ordinary picks with duel null. The guard denies every no-marker spawn on them. The pick tool's stage view owns the rule. The smallest guard fix keeps the trial note and restores the ordinary pick.",
+  "blocking_findings": [
+    "F13 [Blocker] review-c: plugins/opencode-measure-guard/src/core/guards.ts:406, 429 and 451 deny an allowlisted stage trial route when the brief has no side b marker, but the live pick returns those routes as ordinary picks with duel null. ra-quota:8116-8137 removes a staged trial route from a role list only when routes.json trialIsolation.exempt omits its base. The four exempt bases are live since routes.json.bak-20261221-0623-rules-repo. They keep three staged trial routes in the ordinary pool of review-a, review-b, review-c, adversarial, red, green and strategy, and one route in record. duel:973 runs ra-quota pick with the same filters. Orchestrator run 13430 returned openkodo/deepseek-v4.1-flash-1214#high for review-b with duel null. A no-marker spawn on each of those 22 role and route pairs now gets 'not an approved route', so every ordinary spawn on those routes fails. Rationale: the pick tool's stage view owns the rule. ra-quota:5321 states that an exempt route is kept in the role list. The guard reads only routes.json and stages.json, so it cannot see the pick decision. spec.md out of scope names the ra-quota pick logic, and the NFR forbids changing routes.json. Smallest fix: at guards.ts:406, 429 and 451 replace `&& !trialRoute` with `&& (!trialRoute || !mentionsSideB(spawn.prompt))`, where mentionsSideB tests DUEL_SIDE_B_MENTION_RE at guards.ts:297. A plain pick then passes with no note. A valid side b still reaches trialNote and keeps the trial note, which is PA-R7-4's second half. A marker that fails validation still denies. Overlap tests 1 and 4 of trial-side-b-allowlist-overlap.test.ts flip from deny to allow, and the other 13 stay."
+  ],
+  "nonblocking_findings": [
+    "F14 [Nit] review-c: the deny text at plugins/opencode-measure-guard/src/core/guards.ts:412, 435 and 457 says the model is not an approved route of the role and then lists that same model under 'The approved routes are:'. The text is reachable for an allowlisted trial route when the brief carries a marker that fails validation. Rationale: the first sentence is false for that route, so the orchestrator reads a contradiction. README.md:73 documents the list but not the false sentence. This is a late phase finding that does not make FR-1 fail or fail open, so it goes to measure/tech-debt.md, not to Green."
+  ],
+  "evidence": [
+    "git rev-parse HEAD returned 2e267c77d3c716d183bbd47212f7011cbdf33a33. It equals role_base_sha and audited_head_sha. The worktree is clean, and git diff --check c29234a..HEAD is clean.",
+    "test-strategy.md:14 marks Review C applicable for the prompt contract, the marker contract and the guard note text. The phase diff c29234a..HEAD carries the guard, prompt and test changes. contract_applicability is applicable.",
+    "STAGES_FILE is .config/ra-quota/stages.json (guards.ts:278). stageRecordOf reads routes[<model>].stage, the same key path ra-quota:6850 reads. All 9 installed trial records have stage trial and repos all. No stage key or role route has edge space.",
+    "The overlap is the three routes phase acceptance named, in each of review-a, review-b and review-c: minimax-cn-coding-plan/DeepSeek-Flash#high, opendesign/deepseek-v4.1-flash-1214, openkodo/deepseek-v4.1-flash-1214#high. adversarial, red, green and strategy hold the same three. record holds opendesign/deepseek-v4.1-flash-1214. vision-review holds none.",
+    "heavy-run.sh -c 'cd plugins/opencode-measure-guard && bun test tests/trial-side-b-allowlist-overlap.test.ts' reports 15 pass, 0 fail.",
+    "The first replay run omitted the stage evidence that guard.ts passes, so isTrialStage saw undefined and reported 18 false denies. The corrected run mirrors guard.ts and reports 803 checks, 0 fails.",
+    "Read-only replay of ra-quota:8116-8137 against the installed files: trialIsolation mode is all and live, exempt holds four bases, and five other staged trial bases are stripped. After the strip the ordinary pool of review-a, review-b, review-c, adversarial, red, green and strategy still holds the three exempt staged trial routes, and record holds one.",
+    "The guard denies a no-marker spawn on every one of those 22 role and route pairs. The replay prints PICK-DENY for each, and pickVsGuardDeny counts 3, 3, 3, 3, 3, 3, 1, 3.",
+    "duel:973 runs `ra-quota pick role --json` with the same filters, so duel pick shares the ordinary pool. Orchestrator run 13430 returned openkodo/deepseek-v4.1-flash-1214#high for review-b with duel null.",
+    "routes.json.bak-20261220-1931-trialRotation-repo has trialIsolation.exempt empty. routes.json.bak-20261221-0623-rules-repo has the four exempt entries. The exemption is live since 2026-12-21 06:23, before fix 9ede5e0 at 06:42.",
+    "Ownership: ra-quota:5321 trial_isolation_exempt states that an exempt route is kept in the role list. ra-quota:8266 states that a staged trial route is in no role list, and the exemption breaks that claim. The guard reads only routes.json and stages.json. spec.md out of scope names the ra-quota pick logic, and the NFR forbids changing routes.json.",
+    "Smallest fix: guards.ts:406, 429 and 451 change `&& !trialRoute` to `&& (!trialRoute || !mentionsSideB(spawn.prompt))` with a helper over DUEL_SIDE_B_MENTION_RE at guards.ts:297. A plain pick then passes with no note. A valid side b reaches trialNote and keeps the trial note. A marker that fails validation still denies. Overlap tests 1 and 4 flip to allow, and the other 13 stay.",
+    "PA-R7-4 second half holds at HEAD. The replay allows a valid side b on an allowlisted trial route and asserts the note text is a stage trial route and the side b of duel d-9001, for review-a, review-b, review-c, adversarial, red, green, record and strategy, and for both ux browser branches.",
+    "Hook output for an established route is unchanged. The replay asserts decision null and note null for every established route of every role with stage evidence present. trial-side-b-hook.test.ts:370 keeps the same claim.",
+    "Route parity holds. mods/measure-guard/hooks/guards.ts is byte equal to plugins/opencode-measure-guard/src/core/guards.ts, and plugins/dsh-measure-guard/src/core/guards.ts differs only by the ./parse to ./parse.ts import.",
+    "The Claude Code mod and the DSH adapter do not call the spawn guard. plugins/opencode-measure-guard/README.md:73 records that as a known limit, so it is not a finding. bin/install-targets.tsv installs only the OpenCode plugin.",
+    "A missing or unreadable stage file keeps the allowlist decision. trial-side-b-allowlist-overlap.test.ts:177 pins that behaviour, and the guard docstring at guards.ts:369 states it.",
+    "heavy-run.sh -c 'cd plugins/opencode-measure-guard && bun test' reports 353 pass, 0 fail across 22 files. The remediation broke no other test."
+  ],
+  "commands": [
+    "git rev-parse HEAD; git status --porcelain; git diff --check c29234a..HEAD: HEAD is 2e267c77d3c716d183bbd47212f7011cbdf33a33, the tree is clean, the diff is clean.",
+    "heavy-run.sh -c 'cd plugins/opencode-measure-guard && bun test tests/trial-side-b-allowlist-overlap.test.ts': 15 pass, 0 fail.",
+    "heavy-run.sh -c 'bun run measure/runs/measure_trial_side_b_20261220/review-c-2e267c7-replay.ts': 803 checks, 0 fails, pickVsGuardDeny 3,3,3,3,3,3,1,3.",
+    "heavy-run.sh -c 'cd plugins/opencode-measure-guard && bun test': 353 pass, 0 fail, 22 files.",
+    "python3 read-only replay of ra-quota:8116-8137 over ~/.config/ra-quota/routes.json and stages.json: exempt four bases, five stripped, per-role surviving staged-trial routes listed.",
+    "python3 read-only scan of routes.json.bak-20261220-* and routes.json.bak-20261221-0623-rules-repo for trialIsolation.exempt: empty until 2026-12-21 06:23, four entries after.",
+    "diff mods/measure-guard/hooks/guards.ts plugins/opencode-measure-guard/src/core/guards.ts and plugins/dsh-measure-guard/src/core/guards.ts: byte equal, then one import extension."
+  ],
+  "changed_files": [
+    "plugins/opencode-measure-guard/src/guard.ts",
+    "plugins/opencode-measure-guard/src/core/guards.ts",
+    "mods/measure-guard/hooks/guards.ts",
+    "plugins/dsh-measure-guard/src/core/guards.ts",
+    "plugins/opencode-measure-guard/tests/trial-side-b-allowlist-overlap.test.ts",
+    "measure/tracks/measure_trial_side_b_20261220/plan.md"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [
+    "F13: The guard denies a no-marker spawn on an allowlisted stage trial route that the live pick returns as an ordinary pick with duel null."
+  ],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "escalate_human",
+  "confidence": "high",
+  "ratings": [
+    { "axis": "correctness", "score": 2, "evidence": "guards.ts:406,429,451 deny the 22 role and route pairs that ra-quota:8116-8137 leaves in the ordinary pool, so the primary plain-pick spawn flow fails." },
+    { "axis": "test_meaning", "score": 3, "evidence": "trial-side-b-allowlist-overlap.test.ts proves PA-R7-4 (15 pass at HEAD, 11 fail at 7c16fa9 per jr-green-7c16fa9.log), but no test asserts that a plain-pick route stays allowed." },
+    { "axis": "scope_discipline", "score": 5, "evidence": "git diff fa6c8b6..9ede5e0 touches only the three guards.ts copies and src/guard.ts, and 2e267c7 touches only plan.md; git status is clean." },
+    { "axis": "evidence_quality", "score": 4, "evidence": "Every claim carries a command result or a file:line; the run 13430 observation came from the orchestrator and was not re-run, because a real pick records a run." }
+  ]
+}

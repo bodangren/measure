@@ -1,0 +1,38 @@
+Role: measure-review-b-security, re-review after the third fix round (escalation, ADV-2r). Track: measure_trial_side_b_20261220. Phase: Phase 1: Trial side b.
+ra-quota run_id: 13186.
+
+phase_base_sha: c29234a91b69780debc04acc977a92f5e638e3ef. role_base_sha: 7b38735b37c3ca6be63140b5db5b088ef7f16316. audited_head_sha: 7b38735b37c3ca6be63140b5db5b088ef7f16316. HEAD confirmed current and the tree is clean.
+
+Scope: escalation-round diff b2f3e03..7b38735 (269b315 record, 3789b6e test, 824234f fix, 7b38735 record). No CONTEST item was routed to review-b; the earlier F3 nonblocking limit (the read-only guard cannot consume a duel) is unchanged and accepted.
+
+Findings: none blocking, none nonblocking.
+
+Security checks:
+- Authorization fails closed for the whole input class: src/guard.ts:364-371 needs row !== null, typeof row.caller === string, SESSION_ID_RE.test(row.caller), SESSION_ID_RE.test(sessionID) and row.caller === sessionID; any other case gives duel = null and the spawn is denied as not an approved route.
+- Regex cannot be bypassed: src/guard.ts:78 SESSION_ID_RE = /^ses_[0-9A-Za-z]+$/ has no flags. Probes confirm no multiline, no lastIndex state, ASCII-only character class (Arabic-Indic 0x660, extended Arabic-Indic 0x6f1 and fullwidth 0xff10 digits denied), trailing LF/CR/U+2028/U+2029 denied, ' ses_abc', 'ses_abc ', 'SES_abc', 'ses_ab-', 'ses_', '', U+0085, U+200B, U+180E, U+FEFF, an embedded newline and a leading-line id all denied; 5 valid ids allowed.
+- Hook probes (real bun:sqlite fixture): 9 cases all as expected (1 allow + 8 deny); the valid real session id is allowed, the 8 malformed caller/session cases deny with the approved-routes refusal and no trial note.
+- Reader stays read-only: guard.ts:358 uses { readonly: true } with the parameterized .all(id) query and rows.length === 1; the duels.sqlite sha256 is unchanged after every allow and deny, and no -wal/-shm/-journal file appears.
+- No earlier fix regressed: the escalation diff changes only the regex and the two blank checks in guard.ts; core/guards.ts marker trim, untrimmed brief and one-row query are unchanged; the three guard copies are unchanged and both parity checks print parity: ok. Full plugin suite 329 pass, 0 fail across 21 files includes the adversarial, remediation, hook and base trial tests.
+- Failing-first: at 269b315 the new test file gives 29 pass, 8 fail (U+0085, U+200B, prefix only, trailing space, leading space, upper case prefix, hyphen inside, trailing newline); at 7b38735 it gives 37 pass, 0 fail.
+- Escalation record: metadata.json holds a non-empty escalation key with a reason; plan.md:14 holds the Late finding ADV-2r line in the contract form; plan.md:31 claims match the failing-first result (U+0085 and seven more forms).
+- A2 not applicable: no draft -> published status flip in the phase diff. A6: measure/tracks.md makes no resolved security claim; the plugin README does not overstate.
+- No new finding outside the changed lines; nothing for measure/tech-debt.md.
+
+Gates (through heavy-run.sh):
+- (cd plugins/opencode-measure-guard && bun test): 329 pass, 0 fail, 1201 expect() calls, 21 files, exit 0.
+- bash plugins/opencode-measure-guard/scripts/check-parity.sh && bash plugins/dsh-measure-guard/scripts/check-parity.sh: parity: ok twice, exit 0.
+- node --test plugins/dsh-measure-guard/tests/*.test.js: 393 pass, 0 fail.
+- Four trial files plus trial-side-b-session-class.test.ts: 122 pass, 0 fail.
+
+MEASURE_AGENT_RESULT
+role: review-b
+status: complete
+track: measure_trial_side_b_20261220
+phase: Phase 1: Trial side b
+commits: none (report only; audited HEAD 7b38735)
+tests_run: heavy-run.sh bun test in plugins/opencode-measure-guard -> 329 pass, 0 fail; both check-parity.sh -> parity: ok twice; node --test dsh -> 393 pass, 0 fail; four trial files plus session-class -> 122 pass, 0 fail; failing-first at 269b315 -> 29 pass, 8 fail; regex and hook probes -> all expected.
+files_changed: measure/runs/measure_trial_side_b_20261220/review-b-7b38735.json and .log
+plan_updates: none
+known_failures: none
+handoff: ra-quota run_id 13186. ADV-2r is closed as an input class. SESSION_ID_RE /^ses_[0-9A-Za-z]+$/ with no flags gates both caller and sessionID and they must be equal; all 9 hook probes, 20 regex probes and 18093 real session ids agree. No finding for Green. The review-a-7b38735 log in the runs folder is provisional (inconclusive) and is not my result.
+END_MEASURE_AGENT_RESULT

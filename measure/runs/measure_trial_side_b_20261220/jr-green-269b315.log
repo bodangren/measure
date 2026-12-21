@@ -1,0 +1,23 @@
+Role: measure-jr-green, escalation round (ADV-2r). Track: measure_trial_side_b_20261220. Phase: Phase 1: Trial side b.
+phase_base_sha: c29234a91b69780debc04acc977a92f5e638e3ef. role_base_sha: 269b31531d60f79f94a9e9b48898280cf2a008ed.
+ra-quota run_id: 13178.
+
+Step 1 (3789b6e): new test file plugins/opencode-measure-guard/tests/trial-side-b-session-class.test.ts. It sets the stored caller and the session of the spawn to the same value for every entry of the class table: 25 White_Space code points, U+FEFF, U+200B, empty, "ses_", "ses_abc ", " ses_abc", "SES_abc", "ses_ab-c", "ses_abc\n". Controls: "ses_abc" on both sides allowed; "ses_abc" against "ses_abd" refused. At 269b315 the file gave 29 pass, 8 fail (U+0085, U+200B, prefix only, trailing space, leading space, upper case prefix, hyphen inside, trailing newline). The other White_Space forms were already refused because JS trim removes them.
+Step 2 (824234f): src/guard.ts only. SESSION_ID_RE = /^ses_[0-9A-Za-z]+$/ must match both row.caller and the session id, and they must be equal. The reader stays read only; exactly one row is still required. guards.ts is unchanged, so the three guard copies and both parity checks are unchanged (parity: ok).
+No committed Red test edited. Existing fixtures use ses_1, ses_2, ses_other: all match the form.
+
+RED_TEST_COMMAND (four trial files) at 824234f: exit 0. With the new file: 122 pass, 0 fail.
+GREEN_TEST_COMMAND at 824234f: exit 0. bun test 329 pass, 0 fail; both parity checks parity: ok; plugins/opencode-measure-guard/tests/install.sh PASS; tests/dsh/run.sh 18 passed, 0 failed; test_s2_role_docs.sh PASS=90 FAIL=0; node --test pass 393, fail 0.
+
+MEASURE_AGENT_RESULT
+role: jr-green
+status: complete
+track: measure_trial_side_b_20261220
+phase: Phase 1: Trial side b
+commits: 3789b6e, 824234f, plan evidence commit (HEAD)
+tests_run: RED_TEST_COMMAND at 824234f exits 0. GREEN_TEST_COMMAND at 824234f exits 0: bun test 329 pass 0 fail; both check-parity.sh parity: ok; plugins/opencode-measure-guard/tests/install.sh PASS; tests/dsh/run.sh 18 passed 0 failed; test_s2_role_docs.sh PASS=90 FAIL=0; node --test pass 393 fail 0.
+files_changed: plugins/opencode-measure-guard/src/guard.ts, plugins/opencode-measure-guard/tests/trial-side-b-session-class.test.ts (new), measure/tracks/measure_trial_side_b_20261220/plan.md
+plan_updates: evidence line under Task 1.3 names 3789b6e and 824234f. No test counts in plan.md.
+known_failures: none
+handoff: ra-quota run_id 13178. ADV-2r is closed as a class: caller and session must both be a whole `ses_<alphanumeric>` id and equal. The test file also adds the "a refusal can come only from the form of the value" rule: caller and session are always set to the same value. The older cases that trim a stored caller still pass. Real HOME, ~/.agents, and /home/daniebo/Desktop/measure were not touched.
+END_MEASURE_AGENT_RESULT

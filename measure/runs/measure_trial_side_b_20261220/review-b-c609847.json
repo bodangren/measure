@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "role": "review-b",
+  "route": "deepseek/deepseek-flash#high",
+  "track": "measure_trial_side_b_20261220",
+  "phase": "Phase 1: Trial side b",
+  "phase_base_sha": "c29234a91b69780debc04acc977a92f5e638e3ef",
+  "role_base_sha": "c6098474e38598d0e3b4719565c328012ba7956c",
+  "audited_head_sha": "c6098474e38598d0e3b4719565c328012ba7956c",
+  "baseline_sha": "c6098474e38598d0e3b4719565c328012ba7956c",
+  "security_applicability": "applicable",
+  "status": "fail",
+  "summary": "The trial path fails closed on missing, locked, or malformed evidence, uses a bound SQL parameter, opens SQLite read-only, and never writes; bun test (243 pass, 0 fail) and check-parity.sh (parity: ok) pass at c609847. Two blocking authorization defects remain in the marker and caller binding, plus nonblocking repeat and note-wording findings.",
+  "blocking_findings": [
+    "F1 [Blocker] review-b: The side b marker is matched as an unanchored substring anywhere in the brief (DUEL_SIDE_B_RE = /Duel:\\s*(d-\\d+)\\s+side b\\b/, plugins/opencode-measure-guard/src/core/guards.ts:271) and only the first match is used (duelSideBId, guards.ts:281-285), so a brief that quotes another duel's marker, spans lines, or carries two markers is allowed; FR-1 requires the line `Duel: d-<id> side b` and the duel tool's own binding (scripts/jobs/duellib.py:1153-1195 _has_marker) requires a whole trimmed line equal to it. Rationale: the guard is an authorization control that must fail closed (spec FR-1); a quoted or duplicate marker yields an allow the contract denies, and the plugin README states a stricter line check than the code performs; fix: trim each line and require exactly one line equal to `Duel: d-<id> side b`, refuse on zero or more than one, and add quoted-marker and two-marker tests.",
+    "F2 [Blocker] review-b: The trial allow never binds the spawn to the duel caller (plugins/opencode-measure-guard/src/guard.ts:212 passes only spawn.prompt; trialEvidence at guard.ts:338-363 selects id, role, repo, b_route, b_class, state and no `caller`), so any session that can call `subagent`/`task` for a `measure-*` agent can run the trial route of an open or offered duel by pasting its marker, and the real rows carry `caller` (all 0 open/offered rows without caller). Rationale: `only as side b of an open duel` is not enforced as identity even though the duel row holds `caller` (`ses_...`) and the hook holds `event.sessionID`; a non-caller session can start side b, and for maker roles (trialMakerRoles live mode all) duellib.ship:1039-1061 can even return ship b; fix: select `caller` and require duel.caller === event.sessionID (deny when caller is null), optionally require the session repo to equal duel.repo, and keep the guard read-only."
+  ],
+  "nonblocking_findings": [
+    "F3 [Major] review-b: A repeatable side b on one open/offered duel (same caller) is possible because the guard is read-only (NFR; test H5) and never records use, but the window ends when the duel leaves open/offered (result/settle or the 10-minute delivery sweep); once F2 binds the caller this is the trusted orchestrator's own action for a review-non-deciding side, so it is nonblocking. Rationale: single-use would require a write that the spec forbids; document the limit and keep the caller binding.",
+    "F4 [Major] review-b: The allow note says \"Side b ranks the route and never decides\" for every role, but for maker roles (red, green, record, small; routes.json trialMakerRoles is live mode all) duellib.ship returns ship: \"b\" when side b passes and costs less and only review duels special-case trial side b (scripts/jobs/duellib.py:1039-1061); test-strategy.md and the README repeat the unqualified non-deciding claim. Rationale: the guard note is text an agent reads and overstates the trial boundary for maker roles (A6); fix the wording and confirm whether a maker trial side b may ship."
+  ],
+  "evidence": [
+    "plugins/opencode-measure-guard/src/core/guards.ts:269-289: DUEL_SIDE_B_RE unanchored; duelSideBId returns only the first regex match; trialSideB checks route, role, class, state, stage, and repos, and no caller.",
+    "plugins/opencode-measure-guard/src/guard.ts:212 and 338-363: onToolBefore has event.sessionID but calls trialEvidence(spawn.prompt); SQL is parameterized `WHERE id = ?`; Database is opened { readonly: true } and closed in finally; all errors return null (fail closed).",
+    "Read-only probe of ~/.local/state/ra-quota/duels/duels.sqlite: journal_mode=delete; schema has caller; open row d-13142 (coder/free, caller ses_...); 0 open/offered rows with null caller; no open trial duel; no -wal/-shm/-journal created; stages.json mtime unchanged.",
+    "scripts/jobs/duellib.py:1153-1195: _has_marker requires a whole stripped line equal to the marker.",
+    "scripts/jobs/duellib.py:1039-1061: ship() treats trial side b non-deciding for review only; maker branch can return ship: b.",
+    "plugins/opencode-measure-guard/tests/trial-side-b.test.ts and trial-side-b-hook.test.ts: allow matrix, deny flips, broken DB/JSON fail-closed, read-only hashes, prototype keys, parity; no quoted marker, two-marker, caller-mismatch, or repeat-spawn case.",
+    "Real HOME routes.json: trialMakerRoles mode all, trialRotation mode repo minSides 10, 20 stage records; stage trial routes exist.",
+    "A6: measure/tracks.md does not claim a resolved security state; plugins/opencode-measure-guard/README.md role-spawn paragraph says `the brief holds the line ...` and `Any other case keeps the deny`, which overstates the substring match and missing caller binding."
+  ],
+  "commands": [
+    "/home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"(cd /home/daniebo/Desktop/measure-wt-trial-side-b-track/plugins/opencode-measure-guard && bun test)\" -> 243 pass, 0 fail, 887 expect() calls, 18 files",
+    "/home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bash /home/daniebo/Desktop/measure-wt-trial-side-b-track/plugins/opencode-measure-guard/scripts/check-parity.sh\" -> parity: ok",
+    "readonly bun:sqlite probes of ~/.local/state/ra-quota/duels/duels.sqlite and reads of ~/.config/ra-quota/{routes,stages}.json -> no writes; schema and state values verified"
+  ],
+  "changed_files": [
+    "plugins/opencode-measure-guard/src/core/guards.ts",
+    "plugins/opencode-measure-guard/src/guard.ts",
+    "mods/measure-guard/hooks/guards.ts",
+    "plugins/opencode-measure-guard/tests/trial-side-b.test.ts",
+    "plugins/opencode-measure-guard/tests/trial-side-b-hook.test.ts",
+    "agents/measure-orchestrator.md",
+    "agents/coder-orchestrator.md",
+    "bin/install-targets.tsv",
+    "README.md",
+    "plugins/opencode-measure-guard/README.md",
+    "measure/tech-stack.md",
+    "measure/tracks.md",
+    "measure/tracks/measure_trial_side_b_20261220/spec.md",
+    "measure/tracks/measure_trial_side_b_20261220/plan.md",
+    "measure/tracks/measure_install_drift_20261220/index.md",
+    "measure/tracks/measure_install_drift_20261220/metadata.json",
+    "measure/tracks/measure_install_drift_20261220/plan.md",
+    "tests/dsh/test-trial-side-b-install.sh",
+    "tests/dsh/test-trial-side-b-prompts.sh"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "retry_implementation",
+  "confidence": "high",
+  "ratings": [
+    {
+      "axis": "correctness",
+      "score": 3,
+      "evidence": "guards.ts:298-320 checks route, role, class, state, stage, and repos and all 243 bun tests pass, but the marker is a substring match (guards.ts:271) and caller is unchecked (guard.ts:349)."
+    },
+    {
+      "axis": "test_meaning",
+      "score": 3,
+      "evidence": "tests/trial-side-b-hook.test.ts proves the allow matrix, deny flips, broken SQLite/JSON fail-closed, and read-only hashes; no test covers a quoted or duplicate marker or a caller mismatch."
+    },
+    {
+      "axis": "scope_discipline",
+      "score": 4,
+      "evidence": "git diff c29234a..c609847 touches the three guard files, the two prompts, installer row, docs, tests, and the planned follow-up card."
+    },
+    {
+      "axis": "evidence_quality",
+      "score": 4,
+      "evidence": "heavy-run bun test -> 243 pass 0 fail and check-parity.sh -> parity: ok at c609847; guards.ts:271 regex and guard.ts:349 query are line-verifiable."
+    }
+  ]
+}

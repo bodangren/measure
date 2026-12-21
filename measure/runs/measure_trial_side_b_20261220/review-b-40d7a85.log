@@ -1,0 +1,14 @@
+review-b security re-review at 40d7a85 (ra-quota run_id 13521, route opencode-go/mimo-v2.6-flash)
+PROVISIONAL: written before the gates. HEAD identity confirmed, scope diff read, narrowed FR-1 located at guards.ts:398.
+MEASURE_AGENT_RESULT
+role: review-b
+status: partial
+track: measure_trial_side_b_20261220
+phase: Phase 1: Trial side b
+commits: 40d7a85 (audited head), 2d07eee fix, 721baea test, 8b4c1d2 docs
+tests_run: pending heavy-run.sh gates
+files_changed: provisional
+plan_updates: none
+known_failures: none recorded yet
+handoff: provisional block; the final block follows after the gates.
+END_MEASURE_AGENT_RESULT

@@ -1,0 +1,12 @@
+MEASURE_AGENT_RESULT
+role: review-a
+status: fail
+track: measure_trial_side_b_20261220
+phase: Phase 1: Trial side b
+commits: none
+tests_run: Both parity checks passed. Bun passed 364 tests, DSH passed 18 suites, and the spec gate passed 28 suites. The narrowed replay passed 803 checks. Both rounds reproduced the expected Red failures.
+files_changed: measure/runs/measure_trial_side_b_20261220/review-a-40d7a85.json and .log
+plan_updates: none
+known_failures: A-R9-1: Both shipped prompts incorrectly restrict all trial routes to side b.
+handoff: ra-quota run_id: 13518. Route A-R9-1 to Green. Correct both prompts and test the distinction. Keep the guard unchanged. Route A-R9-2 and A-R9-3 to measure/tech-debt.md.
+END_MEASURE_AGENT_RESULT

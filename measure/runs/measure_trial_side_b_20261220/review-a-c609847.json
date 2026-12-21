@@ -1,0 +1,104 @@
+{
+  "schema_version": 1,
+  "role": "review-a",
+  "route": "minimax-cn-coding-plan/MiniMax-M3.1-Flash",
+  "track": "measure_trial_side_b_20261220",
+  "phase": "Phase 1: Trial side b",
+  "phase_base_sha": "c29234a91b69780debc04acc977a92f5e638e3ef",
+  "role_base_sha": "c6098474e38598d0e3b4719565c328012ba7956c",
+  "audited_head_sha": "c6098474e38598d0e3b4719565c328012ba7956c",
+  "baseline_sha": "c6098474e38598d0e3b4719565c328012ba7956c",
+  "status": "fail",
+  "summary": "The guard logic of the trial side b path is correct and fails closed, and the three named gates pass. One blocking defect remains: the DSH guard copy was not updated, so the repo parity check for that copy fails and PROJECT_LINT fails at HEAD. The parity test and the Green gate command cover two of the three guard copies, so no test caught the drift.",
+  "blocking_findings": [
+    "F1 [Blocker] review-a: The DSH guard copy is stale. plugins/dsh-measure-guard/src/core/guards.ts still holds the base version of the parity source mods/measure-guard/hooks/guards.ts, so the trial code is missing there. At the phase base c29234a the two files differed only by the ./parse import and bash plugins/dsh-measure-guard/scripts/check-parity.sh printed parity: ok. At HEAD c609847 the same script exits 1 with the message that the DSH copy differs from the mod copy after the ./parse to ./parse.ts transform. measure/gates.json PROJECT_LINT runs that script first, so the lint gate of the repo now fails, and the DSH package test also fails with 393 pass and exit 1. FR-2 says the existing parity check passes, so this phase breaks FR-2. Fix: copy the mod guards.ts into the DSH copy with the ./parse to ./parse.ts transform, and add the DSH copy to the parity test so the drift cannot return."
+  ],
+  "nonblocking_findings": [
+    "F2 [Blocker, already raised by review-b as F1 and F2] review-a: The correctness audit confirms the same two defects as the security audit. The marker match is an unanchored substring and only the first match is used (plugins/opencode-measure-guard/src/core/guards.ts:274, 283-287), so FR-1's rule of one whole line is not met. The spawn call carries no session identity (plugins/opencode-measure-guard/src/guard.ts:212), so the allow is not bound to the duel caller. No new work for Green beyond the review-b findings.",
+    "F3 [Major] review-a: No test and no gate command covers the third guard copy. The parity test reads only the mod and the OpenCode plugin copy (plugins/opencode-measure-guard/tests/trial-side-b-hook.test.ts:374-382), and GREEN_TEST_COMMAND runs only the OpenCode parity script. The DSH drift therefore passed every gate of this phase. Fix: add the DSH copy to the parity test and add the DSH parity script to GREEN_TEST_COMMAND.",
+    "F4 [Major] review-a: The plan evidence for Task 1.3 and Task 1.4 names only the OpenCode parity check, so the plan records FR-2 as done while a parity check of the repo fails. The evidence lines must name both parity checks and the DSH package test."
+  ],
+  "evidence": [
+    "HEAD was c6098474e38598d0e3b4719565c328012ba7956c and the worktree was clean. The audited diff c29234a..c609847 holds 19 files.",
+    "bash plugins/dsh-measure-guard/scripts/check-parity.sh at HEAD exits 1: parity: .../plugins/dsh-measure-guard/src/core/guards.ts differs from .../mods/measure-guard/hooks/guards.ts after the ./parse -> ./parse.ts transform.",
+    "The same script in a scratch worktree at the phase base c29234a prints parity: ok and exits 0. The base files differ only by the ./parse import.",
+    "measure/gates.json PROJECT_LINT is 'bash plugins/dsh-measure-guard/scripts/check-parity.sh && bash plugins/opencode-measure-guard/scripts/check-parity.sh'. It exits 1 at HEAD.",
+    "cd plugins/dsh-measure-guard && node --test tests/*.test.js && bash scripts/check-parity.sh gives 393 pass, 0 fail, then the parity failure, exit 1.",
+    "plugins/dsh-measure-guard/src/core/guards.ts holds no trialSideB or duelSideBId, and its roleSpawnDecision takes three parameters (line 268). The mod and the OpenCode copy take four (guards.ts:324) and hold the trial code.",
+    "The only production caller of roleSpawnDecision in the OpenCode plugin is plugins/opencode-measure-guard/src/guard.ts:212, which passes the trial evidence. The mod tests call it with three arguments and still pass.",
+    "Guard correctness: the SQLite file opens with readonly true, the query uses a bound parameter, the database closes in a finally block, and every read error returns null. The trial path therefore fails closed (guard.ts:339-366).",
+    "A4 check in a scratch worktree at HEAD: renaming export const trialSideB in one copy made the parity test fail. Moving agents/coder-orchestrator.md away made the installer checks I1 and I3 fail. Mutating the step 4 c line of the coder prompt made the checks P1b and P1c fail. No new check is vacuous.",
+    "A3 check: the installer script parses its counts with a labeled integer function on labeled lines, and the prompts script matches whole words. No bare-digit count appears in the new tests.",
+    "A5 check: RED_TEST_COMMAND exits 1 at 0e2cdfd in a scratch worktree, and GREEN_TEST_COMMAND exits 0 at HEAD. The plan claims match the measured exits.",
+    "The live duel table holds the columns id, role, repo, b_route, b_class, state. The duel tool prints the marker as 'Duel: %s side b'. The stage file holds routes[<model>].stage and routes[<model>].repos. The guard reads the same names.",
+    "bin/install-measure-skill already had extglob and the one-row-per-target check at the base. This phase changed only bin/install-targets.tsv.",
+    "agents/measure-orchestrator.md and agents/coder-orchestrator.md are byte equal to commit 2ecf71921 of the advantage-pr prompts branch."
+  ],
+  "commands": [
+    "/home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd plugins/opencode-measure-guard && bun test\" -> 243 pass, 0 fail, 887 expect() calls, 18 files, exit 0",
+    "/home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bash plugins/opencode-measure-guard/scripts/check-parity.sh\" -> parity: ok, exit 0",
+    "/home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bash tests/dsh/run.sh\" -> 17 passed, 0 failed, exit 0",
+    "/home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"rc=0; (cd plugins/opencode-measure-guard && bun test) || rc=1; bash plugins/opencode-measure-guard/scripts/check-parity.sh || rc=1; bash plugins/opencode-measure-guard/tests/install.sh || rc=1; bash tests/dsh/run.sh || rc=1; bash tests/spec_review_gate/run.sh test_s2_role_docs.sh || rc=1; exit $rc\" -> GREEN_TEST_COMMAND exit 0",
+    "/home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bash plugins/dsh-measure-guard/scripts/check-parity.sh && bash plugins/opencode-measure-guard/scripts/check-parity.sh\" -> PROJECT_LINT exit 1",
+    "/home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd plugins/dsh-measure-guard && node --test tests/*.test.js && bash scripts/check-parity.sh\" -> 393 pass, 0 fail, then the parity failure, exit 1",
+    "bash plugins/dsh-measure-guard/scripts/check-parity.sh in a scratch worktree at c29234a -> parity: ok, exit 0",
+    "/home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd plugins/opencode-measure-guard && bun test tests/trial-side-b.test.ts tests/trial-side-b-hook.test.ts; bash tests/dsh/test-trial-side-b-install.sh; bash tests/dsh/test-trial-side-b-prompts.sh\" in a scratch worktree at 0e2cdfd -> RED_TEST_COMMAND exit 1",
+    "/home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bun test tests/trial-side-b-hook.test.ts\" in a scratch worktree at c609847 with one copy renamed -> the parity tests fail",
+    "/home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bash tests/dsh/test-trial-side-b-install.sh\" in a scratch worktree at c609847 without agents/coder-orchestrator.md -> 21 checks, PASS=19, FAIL=2, exit 1",
+    "/home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bash tests/dsh/test-trial-side-b-prompts.sh\" in a scratch worktree at c609847 with the step 4 c line changed -> 28 checks, PASS=26, FAIL=2, exit 1"
+  ],
+  "changed_files": [
+    "README.md",
+    "agents/coder-orchestrator.md",
+    "agents/measure-orchestrator.md",
+    "bin/install-targets.tsv",
+    "measure/tech-stack.md",
+    "measure/tracks.md",
+    "measure/tracks/measure_install_drift_20261220/index.md",
+    "measure/tracks/measure_install_drift_20261220/metadata.json",
+    "measure/tracks/measure_install_drift_20261220/plan.md",
+    "measure/tracks/measure_trial_side_b_20261220/plan.md",
+    "measure/tracks/measure_trial_side_b_20261220/spec.md",
+    "mods/measure-guard/hooks/guards.ts",
+    "plugins/opencode-measure-guard/README.md",
+    "plugins/opencode-measure-guard/src/core/guards.ts",
+    "plugins/opencode-measure-guard/src/guard.ts",
+    "plugins/opencode-measure-guard/tests/trial-side-b-hook.test.ts",
+    "plugins/opencode-measure-guard/tests/trial-side-b.test.ts",
+    "tests/dsh/test-trial-side-b-install.sh",
+    "tests/dsh/test-trial-side-b-prompts.sh"
+  ],
+  "test_strategy_violations": [
+    "The parity test and the strategy case H9 cover two of the three copies of the guard core (plugins/opencode-measure-guard/tests/trial-side-b-hook.test.ts:374-382), so the stale DSH copy passed every gate of the phase.",
+    "GREEN_TEST_COMMAND runs only the OpenCode parity script, so the failing DSH parity check stayed out of the Green gate while PROJECT_LINT turned red."
+  ],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [
+    "plugins/dsh-measure-guard/src/core/guards.ts no longer matches the parity source mods/measure-guard/hooks/guards.ts, and the repo check for that copy fails with exit 1 at HEAD."
+  ],
+  "retry_recommendation": "retry_implementation",
+  "confidence": "high",
+  "ratings": [
+    {
+      "axis": "correctness",
+      "score": 3,
+      "evidence": "The trial decision at plugins/opencode-measure-guard/src/core/guards.ts:299-321 matches FR-1 and fails closed, but the DSH copy of the same file is stale and FR-2's parity check fails."
+    },
+    {
+      "axis": "test_meaning",
+      "score": 4,
+      "evidence": "Every new check failed on a missing deliverable or a mutated copy in a scratch worktree, but no test covers the third guard copy."
+    },
+    {
+      "axis": "scope_discipline",
+      "score": 4,
+      "evidence": "The diff c29234a..c609847 holds 19 files: the guard copies, the two prompts, the installer row, three docs, four test files, the plan, the registry, and the planned follow-up card."
+    },
+    {
+      "axis": "evidence_quality",
+      "score": 4,
+      "evidence": "Each claim names a command result or a file:line, and both the parity failure at HEAD and the parity pass at the base were measured."
+    }
+  ]
+}

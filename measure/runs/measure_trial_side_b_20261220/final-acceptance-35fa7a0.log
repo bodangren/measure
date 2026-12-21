@@ -1,0 +1,12 @@
+MEASURE_AGENT_RESULT
+role: final-acceptance
+status: pass
+track: measure_trial_side_b_20261220
+phase: Phase 1: Trial side b
+commits: none
+tests_run: PROJECT_LINT, PROJECT_CHECKS, and PROJECT_TESTS pass via heavy-run.sh. measure_prereq.py --for final-acceptance prints PREREQ PASS. The final-acceptance role gate passes.
+files_changed: measure/runs/measure_trial_side_b_20261220/final-acceptance-35fa7a0.json and measure/runs/measure_trial_side_b_20261220/final-acceptance-35fa7a0.log
+plan_updates: none
+known_failures: None. Nonblocking record items wait for closeout.
+handoff: Closeout may archive the track and move the deferred items to measure/tech-debt.md. Add the tenth-round metadata sentence and remove the pinned counts. The role-gate PROJECT_TESTS value unsets the PROJECT_* variables in its child because GatesFileTest reads them. The rollout card backups come before main moves. ra-quota run_id: 13593.
+END_MEASURE_AGENT_RESULT

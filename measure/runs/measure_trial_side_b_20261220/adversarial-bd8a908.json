@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "role": "adversarial-testing",
+  "track": "measure_trial_side_b_20261220",
+  "phase": "Phase 1: Trial side b",
+  "phase_base_sha": "c29234a91b69780debc04acc977a92f5e638e3ef",
+  "role_base_sha": "bd8a908b541525056d183341e8a0fcf447949f35",
+  "baseline_sha": "bd8a908b541525056d183341e8a0fcf447949f35",
+  "audited_head_sha": "d9ee8f87acba5e228adbb6b3faa67b48a1b320a1",
+  "status": "pass",
+  "summary": "ADV-1, ADV-2 and ADV-3 are closed. The guard admits only the matching automation run in the new probes. Both parity scripts and the plugin suite passed.",
+  "blocking_findings": [],
+  "nonblocking_findings": [],
+  "evidence": [
+    "The clean worktree at bd8a908 matched the role baseline. Reviews A, B and C passed on that exact SHA. The rerun changed only the test and the plan.",
+    "The original log patch passed git apply -R --check at bd8a908. All four previously failing tests ran in the baseline suite.",
+    "ADV-1 closed: the hooks rejected leading and trailing U+FEFF. They also rejected a BOM inside valid edge whitespace but allowed the same line without the BOM.",
+    "ADV-2 closed: the hooks rejected equal blank IDs and U+0085. Matching automation IDs earned the trial note. Concurrent calls with different case, run digits or padding received the route refusal.",
+    "The equal-ID probes rejected empty segments, a trailing underscore, U+0085 inside a segment and a fullwidth digit.",
+    "ADV-3 closed: the hooks rejected conflicting rows, identical rows and duplicate IDs with different callers. Each caller received the right note after the rows had distinct IDs.",
+    "The spawn helper compared the SHA-256 of the temporary SQLite file before and after each call, including the exclusive lock and concurrent cases.",
+    "A4: the closeout hook rejected an all-[~] plan with two open tasks. A5: the plan had no blanket pass claim. A7: C-F2c rejected the banned phrase on a line containing never.",
+    "repo-graph callers trialSideB returned roleSpawnDecision. The graph update indexed the test file. Graph checkpoint: no-report-warranted; both operations worked as expected."
+  ],
+  "commands": [
+    "git rev-parse HEAD; git diff c29234a..bd8a908; git diff --name-only bd8a908..d9ee8f8; git diff --check bd8a908..HEAD: clean",
+    "git apply -R --check on the probe patch from adversarial-9ad9c18.log at bd8a908: exit 0",
+    "heavy-run.sh -c 'cd plugins/opencode-measure-guard && bun test tests/trial-side-b-adversarial.test.ts tests/trial-side-b-session-class.test.ts' at bd8a908: 75 pass, 0 fail",
+    "heavy-run.sh -c 'cd plugins/opencode-measure-guard && bun test tests/trial-side-b*.test.ts': 131 pass, 0 fail",
+    "heavy-run.sh -c '(cd plugins/opencode-measure-guard && bun test)' at d9ee8f8: 338 pass, 0 fail, 1252 assertions",
+    "heavy-run.sh -c 'bash plugins/opencode-measure-guard/scripts/check-parity.sh': exit 0, parity: ok",
+    "heavy-run.sh -c 'bash plugins/dsh-measure-guard/scripts/check-parity.sh': exit 0, parity: ok",
+    "measure_interphase_checks.py role-gate --role adversarial --baseline bd8a908b541525056d183341e8a0fcf447949f35 with the strategy PROJECT_TESTS through heavy-run.sh: exit 0, PASS: adversarial-testing gate passed"
+  ],
+  "changed_files": [
+    "plugins/opencode-measure-guard/tests/trial-side-b-adversarial.test.ts",
+    "measure/tracks/measure_trial_side_b_20261220/plan.md"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "none",
+  "confidence": "high",
+  "route": "openai/gpt-6.3-astra#high",
+  "ratings": [
+    {"axis": "correctness", "score": 5, "evidence": "The 131 trial tests passed, including the original failures and the new automation and duplicate-row cases."},
+    {"axis": "test_meaning", "score": 4, "evidence": "The four original failures now pass through the hooks, but the additional boundary cases have no separate failing-first run."},
+    {"axis": "scope_discipline", "score": 5, "evidence": "git diff --name-only bd8a908..d9ee8f8 lists only the assigned test and plan."},
+    {"axis": "evidence_quality", "score": 5, "evidence": "The previous log patch passed the reverse check, 338 plugin tests passed, and both parity commands exited 0."}
+  ]
+}

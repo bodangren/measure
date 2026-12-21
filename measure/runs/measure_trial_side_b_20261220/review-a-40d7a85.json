@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "role": "review-a",
+  "track": "measure_trial_side_b_20261220",
+  "phase": "Phase 1: Trial side b",
+  "baseline_sha": "40d7a852cfe40d09b1be65900d6b2a9707615a43",
+  "role_base_sha": "40d7a852cfe40d09b1be65900d6b2a9707615a43",
+  "audited_head_sha": "40d7a852cfe40d09b1be65900d6b2a9707615a43",
+  "phase_base_sha": "c29234a91b69780debc04acc977a92f5e638e3ef",
+  "status": "fail",
+  "summary": "The guard meets narrowed FR-1. Both shipped prompts still tell the orchestrator that a trial route requires side b even when its role approves it. The same route can serve both purposes.",
+  "blocking_findings": [
+    "A-R9-1 [Blocker] review-a: agents/measure-orchestrator.md:233 and agents/coder-orchestrator.md:75 say that measure-guard approves a trial route only as side b. This contradicts narrowed FR-1 and the ordinary approval at guards.ts:408,431,453. For example, review-b accepts openkodo/deepseek-v4.1-flash-1214#high without a marker and as side a. The picker also includes that exempt route among trial candidates. The prompts incorrectly tell the orchestrator that this valid primary requires a side b marker. Limit the side b requirement to trial routes outside the role list. State that listed routes keep ordinary approval without a marker and that every marked trial route needs valid evidence. Test both shipped prompts."
+  ],
+  "nonblocking_findings": [
+    "A-R9-2 [Nit] review-a: plugins/opencode-measure-guard/src/core/guards.ts:297,398 treats a quoted numeric marker as a side b attempt. The guard refused the ordinary brief 'Explain `Duel: d-13518 side b` in the docs.' on an approved trial route. Normal briefs, side a markers and the literal placeholder pass. This follows the existing invalid-marker policy. Document the reserved form in measure/tech-debt.md rather than relaxing marker validation.",
+    "A-R9-3 [Nit] review-a: plugins/opencode-measure-guard/src/guard.ts:215, src/core/guards.ts:324,334 and plugins/opencode-measure-guard/README.md:73 still state the old unconditional side b restriction. Route this documentation and diagnostic issue to measure/tech-debt.md with F14."
+  ],
+  "evidence": [
+    "HEAD equals the supplied role base and audit SHA. The phase base is an ancestor. The phase changes 33 files. The last two rounds change eight. metadata.json:11 records both escalations. No CONTEST item came with this brief.",
+    "The decision at spec.md:22-29 supersedes the no-marker denial in Task 1.10. Task 1.11 restores ordinary approval without losing the trial note or the validation of marked requests.",
+    "PA-R7-4 and F13: guard.ts:215-218,347-382 reads the stage file for a named Measure spawn. A missing duel row preserves stage evidence. All three approval branches check the same flag at guards.ts:398,408,431,453.",
+    "Each of the three core copies passed 228 checks in guard and strict modes. The cases covered ordinary roles, UX text and a vision-only listing for UX pictures. Valid open and offered duels gave the trial note. Missing rows, bad IDs, roles, classes, states, routes, repository scope and invalid markers failed. Missing and malformed stage files preserved ordinary approval.",
+    "Each copy passed 1,425 no-marker and side a controls across 285 configured agent and route entries. The larger matrix includes 28 trial overlaps because it includes the UX mapping and final acceptance. Review C used eight roles with 22 overlaps.",
+    "The read-only Review C replay failed 50 old denial expectations out of 803. Changing just the four obsolete assertion sites in memory gave 803 checks and zero failures. All 22 ordinary trial pairs passed without notes.",
+    "The prompt exception in the brief applies. The phase adds both claims, and 2d07eee makes them false. The prompts say what the guard approves, not just how to handle a trial offer. The guard accepted the observed review-b primary from review-c-2e267c7.json with no marker and with a side a marker.",
+    "ra-quota:5347-5375,8211-8222 retains exempt bases in ordinary lists. Lines 6895-6945 and 8351-8375 build trial candidates independently without subtracting exempt bases. duellib.py:1000-1049 selected 19 of the 22 exempt pairs as class trial under a GO fixture. These included the same review-b and Green route. No live pick ran.",
+    "A4: Both prompt suites failed with either prompt missing. Both passed with the original wording and with the narrowed rule in memory. The current assertions do not require the inaccurate sentence or catch it. A3: No new bare-digit count assertion appeared.",
+    "A5: Both failing-first replays match the Green logs. The installed plan check returned no issues. The older spec, strategy and anti-pattern checks remain applicable except where the PM narrowed FR-1. The new decision supersedes the historical no-marker denial.",
+    "Graph Caller Check: Pass. The in-memory build-graph scan covered 39 files. stageRecordOf feeds isTrialStage and trialSideB. Both reach roleSpawnDecision and Guard.onToolBefore. The hook also calls Guard.trialEvidence, which uses duelSideBId. Graph checkpoint: no-report-warranted.",
+    "The PM decision changes ordinary approval, not the marker format. A quoted numeric example triggers the existing invalid-marker rule. Route nonblocking issues and other new findings outside the changed lines to measure/tech-debt.md."
+  ],
+  "commands": [
+    "git rev-parse HEAD; git merge-base --is-ancestor c29234a91b69780debc04acc977a92f5e638e3ef HEAD; git diff --check c29234a91b69780debc04acc977a92f5e638e3ef..40d7a852cfe40d09b1be65900d6b2a9707615a43: passed. git branch --contains 9ede5e0 listed only the trial branch.",
+    "git diff c3360f1..40d7a85; git log --stat --oneline c3360f1..40d7a85. git diff --quiet 2d07eee..HEAD -- plugins mods confirmed that HEAD uses the Green sources.",
+    "heavy-run.sh -c: bun test tests/trial-side-b-allowlist-overlap.test.ts in temporary Git exports. fa6c8b6 tests: 7c16fa9 passed 4 and failed 11, 9ede5e0 passed 15. 721baea tests: 8b4c1d2 passed 22 and failed 4, 2d07eee passed 26. Both Red runs exited 1 and both Green runs exited 0.",
+    "heavy-run.sh -c: Python and bun -e replayed review-c-2e267c7-replay.ts, the installed role and stage lists, trial_isolation_exempt, duel_stage_trials and duellib.challenger. Original replay exit 1, narrowed replay exit 0. The independent three-copy matrix exited 0.",
+    "heavy-run.sh -c: in-memory bash prompt fixtures ran test-trial-side-b-prompts.sh and test-trial-side-b-prompt-fixes.sh. Original and narrowed versions passed 28 and 24 checks. Removing the Measure prompt failed 18 and 16 checks. Removing the coder prompt failed 6 and 5 checks.",
+    "heavy-run.sh -c: plan_closeout_feedback returned []; phase_counts returned (10, 10, 0, 0, 10). All eight commit ancestry checks passed. bash plugins/opencode-measure-guard/tests/install.sh passed. node --test plugins/dsh-measure-guard/tests/*.test.js passed 393 with 0 failures.",
+    "heavy-run.sh -c: Bun repo-graph scanAndPersist, runCallers for seven functions and runImpact for isTrialStage on SQLite :memory: exited 0.",
+    "heavy-run.sh -c: bash plugins/dsh-measure-guard/scripts/check-parity.sh && bash plugins/opencode-measure-guard/scripts/check-parity.sh && (cd plugins/opencode-measure-guard && bun test) && bash tests/dsh/run.sh && bash tests/spec_review_gate/run.sh: exit 0. Both parity checks passed. Bun 364 pass, 0 fail. DSH 18 passed, 0 failed. The spec gate reported 28 suites, PASS=28, FAIL=0."
+  ],
+  "changed_files": [
+    "measure/tracks/measure_trial_side_b_20261220/metadata.json",
+    "measure/tracks/measure_trial_side_b_20261220/plan.md",
+    "measure/tracks/measure_trial_side_b_20261220/spec.md",
+    "mods/measure-guard/hooks/guards.ts",
+    "plugins/dsh-measure-guard/src/core/guards.ts",
+    "plugins/opencode-measure-guard/src/core/guards.ts",
+    "plugins/opencode-measure-guard/src/guard.ts",
+    "plugins/opencode-measure-guard/tests/trial-side-b-allowlist-overlap.test.ts"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "retry_implementation",
+  "confidence": "high",
+  "route": "openai/gpt-6.3-astra#high",
+  "ratings": [
+    {"axis":"correctness","score":3,"evidence":"The 803 guard checks pass, but agents/measure-orchestrator.md:233 and agents/coder-orchestrator.md:75 contradict ordinary approval."},
+    {"axis":"test_meaning","score":4,"evidence":"The 721baea tests caught four wrong denials, but both prompt suites accept the inaccurate and corrected rules."},
+    {"axis":"scope_discipline","score":5,"evidence":"git diff --name-only c3360f1..40d7a85 lists only the track records, three guard copies, hook and overlap tests."},
+    {"axis":"evidence_quality","score":5,"evidence":"The historical test replays reproduced both Red results and the 803 corrected checks from jr-green-8b4c1d2.log."}
+  ]
+}

@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "role": "review-a",
+  "track": "measure_trial_side_b_20261220",
+  "phase": "Phase 1: Trial side b",
+  "baseline_sha": "40d7a852cfe40d09b1be65900d6b2a9707615a43",
+  "phase_base_sha": "c29234a91b69780debc04acc977a92f5e638e3ef",
+  "role_base_sha": "40d7a852cfe40d09b1be65900d6b2a9707615a43",
+  "audited_head_sha": "40d7a852cfe40d09b1be65900d6b2a9707615a43",
+  "status": "fail",
+  "summary": "The guard restores ordinary approval and keeps the trial side b checks. Both shipped orchestrator prompts still describe the superseded rule.",
+  "blocking_findings": [
+    "A-R9-1 [Blocker] review-a: agents/measure-orchestrator.md:233 and agents/coder-orchestrator.md:75 say the guard approves a trial route only as side b. Narrowed FR-1 preserves ordinary approval for an allowlisted trial-stage route with no side b marker. The prompts can cause an orchestrator to reject a valid ordinary pick before it calls the guard. State the allowlist exception in both prompts. Add a prompt check for that exception."
+  ],
+  "nonblocking_findings": [
+    "A-R9-2 [Nit] review-a: plugins/opencode-measure-guard/README.md:73 and src/guard.ts:215 repeat the old rule. Route this documentation drift to tech debt under the late-finding rule."
+  ],
+  "evidence": [
+    "HEAD equals the supplied role_base_sha and audited_head_sha. The phase base is an ancestor. The exact phase diff has 33 paths and passes git diff --check.",
+    "spec.md:22-29 distinguishes ordinary allowlist approval from trial side b approval. guards.ts:398,408,431,453 applies that distinction to the ordinary role, browser text, and browser picture branches.",
+    "The read-only replay found 25 ordinary role/route pairs that overlap the current trial-stage records. It found no refusal for these pairs at HEAD. Review C recorded 22 pairs on its earlier snapshot.",
+    "The replay checked 93 overlapping branch/copy cases across the three core copies. Each allowed a plain brief with no note. Missing or malformed stage evidence kept ordinary approval. A valid side b returned the trial note. A marker without a duel row returned the standard refusal.",
+    "The same replay used the exact 721baea core from git. It denied all 31 live overlap branch cases and the four plain-spawn controls. HEAD allowed all four controls. The full 26-case hook suite passed at HEAD.",
+    "src/guard.ts:212-220 passes the stage and duel evidence into the core. Lines 362-380 read the database in read-only mode and require one matching caller. No live pick, duel, or spawn ran.",
+    "The existing build-graph database identifies Guard.onToolBefore as the caller of roleSpawnDecision. The graph predates isTrialStage; git grep on the audited tree found only the three core call sites for that export. Build-graph checkpoint: no-report-warranted.",
+    "Both parity scripts print parity: ok. The mod and DSH carry the same decision logic; neither adapter calls that decision, as the plugin README documents.",
+    "A4: With the coder prompt absent in a read-only fixture, the prompt contract script failed P1a and exited 1. The prerequisite test with only a side b result also verified an exit 1 from the prerequisite check.",
+    "A3: test-trial-side-b-install.sh:35-48 parses integers after the source and installed labels. The test verified matching labeled counts and byte equality.",
+    "A5: plan.md:49-50 names the eighth and ninth round changes in order. The ninth round hook suite passed, and the replay verified its failing-first behavior. The unchanged prompt-fix contract from f67e49b passed all 24 checks, as the plan records.",
+    "The passing prompt tests check marker and duel wording, but do not check the new ordinary approval exception. The stale statement is present in both shipped prompts.",
+    "The existing plan citation issue from PA-R7-2 remains: d9ee8f8 records the adversarial rerun, while 6ae1033 records the rollout transfer. The rollout tasks exist; this does not change the verdict."
+  ],
+  "commands": [
+    "git rev-parse HEAD; git merge-base --is-ancestor c29234a 40d7a85; git diff --check c29234a..40d7a85",
+    "heavy-run.sh -c 'cd plugins/opencode-measure-guard && bun test' (364 pass, 0 fail)",
+    "heavy-run.sh -c 'cd plugins/opencode-measure-guard && bun test tests/trial-side-b-allowlist-overlap.test.ts' (26 pass, 0 fail)",
+    "heavy-run.sh -c 'bash plugins/dsh-measure-guard/scripts/check-parity.sh && bash plugins/opencode-measure-guard/scripts/check-parity.sh && bash tests/dsh/test-trial-side-b-install.sh && bash tests/dsh/test-trial-side-b-prompts.sh && bash tests/dsh/test-trial-side-b-prompt-fixes.sh && python3 tests/spec_review_gate/test_prereq.py' (exit 0)",
+    "heavy-run.sh -c with an inline Bun replay of the installed route files and the 721baea git blob (exit 0; 4 of 4 Red controls denied and 4 of 4 HEAD controls allowed)",
+    "heavy-run.sh -c with the missing-prompt fixture and PrereqTest.test_duel_side_b_pass_does_not_replace_a_missing_side_a (both report the expected refusal)",
+    "repo-graph callers on the existing OpenCode plugin graph; git grep on the audited tree for isTrialStage, trialSideB, and roleSpawnDecision"
+  ],
+  "changed_files": [
+    "measure/runs/measure_trial_side_b_20261220/review-a-duel-40d7a85.json",
+    "measure/runs/measure_trial_side_b_20261220/review-a-duel-40d7a85.log"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [
+    "A-R9-1: The shipped prompts omit the ordinary approval exception in narrowed FR-1."
+  ],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "retry_implementation",
+  "confidence": "high",
+  "route": "openai/gpt-6.2-sol#high",
+  "ratings": [
+    {"axis": "correctness", "score": 3, "evidence": "guards.ts:408,431,453 match narrowed FR-1, but agents/measure-orchestrator.md:233 still claims every trial-stage route requires side b."},
+    {"axis": "test_meaning", "score": 4, "evidence": "The overlap assertions distinguish Red from HEAD, but test-trial-side-b-prompt-fixes.sh does not assert the allowlist exception."},
+    {"axis": "scope_discipline", "score": 5, "evidence": "git show --stat 2d07eee lists only the three guard copies."},
+    {"axis": "evidence_quality", "score": 4, "evidence": "plan.md:50 cites the correct test and fix commits, and the four Red and HEAD controls confirm the stated behavior."}
+  ]
+}

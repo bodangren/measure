@@ -1,0 +1,12 @@
+MEASURE_AGENT_RESULT
+role: review-a
+status: complete
+track: measure_trial_side_b_20261220
+phase: Phase 1: Trial side b
+commits: none (audit-only)
+tests_run: heavy-run.sh -c "cd /home/daniebo/Desktop/measure-wt-trial-side-b-track/plugins/opencode-measure-guard && bun test tests/trial-side-b-allowlist-overlap.test.ts" (pass, 15 pass / 0 fail); heavy-run.sh -c "cd ... && bun test tests/trial-side-b.test.ts tests/trial-side-b-hook.test.ts tests/trial-side-b-remediation.test.ts tests/trial-side-b-adversarial.test.ts tests/trial-side-b-session-class.test.ts tests/trial-side-b-allowlist-overlap.test.ts" (pass, 146 pass / 0 fail); heavy-run.sh -c "cd ... && bash plugins/opencode-measure-guard/scripts/check-parity.sh && bash plugins/dsh-measure-guard/scripts/check-parity.sh" (pass, parity: ok both); heavy-run.sh -c "cd ... && node --test plugins/dsh-measure-guard/tests/*.test.js" (pass, 393 pass / 0 fail); heavy-run.sh -c "cd .../plugins/opencode-measure-guard && bun test" (pass, 353 pass / 0 fail, 22 files)
+files_changed: none (audit-only)
+plan_updates: none
+known_failures: none
+handoff: PA-R7-4 is closed by 9ede5e0. The stage file is read for every named measure-* spawn and a stage=trial route is blocked from allowlist approval in all three roleSpawnDecision branches (ordinary, ux-text, ux-picture) in mods/opencode/dsh core guards. Missing stage file or unreadable stage file returns null evidence so isTrialStage is false and old allowlist behavior remains. New test fa6c8b6 covers overlap cases (15 tests) and fails before fix by construction (commit order fa6c8b6 then 9ede5e0). No blocking defects found.
+END_MEASURE_AGENT_RESULT

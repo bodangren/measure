@@ -1,0 +1,33 @@
+review-a re-review, tenth fix round, track measure_trial_side_b_20261220, phase "Phase 1: Trial side b".
+Route: opencode/mimo-v2.6-flash-free. ra-quota run_id: 13553. This run overwrites the provisional files of the lost run 13549.
+HEAD 35fa7a0881ac1d9efe654254fa20e919d3d8bf2d equals the supplied audited_head_sha and role_base_sha. phase_base_sha c29234a91b69780debc04acc977a92f5e638e3ef is an ancestor. The worktree is clean.
+
+Scope 40d7a85..35fa7a0: caf4adc adds eight checks to tests/dsh/test-trial-side-b-prompt-fixes.sh; d1006ea edits both prompts; 35fa7a0 adds the late-finding line and Task 1.12 to plan.md. Four files changed. git diff 40d7a85..35fa7a0 over plugins/ and mods/ is empty, so the guard is byte-identical.
+
+A-R9-1 is closed in both prompts. agents/measure-orchestrator.md:233 and agents/coder-orchestrator.md:75 now say that measure-guard requires side b only for a trial route that is not on the approved routes of the role. Both prompts then say that a trial route on the approved routes is an ordinary pick that needs no marker.
+
+The new text matches narrowed FR-1 and the guard. guards.ts:391 limits the rule to measure-* spawns. guards.ts:396-398 checks a marker before the trial rule. guards.ts:408, 431, and 453 give ordinary approval to a listed route with no marker. trialSideB at guards.ts:336-348 requires open or offered, b_route, b_class trial, role, stage trial, and repos. duelSideBId at guards.ts:310-324 requires exactly one marker line.
+
+No other sentence in either prompt claims that every trial route needs side b. Greps for trial, side b, measure-guard, approves a, allowed only as, and approved only as found no further claim. Rule 4 at measure-orchestrator.md:223 and the cost guardrail at coder-orchestrator.md:86 stay accurate.
+
+The tests fail without the fix. The new script on prompts exported from 40d7a85 gives 24 pass, 8 fail, exit 1. The eight failures are A-R9-1a to A-R9-1h. At HEAD the same script gives 32 pass, 0 fail.
+
+Anti-patterns. A4: with agents/measure-orchestrator.md removed, the suite gives 13 pass, 19 fail, exit 1, so no missing deliverable passes. A3: neither prompt script compares counts, and the new checks match labeled sentences. A5: plan.md Task 1.12 makes no pass claim, and the Green log numbers match my runs.
+
+Gates through heavy-run.sh: test-trial-side-b-prompt-fixes.sh 32 checks PASS=32 FAIL=0; test-trial-side-b-prompts.sh 28 checks PASS=28 FAIL=0; spec_review_gate test_s2_role_docs.sh 90 checks PASS=90 FAIL=0, 1 suite PASS; both parity scripts print parity: ok. Extra coverage: tests/dsh/run.sh 18 passed, 0 failed; plugin bun test 364 pass, 0 fail.
+
+Late in the phase: only a false claim in a shipped prompt or a defect that makes narrowed FR-1 fail would block. Neither exists. The two record Nits and the known items go to measure/tech-debt.md.
+
+MEASURE_AGENT_RESULT
+run_id: 13553
+role: review-a
+status: pass
+track: measure_trial_side_b_20261220
+phase: Phase 1: Trial side b
+commits: none (audit-only)
+tests_run: heavy-run.sh prompt-fixes 32/32; prompts 28/28; spec gate test_s2_role_docs 90/90 (1 suite PASS); both parity checks parity: ok; base replay on 40d7a85 prompts 24 pass 8 fail exit 1; missing-prompt fixture 13 pass 19 fail exit 1; tests/dsh/run.sh 18 passed 0 failed; plugin bun test 364 pass 0 fail.
+files_changed: measure/runs/measure_trial_side_b_20261220/review-a-35fa7a0.json and .log
+plan_updates: none (audit-only role writes no plan)
+known_failures: none blocking. Nonblocking to measure/tech-debt.md: plan Task 1.12 line lacks command and exit code (strategy A5); README:73 (F15), guard.ts:215 and guards.ts TRIAL_HINT (A-R9-3), A-R9-2 must be recorded at closeout.
+handoff: ra-quota run_id: 13553. A-R9-1 is closed; the fix matches narrowed FR-1 and the guard. No CONTEST item came with this brief. Guard code is unchanged in the round. The two Nits are late findings and go to measure/tech-debt.md.
+END_MEASURE_AGENT_RESULT

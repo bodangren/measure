@@ -1,0 +1,83 @@
+Run 13343. Phase base c29234a; role base f10f016; final audited HEAD 6d83072 (plan evidence only).
+ADV-4 reproduction: run the Python block from the repository root with python3 -B and a temporary HOME and TMPDIR.
+The test uses the actual result path from the prompt, real temporary Git repositories and the actual prerequisite CLI.
+It calls only the pure ship function from duellib.py. It never calls the duel CLI.
+BEGIN PYTHON
+import os, pathlib, runpy
+fixtures = runpy.run_path("tests/spec_review_gate/test_prereq.py")
+ship = runpy.run_path("/home/daniebo/Desktop/advantage-pr/scripts/jobs/duellib.py")["ship"]
+prompt = pathlib.Path("agents/measure-orchestrator.md").read_text()
+review = next(line for line in prompt.splitlines() if line.startswith("Review duel"))
+template = next(token for token in review.split("`") if token.startswith("measure/runs/") and token.endswith(".json"))
+cases = 0
+wrong = []
+for role in ("review-a", "review-b", "review-c"):
+    t = fixtures["PrereqTest"]()
+    t.setUp()
+    try:
+        t.all_reviews(t.head1)
+        primary = t.tmp / "measure/runs" / fixtures["TRACK"] / f"{role}-{t.head1[:8]}.json"
+        path = template
+        for key, value in (("track", fixtures["TRACK"]), ("role", role), ("short-head", t.head1[:8])):
+            path = path.replace(chr(60) + key + chr(62), value)
+        trial = t.tmp / path
+        assert trial != primary
+        for a, b, stamp in [("pass", "fail", 90), ("fail", "pass", 90), ("pass", "fail", 110), ("fail", "pass", 110), ("void", "pass", 110)]:
+            t.result(role, t.head1, a)
+            os.utime(primary, (100, 100))
+            if a == "void":
+                primary.unlink()
+            t.result(role, t.head1, b, name=role + "-duel")
+            generated = primary.with_name(f"{role}-duel-{t.head1[:8]}.json")
+            trial.parent.mkdir(parents=True, exist_ok=True)
+            generated.replace(trial)
+            os.utime(trial, (stamp, stamp))
+            decision = ship("review", a, b, None, None, "trial")["apply"]
+            for gate in ("adversarial", "phase-acceptance"):
+                code, last, data = t.run_prereq(target=gate)
+                check = next(c for c in data["checks"] if c["role"] == role)
+                cases += 1
+                if code != int(decision != "pass") or check["file"] == path:
+                    wrong.append((role, gate, a, b, stamp, decision, last))
+    finally:
+        t.doCleanups()
+print("cases:", cases, "incorrect decisions:", len(wrong))
+for row in wrong:
+    print(row)
+assert not wrong
+END PYTHON
+
+Observed at f10f016 and 6d83072: cases: 30 incorrect decisions: 18 (AssertionError, exit 1).
+All three roles showed the same behavior before both adversarial and phase acceptance.
+Primary newest: all 12 controls agreed with the trial decision.
+Trial newest: a pass and b fail returned PREREQ FAIL and the instruction to route the findings to Green.
+Trial newest: a fail and b pass returned PREREQ PASS. A missing primary with a trial pass also returned PREREQ PASS.
+These are prerequisite decisions. The explicit role gate on side a remains separate.
+agents/measure-orchestrator.md:233 names the path. Line 255 requires the prerequisite check.
+skills/measure-orchestrator/scripts/measure_prereq.py:170,181,220,244-251 reads both files as primary results and chooses the newest.
+The round limit requires escalation. The remediation target is the trial result path in the prompt.
+
+Read-only duel tool probes used /home/daniebo/Desktop/advantage-pr/scripts/jobs/duellib.py, SHA-256 37c05004f67a68a2b4493893f3665f612bc4ecf835ef4393ebb16f0f1127a607.
+The CLI source SHA-256 was 8f501e541ed64b79d5bcd11f5ed22cfb394ef5512f99088154f1e9190d0a8f8e.
+The four picks on line 227 parsed as test, not gate or none. Each qualified for maker rotation with extra roles enabled.
+All nine trial review verdict pairs followed side a. Side b changed the ranking outcome only. Ordinary pass/fail returned apply fail.
+The maker probe checked the four roles, all nine verdict pairs and six cost pairs: lower, equal, higher, either cost missing, and both missing.
+All 216 maker decisions chose a passing side or none. A trial b required a pass and lower known cost.
+The prompts require both worktrees to run the same checks before the result. Neither prompt permits skipping a live trial offer.
+No live duel ran. The probes do not prove that a model follows the written instructions.
+The five trial files reported 131 pass, 0 fail. The full plugin suite reported 338 pass, 0 fail. Both parity checks passed.
+The prompt fixes script reported 24 pass, 0 fail. The prompt script reported 28 pass, 0 fail.
+The role gate ran the strategy PROJECT_TESTS under heavy-run.sh. The gate exited 1 for ADV-4 only.
+
+MEASURE_AGENT_RESULT
+role: adversarial-testing
+status: fail
+track: measure_trial_side_b_20261220
+phase: Phase 1: Trial side b
+commits: 6d83072
+tests_run: Bun: 338 passed. Both parity scripts and both prompt suites passed. ADV-4: 18 of 30 prerequisite decisions were incorrect. Role gate: exit 1.
+files_changed: measure/tracks/measure_trial_side_b_20261220/plan.md, adversarial-f10f016.json and .log
+plan_updates: Task 1.4 records ADV-4 and the round limit.
+known_failures: ADV-4: A newer trial review can replace the primary verdict in the prerequisite check.
+handoff: ra-quota run_id: 13343. Escalate ADV-4 under the round limit. Keep trial results separate from deciding results. The log contains the failing test.
+END_MEASURE_AGENT_RESULT

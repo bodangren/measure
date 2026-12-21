@@ -1,0 +1,56 @@
+review-b (security) re-review after remediation at d2fdc96d54d993c687565251e4a1b544811525c6
+Track: measure_trial_side_b_20261220, Phase: "Phase 1: Trial side b"
+phase_base_sha: c29234a91b69780debc04acc977a92f5e638e3ef
+role_base_sha: d2fdc96d54d993c687565251e4a1b544811525c6
+audited_head_sha: d2fdc96d54d993c687565251e4a1b544811525c6 (HEAD confirmed current on branch measure/trial_side_b_20261220, clean tree)
+security_applicability: applicable (test strategy section 1 says Review B applies; the diff widens a guard authorization decision)
+
+Provisional verdict written first: PASS (no blocking findings). Refined after the checks below; verdict stays PASS.
+
+Gates run (no shell redirection, through heavy-run.sh):
+- heavy-run.sh -c "(cd plugins/opencode-measure-guard && bun test)" -> 259 pass, 0 fail, 946 expect() calls, 19 files
+- heavy-run.sh -c "bash plugins/opencode-measure-guard/scripts/check-parity.sh && bash plugins/dsh-measure-guard/scripts/check-parity.sh" -> parity: ok (twice)
+
+F1 (marker) and F2 (caller binding) closure, with failing-first proof:
+- F1 fix 89b13c9: plugins/opencode-measure-guard/src/core/guards.ts:277-307 (mods and DSH copies byte equal after the parse import transform). DUEL_SIDE_B_LINE_RE = /^Duel: (d-\d+) side b$/; DUEL_SIDE_B_MENTION_RE = /Duel:\s*d-\d+\s+side b\b/; duelSideBId counts mention lines and returns the id only when seen === 1 and the trimmed line matches the line regex.
+  Failing-first proof: extracted the plugin at c609847 (pre-fix) to /tmp/opencode/old-f1 and overlaid the new tests/trial-side-b-remediation.test.ts -> bun test 2 pass, 4 fail, 1 error. Failures include `> Duel: d-100 side b` expected null received 'd-100' (line 41), the hook deny case expected denied true received false (line 120), the old note text, and the deny text. With the fix at d2fdc96 the file passes.
+- F2 fix a94e11c: plugins/opencode-measure-guard/src/guard.ts:212,340-361. trialEvidence(prompt, event.sessionID); SELECT adds caller; duel is set only when typeof row.caller === 'string' && row.caller !== '' && row.caller === sessionID. A missing caller column or a DB error is caught and returns null (fail closed).
+  Failing-first proof: extracted the plugin at 2a374e6 (pre-fix) to /tmp/opencode/old-f2 and overlaid the d2fdc96 Red files trial-side-b.test.ts and trial-side-b-hook.test.ts -> bun test 36 pass, 8 fail. The six caller cases (another session, null caller, empty caller in both files) failed with resolved instead of refused; two extra failures were parity file reads from the partial extraction. At d2fdc96 both files pass.
+
+Bypass probes on the Green source (bun -e, temporary HOME, real bun:sqlite fixtures):
+- Pure duelSideBId (30 cases): denies leading text ("See ... now"), trailing text, quotes, blockquote line prefix, two lines, two markers with one inside a code fence, two markers on one line, two markers separated by CR, NBSP, fullwidth colon, Cyrillic e, ZWSP inside and trailing, U+2028 separator, double space, tab after colon, no space, side a, side bravo, SQL id text. Allows exact, indented/trailing tab, CRLF, CR, one-fence-only. BOM prefix allows (F5 below).
+- Hook probes (12 cases): allow control with caller ses_1 and session ses_1; CRLF allows; leading text and fence duplicate deny; SQL text in the brief after a valid marker allows with the duel table intact (count 1); SQL id line denies; wrong session (caller ses_2, session ses_1; caller ses_1, session ses_2) denies; sessionID undefined, empty, and null deny; approved route with no marker follows the existing path.
+- Fail closed and read-only: null caller, empty caller, decided state, missing stages file, stages path as a folder, malformed JSON, missing DB, garbage DB all deny. DB and stages sha256 are unchanged by allow and deny; no journal files are created.
+
+Read-only probe of the real files (never wrote):
+- ~/.local/state/ra-quota/duels/duels.sqlite opened with bun:sqlite { readonly: true }: schema has caller TEXT nullable; journal_mode delete; 0 open/offered rows (0 with null or empty caller); recent trial rows d-13150 (void delivery) and d-13072 (decided) carry caller. sha256, mtime, and directory listing of duels.sqlite, stages.json, routes.json unchanged; no -wal/-shm/-journal file created.
+- ~/.config/ra-quota/stages.json: 8 trial routes (b_class trial, repos all). ~/.config/ra-quota/routes.json: trialMakerRoles mode all, trialRotation mode repo minSides 10.
+- plugins/opencode-measure-guard/src/guard.ts is the only runtime caller of roleSpawnDecision; mods/measure-guard/hooks/register.tsx and plugins/dsh-measure-guard/index.js do not call it (README statement stays true).
+
+Earlier findings:
+- F1 closed (see above).
+- F2 closed (see above).
+- F4 fixed: guards.ts:350-353 role-aware note ("The side b of a review duel ranks the route only." for review roles; "The role is <role>: the duel tool judges side b by its own rules." for maker roles); no "never decides" text remains in code, docs, or prompts; the remediation test fails at c609847 on the old note.
+- F3 remains accepted nonblocking: the guard is read-only (NFR H5) and cannot consume the duel; the caller binding limits a repeat to the trusted duel caller session and the window ends when the duel leaves open/offered.
+
+New nonblocking note:
+- F5 [Nit] review-b: duelSideBId uses String.prototype.trim(), which strips a leading U+FEFF BOM; duellib.py:_has_marker:1200-1220 compares Python str.strip(), which keeps U+FEFF. A BOM-prefixed marker line is allowed by the guard but the duel tool does not bind that child. All other FR-1 conditions hold and the actor is still the duel caller session, so this is trim drift and not a new authorization path. Match _has_marker or reject a BOM in a later change.
+
+A2: not applicable (no draft -> published status flip in the diff).
+A6: measure/tracks.md makes no resolved security claim (it adds only the follow-up card measure_install_drift_20261220); plugins/opencode-measure-guard/README.md:73 states the whole trimmed line exactly once and the duel and stage conditions; agents/measure-orchestrator.md:233 and agents/coder-orchestrator.md:74-75 state the literal marker line once from the duel caller. The plugin README omits the caller condition but does not overstate it.
+
+Result JSON: measure/runs/measure_trial_side_b_20261220/review-b-d2fdc96.json
+
+MEASURE_AGENT_RESULT
+run_id: 13154
+role: review-b
+status: complete
+track: measure_trial_side_b_20261220
+phase: Phase 1: Trial side b
+commits: none
+tests_run: heavy-run.sh -c "(cd plugins/opencode-measure-guard && bun test)" -> 259 pass, 0 fail; heavy-run.sh -c "check-parity.sh (opencode and dsh)" -> parity: ok twice; old-tree runs -> F1 2 pass 4 fail 1 error at c609847, F2 36 pass 8 fail at 2a374e6
+files_changed: measure/runs/measure_trial_side_b_20261220/review-b-d2fdc96.json, measure/runs/measure_trial_side_b_20261220/review-b-d2fdc96.log
+plan_updates: none
+known_failures: none
+handoff: PASS at d2fdc96. F1 (whole trimmed marker line, exactly once) and F2 (duel caller must equal event.sessionID, null or empty refused) are closed with failing-first tests. Nonblocking: F3 (same-caller repeat on an open duel, inherent to read-only NFR), F5 (U+FEFF BOM prefix trimmed by JS trim but kept by duellib Python strip; caller-only, later change). Result JSON at measure/runs/measure_trial_side_b_20261220/review-b-d2fdc96.json.
+END_MEASURE_AGENT_RESULT

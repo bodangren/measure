@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "role": "review-b",
+  "route": "opencode-go/mimo-v2.6-flash",
+  "ra_quota_run_id": "13521",
+  "track": "measure_trial_side_b_20261220",
+  "phase": "Phase 1: Trial side b",
+  "phase_base_sha": "c29234a91b69780debc04acc977a92f5e638e3ef",
+  "role_base_sha": "40d7a852cfe40d09b1be65900d6b2a9707615a43",
+  "audited_head_sha": "40d7a852cfe40d09b1be65900d6b2a9707615a43",
+  "baseline_sha": "40d7a852cfe40d09b1be65900d6b2a9707615a43",
+  "security_applicability": "applicable",
+  "status": "inconclusive",
+  "summary": "PROVISIONAL, written before the gates. HEAD identity confirmed: 40d7a852cfe40d09b1be65900d6b2a9707615a43 equals role_base_sha and audited_head_sha, and is the tip of measure/trial_side_b_20261220 over phase_base_sha c29234a91b69780debc04acc977a92f5e638e3ef. The narrowed FR-1 is implemented at guards.ts:398 as checkAsTrial = isTrialStage AND a side b mention, gating the three allowlist approvals at :408, :431, :453. Pending: bun test and both parity scripts through heavy-run.sh, and the fail-closed probes of the brief.",
+  "blocking_findings": [],
+  "nonblocking_findings": [],
+  "evidence": [
+    "HEAD identity: git rev-parse HEAD = 40d7a852cfe40d09b1be65900d6b2a9707615a43, equal to role_base_sha and audited_head_sha; git status --porcelain is empty.",
+    "Scope 2e267c7..40d7a85: 8b4c1d2 docs (spec FR-1 narrowed, metadata escalation, plan late-finding line), 721baea tests, 2d07eee fix in the three guards copies, 40d7a85 plan evidence."
+  ],
+  "commands": [
+    "cd /home/daniebo/Desktop/measure-wt-trial-side-b-track && git rev-parse HEAD; git status --porcelain -> 40d7a852cfe40d09b1be65900d6b2a9707615a43, clean"
+  ],
+  "changed_files": [
+    "plugins/opencode-measure-guard/src/core/guards.ts",
+    "mods/measure-guard/hooks/guards.ts",
+    "plugins/dsh-measure-guard/src/core/guards.ts",
+    "plugins/opencode-measure-guard/tests/trial-side-b-allowlist-overlap.test.ts",
+    "measure/tracks/measure_trial_side_b_20261220/spec.md",
+    "measure/tracks/measure_trial_side_b_20261220/plan.md",
+    "measure/tracks/measure_trial_side_b_20261220/metadata.json"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "none",
+  "confidence": "low"
+}

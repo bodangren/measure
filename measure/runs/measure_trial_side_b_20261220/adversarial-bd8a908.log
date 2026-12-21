@@ -1,0 +1,25 @@
+Run 13262. Phase base c29234a. Role base and pre-adversarial HEAD bd8a908. Final HEAD d9ee8f8.
+Reviews A, B and C passed at bd8a908. The rerun added only tests and plan evidence.
+The original probe patch passed git apply -R --check at bd8a908. The baseline adversarial and session suites reported 75 pass, 0 fail.
+ADV-1: The hooks refused both original BOM probes. The padded control passed, and a BOM inside the padding failed on either side.
+ADV-2: A blank caller and session failed. The exact automation ID earned the trial note. The other concurrent runs received the expected refusal.
+The guard rejected an empty segment, a trailing underscore, an embedded U+0085 and a fullwidth digit even when both IDs matched.
+ADV-3: The guard refused conflicting, identical and different-caller duplicates. Distinct IDs restored approval for the matching callers.
+The spawn helper checked the SQLite hash before and after each call. Tests used temporary HOME folders and real SQLite files.
+The five trial files reported 131 pass, 0 fail. The full plugin suite at d9ee8f8 reported 338 pass, 0 fail, 1252 assertions.
+Both parity scripts printed parity: ok. All suite and parity commands used heavy-run.sh.
+The role gate ran the strategy PROJECT_TESTS through heavy-run.sh. The child unset PROJECT_TESTS and MEASURE_HEAVY_RUN before running the suites.
+PASS: adversarial-testing gate passed (exit 0).
+
+MEASURE_AGENT_RESULT
+role: adversarial-testing
+status: pass
+track: measure_trial_side_b_20261220
+phase: Phase 1: Trial side b
+commits: 2c1f290, d9ee8f8
+tests_run: Baseline probes: 75 passed. Trial suite: 131 passed. Full plugin suite: 338 passed. Both parity checks and the role gate passed.
+files_changed: plugins/opencode-measure-guard/tests/trial-side-b-adversarial.test.ts, measure/tracks/measure_trial_side_b_20261220/plan.md, adversarial-bd8a908.json and .log
+plan_updates: Task 1.3 records the rerun and regression tests.
+known_failures: none
+handoff: ra-quota run_id: 13262. ADV-1 through ADV-3 are closed. Use d9ee8f8 for phase acceptance.
+END_MEASURE_AGENT_RESULT

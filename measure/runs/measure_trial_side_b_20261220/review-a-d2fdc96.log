@@ -1,0 +1,72 @@
+Measure Review A (correctness and architecture) - re-review of phase 1 of track measure_trial_side_b_20261220.
+
+Provenance
+- audited_head_sha: d2fdc96d54d993c687565251e4a1b544811525c6 (HEAD, branch measure/trial_side_b_20261220, tree clean)
+- role_base_sha: d2fdc96d54d993c687565251e4a1b544811525c6
+- phase_base_sha: c29234a91b69780debc04acc977a92f5e638e3ef
+- audited diff: c29234a..d2fdc96, 22 files, +1809/-128
+- role: review-a, round 2 (reviews A, B and C at c609847 were round 1; this run follows the remediation commits 89b13c9, b5959de and a94e11c)
+
+Scope of the diff
+- guard core in three copies: mods/measure-guard/hooks/guards.ts, plugins/opencode-measure-guard/src/core/guards.ts, plugins/dsh-measure-guard/src/core/guards.ts
+- guard glue: plugins/opencode-measure-guard/src/guard.ts (trial evidence, caller binding)
+- prompts: agents/measure-orchestrator.md (changed), agents/coder-orchestrator.md (added)
+- install and docs: bin/install-targets.tsv, README.md, measure/tech-stack.md, plugins/opencode-measure-guard/README.md
+- tests: plugins/opencode-measure-guard/tests/trial-side-b.test.ts, trial-side-b-hook.test.ts, trial-side-b-remediation.test.ts, tests/dsh/test-trial-side-b-install.sh, test-trial-side-b-prompts.sh, test-trial-side-b-prompt-fixes.sh
+- track records: plan.md, spec.md (FR-5 last bullet reworded), measure/tracks.md row, follow-up card measure_install_drift_20261220
+
+Gate results at HEAD (every command ran through heavy-run.sh)
+- PROJECT_LINT (both parity scripts): exit 0, parity: ok twice
+- GREEN_TEST_COMMAND (bun test, parity, plugin install.sh, tests/dsh/run.sh, spec_review_gate test_s2_role_docs.sh): exit 0
+- PROJECT_TESTS (spec_review_gate, node --test dsh, bun test): exit 0; 28 suites PASS=28 FAIL=0; 393 pass 0 fail; 259 pass 0 fail over 19 files
+- RED_TEST_COMMAND (the three trial files): exit 0, 52 pass 0 fail
+- tests/dsh/run.sh: 18 passed, 0 failed
+- no regression against the base suites
+
+Round-1 findings, closure and failing-first proof
+- A-F1 (stale DSH copy): closed. The DSH copy holds the trial code and both parity scripts print parity: ok. Proof: restoring the base DSH copy in a scratch tree makes check-parity.sh exit 1 and the remediation test exit 1.
+- A-F3 (no test for the third copy): closed. The remediation test holds the DSH symbol and parity cases. Proof: the same scratch tree makes the remediation test exit 1.
+- A-F4 (plan names only the OpenCode parity check): closed. The Task 1.3 remediation line names both parity scripts and the DSH package test.
+- A-F2 (duplicate of review-b F1 and F2): closed through B-F1 and B-F2.
+- B-F1 (unanchored marker): closed. The line must trim to DUEL: d-<id> side b. Proof: unanchoring DUEL_SIDE_B_LINE_RE in the three copies makes the two marker cases fail (50 pass, 2 fail).
+- B-F2 (no caller binding): closed. The reader selects caller and gives no row unless it equals the spawn session. Proof: reverting the select and the compare makes the six caller deny cases fail (38 pass, 6 fail).
+- B-F4 (note says side b never decides for every role): closed. Proof: restoring the old note text makes the note case fail (6 pass, 2 fail).
+- C-F1 (prompts name marker_b, not the literal line): closed. Proof: restoring the pre-89b13c9 prompts makes the prompt-fix script exit 1 (PASS=2, FAIL=10 of 12 checks).
+- C-F2 (open duel versus open or offered): closed. Same proof.
+- C-F3 (refusal names no marker): closed. TRIAL_HINT ends the three deny texts and the old text stays. Proof: dropping TRIAL_HINT makes the deny text case fail.
+- C-F4 (small role outside the route check): closed. Same proof as C-F1.
+
+Anti-pattern checks
+- A4 (vacuous pass): five mutation fixtures, each on a scratch copy, make the matching new test fail. No new check passes on a missing deliverable.
+- A3 (digit-only count): the six new test files hold one digit match only, the labeled integer pattern of labeled_int in tests/dsh/test-trial-side-b-install.sh. Counts come from labeled lines.
+- A5 (false claim): the plan claims hold. The Red command exits 1 at 0e2cdfd. It exits 1 at b5959de with only the six caller deny cases failing (46 pass, 6 fail). The commits a94e11c and d2fdc96 differ in plan.md only, so the Red and Green commands that exit 0 at HEAD also exit 0 at a94e11c.
+
+Live contract (read only)
+- The probe on the live duel database and stages file returns null for the stored row, d-13157 for the same row with state open, and null without a marker.
+- The live row d-13157 carries caller ses_e23a0ff03ffeI1CeH94Rg4cE10, which matches the duel pick parent session.
+
+Contract and coverage checks
+- roleSpawnDecision gained an optional fourth parameter. The callers are plugins/opencode-measure-guard/src/guard.ts:212, mods/measure-guard/tests/role-spawn.test.ts and plugins/dsh-measure-guard/tests/role-spawn.test.js. The old export DUEL_SIDE_B_RE has no importer left.
+- The DSH glue plugins/dsh-measure-guard/src/guard.js never calls roleSpawnDecision, so the third core copy holds no spawn path and stays fail closed there.
+- FR-1 and FR-2 hold in code and in tests. FR-3, FR-4 and FR-5 hold in the prompt and install tests. FR-6, FR-7 and FR-8 sit in the deferred tasks 1.5, 1.6 and 1.7, which the orchestrator owns.
+
+Findings
+- F1 [Major] plan (nonblocking): the Task 1.4 evidence still claims both prompts are byte equal to 2ecf71921 of the advantage-pr branch. Commit 89b13c9 changed both prompt files, so the claim no longer holds at HEAD. The sha256 of agents/measure-orchestrator.md at HEAD is 9000fba85bd4eae92a2deea1b6ca2dcbe463943d3547a83107305607eda06085 and the sha256 of 2ecf71921:factory/live/opencode/agents/measure-orchestrator.md is 2068725a57f04073a03ed8c3c8eccc1432018d1220e6faf3cd3b4d45bf7689ed. The diff is one line in each file. FR-5 still holds because this repo stays the install source, but the plan must record the divergence before Task 1.5 copies the repo copy over the installed prompts. The line sits outside the lines that the remediation changed, so the re-review scope rule keeps the finding nonblocking.
+- Carried open item: review-b B-F3 of round 1, a repeatable side b on one duel, was never routed and stays open. The caller binding of a94e11c limits it to the duel caller session.
+- Corroboration of review-b F5: the guard trims with String.prototype.trim, which drops U+FEFF, while duellib.py trims with str.strip, which keeps it.
+
+Verdict
+- No blocking finding, no violation array entry, and every round-1 finding closed. Status pass, retry recommendation none, confidence high.
+
+MEASURE_AGENT_RESULT
+role: review-a
+status: complete
+track: measure_trial_side_b_20261220
+phase: Phase 1: Trial side b
+commits: c29234a..d2fdc96 (0e2cdfd, 7697e64, 204988b, 31a6451, 1e19e26, c609847, 89b13c9, 2a374e6, b5959de, 5d07985, a94e11c, d2fdc96)
+tests_run: PROJECT_LINT exit 0 (parity: ok twice); GREEN_TEST_COMMAND exit 0; PROJECT_TESTS exit 0 (28 suites PASS=28 FAIL=0, 393 pass 0 fail, 259 pass 0 fail); RED_TEST_COMMAND (three trial files) exit 0 (52 pass 0 fail); Red command at 0e2cdfd exit 1; Red command at b5959de exit 1 (46 pass, 6 fail); five mutation fixtures each fail the matching new test; live read-only probe null, d-13157, null
+files_changed: none in the audited tree (audit-only role); audited diff holds 22 files: three guard copies, plugins/opencode-measure-guard/src/guard.ts, two orchestrator prompts, bin/install-targets.tsv, three doc files, plan.md, spec.md, measure/tracks.md, follow-up card measure_install_drift_20261220, six new test files; written artifacts: measure/runs/measure_trial_side_b_20261220/review-a-d2fdc96.json and .log
+plan_updates: none (audit-only role writes no plan); result JSON at measure/runs/measure_trial_side_b_20261220/review-a-d2fdc96.json
+known_failures: none blocking; one new nonblocking finding F1 (stale plan evidence: the Task 1.4 byte-equality claim with 2ecf71921 no longer holds after 89b13c9); review-b B-F3 stays open and was never routed
+handoff: phase 1 passes review-a at d2fdc96; route F1 to the plan owner (the user or a build session), not to Green, because the plan line is outside the remediation diff and the round-2 stop rule sends a new plan finding to the user; before Task 1.5, record in plan.md that the repo prompts differ from 2ecf71921 by the literal marker line, so the install copies a prompt that the advantage-pr factory copy does not hold; ra-quota run_id 13152
+END_MEASURE_AGENT_RESULT

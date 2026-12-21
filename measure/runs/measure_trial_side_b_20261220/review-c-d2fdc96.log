@@ -1,0 +1,46 @@
+Role: measure-review-c-ux-api, re-review after remediation. Track: measure_trial_side_b_20261220. Phase: Phase 1: Trial side b.
+phase_base_sha: c29234a91b69780debc04acc977a92f5e638e3ef. role_base_sha: d2fdc96d54d993c687565251e4a1b544811525c6. audited_head_sha: d2fdc96d54d993c687565251e4a1b544811525c6.
+ra-quota run_id: 13153.
+Worktree: /home/daniebo/Desktop/measure-wt-trial-side-b-track (branch measure/trial_side_b_20261220).
+
+Final verdict: the contract of the trial side b path holds at d2fdc96, and all four round 1 findings are closed. The duel tool prints the marker `Duel: d-<id> side b` and writes the caller session into the duel row. Both prompts name the literal line the guard needs. The guard reads the marker as one whole trimmed line, maps the agent to the ra-quota role, and binds the allow to the duel caller session. The RED and GREEN test commands pass at the audited HEAD. Three new nonblocking findings remain: the refusal text names the marker line but not the caller condition, the prompts use the undefined term `the duel caller`, and the plugin README keeps the old `an open duel` headline.
+
+Round 1 findings, all closed at this HEAD:
+- F1 (Major): both prompts name the literal line `Duel: d-<id> side b` and say to put it once, alone on its own line (agents/measure-orchestrator.md:233, agents/coder-orchestrator.md:74). The checks C-F1a to C-F1f pass.
+- F2 (Nit): the prompts say `an open or offered duel` (agents/measure-orchestrator.md:233, agents/coder-orchestrator.md:75). The checks C-F2a, C-F2b and C-F2c pass.
+- F3 (Nit): the refusal names the marker line (TRIAL_HINT, plugins/opencode-measure-guard/src/core/guards.ts:308, used at :379, :402, :424). The deny text test asserts it (plugins/opencode-measure-guard/tests/trial-side-b-remediation.test.ts:139-147).
+- F4 (Nit): the prompts say the rule covers `measure-*` spawns only and name the `small` case (agents/measure-orchestrator.md:233, agents/coder-orchestrator.md:75). The checks C-F4a, C-F4b and C-F4c pass.
+
+New findings, all Nit and nonblocking:
+- F5 guard: the refusal names the marker line but not the caller condition, so a spawn refused for the caller reason gets advice that cannot yield the allowed route.
+- F6 agents: neither prompt defines `the duel caller`. The term names the duel tool field, but not the session that ran `duel pick`.
+- F7 docs: plugins/opencode-measure-guard/README.md:73 keeps the headline `an open duel` while the guard allows `open` and `offered`.
+
+Contract chain checked end to end (read only):
+- The duel tool prints `marker_b` as the literal `Duel: d-<id> side b` (scripts/jobs/duel:1997-1998), and ra-quota requires that literal (scripts/jobs/ra-quota:6638-6639).
+- The guard reads the marker as one whole trimmed line and counts every marker-like line (guards.ts:278, :281, :294-305). It accepts a strict subset of what the duel tool accepts, so it fails closed.
+- The role map holds only ra-quota roles that exist in ~/.config/ra-quota/routes.json. The live trial rows hold coder, green, review-a, review-b and review-c, which matches MAKER_ROLES and TRIAL_REVIEW_ROLES.
+- The caller binding matches the duel tool: scripts/jobs/duel:137-139 and :1963-1968 write the session of the `duel pick` process into the row, and scripts/jobs/duellib.py:1168-1171 binds the side b to a child of that session. The guard now keeps the row only when that id equals the session of the spawn (plugins/opencode-measure-guard/src/guard.ts:359).
+- Both prompts differ from advantage-pr 2ecf71921 in one line each, and each diff holds only the C-F1, C-F2 and C-F4 fixes. The round 3 commit changed no prompt.
+- The live guard and the live prompts still lack the trial rule. The plan defers the install to Task 1.5 and the smoke to Task 1.6, so the live proof of FR-7 is still owed. The live side table shows side b `unbound` for every trial duel from d-13049 on.
+
+Tests run at d2fdc96:
+- GREEN_TEST_COMMAND with both parity checks: exit 0. bun test 259 pass, 0 fail over 19 files; both check-parity.sh print parity: ok; plugins/opencode-measure-guard/tests/install.sh prints [PASS]; tests/dsh/run.sh 18 passed, 0 failed; test_s2_role_docs.sh 90 checks (PASS=90, FAIL=0).
+- RED_TEST_COMMAND with the three trial files and the three prompt and install scripts: exit 0. 52 pass, 0 fail; 21 checks (PASS=21, FAIL=0); 28 checks (PASS=28, FAIL=0); 12 checks (PASS=12, FAIL=0).
+- Diff of both prompts against advantage-pr 2ecf71921, and git log of the prompt files over c609847..d2fdc96.
+- Read only probes of the duel database, stages.json and routes.json.
+
+No file of the repository was changed by this role. The result file and this log are the only writes.
+
+MEASURE_AGENT_RESULT
+role: review-c
+status: complete
+track: measure_trial_side_b_20261220
+phase: Phase 1: Trial side b
+commits: none (audit only; no commit)
+tests_run: GREEN_TEST_COMMAND with both parity checks at d2fdc96 exits 0 (bun test 259 pass 0 fail; both parity checks parity: ok; install.sh [PASS]; tests/dsh/run.sh 18 passed 0 failed; test_s2_role_docs.sh PASS=90 FAIL=0). RED_TEST_COMMAND with the three trial files and the three prompt and install scripts exits 0 (52 pass 0 fail; 21 checks PASS=21 FAIL=0; 28 checks PASS=28 FAIL=0; 12 checks PASS=12 FAIL=0). Diff of both prompts against advantage-pr 2ecf71921: one changed line each. Read only probes of the duel database, stages.json and routes.json.
+files_changed: measure/runs/measure_trial_side_b_20261220/review-c-d2fdc96.json, measure/runs/measure_trial_side_b_20261220/review-c-d2fdc96.log
+plan_updates: none (this role does not edit plan.md)
+known_failures: none. Three nonblocking findings (F5 refusal text names no caller condition, F6 the prompts leave `the duel caller` undefined, F7 the plugin README keeps the `an open duel` headline).
+handoff: ra-quota run_id: 13153. All four round 1 findings of Review C are closed at d2fdc96, and no CONTEST item of this role is open. The three new findings are Nits about wording and the refusal text, not about the guard logic. The caller binding of a94e11c matches the duel tool contract: the side b must be spawned by the session that ran `duel pick`. The live guard and the live prompts still lack the trial rule, so FR-7 stays owed to the deferred Task 1.6 smoke after the Task 1.5 install. The orchestrator routes F5, F6 and F7 under the late-finding rule of the phase.
+END_MEASURE_AGENT_RESULT
