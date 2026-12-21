@@ -71,5 +71,24 @@ check "F2c the review duel line records side b for ranking only" has_text "$REVI
 check "F2d the review duel line has no unqualified either reviewer rule" \
   bash -c '! grep -qF -e "apply: fail\` sends the blocking findings of either reviewer to remediation. \`apply: repeat" <<<"$1"' _ "$REVIEW"
 
+# A-R9-1 of review A (narrowed FR-1): the side b requirement covers only a trial route that is not on the role's
+# approved routes. A trial route on them is an ordinary pick and needs no marker.
+check "A-R9-1a the review duel line limits the side b requirement to a trial route off the approved routes of the role" \
+  has_text "$REVIEW" 'requires side b only for a trial route that is not on the approved routes of the role'
+check "A-R9-1b step 4 c limits the side b requirement to a trial route off the approved routes of the role" \
+  has_text "$STEP4C" 'requires side b only for a trial route that is not on the approved routes of the role'
+check "A-R9-1c the review duel line says a trial route on the approved routes is an ordinary pick" \
+  has_text "$REVIEW" 'A trial route on the approved routes of the role is an ordinary pick'
+check "A-R9-1d step 4 c says a trial route on the approved routes is an ordinary pick" \
+  has_text "$STEP4C" 'A trial route on the approved routes of the role is an ordinary pick'
+check "A-R9-1e the review duel line says a route that ra-quota pick hands out needs no marker" \
+  has_text "$REVIEW" 'a route that `ra-quota pick` hands out, such as an exempt trial route, needs no marker'
+check "A-R9-1f step 4 c says a route that ra-quota pick hands out needs no marker" \
+  has_text "$STEP4C" 'a route that `ra-quota pick` hands out, such as an exempt trial route, needs no marker'
+check "A-R9-1g the review duel line has no unqualified approves a trial route only" \
+  bash -c '! grep -qF -e "measure-guard approves a trial route only" <<<"$1"' _ "$REVIEW"
+check "A-R9-1h step 4 c has no unqualified approves a trial route only" \
+  bash -c '! grep -qF -e "measure-guard approves a trial route only" <<<"$1"' _ "$STEP4C"
+
 printf '=== Total: %d checks (PASS=%d, FAIL=%d) ===\n' "$((PASS_COUNT + FAIL_COUNT))" "$PASS_COUNT" "$FAIL_COUNT"
 ((FAIL_COUNT == 0))
