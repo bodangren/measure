@@ -7,13 +7,12 @@
 # these and nothing older):
 #   contracts.md (one paragraph directly after the **Round limit.** paragraph):
 #   - `**Late-finding stop rule.**`
-#   - `A round is one audit cycle on one audited HEAD.`
-#   - `Reviews A, B, and C that run in parallel on the same HEAD form one round together.`
-#   - `The adversarial pass is its own round.`
+#   - `A round is all checks on one audited HEAD, the adversarial pass included.`
+#   - `form one round together.`
 #   - `Each re-review after a remediation commit adds one round.`
 #   - `A finding that a role raises in round 3 or later of a phase is a late finding.`
-#   - `Reviews A/B/C on HEAD1 form round 1. The re-review on HEAD2 is round 2, and the adversarial pass on HEAD2 is round 3`
-#   - `Review A alone is round 1. The adversarial pass is round 2, and the re-review after the fix is round 3`
+#   - `the next re-review on HEAD3 is round 3`
+#   - `the next re-review is round 3`
 #   - `goes to `measure/tech-debt.md` instead of Green`
 #   - `gets exactly one fix round`
 #   - `states the wrong output that a user`
@@ -24,6 +23,12 @@
 #   - `The Round limit wins.`
 #   - `A fourth-round finding on the phase's own gate script`
 #   - `the delivered dashboard number is wrong gets one fix round`
+#   the **Round limit.** paragraph itself:
+#   - `After two failed fix rounds for one component in one base track, no third patch starts for that component.`
+#   - `the state table or the design that closes the whole class`
+#   - `one Red, one Green, and one full parallel round`
+#   - `The orchestrator decides; nothing goes to the user or the PM for this rule.`
+#   - the paragraph holds no `escalation` key rule
 #   SKILL.md (one pointer line under `## Contracts`):
 #   - a line with `Late-finding stop rule` and `references/contracts.md`
 #   Each of agents/measure-review-a-correctness.md,
@@ -136,15 +141,46 @@ else fail "order is wrong: Round limit line $L_ROUND, stop rule line $L_LATE, Ga
 
 STOP="$(stop_rule "$CONTRACTS")"
 
+# round_limit: the round-limit paragraph, from its bold heading up to the
+# Late-finding stop rule heading (prints nothing when a heading is absent)
+round_limit() {
+  awk '
+    /^[[:space:]]*```/ { fence = !fence }
+    !fence && index($0, "**Round limit.**") > 0 { found = 1 }
+    found { if (!fence && index($0, "**Late-finding stop rule.**") > 0) { exit }; print }
+  ' "$1" 2>/dev/null
+}
+
+ROUND_LIMIT="$(round_limit "$CONTRACTS")"
+echo "=== contracts.md: the round-limit paragraph is non-empty ==="
+if blank "$ROUND_LIMIT"; then fail "contracts.md has no '**Round limit.**' paragraph before the stop rule"; else pass "the round-limit paragraph is non-empty"; fi
+
+# ---------------------------------------------------------------------------
+# FR-0: the two-patch round limit and the redesign step
+in_flat 'round limit: no third patch after two failed fix rounds' "$ROUND_LIMIT" 'After two failed fix rounds for one component in one base track, no third patch starts for that component.'
+in_flat 'round limit: the strategy step closes the whole class' "$ROUND_LIMIT" 'the state table or the design that closes the whole class'
+in_flat 'round limit: one Red, one Green, and one full parallel round follow' "$ROUND_LIMIT" 'one Red, one Green, and one full parallel round'
+in_flat 'round limit: the orchestrator decides, nothing goes to the user or the PM' "$ROUND_LIMIT" 'The orchestrator decides; nothing goes to the user or the PM for this rule.'
+in_flat 'round limit: kept CONTEST and ESCALATE items still go to the user' "$ROUND_LIMIT" 'still go to the user'
+
+echo "=== contracts.md: the round-limit paragraph holds no escalation key rule ==="
+if blank "$ROUND_LIMIT"; then fail "the round-limit paragraph is missing or empty"
+elif grep -qF -- 'escalation' <<< "$ROUND_LIMIT"; then fail "the round-limit paragraph still holds the escalation key rule"
+else pass "the round-limit paragraph holds no escalation key rule"; fi
+
 # ---------------------------------------------------------------------------
 # FR-1: the round count
-in_flat 'stop rule: one audit cycle on one audited HEAD' "$STOP" 'A round is one audit cycle on one audited HEAD.'
-in_flat 'stop rule: parallel Reviews A/B/C share one round' "$STOP" 'form one round together.'
-in_flat 'stop rule: the adversarial pass is its own round' "$STOP" 'The adversarial pass is its own round.'
+in_flat 'stop rule: all checks on one audited HEAD form a round' "$STOP" 'A round is all checks on one audited HEAD, the adversarial pass included.'
+in_flat 'stop rule: the checks that start together share one round' "$STOP" 'form one round together.'
 in_flat 'stop rule: each re-review after a remediation commit adds one round' "$STOP" 'Each re-review after a remediation commit adds one round.'
 in_flat 'stop rule: round 3 or later is late' "$STOP" 'round 3 or later of a phase is a late finding.'
-in_flat 'stop rule: worked count (a), adversarial pass on HEAD2 is round 3' "$STOP" 'the adversarial pass on HEAD2 is round 3'
-in_flat 'stop rule: worked count (b), re-review after the fix is round 3' "$STOP" 'the re-review after the fix is round 3'
+in_flat 'stop rule: worked count (a), the next re-review on HEAD3 is round 3' "$STOP" 'the next re-review on HEAD3 is round 3'
+in_flat 'stop rule: worked count (b), the next re-review is round 3' "$STOP" 'the next re-review is round 3'
+
+echo "=== stop rule: the adversarial pass is not its own round ==="
+if blank "$STOP"; then fail "the stop-rule paragraph is missing or empty"
+elif grep -qF -- 'its own round' <<< "$STOP"; then fail "the stop rule still holds the old own-round sentence"
+else pass "the stop rule holds no own-round sentence"; fi
 
 # ---------------------------------------------------------------------------
 # FR-1/FR-2: tech-debt routing and the wrong-result exception

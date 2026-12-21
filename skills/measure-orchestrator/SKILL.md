@@ -59,12 +59,19 @@ incomplete count.
 
 ## Role Order
 
-Run roles in this order. Strategy, Mid, and Jr are sequential. Review A/B/C can run in
-parallel after Jr commits Green work if their write scopes are clear. A remediation
-commit after a review sends the phase back to Review A/B/C on the new HEAD. Adversarial
-testing and UX review run on the reviewed HEAD. Phase acceptance runs last, on an
-immutable HEAD. The audit role runs at any point in the cycle (recommended: weekly).
-Final Acceptance must pass before Closeout.
+Run roles in this order. Strategy, Mid, and Jr are sequential. Reviews A, B, and
+C, the adversarial pass, and the UX review (each one that applies) start together
+on the Green HEAD. The orchestrator waits for all of them before it routes any
+finding. Green then gets one brief with all blocking findings. No finding goes to
+Green while another check of that HEAD still runs. The adversarial role commits
+its tests only after the reviews of that HEAD end, or it works in its own
+worktree. A remediation commit after a review sends the phase back to the same
+checks on the new HEAD. Phase acceptance runs last, on an immutable HEAD. The
+audit role runs at any point in the cycle (recommended: weekly). Final Acceptance
+must pass before Closeout.
+
+A phase with security, authorization, data loss, or payment work keeps every
+check. No rule here removes a check for it.
 
 0. `measure-spec-review` (once per track, phase "track setup", before the first `measure-strategy`)
 1. `measure-strategy`
@@ -128,6 +135,9 @@ record-fix round, the review's most common remediation cause.
 For a finding about an input class (shell forms, option forms, character classes), the
 brief carries a table of the class from its reference before Red starts; the fix covers
 the table, not only the one form the reviewer reported.
+
+Split a large Green task (more than about 8 files, or one app) by folder before
+the route pick, one commit for each part.
 
 ## Model Selection
 
@@ -204,7 +214,14 @@ On `PREREQ FAIL`, the orchestrator repairs the record and runs the script again:
 - A result without `audited_head_sha`, or a wrong path or name: ask the role that wrote it to correct its own artifact. Do not edit a result file by hand.
 - A `fail` verdict on HEAD: route the findings to Green, as in Delegation.
 
-Dispatch Phase acceptance (step 9), Final acceptance (step 11), and the adversarial pass (step 7) only after `PREREQ PASS`. Run the script before Review B and Review C on a new HEAD, and put `head`, `phase_base_sha`, and `role_base_sha` from its JSON in the role prompt. Put the script output (the JSON and the last line) in the acceptance prompt. The acceptance role does not check binding by hand. It judges the work.
+Dispatch Phase acceptance (step 9) and Final acceptance (step 11) only after
+`PREREQ PASS`.
+The adversarial pass starts with the reviews and needs
+no prerequisite result. Run the script before Review B and Review C on a new
+HEAD, and put `head`, `phase_base_sha`, and `role_base_sha` from its JSON in the
+role prompt. Put the script output (the JSON and the last line) in the
+acceptance prompt. The acceptance role does not check binding by hand. It judges
+the work.
 
 ## Contracts
 
