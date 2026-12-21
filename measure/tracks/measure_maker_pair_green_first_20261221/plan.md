@@ -4,7 +4,7 @@ Status: planned, created 2026-12-21 (PM card, P0).
 
 Source: PM card, 2026-12-21 05:45 ICT.
 
-Branch rule: base commit `920b6a6eb471f117c6b4bae2bef62c97abe5ba34` is the tip of `main` when this card rebased on 2026-12-21. The trial side b track is closed and installed. That track rewrote the same prompt lines, and this card rebased on main after its closeout. All work runs on branch `measure/maker_pair_green_first_20261221` in the worktree `/home/daniebo/Desktop/measure-wt-maker-pair`. Main moves only after final acceptance and closeout. The rollout uses dated backups like the trial rollout card. The light card `measure_maker_pair_green_first_rollout_20261221` holds install and first live use.
+Branch rule: base commit `920b6a6eb471f117c6b4bae2bef62c97abe5ba34` is the tip of `main` when this card rebased on 2026-12-21. The trial side b track is closed and installed. That track rewrote the same prompt lines, and this card rebased on main after its closeout. The spec and plan are on main from 2026-12-21 (PM order, 15:45). Implementation (Red, Green, closeout) still runs on branch `measure/maker_pair_green_first_20261221` in the worktree `/home/daniebo/Desktop/measure-wt-maker-pair`, which rebases on main. Main takes the implementation only after final acceptance and closeout. The rollout uses dated backups like the trial rollout card. The light card `measure_maker_pair_green_first_rollout_20261221` holds install and first live use.
 
 ## Phase 1: Green-first maker pair
 

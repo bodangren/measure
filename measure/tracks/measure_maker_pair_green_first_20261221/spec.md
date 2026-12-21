@@ -62,6 +62,8 @@ This track's own Red and Green follow the new rule by hand: the orchestrator run
 
 Done-when (PM): after the rollout, the next Red pick of any track in this repo carries `--not-family` with the route of a Green dry run made before it, and the next Green spawn's family differs from the shipped Red family. Rollout Task 1.4 records both pick lines and the families.
 
+- Track done-when (PM, 2026-12-21 15:45): a live Green run picks a Claude route first, and the Red pick of the same pair excludes the Claude family. The evidence is the ledger run ids of the Green dry run, the Red pick, and the real Green pick.
+
 The PM aim is that Claude goes to Green. The PM measures this expected effect from ra-quota records (share of maker picks with `--not-family claude`). It is not a gate.
 
 Each FR has a recorded result in `plan.md`. Final acceptance passes at one HEAD. Closeout archives the track.
