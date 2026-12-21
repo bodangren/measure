@@ -1,0 +1,36 @@
+Review C re-review (post-remediation) for measure_maker_pair_green_first_20261221 Phase 1.
+Route: opencode/iceman-free. ra-quota run_id: 14206.
+Worktree: /home/daniebo/Desktop/measure-wt-maker-pair (branch measure/maker_pair_green_first_20261221).
+Phase base: 9e01978ec62d8ad4f822747ff68982e7ca5d20f0. Audited HEAD: f3c815c8b3938c57d83af0fb564f14b812086645.
+
+Scope checked:
+- agents/measure-orchestrator.md rule 2 maker-pair block and Duels are live line.
+- skills/measure-orchestrator/SKILL.md presence in range (not changed by remediation).
+- Previous review F1 (bf5e7ea review-c-bf5e7ea.json).
+
+Commands/evidence:
+- git rev-parse HEAD => f3c815c8b3938c57d83af0fb564f14b812086645 (before audit and before verdict).
+- git show --name-only 090a8ac => agents/measure-orchestrator.md only.
+- git diff --unified=3 9e01978..f3c815c -- agents/measure-orchestrator.md => only rule-2 maker pair block added and Duels-line rule-2 clause appended.
+- /home/daniebo/Desktop/advantage-pr/scripts/jobs/duel exists (-rwxrwxr-x). `duel --help` usage accepts: pick <role> [--checked-by gate|test|none] [--not-family F ...] [--dry-run] [--tag TEXT] [--task TEXT] ... [--json].
+- Byte check: four Duels-line duel pick commands (red/green/small/record) identical between 9e01978 and f3c815c; Duels line differs only by appended sentence "For `red` and `green`, rule 2 applies: run the Green dry run before the Red pick."
+- Dry run (read-only): ra-quota pick green --json --dry-run --tag "measure_maker_pair_green_first_20261221 P1" --task "Review C re-review dry-run shape check after F1 remediation." => exit 0, run_id null, duel null.
+
+Finding disposition:
+- F1 withdrawn: fixed by 090a8ac; both rule 2 commands now use full path ~/Desktop/advantage-pr/scripts/jobs/duel and flags are accepted by duel usage.
+- F2/F3/F4: remain in plan Follow-up (not in Phase 1); not raised as blockers (PM rule).
+
+Verdict: PASS (no blocking findings).
+
+MEASURE_AGENT_RESULT
+role: review-c
+status: complete
+track: measure_maker_pair_green_first_20261221
+phase: Phase 1: Green-first maker pair
+commits: none
+tests_run: ra-quota pick green --json --dry-run (heavy-run.sh) => exit 0, run_id null, duel null (pass)
+files_changed: measure/runs/measure_maker_pair_green_first_20261221/review-c-f3c815c.json; measure/runs/measure_maker_pair_green_first_20261221/review-c-f3c815c.log
+plan_updates: none
+known_failures: none
+handoff: run_id 14206. F1 fixed and withdrawn (090a8ac added full duel path at agents/measure-orchestrator.md:224,227). F2/F3/F4 remain deferred in plan Follow-up; not re-raised. No new blocker found.
+END_MEASURE_AGENT_RESULT

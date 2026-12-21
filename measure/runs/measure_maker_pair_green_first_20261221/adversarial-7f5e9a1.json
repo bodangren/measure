@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "status": "pass",
+  "summary": "The green-first prompt on the audited HEAD is correct; four semantic gaps in the base contract test were found by mutation and closed by a new adversarial test; no product defect was exposed.",
+  "blocking_findings": [],
+  "nonblocking_findings": [],
+  "evidence": [
+    "Base test tests/dsh/test-maker-pair-green-first.sh on 7f5e9a1: 16 checks, PASS=16 FAIL=0, exit 0",
+    "New test tests/dsh/test-maker-pair-green-first-adversarial.sh on 7f5e9a1: 10 checks, PASS=10 FAIL=0, exit 0",
+    "Mutation harness /tmp/opencode/adv_harness.py: Before-to-After, Duels-line order reversed, SKILL dry-run-route-to-Red-route, and spawn-from-dry-run each kept BASE at 16/16 and failed one ADV check",
+    "Listed should-catch mutations: dry run after Red pick fails (b); --dry-run dropped fails (a) and (b); Green pick excludes dry-run route fails (d); dry run allowed to spawn fails (e)",
+    "Full duel path reverted to bare duel keeps BASE and ADV green and does not change green-first meaning, so no check was added",
+    "PREREQ PASS at f3c815c with exact binding for review-a, review-b, and review-c"
+  ],
+  "commands": [
+    "bash tests/dsh/test-maker-pair-green-first.sh (exit 0, PASS=16 FAIL=0)",
+    "bash tests/dsh/test-maker-pair-green-first-adversarial.sh (exit 0, PASS=10 FAIL=0)",
+    "python3 /tmp/opencode/adv_harness.py (nine mutations classified)",
+    "python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_prereq.py --repo . --track measure_maker_pair_green_first_20261221 --phase 'Phase 1: Green-first maker pair' --head f3c815c8b3938c57d83af0fb564f14b812086645 --phase-base 9e01978ec62d8ad4f822747ff68982e7ca5d20f0 --for adversarial (PREREQ PASS)",
+    "heavy-run.sh -c 'bash tests/spec_review_gate/run.sh && node --test plugins/dsh-measure-guard/tests/*.test.js' (exit 0, 393 pass)"
+  ],
+  "changed_files": [
+    "tests/dsh/test-maker-pair-green-first-adversarial.sh"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "none",
+  "confidence": "high",
+  "role": "adversarial-testing",
+  "track": "measure_maker_pair_green_first_20261221",
+  "phase": "Phase 1: Green-first maker pair",
+  "baseline_sha": "f3c815c8b3938c57d83af0fb564f14b812086645",
+  "audited_head_sha": "7f5e9a1332767ae8b3be8971175392abdd340fc0",
+  "route": "opencode-go/hy4-flash#high",
+  "ratings": [
+    {"axis": "correctness", "score": 5, "evidence": "agents/measure-orchestrator.md:220-228 and skills/measure-orchestrator/SKILL.md:155 carry the dry run before the Red pick; base test passes 16/16 on 7f5e9a1"},
+    {"axis": "test_meaning", "score": 4, "evidence": "Mutation harness shows four base-test semantic gaps now caught by tests/dsh/test-maker-pair-green-first-adversarial.sh checks ADV-1 through ADV-4"},
+    {"axis": "scope_discipline", "score": 5, "evidence": "Only tests/dsh/test-maker-pair-green-first-adversarial.sh was added in commit 7f5e9a1; no product file was edited"},
+    {"axis": "evidence_quality", "score": 5, "evidence": "Each finding maps to a harness exit code and a named check line"}
+  ]
+}

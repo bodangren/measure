@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "role": "review-a",
+  "track": "measure_maker_pair_green_first_20261221",
+  "phase": "Phase 1: Green-first maker pair",
+  "phase_base_sha": "9e01978ec62d8ad4f822747ff68982e7ca5d20f0",
+  "role_base_sha": "f3c815c8b3938c57d83af0fb564f14b812086645",
+  "baseline_sha": "9e01978ec62d8ad4f822747ff68982e7ca5d20f0",
+  "audited_head_sha": "f3c815c8b3938c57d83af0fb564f14b812086645",
+  "status": "pass",
+  "summary": "Phase diff 9e01978..f3c815c satisfies FR-1 to FR-4. Rule 2 keeps the base rule 2 block as an exact prefix (1307 to 2735 chars) and adds the Green-first maker pair order; the Duels line keeps the base prefix and appends only the rule-2 clause; the four Duels-line duel pick commands are byte equal to 9e01978. Remediation 090a8ac changed only the two rule-2 duel pick paths to full ~/Desktop/advantage-pr/scripts/jobs/duel form; f3c815c changed only plan.md. The new test checks (a)-(g) match FR-3 anchors and claims, and GREEN_TEST_COMMAND plus caller tests pass. Prior Review A nonblocking log-pointer nits are withdrawn because the plan follow-up list records them as deferred.",
+  "blocking_findings": [],
+  "nonblocking_findings": [],
+  "evidence": [
+    "HEAD confirmed before audit and before verdict: f3c815c8b3938c57d83af0fb564f14b812086645 on measure/maker_pair_green_first_20261221.",
+    "Diff 9e01978..f3c815c touches only agents/measure-orchestrator.md, skills/measure-orchestrator/SKILL.md, tests/dsh/test-maker-pair-green-first.sh, measure/tracks/measure_maker_pair_green_first_20261221/plan.md.",
+    "FR-1/FR-2 (prompt): rule 2 base block is exact prefix of head rule 2 block. Added tail adds Green dry run before Red pick (ra-quota pick green --json --dry-run with --tag and --task), dry-run-not-a-pick sentence, never-opens-a-duel/never-spawns-a-side sentence, no duel pick --dry-run for plan sentence, Red pick with checked-by test and --not-family the dry-run route, second list and trial list note, real Green pick with --not-family the Red route and real pick decides, and shipped Red side only after two-sided Red duel exclusion. Duels line appends only: For `red` and `green`, rule 2 applies: run the Green dry run before the Red pick.",
+    "FR-1 command form: rule 2 Red and Green picks use full path ~/Desktop/advantage-pr/scripts/jobs/duel (commit 090a8ac). Dry run uses ra-quota pick (not duel pick) as required.",
+    "FR-3 (test): tests/dsh/test-maker-pair-green-first.sh defines checks (a)-(g) on named anchors MODEL_SEL/RULE2/DUELS/SKILL_BULLET with flattened text and code-span matchers, plus 6 sanity checks and 3 controls (b-ctl,c-ctl,d-ctl). Checks map to FR-3 (a)-(g): (a) dry-run command+tag+task+dry-run sentence+no duel pick --dry-run; (b) dry run before Red pick and duels line refers to rule 2; (c) Red pick checked-by test + --not-family dry-run route + second/trial list; (d) real Green pick checked-by test + --not-family Red route and real pick decides; (e) never opens a duel and never spawns a side; (f) SKILL bullet names --dry-run, green, --not-family; (g) shipped Red side only in one sentence.",
+    "FR-4: git diff --quiet 961e2bab425fc0b48a1540014d792a9df2cf4c54 -- skills/measure-orchestrator/scripts/measure_exclusions.py exited 0 (unchanged).",
+    "Remediation scope: 090a8ac changed only agents/measure-orchestrator.md (two rule-2 duel path lines). f3c815c changed only measure/tracks/measure_maker_pair_green_first_20261221/plan.md. No other files changed by remediation commits.",
+    "GREEN_TEST_COMMAND via heavy-run.sh exit 0: test-maker-pair-green-first.sh Total 16 checks PASS=16 FAIL=0; tests/dsh/run.sh summary 19 passed, 0 failed (includes test-maker-pair-green-first.sh PASS=16 FAIL=0); tests/spec_review_gate/run.sh 28 suites PASS=28, FAIL=0; bun test plugins/opencode-measure-guard/tests/context.test.ts 9 pass, 0 fail; measure_exclusions.py diff quiet against 961e2bab.",
+    "Caller tests: tests/dsh/test-trial-side-b-prompt-fixes.sh Total 32 checks PASS=32, FAIL=0; tests/dsh/test-trial-side-b-prompts.sh Total 28 checks PASS=28, FAIL=0 (both in dsh run). opencode-measure-guard context.test.ts 9 pass, 0 fail.",
+    "A4/A3/A5: test has anchor sanity checks and b-ctl/c-ctl/d-ctl controls (falsifiable matchers); test prints labeled Total/ PASS/FAIL counts; plan evidence uses labeled counts and command exits. Prior review-a-bf5e7ea.json recorded per-check mutations and missing-deliverable fixture; test file unchanged since 35dee44/d806d96.",
+    "F1 withdrawn: plan.md still names green-d806d96.log but this is recorded in Follow-up (not in Phase 1) as accepted deferred Review A nit; not a blocker.",
+    "F2 withdrawn: plan.md still names red-35dee44.log but this is recorded in Follow-up (not in Phase 1) as accepted deferred Review A nit; not a blocker."
+  ],
+  "commands": [
+    "git -C /home/daniebo/Desktop/measure-wt-maker-pair rev-parse HEAD",
+    "git -C /home/daniebo/Desktop/measure-wt-maker-pair branch --show-current",
+    "git diff --name-only 9e01978ec62d8ad4f822747ff68982e7ca5d20f0..f3c815c8b3938c57d83af0fb564f14b812086645",
+    "git log --oneline 9e01978ec62d8ad4f822747ff68982e7ca5d20f0..f3c815c8b3938c57d83af0fb564f14b812086645",
+    "git diff 9e01978..f3c815c -- agents/measure-orchestrator.md skills/measure-orchestrator/SKILL.md tests/dsh/test-maker-pair-green-first.sh measure/tracks/.../plan.md",
+    "python prefix check: rule 2 BASE_PREFIX_OF_HEAD True (1307 to 2735), duels line prefix True with only rule-2 clause appended",
+    "git show --name-only 090a8ac; git show --unified=5 090a8ac -- agents/measure-orchestrator.md",
+    "git show --name-only f3c815c",
+    "git diff --quiet 961e2bab425fc0b48a1540014d792a9df2cf4c54 -- skills/measure-orchestrator/scripts/measure_exclusions.py",
+    "heavy-run.sh -c \"bash tests/dsh/test-trial-side-b-prompt-fixes.sh\" (PASS=32 FAIL=0)",
+    "heavy-run.sh -c \"rc=0; bash tests/dsh/test-maker-pair-green-first.sh || rc=1; bash tests/dsh/run.sh || rc=1; bash tests/spec_review_gate/run.sh || rc=1; (cd plugins/opencode-measure-guard && bun test tests/context.test.ts) || rc=1; git diff --quiet 961e2bab425fc0b48a1540014d792a9df2cf4c54 -- skills/measure-orchestrator/scripts/measure_exclusions.py || rc=1; exit $rc\" (exit 0)"
+  ],
+  "changed_files": [
+    "agents/measure-orchestrator.md",
+    "skills/measure-orchestrator/SKILL.md",
+    "tests/dsh/test-maker-pair-green-first.sh",
+    "measure/tracks/measure_maker_pair_green_first_20261221/plan.md"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "none",
+  "confidence": "high",
+  "route": "opencode/iceman-free",
+  "ratings": [
+    {
+      "axis": "correctness",
+      "score": 5,
+      "evidence": "FR-1..FR-4 hold: rule 2 and Duels line keep base prefixes with only the specified additions (agents/measure-orchestrator.md lines 220-228,236) and GREEN_TEST_COMMAND exited 0."
+    },
+    {
+      "axis": "test_meaning",
+      "score": 5,
+      "evidence": "test-maker-pair-green-first.sh covers (a)-(g) with named anchors, sanity checks, and b-ctl/c-ctl/d-ctl controls; it reports Total 16 checks PASS=16 FAIL=0 at HEAD."
+    },
+    {
+      "axis": "scope_discipline",
+      "score": 5,
+      "evidence": "git diff --name-only 9e01978..f3c815c lists only the two prompt files, the new test, and plan.md; measure_exclusions.py diff against 961e2bab is empty."
+    },
+    {
+      "axis": "evidence_quality",
+      "score": 5,
+      "evidence": "Result records HEAD, prefix checks, remediation commit scope, and command exits including GREEN_TEST_COMMAND exit 0 and caller totals (32/32, 28/28, 9 pass)."
+    }
+  ]
+}

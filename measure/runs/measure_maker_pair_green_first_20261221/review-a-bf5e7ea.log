@@ -1,0 +1,62 @@
+# Review A (correctness) - measure_maker_pair_green_first_20261221
+
+Scope:
+Worktree /home/daniebo/Desktop/measure-wt-maker-pair (branch measure/maker_pair_green_first_20261221).
+Audited HEAD bf5e7ea6ab8ae1040a80837ed92082cdc1556723.
+Phase base 9e01978ec62d8ad4f822747ff68982e7ca5d20f0.
+Commits reviewed 35dee44, 6af1bc8, d806d96, 5ac2d64, bf5e7ea.
+
+FR checks:
+FR-1 passes. The prompt holds the Green dry run command, the dry-run-not-a-pick sentence, the duel pick --dry-run ban, the Red pick with --checked-by test and --not-family with the dry-run route, the second list and trial list note, the real Green pick with --not-family with the Red route and the real pick decides sentence, and the shipped Red side only sentence.
+FR-2 passes. The real Green pick keeps --not-family with the Red route and the real pick decides sentence.
+FR-3 passes. The test covers checks (a) to (g), the sanity checks, and the controls.
+FR-4 passes. measure_exclusions.py is unchanged.
+
+Rule 2 meaning:
+The base rule 2 block is a prefix of the head rule 2 block.
+The Duels line keeps its base text as a prefix.
+Only one clause is appended to the Duels line.
+The four Duels-line duel pick commands are byte equal to 9e01978.
+The SKILL.md bullet keeps its base text as a prefix.
+
+Test evidence:
+At HEAD the test gives Total 16 checks PASS=16 FAIL=0 and exit 0.
+On the base prompt the test gives Total 16 checks PASS=9 FAIL=7 and exit 1.
+Checks (a) to (g) fail on the base prompt.
+The six sanity checks and the three controls pass on the base prompt.
+Mutation m_a flips check (a).
+Mutation m_b flips check (b).
+Mutation m_c flips check (c).
+Mutation m_d flips check (d).
+Mutation m_e flips check (e).
+Mutation m_f flips check (f).
+Mutation m_g flips check (g).
+The missing-deliverable fixture fails the sanity MODEL_SEL, RULE2, DUELS checks and checks (a), (b), (c), (d), (e), (g).
+
+Callers:
+tests/dsh/test-trial-side-b-prompt-fixes.sh gives Total 32 checks PASS=32, FAIL=0.
+tests/dsh/test-trial-side-b-prompts.sh gives Total 28 checks PASS=28, FAIL=0.
+bun test tests/context.test.ts gives 9 pass, 0 fail.
+
+GREEN_TEST_COMMAND exits 0.
+tests/dsh/run.sh gives summary 19 passed, 0 failed.
+tests/spec_review_gate/run.sh gives 28 suites PASS=28, FAIL=0.
+
+Findings:
+F1: plan.md Task 1.2 references green-d806d96.log, but commit 5ac2d64 force-added that log and commit bf5e7ea removed it from the index; the file is absent on disk.
+F2: plan.md Task 1.1 references red-35dee44.log, but the file does not exist.
+
+MEASURE_AGENT_RESULT
+run_id: 13981
+role: measure-review-a-correctness
+status: pass
+track: measure_maker_pair_green_first_20261221
+phase: Phase 1: Green-first maker pair
+baseline_sha: 9e01978ec62d8ad4f822747ff68982e7ca5d20f0
+commits: 35dee44, 6af1bc8, d806d96, 5ac2d64, bf5e7ea
+tests_run: GREEN_TEST_COMMAND via heavy-run.sh exits 0: new test Total 16 checks PASS=16 FAIL=0; tests/dsh/run.sh summary 19 passed, 0 failed; tests/spec_review_gate/run.sh 28 suites PASS=28, FAIL=0; bun test tests/context.test.ts 9 pass, 0 fail; git diff --quiet 961e2ba -- measure_exclusions.py clean.
+files: agents/measure-orchestrator.md, skills/measure-orchestrator/SKILL.md, tests/dsh/test-maker-pair-green-first.sh, measure/tracks/measure_maker_pair_green_first_20261221/plan.md
+plan_updates: audit only
+known_failures: none
+handoff: PASS. FR-1 to FR-4 satisfied. Two nonblocking plan evidence findings for red-35dee44.log and green-d806d96.log.
+END_MEASURE_AGENT_RESULT

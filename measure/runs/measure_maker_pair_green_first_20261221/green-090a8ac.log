@@ -1,0 +1,16 @@
+MEASURE_AGENT_RESULT
+role: jr-green
+status: pass
+track: measure_maker_pair_green_first_20261221
+phase: Phase 1: Green-first maker pair
+phase_base_sha: 9e01978ec62d8ad4f822747ff68982e7ca5d20f0
+role_base_sha: bf5e7ea6ab8ae1040a80837ed92082cdc1556723
+implementation_commit: 090a8ac
+ra_quota_run_id: 14132
+red_model: deepseek/deepseek-flash#high (run 13931)
+tasks: 1.1 [x]; 1.2 [x] (remediation r1 evidence added); 1.3 [b] (deferred:closeout-steward)
+finding: Review C F1 fixed: full path duel on rule 2 Red and Green picks; Duels-line picks byte equal to 9e01978
+green_test_command: exit 0; tests/dsh/test-maker-pair-green-first.sh PASS=16 FAIL=0
+new_files: none
+follow_up: F2, F3, F4, Review A nit, prereq note recorded in plan.md under "Follow-up (not in Phase 1)"
+END_MEASURE_AGENT_RESULT

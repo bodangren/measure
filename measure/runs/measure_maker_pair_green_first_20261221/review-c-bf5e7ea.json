@@ -1,0 +1,79 @@
+{
+  "schema_version": 1,
+  "role": "review-c",
+  "track": "measure_maker_pair_green_first_20261221",
+  "phase": "Phase 1: Green-first maker pair",
+  "phase_base_sha": "9e01978ec62d8ad4f822747ff68982e7ca5d20f0",
+  "role_base_sha": "bf5e7ea6ab8ae1040a80837ed92082cdc1556723",
+  "baseline_sha": "9e01978ec62d8ad4f822747ff68982e7ca5d20f0",
+  "audited_head_sha": "bf5e7ea6ab8ae1040a80837ed92082cdc1556723",
+  "contract_applicability": "applicable",
+  "route": "deepseek/deepseek-flash#high",
+  "status": "fail",
+  "summary": "Phase 1 fails Review C on one blocking command-contract defect. agents/measure-orchestrator.md:224 and :227 give the new Red and Green picks as bare `duel pick ...` commands. `duel` is not on PATH (exit 127), so the new steps are not copyable as written; the prompt and coder-orchestrator.md use the full path everywhere else. The dry-run rule itself is sound: the real `ra-quota pick green --json --dry-run` prints run_id null and duel null, writes no run or duel row, and the new text says a dry run never opens a duel. The prompt order, the --not-family flow, the shipped-Red-side clause, and the live ledger evidence (dry run claude-agent/haiku with run_id null, Red run 13931 with --not-family claude-agent/haiku, Green run 13944 with --not-family deepseek/deepseek-flash#high) hold. Three nonblocking findings cover the undefined dry-run no-route/WAIT path, incomplete SKILL/command text, and the live installed-copy drift. Tests: tests/dsh/test-maker-pair-green-first.sh 16/16 and tests/dsh/run.sh 19/0 pass.",
+  "blocking_findings": [
+    "F1 [Blocker] review-c: agents/measure-orchestrator.md:224 and :227 write the new Red and Green picks as bare `duel pick red ...` and `duel pick green ...`. `duel` is not on PATH (`command -v duel` exits 1; running the command prints `duel: command not found`, exit 127), and the agent shell allowlist matches only `*/scripts/jobs/duel pick *`. Every existing maker pick in this prompt and in agents/coder-orchestrator.md:72 uses `~/Desktop/advantage-pr/scripts/jobs/duel pick ...`. As written, the new Red and Green steps fail before the pick runs. Use the full path in both commands. Rationale: the prompt is the orchestrator interface, and test-strategy.md section 1 states that Review C checks that each command is complete and copyable."
+  ],
+  "nonblocking_findings": [
+    "F2 [Major] review-c: Rule 2 at agents/measure-orchestrator.md:220-228 does not say what the orchestrator does when the Green dry run exits 3 with no GO route (a WAIT or UNKNOWN plan) or exits 2 for a bad value. `ra-quota pick` prints nothing and exits 3 when no route is GO. Rule 3 says `If the pick exits with no route`, but the new text defines the dry run as `a plan, not a pick`, so rule 3 does not clearly apply and the Red pick has no dry-run route for `--not-family`. HOLD (exit 4) is covered by the generic hold paragraph. test-strategy.md section 8 records this gap and says report only; the spec does not define the next step. Rationale: an error path in the new flow is undefined; for example, report the role to the PM and do not pick Red without the exclusion, or state that the Red pick runs with the remaining exclusions.",
+    "F3 [Major] review-c: The new command examples are incomplete beyond the path. agents/measure-orchestrator.md:224 and :227 omit `--tag \"<track_id> P<n>\"`, which rule 2 requires on every pick and the dry-run command at line 221 includes. skills/measure-orchestrator/SKILL.md:155 gives the dry run as `ra-quota pick green --json --dry-run` with no `--tag` or `--task`, and says to pick Red `as well as the EXCLUDE line`; measure_exclusions.py accepts only `--for phase-acceptance|final-acceptance|review-a|review-b|review-c|adversarial` (`--for red` exits 2), so no EXCLUDE line exists for a Red pick (test-strategy.md section 6 says `plus the EXCLUDE: line if one applies`). Rule 2 has the complete commands and the correct wording `Add any other exclusion of this rule to that pick`. Rationale: SKILL.md is loaded as source of truth; a literal reader cannot produce the named EXCLUDE line and can drop the mandatory tag.",
+    "F4 [Nit] review-c: Installed copy check. `bin/install-measure-skill --ref measure/maker_pair_green_first_20261221 --check` exits 1 and names `different ~/.agents/agents/measure-orchestrator.md` and `local-edit ~/.config/opencode/agents/measure-orchestrator.md` (with the other drift files). The live ~/.config prompt (16:41) holds two paragraphs absent from main 961e2ba and from the branch: the side-b-mandatory sentence (PM, 2026-12-21) and Daniel's `deepseek/deepseek-flash` allowance. Rollout Task 1.3 copies repo prompts over installer-kept prompts and would drop them. The installed copies do not contradict the green-first rule (they carry the old Duels line and no dry-run rule); rollout Tasks 1.1 to 1.3 and measure_install_drift_20261220 own the reconciliation. Rationale: record the two live paragraphs before the copy step."
+  ],
+  "evidence": [
+    "Provenance: phase_base_sha 9e01978ec62d8ad4f822747ff68982e7ca5d20f0, role_base_sha and audited_head_sha bf5e7ea6ab8ae1040a80837ed92082cdc1556723; `git rev-parse HEAD` equals bf5e7ea before and after the audit; worktree clean (`git status --short` empty).",
+    "Scope: `git diff --name-only 9e01978..bf5e7ea` lists agents/measure-orchestrator.md, skills/measure-orchestrator/SKILL.md, tests/dsh/test-maker-pair-green-first.sh, measure/tracks/measure_maker_pair_green_first_20261221/plan.md. agents/coder-orchestrator.md and skills/measure-orchestrator/scripts/measure_exclusions.py are unchanged.",
+    "Contract applicability: applicable. test-strategy.md section 1 says Review C applies (the prompt is the interface) and names rule 2, the Duels line, and the SKILL.md bullet.",
+    "Dry-run command ran read-only: `/home/daniebo/Desktop/advantage-pr/scripts/jobs/ra-quota pick green --json --dry-run --tag \"measure_maker_pair_green_first_20261221 P1\" --task \"...\"` exited 0 and printed {\"route\": \"opencode-go/muse-ember-1.1#high\", \"run_id\": null, ..., \"duel\": null}. `bash -c 'duel pick red ...'` prints `duel: command not found` and exits 127. The --dry-run forms of `duel pick red` and `duel pick green` parsed and exited 0; they printed run_id null and a dry_run/decision object.",
+    "No ledger side effect from the dry runs: the pick-refusals log holds the dry green (10:56 UTC) and dry red (10:56:47 UTC) entries with \"dry\": true; no new outcomes run row and no new duel row appeared for them (runs at 10:55 are the review-a picks 13981/13982; next rows at 11:00 are other sessions).",
+    "Tool source agreement: ra-quota lines 8624-8661 set `duel = None if dry_run else duel_hook(...)` and `run_id = None` when dry_run; duel lines 1061, 1122-1138 pass the `--not-family` filters to the first pick, `pick --all` (eligible list), and `pick --trial-list` (trial list). `duel` at /home/daniebo/Desktop/advantage-pr/scripts/jobs/duel is not installed as `duel` on PATH (`command -v duel` exit 1); `ra-quota` is a wrapper at ~/.local/bin/ra-quota.",
+    "Rule-2 text checks: dry-run command at agents/measure-orchestrator.md:221 has --json, --dry-run, --tag, --task; order is dry run line 221 before Red pick line 224; Red pick has --checked-by test and --not-family <the dry-run route>; Green pick line 227 has --checked-by test and --not-family <the Red route>; lines 222, 225-228 hold the never-duel, second-list/trial-list, real-pick-decides, and shipped-Red-side sentences; Duels line 236 ends with the rule 2 clause.",
+    "Placeholders: `<track_id> P<n>` matches the existing tag example in rule 2; the three `FIRST 300 CHARACTERS OF ...` values name the planned Green, Red, and Green briefs; `<the dry-run route>` and `<the Red route>` name the route strings from the dry run and the shipped Red side.",
+    "Live ledger evidence from the track: pick-refusals rows at 2026-12-21T09:35:34Z green dry (dry true, no not_family), 09:35:42Z red not_family ['claude-agent/haiku'], 09:58:18Z green not_family ['deepseek/deepseek-flash#high']; outcomes runs 13931 red deepseek/deepseek-flash#high and 13944 green claude-agent/haiku with tag measure_maker_pair_green_first_20261221 P1; duel rows d-13931 (a deepseek/deepseek-flash#high, b openkodo/beam-1.0-contributor#high, shipped a) and d-13944 (a claude-agent/haiku, b openkodo/beam-1.0-contributor#high, shipped a).",
+    "Installed copies: `bin/install-measure-skill --ref measure/maker_pair_green_first_20261221 --check` exits 1; ~/.config/opencode/agents/measure-orchestrator.md differs from the branch only in the two live-only paragraphs plus the branch's new lines, and ~/.agents/agents/measure-orchestrator.md differs from the branch only in the branch's new lines. agents/coder-orchestrator.md has no Red/Green order rule (step 7's `--not-family <the failed route>` is a separate failed-coder rule), so it is not contradicted.",
+    "Tests through heavy-run.sh: `bash tests/dsh/test-maker-pair-green-first.sh` exited 0 with `=== Total: 16 checks (PASS=16, FAIL=0) ===`; `bash tests/dsh/run.sh` exited 0 with `== summary: 19 passed, 0 failed ==`."
+  ],
+  "commands": [
+    "git -C /home/daniebo/Desktop/measure-wt-maker-pair rev-parse HEAD => bf5e7ea6ab8ae1040a80837ed92082cdc1556723 (pass)",
+    "git -C /home/daniebo/Desktop/measure-wt-maker-pair diff --name-only 9e01978..bf5e7ea => four planned files (pass)",
+    "/home/daniebo/Desktop/advantage-pr/scripts/jobs/ra-quota pick green --json --dry-run --tag \"measure_maker_pair_green_first_20261221 P1\" --task \"Review C dry-run command shape check for the green-first maker pair prompt.\" => exit 0, run_id null, duel null (pass)",
+    "/home/daniebo/Desktop/advantage-pr/scripts/jobs/duel pick red --json --checked-by test --dry-run --task \"Review C dry-run shape check for the Red pick of the green-first maker pair.\" --not-family opencode-go/muse-ember-1.1#high => exit 0, run_id null (pass)",
+    "bash -c 'duel pick red --json --checked-by test --task \"probe\" --not-family claude' => duel: command not found, exit 127 (fail: F1)",
+    "/home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_exclusions.py --repo . --track measure_maker_pair_green_first_20261221 --phase \"Phase 1\" --for red => exit 2, invalid choice (fail: F3)",
+    "/home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/Desktop/measure-wt-maker-pair && bash tests/dsh/test-maker-pair-green-first.sh\" => exit 0, Total 16 checks PASS=16 FAIL=0 (pass)",
+    "/home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/Desktop/measure-wt-maker-pair && bash tests/dsh/run.sh\" => exit 0, summary 19 passed 0 failed (pass)",
+    "bin/install-measure-skill --ref measure/maker_pair_green_first_20261221 --check => exit 1, names measure-orchestrator.md different/local-edit (observed: F4)",
+    "python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py role-gate --repo /home/daniebo/Desktop/measure-wt-maker-pair --role review-c --track measure_maker_pair_green_first_20261221 --phase \"Phase 1: Green-first maker pair\" --baseline bf5e7ea6ab8ae1040a80837ed92082cdc1556723 --result-file measure/runs/measure_maker_pair_green_first_20261221/review-c-bf5e7ea.json --log-file measure/runs/measure_maker_pair_green_first_20261221/review-c-bf5e7ea.log => FAIL: audit status must be pass, got 'fail'; F1 [Blocker] (fail by design: blocking finding)"
+  ],
+  "changed_files": [
+    "measure/runs/measure_maker_pair_green_first_20261221/review-c-bf5e7ea.json",
+    "measure/runs/measure_maker_pair_green_first_20261221/review-c-bf5e7ea.log"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "retry_implementation",
+  "confidence": "high",
+  "ratings": [
+    {
+      "axis": "correctness",
+      "score": 3,
+      "evidence": "FR-1 to FR-4 are implemented and tests pass 16/16, but agents/measure-orchestrator.md:224,227 use bare `duel pick` commands that exit 127 and rule 2 leaves the dry-run no-route/WAIT path undefined."
+    },
+    {
+      "axis": "test_meaning",
+      "score": 4,
+      "evidence": "bash tests/dsh/test-maker-pair-green-first.sh prints Total: 16 checks (PASS=16, FAIL=0), with checks (a)-(g) plus three controls; no check covers command path or runnability."
+    },
+    {
+      "axis": "scope_discipline",
+      "score": 5,
+      "evidence": "git diff --name-only 9e01978..bf5e7ea lists only the two prompt files, the new test file, and the track plan."
+    },
+    {
+      "axis": "evidence_quality",
+      "score": 4,
+      "evidence": "plan.md and the logs cite commands, shas, and run ids; pick-refusals and outcomes.sqlite confirm dry true at 09:35:34Z, Red run 13931, and Green run 13944."
+    }
+  ]
+}

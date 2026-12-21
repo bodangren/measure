@@ -1,0 +1,48 @@
+Spec review: measure_maker_pair_green_first_20261221
+Round: 2 (light re-check, PM order 15:45)
+Audited HEAD: 961e2bab425fc0b48a1540014d792a9df2cf4c54 (role_base_sha equals HEAD)
+Route: claude-agent/sonnet#xhigh. ra-quota run_id: 13914.
+
+### What this track proposes
+This track changes two prompt files so that the orchestrator runs one Green dry run (ra-quota pick green --json --dry-run) before it picks Red. The Red pick then excludes the family of the Green dry-run route, so Claude goes to Green, the role that runs more. At Green time the orchestrator runs the real checked Green pick with the Red route excluded and spawns only from that pick. A new test file, tests/dsh/test-maker-pair-green-first.sh, holds seven named prompt checks, and a separate rollout card installs the prompts after closeout.
+
+### How the current system works, per this spec
+Today the orchestrator picks Red first, and the Red pick often gives claude-agent/sonnet#high, so Green must exclude the claude family. In 24 hours, 87 of 296 maker picks carried --not-family claude. Rule 2 of agents/measure-orchestrator.md requires different families for Red and Green, and measure_exclusions.py cannot know a planned Green family. A dry run of ra-quota pick creates no run, duel, or shadow row.
+
+### Findings
+- F13 [Major] spec.md Done when, PM bullet of 2026-12-21 15:45: The bullet says the evidence is the ledger run ids of the Green dry run, the Red pick, and the real Green pick. A dry run has no run id and no ledger row: ra-quota pick green --json --dry-run printed run_id null on 2026-12-21, and FR-1 says a dry run is a plan that records nothing. The bullet also does not say whether the Claude route is the dry-run route or the real pick route. Rationale: a done-when needs evidence that can exist, and FR-2 lets the real pick differ from the dry run. Write: the evidence is the route string of the Green dry run and the ledger run ids of the Red pick and the real Green pick; the dry-run route has family claude, and the Red pick carries --not-family with that route. The PM owns the bullet text, so the author can ESCALATE.
+
+Round 1 findings, status at 961e2ba (all closed, no Blocker is open):
+- F1 [Blocker] closed: FR-1 pins the ra-quota dry-run form, bars duel pick --dry-run, and says a dry-run output never opens a duel.
+- F2 [Blocker] closed: one test file, tests/dsh/test-maker-pair-green-first.sh. run.sh globs test-*.sh.
+- F3 [Blocker] closed: install, first use, and cleanup moved to the rollout card. Phase 1 of the track holds Tasks 1.1 to 1.3 only.
+- F4 [Major] closed: Green spawns only from the real checked pick, and the real pick decides.
+- F5 [Major] closed: Red side b stays outside the Green dry-run family, and Green excludes the shipped Red side only.
+- F6 [Major] closed: seven named checks (a) to (g) with tokens. Each check fails on the current prompt, with the note on (d) in the JSON evidence.
+- F7 [Major] closed: rule 2 holds the dry-run step. SKILL.md holds it under ## Model Selection (line 132).
+- F8 [Major] closed: the Done-when has no live-quota route pin.
+- F9 [Nit] closed: the family step is gone.
+- F10 [Nit] closed: the dry-run command carries --tag and --task.
+- F11 [Nit] closed: tracks.md lists the track once.
+- F12 [Nit] closed: the Branch rule states that the pair of this track follows the new rule by hand.
+
+PM done-when bullet (15:45): falsifiable on its main claim (family of the Green dry-run route and the --not-family value of the Red pick). It is existential, so it pins no live-quota route. It does not conflict with the F8 done-when: the F8 clauses are route independent, and the PM bullet is the stricter conjunct. Its evidence sentence needs a run id that a dry run does not have (F13).
+
+Observations, not findings (no effect on Red or Green):
+- Check (d) can pass on the current prompt if Red anchors it on the rule 2 sentence. Red anchors it on a duel pick green command with --not-family to make it fail first.
+- The Red pick command sits on the Duels are live line today. FR-1 places the new Red pick in the rule 2 bullet list, and checks (b) and (c) read it there.
+
+Role gate: run by the orchestrator after this report (spec-review role-gate with --baseline 961e2bab425fc0b48a1540014d792a9df2cf4c54).
+
+MEASURE_AGENT_RESULT
+role: spec-review
+status: pass
+track: measure_maker_pair_green_first_20261221
+phase: track setup
+commits: none
+tests_run: read-only ra-quota pick green --json --dry-run (exit 0, run_id null); bash tests/dsh/test-registry.sh through heavy-run.sh (last 15 lines all [PASS], test exit code not recorded because the pipe ended in tail)
+files_changed: measure/runs/measure_maker_pair_green_first_20261221/spec-review-961e2ba.json, measure/runs/measure_maker_pair_green_first_20261221/spec-review-961e2ba.log
+plan_updates: none
+known_failures: none blocking. 1 Major open: F13 (PM done-when bullet names the ledger run id of a Green dry run, and a dry run has none)
+handoff: ra-quota run_id 13914. F1 to F12 are closed at 961e2ba. Red and Green can start. F13 needs a one-clause edit of the PM bullet (evidence is the dry-run route string plus the run ids of the Red pick and the real Green pick) or a PM decision; it does not stop Red or Green. Retry recommendation none.
+END_MEASURE_AGENT_RESULT

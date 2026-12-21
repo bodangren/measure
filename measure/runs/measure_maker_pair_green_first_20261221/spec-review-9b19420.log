@@ -1,0 +1,46 @@
+Spec review: measure_maker_pair_green_first_20261221
+Round: 1
+Audited HEAD: 9b19420af4169611a33d340b099b94728039d649 (role_base_sha equals HEAD)
+Route: claude-agent/sonnet#xhigh. ra-quota run_id: 13658.
+
+### What this track proposes
+This track changes two prompt files so that the orchestrator picks the Green route first, as a dry run, before it picks Red. Red then gets the Green route as --not-family, so Claude goes to Green, the role that runs more picks. At Green time the orchestrator runs the real Green pick with --not-family set to the Red route, so the independence rule stays the same. A new shell test checks the prompt text, and the changed prompts are installed with dated backups after closeout.
+
+### How the current system works, per this spec
+Today the orchestrator picks Red first, and the Red pick often gives claude-agent/sonnet#high. Green must then exclude the claude family, so 87 of 296 maker picks in 24 hours carried --not-family claude. Rule 2 of agents/measure-orchestrator.md requires different families for Red and Green, and measure_exclusions.py cannot know a planned Green family. Both ra-quota pick and duel pick accept --dry-run, which creates no run, duel, or shadow row.
+
+### Findings
+- F1 [Blocker] FR-1 dry-run command: FR-1 gives two dry-run commands. The ra-quota form prints "duel": null. The duel form prints a non-null duel object (decide: duel: shadow d-0 ... (trial), class: trial) in a dry run. Rationale: the CLI shape is a zero-decision item, and the prompt rule "when duel is not null, spawn side b" can turn that object into a real side b spawn with no row, no run id, and no marker. Pin the ra-quota form and say that a dry-run duel value is never a duel.
+- F2 [Blocker] FR-3 test file location: FR-3 names tests/dsh/test-maker-pair-green-first.sh "or the existing prompt test pattern". Rationale: a file location is a zero-decision item. Name one path.
+- F3 [Blocker] plan.md Phase 1 task order: Tasks 1.3 to 1.5 cannot finish before final acceptance and carry no deferred marker. Rationale: the final-acceptance gate counts them as incomplete. Choose a separate rollout card or [b] deferred tasks.
+- F4 [Major] FR-1 and FR-2 dry run versus real pick: the spec does not say what happens when the real Green pick differs from the dry run. Rationale: the dry run is a plan, and it moved from sonnet#high to haiku in one day.
+- F5 [Major] FR-1 and FR-2 Red duel under the new order: the spec does not record that a Red duel side b keeps the Green exclusion, and it does not name the Red route that Green excludes after a two-sided Red duel.
+- F6 [Major] FR-3 and plan Task 1.1 test cases: no edge cases, a weak check 3, no check for FR-2, SKILL.md, or the dry-run duel rule, and no anchor for "the Red pick".
+- F7 [Major] FR-1 placement in SKILL.md: no section named for SKILL.md, and no line named between rule 2 and the Duels are live line.
+- F8 [Major] Done when and plan Task 1.4 route pin: the Done-when pins claude-agent/sonnet#high, which depends on live quota, and Task 1.4 has no pass condition.
+- F9 [Nit] FR-1 family or route: "Read the family of its route" suggests a second form of --not-family.
+- F10 [Nit] FR-1 dry-run flags: the spec does not say whether the dry run carries --task and --tag.
+- F11 [Nit] Branch rule registry: measure/tracks.md lists this track twice (lines 15 and 19).
+- F12 [Nit] Branch rule order of this track's own pair: the spec does not say that the pair of this track follows the installed prompt.
+
+Full text of each finding: see spec-review-9b19420.json.
+
+Trial pilot interaction (the check the PM asked for):
+- The Green dry run creates no duel only when it uses the ra-quota form. The duel form returns a non-null duel object in a dry run (F1).
+- The real Green pick at Green time keeps --not-family THE_RED_ROUTE under FR-2. The spec does not say that the real pick, not the dry run, is the one to spawn (F4).
+- The Red pick may open a trial duel. The duel tool forwards --not-family to the second list and the trial list, so side b of Red also excludes the Green family. The spec does not record this fact (F5).
+
+Role gate: run by the orchestrator after this report (spec-review role-gate with --baseline 9b19420af4169611a33d340b099b94728039d649).
+
+MEASURE_AGENT_RESULT
+role: spec-review
+status: fail
+track: measure_maker_pair_green_first_20261221
+phase: track setup
+commits: none
+tests_run: read-only dry runs of ra-quota pick and duel pick (exit 0); bash tests/dsh/test-registry.sh through heavy-run.sh (all checks passed; it does not catch the duplicate entry of F11)
+files_changed: measure/runs/measure_maker_pair_green_first_20261221/spec-review-9b19420.json, measure/runs/measure_maker_pair_green_first_20261221/spec-review-9b19420.log
+plan_updates: none
+known_failures: 3 Blockers: F1 FR-1 dry-run command, F2 FR-3 test file location, F3 plan.md Phase 1 task order; 5 Majors F4 to F8; 4 Nits F9 to F12
+handoff: ra-quota run_id 13658. Send F1 to F3 to the user or a build session for a revision of spec.md and plan.md, then run one re-review at the new HEAD. Retry recommendation escalate_human. Suggested fixes: pin the ra-quota pick green --json --dry-run form and say that a dry-run duel value is never a duel; name one test file path; split Tasks 1.3 and 1.4 into a rollout card or mark them deferred.
+END_MEASURE_AGENT_RESULT

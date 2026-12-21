@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "role": "spec-review",
+  "track": "measure_maker_pair_green_first_20261221",
+  "phase": "track setup",
+  "baseline_sha": "961e2bab425fc0b48a1540014d792a9df2cf4c54",
+  "audited_head_sha": "961e2bab425fc0b48a1540014d792a9df2cf4c54",
+  "status": "pass",
+  "summary": "Pass (round 2, light re-check): F1 to F12 of round 1 are closed at 961e2ba, including the 3 Blockers. The new PM done-when bullet of 15:45 is falsifiable on its main claim and does not conflict with the F8 done-when. One new Major, F13, is open: the bullet names the ledger run id of the Green dry run as evidence, and a dry run has no run id. F13 does not stop Red or Green.",
+  "paraphrase": {
+    "proposes": "This track changes two prompt files so that the orchestrator runs one Green dry run (ra-quota pick green --json --dry-run) before it picks Red. The Red pick then excludes the family of the Green dry-run route, so Claude goes to Green, the role that runs more. At Green time the orchestrator runs the real checked Green pick with the Red route excluded and spawns only from that pick. A new test file, tests/dsh/test-maker-pair-green-first.sh, holds seven named prompt checks, and a separate rollout card installs the prompts after closeout.",
+    "current_system": "Today the orchestrator picks Red first, and the Red pick often gives claude-agent/sonnet#high, so Green must exclude the claude family. In 24 hours, 87 of 296 maker picks carried --not-family claude. Rule 2 of agents/measure-orchestrator.md requires different families for Red and Green, and measure_exclusions.py cannot know a planned Green family. A dry run of ra-quota pick creates no run, duel, or shadow row."
+  },
+  "blocking_findings": [],
+  "nonblocking_findings": [
+    "F13 [Major] spec.md Done when, PM bullet of 2026-12-21 15:45: The bullet says the evidence is the ledger run ids of the Green dry run, the Red pick, and the real Green pick. A dry run has no run id and no ledger row: `ra-quota pick green --json --dry-run` printed run_id null on 2026-12-21, and FR-1 says a dry run is a plan that records nothing. The bullet also does not say whether the Claude route is the dry-run route or the real pick route. Rationale: a done-when needs evidence that can exist, and FR-2 lets the real pick differ from the dry run. Write: the evidence is the route string of the Green dry run and the ledger run ids of the Red pick and the real Green pick; the dry-run route has family claude, and the Red pick carries --not-family with that route. The PM owns the bullet text, so the author can ESCALATE."
+  ],
+  "evidence": [
+    "Read the standard at /home/daniebo/.agents/skills/measure/references/spec-review.md and the contracts at /home/daniebo/.agents/skills/measure-orchestrator/references/contracts.md. Read the round 1 result spec-review-9b19420.json (read only, in /home/daniebo/Desktop/measure-wt-maker-pair).",
+    "Read at HEAD 961e2ba: spec.md, plan.md, metadata.json, index.md of the track; plan.md of the rollout card measure_maker_pair_green_first_rollout_20261221; measure/tracks.md; agents/measure-orchestrator.md (rule 2 at lines 207-222 and the Duels are live line 227); skills/measure-orchestrator/SKILL.md (## Model Selection at line 132, measure_exclusions bullet at line 149); tests/dsh/run.sh; measure/tracks/measure_trial_side_b_rollout_20261221/plan.md (Task 1.4).",
+    "F1 closed: FR-1 pins `ra-quota pick green --json --dry-run --tag ... --task ...`, says not to use `duel pick --dry-run`, and says a dry-run output never opens a duel and never spawns a side, even when a duel value is shown. Check (e) tests the sentence.",
+    "F2 closed: FR-3 names one file, tests/dsh/test-maker-pair-green-first.sh. tests/dsh/run.sh globs test-*.sh, so the file needs no run.sh edit. Plan Task 1.1 names the same path.",
+    "F3 closed: plan.md Phase 1 holds Tasks 1.1 to 1.3 (Red, Green, closeout on the branch). Install, first use, and cleanup moved to the rollout card, which has Tasks 1.1 to 1.5 and is listed once in measure/tracks.md. No open task of the track waits for a later event.",
+    "F4 closed: FR-2 says the orchestrator spawns only from the real checked pick with its run_id and duel object, and the real pick decides when its route differs from the dry run. The real pick keeps --not-family THE_RED_ROUTE.",
+    "F5 closed: FR-1 records that the duel tool forwards --not-family to the second list and the trial list, so a Red side b stays outside the Green dry-run family. FR-1 also names the Green exclusion after a two-sided Red duel: the shipped Red side only. This agrees with the exclusion scope in rule 2 (a side whose code did not merge is never excluded).",
+    "F6 closed: FR-3 lists seven named checks (a) to (g). They cover the dry-run command and sentence, the order inside rule 2, the Red pick tokens (--checked-by test, --not-family with the Green dry-run route), the unchanged Green --not-family, the never-a-duel sentence, SKILL.md, and the shipped-Red-side-only exclusion. FR-3 states that each check fails on the current prompt.",
+    "F7 closed: FR-1 names rule 2 of agents/measure-orchestrator.md for the dry-run step, the Duels are live line for one referring clause, and the bullet under ## Model Selection of SKILL.md for the SKILL.md change. Check (f) names the section ## Model Selection, which exists at SKILL.md line 132.",
+    "F8 closed: the Done-when no longer pins claude-agent/sonnet#high. It says the next Red pick carries --not-family with the route of a Green dry run made before it, and the next Green spawn family differs from the shipped Red family. Rollout Task 1.4 records both pick lines and the families. Both conditions stay true when the dry run names a non-claude route.",
+    "F9 closed: the step 'read the family of its route' is gone. FR-1 passes the route string, and the tool skips its whole family.",
+    "F10 closed: the dry-run command carries --tag and --task, as the rule 2 sentence on tags requires for every pick.",
+    "F11 closed: measure/tracks.md lists the track once (line 15). The second Active entry (line 19 in round 1) is the rollout card, a different track.",
+    "F12 closed: the Branch rule says the pair of this track follows the new rule by hand, with the Green dry run before the Red pick. Round 1 suggested the installed order, but the finding asked for one explicit statement. The statement exists. The trial rollout Task 1.4 smoke is not affected: the Red pick stays `duel pick red --checked-by test`, and the duel tool forwards --not-family to the trial list, so a trial duel can still open (round 1 dry run, 2026-12-21).",
+    "PM bullet falsifiable: the claim is checkable from the family of the Green dry-run route and the --not-family value of the Red pick. It is existential (a live Green run), so it does not pin one live-quota route as round 1 F8 did. F8 and the PM bullet do not conflict: the F8 clauses are route independent and the PM bullet is the stricter conjunct that needs a Claude dry-run route. The evidence sentence of the bullet fails on the dry run id (F13).",
+    "Verified read only on 2026-12-21: `ra-quota pick green --json --dry-run --tag 'TRACK P1' --task 'dry run check'` gave route claude-agent/haiku, run_id null, duel null. The ra-quota usage line says a dry run has no run, duel, or shadow row. The only dry-run trace in the source is the refusal log, which records skipped picks and has no run id (ra-quota, refusal log writer with the dry flag).",
+    "Observation, not a finding: check (d) 'the real Green pick keeps --not-family THE_RED_ROUTE' can pass on the current prompt if Red anchors it on the rule 2 sentence 'For Green, add --not-family'. It fails on the current prompt if Red anchors it on a `duel pick green ... --checked-by test ... --not-family` command, which the current Duels are live line lacks. Red resolves this when it writes the test. It does not stop Red.",
+    "Observation, not a finding: the Red pick command of the current prompt sits on the Duels are live line (227), not in rule 2. Checks (b) and (c) read 'the Red pick line' as a line in rule 2. Red and Green follow FR-1, which places the pick in the rule 2 bullet list. It does not stop Red.",
+    "Zoom-out and zero-decision checks for round 2 found no new Blocker. Schema: none. CLI shape: closed (F1, F9, F10). Dependency: none. Edge-case behavior: closed (F4, F5). File location: closed (F2, F7).",
+    "tests/dsh/test-registry.sh ran through heavy-run.sh on measure/tracks.md at HEAD 961e2ba. The last 15 output lines are all [PASS] and none is [FAIL]. The pipe ended in tail, so the exit code of the test itself is not recorded. No finding depends on it."
+  ],
+  "commands": [
+    "git rev-parse HEAD",
+    "/home/daniebo/Desktop/advantage-pr/scripts/jobs/ra-quota pick green --json --dry-run --tag \"TRACK P1\" --task \"dry run check\" (route claude-agent/haiku, run_id null, duel null)",
+    "git merge-base --is-ancestor 920b6a6eb471f117c6b4bae2bef62c97abe5ba34 HEAD (ancestor)",
+    "/home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bash tests/dsh/test-registry.sh\""
+  ],
+  "changed_files": [
+    "measure/runs/measure_maker_pair_green_first_20261221/spec-review-961e2ba.json",
+    "measure/runs/measure_maker_pair_green_first_20261221/spec-review-961e2ba.log"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "none",
+  "confidence": "high"
+}

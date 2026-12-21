@@ -1,0 +1,45 @@
+measure-review-b-security review, track measure_maker_pair_green_first_20261221, phase "Phase 1: Green-first maker pair". ra-quota run_id 14230.
+Worktree: /home/daniebo/Desktop/measure-wt-maker-pair (branch measure/maker_pair_green_first_20261221).
+phase_base_sha: 9e01978ec62d8ad4f822747ff68982e7ca5d20f0.
+role_base_sha / audited_head_sha: f3c815c8b3938c57d83af0fb564f14b812086645 (git rev-parse HEAD confirmed before audit and before verdict; git status --short empty).
+
+Applicability: confirmed not_applicable for the phase product surface.
+- git diff --name-only 9e01978..f3c815c lists only agents/measure-orchestrator.md, skills/measure-orchestrator/SKILL.md, tests/dsh/test-maker-pair-green-first.sh, measure/tracks/measure_maker_pair_green_first_20261221/plan.md.
+- No product source, auth path, secret, user data, API, database, or migration file changes. test-strategy.md:13 states the same reason.
+- Not an empty audit: the added prompt commands and the one new executable test file were probed for the security risks named in the brief.
+
+Risk probes:
+- Dry run writes no ledger row and opens no duel. ra-quota:8881-8926 guards shadow hooks, budget.record/record_pick, duel_hook, and shadow_after_pick with `if not dry_run` and sets `duel = None if dry_run`. heavy-run.sh -c "ra-quota pick green --json --dry-run --tag ... --task ..." exited 0 and printed {"route": "opencode/iceman-free", "run_id": null, ..., "duel": null}. Read-only outcomes.sqlite query: zero rows with the unique tag 'measure_maker_pair_green_first_20261221 P1 review-b-check'.
+- Rule 4 and guard not bypassed. agents/measure-orchestrator.md:220-228 adds maker pair order; :232 rule 4 still requires Daniel's approval for metered pay-per-token models and the stage trial approval for a duel side b; :236 Duels line adds only the rule 2 clause; :242 review duel guard still requires the marker_b line `Duel: d-<id> side b` for a trial route off the approved routes; :227 says to spawn only from the real checked Green pick with its run_id and duel object.
+- Red/Green family exclusion holds. agents/measure-orchestrator.md:224 Red pick `--not-family <the dry-run route>`; duel:998-1021 forwards --not-family to first pick, duel:1115-1127 eligible (ra-quota pick --all), duel:1129-1146 trial (ra-quota pick --trial-list); ra-quota:554-584 resolves the route to a family and ra-quota:6855 skips skip_families. Red side b and trial candidates stay outside the Green dry-run family. :227 Green pick `--not-family <the Red route>`; :228 excludes the shipped Red side only.
+- No secret or user-data leak. No token, key, password, or credential in the diff. agents/measure-orchestrator.md:221 and SKILL.md:155 use quoted --task placeholders. Dry run skips record_pick (ra-quota:8889-8895) and shadow_after_pick (ra-quota:8926); refusal_write (ra-quota:5241-5253) logs role, tag, args, and skips only, not task text; dry-run stdout held no task text.
+- Shell input safe. tests/dsh/test-maker-pair-green-first.sh reads repo files only; no ra-quota or duel invocation (only matcher strings), no eval, no write, rm, or network call; paths and args quoted; has_text uses grep -qF -e "$2"; python_match uses `python3 - "$@" <<'PY'`; bash -n exits 0.
+- A2: not applicable (no draft -> published status flip). A6: measure/tracks.md:15-18 has no resolved security claim; plan.md:20-21 records that pick evidence is not recorded and live proof belongs to rollout Task 1.4.
+
+Prerequisites:
+- review-a-f3c815c.json status pass at f3c815c; review-c-f3c815c.json status pass at f3c815c.
+- measure_prereq.py --for adversarial before this run reported only review-b missing; --for review-b exits 0 PASS.
+- plan.md Follow-up items F2, F3, F4, the log-pointer nit, and the prereq applicability note are accepted deferred; not raised as blockers.
+
+Commands:
+- heavy-run.sh -c "cd /home/daniebo/Desktop/measure-wt-maker-pair && bash tests/dsh/test-maker-pair-green-first.sh && echo TEST_EXIT_OK && git diff --quiet 961e2bab -- skills/measure-orchestrator/scripts/measure_exclusions.py && echo EXCLUSIONS_UNCHANGED" -> PASS=16 FAIL=0, TEST_EXIT_OK, EXCLUSIONS_UNCHANGED.
+- heavy-run.sh -c GREEN_TEST_COMMAND -> tests/dsh/run.sh summary 19 passed 0 failed; spec_review_gate 28 suites PASS=28 FAIL=0; bun test context.test.ts 9 pass 0 fail.
+- heavy-run.sh -c "ra-quota pick green --json --dry-run --tag 'measure_maker_pair_green_first_20261221 P1 review-b-check' --task '...'" -> exit 0, run_id null, duel null.
+- python3 read-only sqlite query of ~/.local/state/ra-quota/outcomes.sqlite -> runs rows with task_tag like '%review-b-check%' = [].
+- git diff --name-only 9e01978..f3c815c -> 4 files.
+
+Result JSON: measure/runs/measure_maker_pair_green_first_20261221/review-b-f3c815c.json
+
+MEASURE_AGENT_RESULT
+run_id: 14230
+role: review-b
+status: complete
+track: measure_maker_pair_green_first_20261221
+phase: Phase 1: Green-first maker pair
+commits: none (audit only; audited HEAD f3c815c8)
+tests_run: heavy-run.sh -c "bash tests/dsh/test-maker-pair-green-first.sh" exit 0, Total 16 checks PASS=16 FAIL=0; GREEN_TEST_COMMAND via heavy-run.sh: tests/dsh/run.sh summary 19 passed 0 failed, spec_review_gate 28 suites PASS=28 FAIL=0, bun test context.test.ts 9 pass 0 fail, measure_exclusions.py diff quiet; ra-quota pick green --json --dry-run exit 0 with run_id null and duel null; read-only outcomes.sqlite query shows no runs row with the dry-run tag
+files_changed: measure/runs/measure_maker_pair_green_first_20261221/review-b-f3c815c.json, measure/runs/measure_maker_pair_green_first_20261221/review-b-f3c815c.log
+plan_updates: none
+known_failures: none
+handoff: ra-quota run_id 14230. PASS at f3c815c. Review B applicability confirmed not_applicable: diff 9e01978..f3c815c touches only two prompt markdown files, one repo-read-only test script, and plan.md; no auth, secret, user data, API, DB, or migration path. Security probes are clean: dry run writes no ledger row and opens no duel; rule 4 and marker_b guard text unchanged; Red --not-family reaches the second and trial lists so side b stays outside the Green dry-run family; quoted placeholders and no secret/task persistence; A2 not applicable and A6 clean. Prerequisites review-a and review-c PASS at f3c815c. Next: adversarial and phase acceptance.
+END_MEASURE_AGENT_RESULT
