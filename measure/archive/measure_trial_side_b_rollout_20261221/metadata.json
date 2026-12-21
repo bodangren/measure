@@ -2,10 +2,11 @@
   "track_id": "measure_trial_side_b_rollout_20261221",
   "title": "Roll out trial side b: backups, install, smoke, cleanup",
   "type": "chore",
-  "status": "in_progress",
+  "status": "done",
   "lane": "light",
   "created_at": "2026-12-21T00:00:00Z",
-  "updated_at": "2026-12-21T00:00:00Z",
+  "updated_at": "2026-12-22T00:00:00Z",
   "description": "Roll out trial side b after the closeout of measure_trial_side_b_20261220: dated backups, fast-forward of main and push, install, smoke on an open trial duel, cleanup of worktrees and branches (phase acceptance F4).",
-  "estimated_tasks": 5
+  "estimated_tasks": 5,
+  "completed": "2026-12-22"
 }
