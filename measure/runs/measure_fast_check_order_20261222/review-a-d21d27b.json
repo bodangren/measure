@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "status": "pass",
+  "summary": "Pass. The seven PM items are in skills/measure-orchestrator/SKILL.md, references/contracts.md and agents/measure-orchestrator.md, with no leftover old-order or old-limit sentence; measure_prereq.py no longer requires review results for the adversarial pass, and phase acceptance still requires every applicable check; both suites pass through heavy-run (DSH 20 passed 0 failed; spec gate 29 suites PASS=29 FAIL=0); the red-first counts in plan.md reproduce exactly. One nonblocking Major (F5: the Phase 1 layout fails the review-a role gate) and four Nits; no blocking finding.",
+  "role": "review-a",
+  "track": "measure_fast_check_order_20261222",
+  "phase": "Phase 1",
+  "blocking_findings": [],
+  "nonblocking_findings": [
+    "F5 [Major] plan: measure/tracks/measure_fast_check_order_20261222/plan.md:11-12 keeps this review (Task 1.2) and the merge/install (Task 1.3) open in Phase 1, so the review-a role gate fails with 'current phase still has 2 non-deferred incomplete tasks' (measured at d21d27b). The orchestrator must either run the merge before the review gate or mark 1.3 [b] without a real block. Fix: move Task 1.3 to its own phase, or mark it deferred until the review is recorded.",
+    "F1 [Nit] plan: plan.md:3 says 'Light card: no spec, no review, no gates' while line 11 Task 1.2 is 'One review of the branch'. One of the two lines is stale; the review ran.",
+    "F2 [Nit] plan: plan.md:9 marks Task 1.1 done with d6419f1 only; the closeout rule of the same PM card landed in d21d27b, and no plan task or evidence records it.",
+    "F3 [Nit] registry: measure/tracks.md:15 demotes the trial side b rollout track from [~] to [ ]; its plan (measure/tracks/measure_trial_side_b_rollout_20261221/plan.md:9,11,13,15) holds three [x] tasks and one [~] waiting task. If the demotion frees the one-active slot, the waiting task should be [b] with an owner instead.",
+    "F4 [Nit] agents: agents/measure-orchestrator.md:270 runs measure_prereq.py with --for phase-acceptance before final acceptance too, while skills/measure-orchestrator/SKILL.md:204 gives --for final-acceptance (no --phase) for that gate. Pre-existing, but the edited sentence kept the wrong target."
+  ],
+  "evidence": [
+    "skills/measure-orchestrator/SKILL.md:62-74 holds the together order and the security exception",
+    "skills/measure-orchestrator/references/contracts.md:158,160,164,166 hold the re-review scope, the two-patch round limit, and the new round count",
+    "agents/measure-orchestrator.md:350-353 and 373-376 carry the same order",
+    "no old-order or old-limit sentence remains in the three files (grep for 'one audit cycle|own round|can run in parallel|reviewed HEAD|cause class|remediation round|escalation' in skills/measure-orchestrator and agents)",
+    "skills/measure-orchestrator/scripts/measure_prereq.py:47-56 sets FOR_ROLES['adversarial'] to (); phase-acceptance keeps ROLES",
+    "tests/spec_review_gate/test_prereq.py:205-210 asserts the adversarial target returns PREREQ PASS with checks []",
+    "tests/spec_review_gate/test_prereq.py:92-99 and :142-150 keep the test-only-commit binding and the adversarial applicability of phase acceptance",
+    "no source caller of '--for adversarial' remains outside measure/runs",
+    "removed registry check: no file references remediation_escalation_missing, and no active track carries an escalation key",
+    "heavy-run bash tests/dsh/run.sh: summary 20 passed, 0 failed",
+    "heavy-run bash tests/spec_review_gate/run.sh: 29 suites (PASS=29, FAIL=0)",
+    "red reconstruction at 9f9d12e with the d6419f1 tests: test_s5 (PASS=23, FAIL=10), test_s6 (PASS=5, FAIL=19), test_prereq.py 1 failure",
+    "measure_interphase_checks.py role-gate --role review-a --phase 'Phase 1' on this result: FAIL 'current phase still has 2 non-deferred incomplete tasks'; no other fault in the result JSON or log"
+  ],
+  "commands": [
+    "/home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bash tests/dsh/run.sh\" -> exit 0, summary 20 passed, 0 failed",
+    "/home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bash tests/spec_review_gate/run.sh\" -> exit 0, 29 suites (PASS=29, FAIL=0)",
+    "git archive 9f9d12e plus the d6419f1 tests in /tmp/opencode, then heavy-run test_s5 -> FAIL=10",
+    "same tree, heavy-run test_s6 -> FAIL=19",
+    "same tree, heavy-run test_prereq.py -> 1 failure (test_adversarial_target_requires_no_results)",
+    "python3 skills/measure-orchestrator/scripts/measure_interphase_checks.py role-gate --repo . --role review-a --track measure_fast_check_order_20261222 --phase \"Phase 1\" --baseline 9f9d12e --result-file measure/runs/measure_fast_check_order_20261222/review-a-d21d27b.json --log-file measure/runs/measure_fast_check_order_20261222/review-a-d21d27b.log -> exit 1, 'current phase still has 2 non-deferred incomplete tasks'"
+  ],
+  "changed_files": [
+    "CHANGELOG.md",
+    "agents/measure-orchestrator.md",
+    "measure/tracks.md",
+    "measure/tracks/measure_fast_check_order_20261222/index.md",
+    "measure/tracks/measure_fast_check_order_20261222/metadata.json",
+    "measure/tracks/measure_fast_check_order_20261222/plan.md",
+    "skills/measure-orchestrator/SKILL.md",
+    "skills/measure-orchestrator/references/contracts.md",
+    "skills/measure-orchestrator/scripts/measure_prereq.py",
+    "tests/dsh/test-registry.sh",
+    "tests/spec_review_gate/test_prereq.py",
+    "tests/spec_review_gate/test_s5_late_finding_stop.sh",
+    "tests/spec_review_gate/test_s6_fast_check_order.sh"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "none",
+  "confidence": "high",
+  "phase_base_sha": "9f9d12ec5117de98a53c1bfa5f94ea443c26caa7",
+  "role_base_sha": "d21d27b71403323da44d74c4d3600bd6b041bac4",
+  "audited_head_sha": "d21d27b71403323da44d74c4d3600bd6b041bac4",
+  "baseline_sha": "9f9d12ec5117de98a53c1bfa5f94ea443c26caa7",
+  "route": "opencode/subq-savant-1.4-free",
+  "ratings": [
+    {"axis": "correctness", "score": 4, "evidence": "All seven card items are in the three files and test_s6_fast_check_order.sh passes 26 checks, but the Phase 1 layout makes the review-a role gate fail with 2 incomplete tasks."},
+    {"axis": "test_meaning", "score": 5, "evidence": "The red reconstruction at 9f9d12e with the d6419f1 tests fails exactly as plan.md says: test_s5 FAIL=10, test_s6 FAIL=19, test_prereq.py 1 failure."},
+    {"axis": "scope_discipline", "score": 3, "evidence": "measure/tracks.md:15 demotes another in-progress track to [ ], and plan.md:3 says 'no review' next to Task 1.2 'One review of the branch'."},
+    {"axis": "evidence_quality", "score": 5, "evidence": "plan.md:10 counts reproduce exactly: heavy-run tests/dsh/run.sh 20 passed 0 failed; tests/spec_review_gate/run.sh 29 suites PASS=29 FAIL=0."}
+  ]
+}

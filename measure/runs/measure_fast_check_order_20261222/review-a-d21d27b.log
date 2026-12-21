@@ -1,0 +1,37 @@
+Review A (correctness and architecture), track measure_fast_check_order_20261222, Phase 1.
+Audited diff: 9f9d12ec5117de98a53c1bfa5f94ea443c26caa7..d21d27b71403323da44d74c4d3600bd6b041bac4 (role_base_sha and audited_head_sha d21d27b71403323da44d74c4d3600bd6b041bac4, confirmed with git rev-parse HEAD before and after the audit).
+ra-quota run_id: 14497. Route: opencode/subq-savant-1.4-free.
+
+Result: PASS with one nonblocking Major (F5) and four Nits (F1-F4); no blocking finding. The audit JSON is measure/runs/measure_fast_check_order_20261222/review-a-d21d27b.json.
+
+What I checked:
+- Items 1-7 of the card are in the three files: SKILL.md:62-74 (together order, security exception), :139-140 (split by folder), :234-238 (closeout cleanup); contracts.md:158 (re-review scope), :160 (two-patch round limit), :164-166 (round count and worked counts); agents/measure-orchestrator.md:236-237, :269-272, :350-353, :373-376.
+- No sentence in the three files still states the old order or the old limit (grep for one audit cycle, own round, can run in parallel, reviewed HEAD, cause class, remediation round, escalation).
+- measure_prereq.py:47-56 sets FOR_ROLES['adversarial'] to (); phase-acceptance keeps ROLES, so every applicable check is still required. The new test (test_prereq.py:205-210) pins it. The test-only-commit binding test (test_prereq.py:92-99) and the adversarial applicability test (:142-150) still cover the edges the new order needs.
+- Removed tests lose no applicable coverage: the escalation rule and its registry function are gone everywhere (no reference to remediation_escalation_missing; no active track has an escalation key), the duel side b test keeps its phase-acceptance case, and the S5 test follows the new text with the old own-round sentence asserted absent.
+- Both suites pass through heavy-run: tests/dsh/run.sh 20 passed 0 failed; tests/spec_review_gate/run.sh 29 suites PASS=29 FAIL=0.
+- The red-first counts in plan.md:10 reproduce on a scratch extraction of 9f9d12e with the d6419f1 tests: S5 FAIL=10, S6 FAIL=19, test_prereq.py 1 failure.
+- The review-a role gate on this result exits 1 with "current phase still has 2 non-deferred incomplete tasks" (Task 1.2 and Task 1.3 are open in Phase 1); the result JSON and log have no other fault.
+
+Findings (full text in the JSON):
+F5 [Major] plan.md:11-12: the review and the merge/install sit open in the same phase, so the review-a role gate fails. The orchestrator must reorder the merge before the gate or mark 1.3 [b] without a real block.
+F1 [Nit] plan.md:3 says no review while Task 1.2 is a review.
+F2 [Nit] plan.md:9 cites d6419f1 only; the closeout rule is in d21d27b with no plan record.
+F3 [Nit] measure/tracks.md:15 demotes the in-progress trial side b rollout track to [ ].
+F4 [Nit] agents/measure-orchestrator.md:270 uses --for phase-acceptance before final acceptance (pre-existing).
+
+Scratch note: the red reconstruction used /tmp/opencode. The redcheck tree and old.tar were removed; redtests.tar and any remainder stay because this role's shell permissions deny rm. /tmp is transient. Default: leave them.
+
+MEASURE_AGENT_RESULT
+ra-quota run_id: 14497
+role: review-a
+status: complete
+track: measure_fast_check_order_20261222
+phase: Phase 1
+commits: none
+tests_run: heavy-run -c "bash tests/dsh/run.sh" -> 20 passed, 0 failed; heavy-run -c "bash tests/spec_review_gate/run.sh" -> 29 suites, PASS=29, FAIL=0; red reconstruction at 9f9d12e with the d6419f1 tests -> test_s5 FAIL=10, test_s6 FAIL=19, test_prereq.py 1 failure
+files_changed: measure/runs/measure_fast_check_order_20261222/review-a-d21d27b.json, measure/runs/measure_fast_check_order_20261222/review-a-d21d27b.log
+plan_updates: none
+known_failures: none
+handoff: PASS with 1 nonblocking Major (F5) and 4 Nits (F1-F4), no blocking finding. F5: the review-a role gate on Phase 1 exits 1 with "current phase still has 2 non-deferred incomplete tasks" because Task 1.2 and 1.3 are open; the orchestrator must reorder or defer 1.3. The rules 1-7 are present and mechanically followable; both suites pass. ra-quota run_id 14497
+END_MEASURE_AGENT_RESULT

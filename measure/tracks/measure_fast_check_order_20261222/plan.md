@@ -1,6 +1,6 @@
 # Plan: Fast check order and two-patch round limit
 
-Status: in_progress, created 2026-12-22. Light card: no spec, no review, no gates.
+Status: in_progress, created 2026-12-22.
 
 Source: PM order of 2026-12-22 05:20, due today 12:00. Measured over 72 h: checks ran one after another and patch rounds had no working limit. Outcome: the orchestrator skill makes the fast check order the rule.
 
@@ -8,5 +8,19 @@ Source: PM order of 2026-12-22 05:20, due today 12:00. Measured over 72 h: check
 
 - [x] Task 1.1: Tests and rule change on the branch. Make the parallel check order and the two-patch round limit the rule in `skills/measure-orchestrator/SKILL.md`, `skills/measure-orchestrator/references/contracts.md`, `agents/measure-orchestrator.md`, and `skills/measure-orchestrator/scripts/measure_prereq.py`. Reviews A, B, C, the adversarial pass, and the UX review start together on the Green HEAD. After 2 failed fix rounds in one component, one measure-strategy step closes the class, then one Red, one Green, and one full parallel round. Remove the escalation key rule and its registry test. Done when both suites exit 0. — d6419f1
   - Evidence: red-first run of the changed suites on the old text failed (test_prereq.py 1 failure; test_s5_late_finding_stop.sh 10 FAIL; test_s6_fast_check_order.sh 19 FAIL). After the change: `bash tests/dsh/run.sh` exit 0 (20 passed, 0 failed); `bash tests/spec_review_gate/run.sh` exit 0 (29 suites, PASS=29, FAIL=0), both through heavy-run.
-- [ ] Task 1.2: One review of the branch.
-- [ ] Task 1.3: Merge to main, dated backups, install to ~/.agents/skills and the installed orchestrator prompts, push, `--check` clean.
+  - d21d27b holds the closeout cleanup rule.
+- [x] Task 1.2: One review of the branch. Review A pass at d21d27b, run 14497, 0 blocking.
+- [~] Task 1.3: Merge to main, dated backups, install to ~/.agents/skills and the installed orchestrator prompts, push, `--check` clean.
+  - Deleted branch fix/closeout-nested-subboxes: last commit e7048fd38de076255c78ecc4251b633fe8e0fd04.
+
+## Phase 2: Count authors by surviving code (gates by risk item 1)
+
+- [~] Task 2.1: Count authors by surviving code. In progress on branch measure/gates_by_risk_20261222. PM decisions of 2026-12-22: removed lines count; light and standard lane limit 10 %; full lane any share.
+
+## Phase 3: A machine check never costs a model run
+
+- [~] Task 3.1: A machine check never costs a model run. In progress on branch measure/machine_checks_20261222.
+
+## Phase 4: Lanes by risk
+
+- [ ] Task 4.1: Lanes by risk. Lanes light, standard, full in metadata.json; every tenth light or standard card gets the full review set; one Green family per phase while its runs pass; skill plus role files below 25126 words; fix the wrong --for value of the final-acceptance prerequisite sentence in agents/measure-orchestrator.md; name ~/Desktop/advantage-pr/scripts/jobs/cleanup in the closeout cleanup rule.
