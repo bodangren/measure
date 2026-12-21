@@ -1,6 +1,7 @@
-// A stage `trial` route that is also on the approved routes of its role is not approved by the allowlist (FR-1,
-// PA-R7-4). It runs only as the side b of an open duel, with its trial note. An established route on the list
-// keeps its ordinary approval with no note.
+// A stage `trial` route that is also on the approved routes of its role keeps its ordinary approval when the brief
+// has no side b marker (FR-1 as narrowed, F13: the routes file decides; the pick hands out such routes). A brief
+// with a valid side b marker gets the trial note. A brief with a marker that fails validation is denied. A trial
+// route that is not on the allowlist keeps the side b-only rule.
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 import { Database } from 'bun:sqlite'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
@@ -104,10 +105,44 @@ describe('trial stage route on the role allowlist', () => {
   })
 
   describe('ordinary role branch (measure-review-a-correctness, role review-a)', () => {
-    test('deny: the trial route on the allowlist with no marker', async () => {
+    test('allow with no note: the trial route on the allowlist with no marker', async () => {
       setDuels([row({ role: 'review-a' })])
       const guard = makeGuard(root)
-      await expect(guard.onToolBefore(call('measure-review-a-correctness', TRIAL, 'Review the diff.'))).rejects.toThrow(DENY)
+      const output = await run(guard, call('measure-review-a-correctness', TRIAL, 'Review the diff.'))
+      expect(output).toBe('done')
+    })
+
+    test('allow with no note: the trial route on the allowlist with no marker and no stage file', async () => {
+      rmSync(join(home, '.config/ra-quota/stages.json'))
+      const guard = makeGuard(root)
+      const output = await run(guard, call('measure-review-a-correctness', TRIAL, 'Review the diff.'))
+      expect(output).toBe('done')
+    })
+
+    test('allow with no note: the trial route on the allowlist with no marker and a malformed stage file', async () => {
+      writeFileSync(join(home, '.config/ra-quota/stages.json'), '{ not json')
+      const guard = makeGuard(root)
+      const output = await run(guard, call('measure-review-a-correctness', TRIAL, 'Review the diff.'))
+      expect(output).toBe('done')
+    })
+
+    test('deny: the trial route on the allowlist with a marker of the wrong caller', async () => {
+      setDuels([row({ role: 'review-a', caller: 'ses_2' })])
+      const guard = makeGuard(root)
+      await expect(guard.onToolBefore(call('measure-review-a-correctness', TRIAL, brief))).rejects.toThrow(DENY)
+    })
+
+    test('deny: the trial route on the allowlist with a marker and two rows of the duel id', async () => {
+      setDuels([row({ role: 'review-a' }), row({ role: 'review-a' })])
+      const guard = makeGuard(root)
+      await expect(guard.onToolBefore(call('measure-review-a-correctness', TRIAL, brief))).rejects.toThrow(DENY)
+    })
+
+    test('deny: a trial route that is not on the allowlist, no marker', async () => {
+      const OFF = 'openkodo/off-list-trial#high'
+      writeFileSync(join(home, '.config/ra-quota/stages.json'), JSON.stringify({ version: 1, routes: { [OFF]: { stage: 'trial', repos: 'all' } } }))
+      const guard = makeGuard(root)
+      await expect(guard.onToolBefore(call('measure-review-a-correctness', OFF, 'Review the diff.'))).rejects.toThrow(DENY)
     })
 
     test('allow with the trial note: the trial route on the allowlist as side b of a valid duel', async () => {
@@ -125,10 +160,25 @@ describe('trial stage route on the role allowlist', () => {
   })
 
   describe('review-c branch (measure-review-c-ux-api)', () => {
-    test('deny: the trial route on the allowlist with no marker', async () => {
+    test('allow with no note: the trial route on the allowlist with no marker', async () => {
       setDuels([row()])
       const guard = makeGuard(root)
-      await expect(guard.onToolBefore(call('measure-review-c-ux-api', TRIAL, 'Review the diff.'))).rejects.toThrow(DENY)
+      const output = await run(guard, call('measure-review-c-ux-api', TRIAL, 'Review the diff.'))
+      expect(output).toBe('done')
+    })
+
+    test('allow with no note: the trial route on the allowlist with no marker and a malformed stage file', async () => {
+      writeFileSync(join(home, '.config/ra-quota/stages.json'), '[1,')
+      const guard = makeGuard(root)
+      const output = await run(guard, call('measure-review-c-ux-api', TRIAL, 'Review the diff.'))
+      expect(output).toBe('done')
+    })
+
+    test('deny: a trial route that is not on the allowlist, no marker', async () => {
+      const OFF = 'openkodo/off-list-trial#high'
+      writeFileSync(join(home, '.config/ra-quota/stages.json'), JSON.stringify({ version: 1, routes: { [OFF]: { stage: 'trial', repos: 'all' } } }))
+      const guard = makeGuard(root)
+      await expect(guard.onToolBefore(call('measure-review-c-ux-api', OFF, 'Review the diff.'))).rejects.toThrow(DENY)
     })
 
     test('allow with the trial note: side b of a valid duel', async () => {
@@ -183,22 +233,50 @@ describe('trial stage route on the role allowlist', () => {
   })
 
   describe('ux browser review branches (measure-ux-browser-review)', () => {
-    test('text brief: deny the trial route with no marker, allow it as side b with the note, allow an established route with no note', async () => {
+    test('text brief: allow the trial route with no marker and no note, allow it as side b with the note, allow an established route with no note', async () => {
       setDuels([row()])
-      await expect(makeGuard(root).onToolBefore(call('measure-ux-browser-review', TRIAL, 'Review the diff.'))).rejects.toThrow(DENY)
+      const noMarker = await run(makeGuard(root), call('measure-ux-browser-review', TRIAL, 'Review the diff.'))
+      expect(noMarker).toBe('done')
       const output = await run(makeGuard(root), call('measure-ux-browser-review', TRIAL, brief))
       expect(output).toContain(NOTE)
       const plain = await run(makeGuard(root), call('measure-ux-browser-review', ESTABLISHED, 'Review the diff.'))
       expect(plain).toBe('done')
     })
 
-    test('picture brief: deny the trial route with no marker, allow it as side b with the note, allow an established route with no note', async () => {
+    test('picture brief: allow the trial route with no marker and no note, allow it as side b with the note, allow an established route with no note', async () => {
       setDuels([row()])
-      await expect(makeGuard(root).onToolBefore(call('measure-ux-browser-review', TRIAL, 'Open the screenshot.'))).rejects.toThrow(DENY)
+      const noMarker = await run(makeGuard(root), call('measure-ux-browser-review', TRIAL, 'Open the screenshot.'))
+      expect(noMarker).toBe('done')
       const output = await run(makeGuard(root), call('measure-ux-browser-review', TRIAL, picture))
       expect(output).toContain(NOTE)
       const plain = await run(makeGuard(root), call('measure-ux-browser-review', ESTABLISHED, 'Open the screenshot.'))
       expect(plain).toBe('done')
+    })
+
+    test('text brief: deny the marker with the wrong caller', async () => {
+      setDuels([row({ caller: 'ses_2' })])
+      await expect(makeGuard(root).onToolBefore(call('measure-ux-browser-review', TRIAL, brief))).rejects.toThrow(DENY)
+    })
+
+    test('text brief: allow with no note when the stage file is missing or malformed', async () => {
+      rmSync(join(home, '.config/ra-quota/stages.json'))
+      expect(await run(makeGuard(root), call('measure-ux-browser-review', TRIAL, 'Review the diff.'))).toBe('done')
+      writeFileSync(join(home, '.config/ra-quota/stages.json'), 'oops')
+      expect(await run(makeGuard(root), call('measure-ux-browser-review', TRIAL, 'Review the diff.', 'call_2'))).toBe('done')
+    })
+
+    test('picture brief: allow with no note when the stage file is missing or malformed', async () => {
+      rmSync(join(home, '.config/ra-quota/stages.json'))
+      expect(await run(makeGuard(root), call('measure-ux-browser-review', TRIAL, 'Open the screenshot.'))).toBe('done')
+      writeFileSync(join(home, '.config/ra-quota/stages.json'), 'oops')
+      expect(await run(makeGuard(root), call('measure-ux-browser-review', TRIAL, 'Open the screenshot.', 'call_2'))).toBe('done')
+    })
+
+    test('text and picture briefs: deny a trial route that is not on the allowlist, no marker', async () => {
+      const OFF = 'openkodo/off-list-trial#high'
+      writeFileSync(join(home, '.config/ra-quota/stages.json'), JSON.stringify({ version: 1, routes: { [OFF]: { stage: 'trial', repos: 'all' } } }))
+      await expect(makeGuard(root).onToolBefore(call('measure-ux-browser-review', OFF, 'Review the diff.'))).rejects.toThrow(DENY)
+      await expect(makeGuard(root).onToolBefore(call('measure-ux-browser-review', OFF, 'Open the screenshot.'))).rejects.toThrow(DENY)
     })
 
     test('picture brief: deny the marker with the wrong caller', async () => {
