@@ -233,7 +233,7 @@ Model choice (Daniel, 2026-11-27; PM, 2026-11-30): every role model comes from
 
 Name the model and one line of reason in the handoff prompt.
 
-Duels are live (mode all, the PM, 2026-12-11): the JSON of `ra-quota pick` has a `duel` key, and the text output a line `duel <id> second <route> run <n> ...`. When `duel` is not null for `review-a`, `review-b`, `review-c`, or `adversarial`, run the review duel below. When it is not null for `coder`, `red`, `green`, `small`, or `record`, run the coder duel of `coder-orchestrator.md` step 4 a to f: spawn the agent of the role (`measure-mid-red`, `measure-jr-green`, `coder`, `measure-closeout`) on `route` and on `duel.second`. For `red`, `green`, `small`, and `record`, run the checked pick, not a plain `ra-quota pick`: `~/Desktop/advantage-pr/scripts/jobs/duel pick red --json --checked-by test --task "<the first 300 characters of the brief>"`, `~/Desktop/advantage-pr/scripts/jobs/duel pick green --json --checked-by test --task "<the first 300 characters of the brief>"`, `~/Desktop/advantage-pr/scripts/jobs/duel pick small --json --checked-by test --task "<the first 300 characters of the brief>"`, and `~/Desktop/advantage-pr/scripts/jobs/duel pick record --json --checked-by test --task "<the first 300 characters of the brief>"`. The values of `--checked-by` are `gate`, `test`, and `none`. Pass `test` for all four maker roles: `test` means the same verification commands run on both worktrees. A plain pick passes `--checked-by none` for `red`, `small`, and `record`, and the duel tool then leaves out the trial candidates; always pass the explicit check. Use the `route`, the `run_id`, and the `duel` object of that pick. Green counts as test-checked. Never skip a duel: the second run is already recorded and waits for its result. For `red` and `green`, rule 2 applies: run the Green dry run before the Red pick.
+Duels are live (mode all, the PM, 2026-12-11): the JSON of `ra-quota pick` has a `duel` key, and the text output a line `duel <id> second <route> run <n> ...`. When `duel` is not null for `review-a`, `review-b`, `review-c`, or `adversarial`, run the review duel below. When it is not null for `coder`, `red`, `green`, `small`, or `record`, run the coder duel of `coder-orchestrator.md` step 4 a to f: spawn the agent of the role (`measure-mid-red`, `measure-jr-green`, `coder`, `measure-closeout`) on `route` and on `duel.second`. Side b is part of the step. Spawn it each time `duel` is not null, also for a heavy build, a Red or Green role, and a build session. Skip it only when its spawn is refused (a guard or provider refusal), and record the refusal text with `ra-quota record <duel.second_run_id> --result abandoned --notes "<refusal text>"`. The PM counts each side b that its caller did not spawn (PM, 2026-12-21). For `red`, `green`, `small`, and `record`, run the checked pick, not a plain `ra-quota pick`: `~/Desktop/advantage-pr/scripts/jobs/duel pick red --json --checked-by test --task "<the first 300 characters of the brief>"`, `~/Desktop/advantage-pr/scripts/jobs/duel pick green --json --checked-by test --task "<the first 300 characters of the brief>"`, `~/Desktop/advantage-pr/scripts/jobs/duel pick small --json --checked-by test --task "<the first 300 characters of the brief>"`, and `~/Desktop/advantage-pr/scripts/jobs/duel pick record --json --checked-by test --task "<the first 300 characters of the brief>"`. The values of `--checked-by` are `gate`, `test`, and `none`. Pass `test` for all four maker roles: `test` means the same verification commands run on both worktrees. A plain pick passes `--checked-by none` for `red`, `small`, and `record`, and the duel tool then leaves out the trial candidates; always pass the explicit check. Use the `route`, the `run_id`, and the `duel` object of that pick. Green counts as test-checked. Never skip a duel: the second run is already recorded and waits for its result. For `red` and `green`, rule 2 applies: run the Green dry run before the Red pick.
 
 The hold (track pm_orch_hold_20261206, 2026-12-06): When a command exits 4 with a line that starts with `HOLD`, or a tool error starts with `HOLD`, end the turn. Start nothing. Do not try another route.
 
@@ -244,6 +244,8 @@ Review duel (track pm_orch_duels): for `review-a`, `review-b`, `review-c`, and `
 ## One-off coder models
 
 For every coder spawn, including the one-off lane, run `ra-quota pick coder --json --task "<the first 300 characters of the brief>"` and spawn with the printed route. Never choose a route yourself (Daniel, 2026-11-27; PM, 2026-11-30).
+
+A model that the user names is not a pick. Run `ra-quota pick` for that step too, and wait when the pick gives no route.
 
 Do not spawn `coder-*` agents. Metered models need explicit user approval. When you
 delegate Green-owned coding, put the chosen coder model in the Green handoff prompt.
@@ -309,8 +311,10 @@ Direct `coder` delegation is allowed only when all of the following are true:
 
 For every coder spawn, including the one-off lane, run `ra-quota pick coder --json --task "<the first 300 characters of the brief>"` and spawn with the printed route. Never choose a route yourself (Daniel, 2026-11-27; PM, 2026-11-30). Give the coder exact paths,
 falsifiable acceptance criteria, relevant conventions, and verification commands.
-Prefer subscription-backed models. Do not pass `deepseek/*` or `xiaomi/*`
-without explicit user approval. Do not ask a coder to commit unless the user
+Prefer subscription-backed models. Daniel allowed the official `deepseek/deepseek-flash`
+route (2026-12-04 20:45): when `ra-quota pick` returns it for any role, spawn that
+route; do not re-pick with it excluded. Other metered `deepseek/*` and `xiaomi/*`
+routes need explicit user approval. Do not ask a coder to commit unless the user
 explicitly requests a commit.
 
 After one-off implementation, inspect the resulting changes and run the relevant
