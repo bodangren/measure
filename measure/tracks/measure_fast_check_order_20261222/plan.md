@@ -10,7 +10,13 @@ Source: PM order of 2026-12-22 05:20, due today 12:00. Measured over 72 h: check
   - Evidence: red-first run of the changed suites on the old text failed (test_prereq.py 1 failure; test_s5_late_finding_stop.sh 10 FAIL; test_s6_fast_check_order.sh 19 FAIL). After the change: `bash tests/dsh/run.sh` exit 0 (20 passed, 0 failed); `bash tests/spec_review_gate/run.sh` exit 0 (29 suites, PASS=29, FAIL=0), both through heavy-run.
   - d21d27b holds the closeout cleanup rule.
 - [x] Task 1.2: One review of the branch. Review A pass at d21d27b, run 14497, 0 blocking.
-- [~] Task 1.3: Merge to main, dated backups, install to ~/.agents/skills and the installed orchestrator prompts, push, `--check` clean.
+- [x] Task 1.3: Merge to main, dated backups, install to ~/.agents/skills and the installed orchestrator prompts, push, `--check` clean.
+  - Merge 7a12c940732f31e5ab7dba6937fd4ac73b47c5bb.
+  - 5 dated backups, each sha256 equal to its file: ~/.agents/skills/measure-orchestrator/references/contracts.md, ~/.agents/skills/measure-orchestrator/scripts/measure_prereq.py, ~/.agents/skills/measure-orchestrator/SKILL.md, ~/.agents/agents/measure-orchestrator.md, ~/.config/opencode/agents/measure-orchestrator.md. Each backup is the same path plus .bak-20261222-fast-order.
+  - `bin/install-measure-skill --check`: No differences: every target matches main (09b0954).
+  - Installed SKILL.md: "C, the adversarial pass, and the UX review (each one that applies) start together on the Green HEAD."
+  - Installed contracts.md: "**Round limit.** After two failed fix rounds for one component in one base track, no third patch starts for that component."
+  - Tests through heavy-run: `bash tests/dsh/run.sh` exit 0 (20 passed, 0 failed); `bash tests/spec_review_gate/run.sh` exit 0 (29 suites, PASS=29, FAIL=0).
   - Deleted branch fix/closeout-nested-subboxes: last commit e7048fd38de076255c78ecc4251b633fe8e0fd04.
 
 ## Phase 2: Count authors by surviving code (gates by risk item 1)
