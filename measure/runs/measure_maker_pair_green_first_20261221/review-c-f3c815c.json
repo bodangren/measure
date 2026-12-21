@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "role": "review-c",
+  "track": "measure_maker_pair_green_first_20261221",
+  "phase": "Phase 1: Green-first maker pair",
+  "phase_base_sha": "9e01978ec62d8ad4f822747ff68982e7ca5d20f0",
+  "role_base_sha": "f3c815c8b3938c57d83af0fb564f14b812086645",
+  "baseline_sha": "9e01978ec62d8ad4f822747ff68982e7ca5d20f0",
+  "audited_head_sha": "f3c815c8b3938c57d83af0fb564f14b812086645",
+  "contract_applicability": "applicable",
+  "route": "opencode/iceman-free",
+  "status": "pass",
+  "summary": "Phase 1 passes Review C after remediation. Commit 090a8ac fixes F1: both rule 2 maker picks now use the full path ~/Desktop/advantage-pr/scripts/jobs/duel (agents/measure-orchestrator.md:224 and :227). The path exists and duel usage accepts pick red|green with --json --checked-by test --task --not-family. The four Duels-line duel pick commands are byte-equal to 9e01978; the Duels line differs only by the intended rule-2 clause appended in d806d96. Remediation 090a8ac changed only the two rule 2 lines. A dry-run ra-quota pick green --json --dry-run returned run_id null and duel null. Prior F2, F3, F4 remain in the plan Follow-up list and are not raised as blockers.",
+  "blocking_findings": [],
+  "nonblocking_findings": [],
+  "evidence": [
+    "Provenance: phase_base_sha 9e01978ec62d8ad4f822747ff68982e7ca5d20f0; role_base_sha and audited_head_sha f3c815c8b3938c57d83af0fb564f14b812086645 confirmed by git rev-parse HEAD before audit and before verdict.",
+    "F1 withdrawn: agents/measure-orchestrator.md:224 now reads `~/Desktop/advantage-pr/scripts/jobs/duel pick red --json --checked-by test --task \"FIRST 300 CHARACTERS OF THE RED BRIEF\" --not-family <the dry-run route>` and :227 now reads `~/Desktop/advantage-pr/scripts/jobs/duel pick green --json --checked-by test --task \"FIRST 300 CHARACTERS OF THE GREEN BRIEF\" --not-family <the Red route>`. Path exists (-rwxrwxr-x /home/daniebo/Desktop/advantage-pr/scripts/jobs/duel). `duel --help` shows usage `duel pick <role> [--checked-by gate|test|none] [--not-family F ...] [--critical] [--dry-run] [--tag TEXT] [--task TEXT] [--todo ID] [--why] [--json]`, which accepts pick red/green with --json --checked-by test --task --not-family.",
+    "Remediation scope: `git show --unified=5 090a8ac -- agents/measure-orchestrator.md` changes only lines 224 and 227 (bare `duel pick` to full path). `git diff --name-only 9e01978..f3c815c -- agents/measure-orchestrator.md` shows only agents/measure-orchestrator.md for prompt changes in that range; total range names four files (agents/measure-orchestrator.md, skills/measure-orchestrator/SKILL.md, tests/dsh/test-maker-pair-green-first.sh, measure/tracks/measure_maker_pair_green_first_20261221/plan.md).",
+    "Duels-line check: the four duel pick commands in the Duels are live line are byte-equal to 9e01978 (red/green/small/record full-path commands match). The Duels line differs from 9e01978 only by the appended sentence ` For \\`red\\` and \\`green\\`, rule 2 applies: run the Green dry run before the Red pick.` added by d806d96, not by remediation.",
+    "Dry-run command check (read-only, no real pick): `/home/daniebo/Desktop/advantage-pr/scripts/jobs/ra-quota pick green --json --dry-run --tag \"measure_maker_pair_green_first_20261221 P1\" --task \"Review C re-review dry-run shape check after F1 remediation.\"` exited 0 with run_id null and duel null.",
+    "Prior nonblocking findings F2, F3, F4 are recorded under Follow-up (not in Phase 1) in measure/tracks/measure_maker_pair_green_first_20261221/plan.md; not raised as blockers per PM rule."
+  ],
+  "commands": [
+    "cd /home/daniebo/Desktop/measure-wt-maker-pair && git rev-parse HEAD => f3c815c8b3938c57d83af0fb564f14b812086645 (pass)",
+    "cd /home/daniebo/Desktop/measure-wt-maker-pair && git show --name-only 090a8ac => agents/measure-orchestrator.md (pass)",
+    "cd /home/daniebo/Desktop/measure-wt-maker-pair && git diff --unified=3 9e01978..f3c815c -- agents/measure-orchestrator.md => only rule-2 block and Duels-line clause added (pass)",
+    "ls -la /home/daniebo/Desktop/advantage-pr/scripts/jobs/duel && /home/daniebo/Desktop/advantage-pr/scripts/jobs/duel --help => path exists, usage accepts pick red|green with --json --checked-by test --task --not-family (pass)",
+    "python3 byte-equality check of four Duels-line duel pick commands between 9e01978 and f3c815c => cmds_equal True; line differs only by appended rule-2 sentence (pass)",
+    "/home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/Desktop/measure-wt-maker-pair && /home/daniebo/Desktop/advantage-pr/scripts/jobs/ra-quota pick green --json --dry-run --tag 'measure_maker_pair_green_first_20261221 P1' --task 'Review C re-review dry-run shape check after F1 remediation.'\" => exit 0, run_id null, duel null (pass)"
+  ],
+  "changed_files": [
+    "measure/runs/measure_maker_pair_green_first_20261221/review-c-f3c815c.json",
+    "measure/runs/measure_maker_pair_green_first_20261221/review-c-f3c815c.log"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "none",
+  "confidence": "high",
+  "ratings": [
+    {
+      "axis": "correctness",
+      "score": 5,
+      "evidence": "agents/measure-orchestrator.md:224 and :227 now use the full duel path and the dry-run command returns run_id null, duel null (heavy-run.sh dry-run check, exit 0)."
+    },
+    {
+      "axis": "test_meaning",
+      "score": 4,
+      "evidence": "Plan records `bash tests/dsh/test-maker-pair-green-first.sh` PASS=16 FAIL=0 after remediation (commit 090a8ac, plan.md:26); this re-review verified command contract directly."
+    },
+    {
+      "axis": "scope_discipline",
+      "score": 5,
+      "evidence": "git diff 9e01978..f3c815c names only the two prompt files, the test file, and the track plan."
+    },
+    {
+      "axis": "evidence_quality",
+      "score": 5,
+      "evidence": "Every claim cites a file:line, a git command result, or the dry-run JSON output with run_id null."
+    }
+  ]
+}

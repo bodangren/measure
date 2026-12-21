@@ -1,0 +1,32 @@
+{
+  "track": "measure_maker_pair_green_first_20261221",
+  "run_id": 14372,
+  "accepted_head": "7f5e9a1332767ae8b3be8971175392abdd340fc0",
+  "track_base_sha": "9e01978ec62d8ad4f822747ff68982e7ca5d20f0",
+  "audits": [
+    "measure/runs/measure_maker_pair_green_first_20261221/review-a-f3c815c.json",
+    "measure/runs/measure_maker_pair_green_first_20261221/review-b-f3c815c.json",
+    "measure/runs/measure_maker_pair_green_first_20261221/review-c-f3c815c.json",
+    "measure/runs/measure_maker_pair_green_first_20261221/adversarial-7f5e9a1.json",
+    "measure/runs/measure_maker_pair_green_first_20261221/phase-acceptance-7f5e9a1.json",
+    "measure/runs/measure_maker_pair_green_first_20261221/final-acceptance-7f5e9a1.json"
+  ],
+  "final_acceptance_run": 14366,
+  "phase_acceptance_run": 14363,
+  "audit_summary": "Reviews A, B and C, adversarial testing, phase acceptance and final acceptance passed. Final acceptance audited_head_sha equals the pre-closeout HEAD 7f5e9a1.",
+  "task_evidence": "Task 1.1 commit 35dee44. Task 1.2 commits d806d96 and 090a8ac. Task 1.3 closed by the closeout commit. No [~] and no [ ] task remained. No deferred [b] task remained after Task 1.3.",
+  "a9_pre_move_hits": "grep for measure/tracks/measure_maker_pair_green_first_20261221/ in tests, scripts, bin, plugins, agents and skills: no hit. Hits outside measure/runs: none in tests or scripts.",
+  "a9": "No test or script hardcodes the track path. No reference fix was needed.",
+  "a5": "plan.md passing-command claims match the final acceptance commands. Historical counts are marked by commit.",
+  "a6": "measure/tracks.md describes the track with no live or test-state claim. The description equals metadata.json.",
+  "registry": "Track moved from Active Tracks to Archived Tracks. The rollout card measure_maker_pair_green_first_rollout_20261221 and the other Active entries stay unchanged.",
+  "tech_debt": "Six rows added to measure/tech-debt.md on 2026-12-22: Review C F2, F3, F4, the Review A log-pointer nit, the measure_prereq applicability note, and tests/readme/test-readme-heavy-run.sh readme-nothing-else-moves. To stay at 50 lines, five Resolved rows were removed and A-ID1 and A-ID-DOC were merged into one row.",
+  "lessons_learned": "No update.",
+  "metadata": "status done, completed 2026-12-22.",
+  "cleanup": "No deletions. Retain all JSON and log evidence under measure/runs. measure/runs is gitignored, so the folder is added with git add -f.",
+  "runner": "/home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c",
+  "commands": [
+    "heavy-run.sh -c \"bash tests/dsh/run.sh\""
+  ],
+  "retained": "measure/runs/measure_maker_pair_green_first_20261221/*.json and *.log, including closeout-7f5e9a1.json and closeout-7f5e9a1.log"
+}

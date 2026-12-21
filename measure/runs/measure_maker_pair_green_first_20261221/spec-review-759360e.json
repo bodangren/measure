@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "role": "spec-review",
+  "track": "measure_maker_pair_green_first_20261221",
+  "phase": "track setup",
+  "baseline_sha": "759360e2b3449a6ff74245164aa11f30b0450f10",
+  "audited_head_sha": "759360e2b3449a6ff74245164aa11f30b0450f10",
+  "status": "inconclusive",
+  "summary": "Provisional: round 2 review in progress. This file will be refined after the review.",
+  "paraphrase": {
+    "proposes": "Provisional: the track changes the orchestrator prompt and skill so that the Green route is planned first by a dry run and Red excludes the Green dry-run family.",
+    "current_system": "Provisional: today Red is picked first and Green excludes the Red family, so Green often cannot use claude."
+  },
+  "blocking_findings": [],
+  "nonblocking_findings": [],
+  "evidence": [],
+  "commands": [],
+  "changed_files": [],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "infrastructure_retry",
+  "confidence": "low"
+}

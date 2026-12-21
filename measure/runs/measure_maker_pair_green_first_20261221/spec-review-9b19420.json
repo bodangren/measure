@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "role": "spec-review",
+  "track": "measure_maker_pair_green_first_20261221",
+  "phase": "track setup",
+  "baseline_sha": "9b19420af4169611a33d340b099b94728039d649",
+  "audited_head_sha": "9b19420af4169611a33d340b099b94728039d649",
+  "status": "fail",
+  "summary": "Fail: 3 Blockers, 5 Majors, 4 Nits. The root-problem fix (pick Green first, Red excludes the Green family) and the unchanged independence rule are sound. The Blockers are: FR-1 leaves the dry-run command open and the duel form returns a non-null duel object in a dry run; FR-3 leaves the test file location open; plan Tasks 1.3 to 1.5 cannot finish before final acceptance and carry no deferred marker. The trial pilot interaction is mostly safe because the duel tool forwards --not-family to the second and trial lists, but the spec does not record it or test it.",
+  "paraphrase": {
+    "proposes": "This track changes two prompt files so that the orchestrator picks the Green route first, as a dry run, before it picks Red. Red then gets the Green route as --not-family, so Claude goes to Green, the role that runs more picks. At Green time the orchestrator runs the real Green pick with --not-family set to the Red route, so the independence rule stays the same. A new shell test checks the prompt text, and the changed prompts are installed with dated backups after closeout.",
+    "current_system": "Today the orchestrator picks Red first, and the Red pick often gives claude-agent/sonnet#high. Green must then exclude the claude family, so 87 of 296 maker picks in 24 hours carried --not-family claude. Rule 2 of agents/measure-orchestrator.md requires different families for Red and Green, and measure_exclusions.py cannot know a planned Green family. Both ra-quota pick and duel pick accept --dry-run, which creates no run, duel, or shadow row."
+  },
+  "blocking_findings": [
+    "F1 [Blocker] FR-1 dry-run command: FR-1 gives two dry-run commands: `ra-quota pick green --json --dry-run`, or `duel pick green --json --checked-by test --dry-run`. The first prints `\"duel\": null`. The second prints a non-null `duel` object, for example `decide: duel: shadow d-0 openkodo/deepseek-v4.1-flash-1214#high (trial)` with `class: trial` (read-only dry runs, 2026-12-21). Rationale: the CLI shape is a zero-decision item. The prompt rule 'when `duel` is not null, spawn side b' can turn that dry-run object into a real side b spawn with no duel row, no run id, and no marker. Pin the ra-quota form, and say that a dry-run `duel` value is never a duel.",
+    "F2 [Blocker] FR-3 test file location: FR-3 names `tests/dsh/test-maker-pair-green-first.sh` 'or the existing prompt test pattern'. The implementer must choose between a new file and an edit of `tests/dsh/test-trial-side-b-prompts.sh`. Rationale: a file location is a zero-decision item. The choice decides which file `tests/dsh/run.sh` runs and which file the Red test command names, and `measure/gates.json` sets RED_TEST_COMMAND to the plugin tests, not to a shell prompt test. Name one path.",
+    "F3 [Blocker] plan.md Phase 1 task order: Task 1.3 (install) is 'after closeout', but Closeout is Task 1.5, and Task 1.4 needs a future Green spawn. Tasks 1.3 to 1.5 cannot finish before final acceptance, and none has a `[b]` marker with `deferred:<owner>`. Rationale: the final-acceptance gate counts each non-deferred open task as incomplete (`track_incomplete` in `measure_interphase_checks.py`), so the gate fails. The trial side b track moved its rollout to a separate light card for this reason. Choose one: a separate rollout card, or `[b] deferred:<owner>` tasks that cite a done SHA."
+  ],
+  "nonblocking_findings": [
+    "F4 [Major] FR-1 and FR-2 dry run versus real pick: The spec does not say what the orchestrator does when the real Green pick differs from the dry run. A dry run is a plan: the PM dry run at 05:44 gave `claude-agent/sonnet#high`, and a later `ra-quota pick green --json --dry-run` gave `claude-agent/haiku`. Rationale: edge-case behavior is a zero-decision item. State that Green spawns only on the real pick and its `run_id`, never on the dry-run route, and that the real pick keeps `--not-family THE_RED_ROUTE` even when its family differs from the dry run.",
+    "F5 [Major] FR-1 and FR-2 Red duel under the new order: Red now picks with `--not-family THAT_GREEN_ROUTE`. The spec does not record that a Red duel side b keeps this exclusion. It also does not name the Red route that the real Green pick excludes when a Red duel ran two sides. Rationale: `_pick_filters`, `eligible_fn`, and `trial_fn` in `scripts/jobs/duel` forward `--not-family` to the second list and the trial list, and a dry run of `duel pick red --not-family claude` gave a non-claude trial second. Record this fact in FR-1. Name the Green exclusion for a two-sided Red duel: the merged side, or both sides.",
+    "F6 [Major] FR-3 and plan Task 1.1 test cases: FR-3 lists three checks and no edge case. Check 3 ('the text names `--dry-run`') passes when the flag appears anywhere, also on another command. No check covers FR-2 (the Green `--not-family <the Red route>` sentence stays), the dry-run `duel` rule of F1, or SKILL.md. 'The Red pick in the text' has no anchor: the only Red pick command sits on the `Duels are live` line, after rule 2. Rationale: a phase needs named normal and edge test cases. Name the file, the anchor line, and the whole-word tokens of each check, as `tests/dsh/test-trial-side-b-prompts.sh` does with `first_line` and `has_word`.",
+    "F7 [Major] FR-1 placement in SKILL.md: FR-1 names no section of `skills/measure-orchestrator/SKILL.md`. The file has no rule 2. The Red and Green independence text is one bullet under `## Model Selection`, and it holds no pick command. FR-1 also does not say whether rule 2 or the `Duels are live` line of `agents/measure-orchestrator.md` holds the dry-run step. Rationale: placement is a zero-decision item, and the FR-3 order check (dry run before the Red pick) depends on it. Name the section and the line for each file.",
+    "F8 [Major] Done when and plan Task 1.4 route pin: The Done-when names `claude-agent/sonnet#high` as the route of the next Green spawn. The pick depends on live quota: a later green dry run gave `claude-agent/haiku` (family claude, 2026-12-21). Rationale: the criterion can fail with no defect, and Task 1.4 has no pass condition. Replace the route with a check on the record: the Red `--not-family` names the Green dry-run route, and the real Green route has the family of that dry-run route, or the dry run named a non-claude route.",
+    "F9 [Nit] FR-1 family or route: FR-1 says 'Read the family of its route' and then passes `--not-family THAT_GREEN_ROUTE`. Rule 2 already passes a route, and the tool derives the family. Rationale: the extra step suggests a second form (`--not-family claude`). Delete the step, or say which form to pass.",
+    "F10 [Nit] FR-1 dry-run flags: The spec does not say whether the Green dry run carries `--task` and `--tag`. A dry run records nothing, and the route was equal with and without both flags (2026-12-21). Rationale: one phrase removes a doubt for the implementer. Write 'no `--tag`, no `--task`', or 'the same flags as the real pick'.",
+    "F11 [Nit] Branch rule registry: `measure/tracks.md` lists this track twice under Active Tracks (lines 15 and 19). Rationale: `tests/dsh/test-registry.sh` counts only archive entries, so it does not catch this, and closeout must remove both entries. Remove the duplicate before Phase 1.",
+    "F12 [Nit] Branch rule order of this track's own pair: The spec does not say which pair order Red and Green of this track follow. The installed prompt (Red first) applies until Task 1.3 installs the change, and rollout Task 1.4 of `measure_trial_side_b_rollout_20261221` waits for the plain Red pick of this track. Rationale: one line prevents a hand-applied green-first order that changes that smoke. State that the pair of this track follows the installed prompt."
+  ],
+  "evidence": [
+    "Read the standard at /home/daniebo/.agents/skills/measure/references/spec-review.md and the contracts at /home/daniebo/.agents/skills/measure-orchestrator/references/contracts.md.",
+    "Read spec.md, plan.md, metadata.json, and index.md of the track, measure/workflow.md, agents/measure-orchestrator.md (rule 2, the Duels are live line, rule 3, rule 4, the Review duel paragraph), skills/measure-orchestrator/SKILL.md (Model Selection), agents/coder-orchestrator.md (step 4), tests/dsh/run.sh, tests/dsh/test-trial-side-b-prompts.sh, tests/dsh/test-registry.sh, and measure/gates.json.",
+    "Confirmed from the duel tool source (/home/daniebo/Desktop/advantage-pr/scripts/jobs/duel, _cmd_pick): a dry run sets run_id to None and writes no row. With --json it prints route, run_id null, dry_run true, and a duel decision object that is never null.",
+    "Confirmed from the ra-quota source (emit in /home/daniebo/Desktop/advantage-pr/scripts/jobs/ra-quota): with --dry-run the run record, the shadow hooks, and the duel hook are skipped, and the JSON duel value is null.",
+    "Confirmed from the duel tool source: _pick_filters forwards --not-family, --exclude-route, --tag, and --task to the eligible list (eligible_fn) and the trial list (trial_fn). A second side b therefore stays outside an excluded family.",
+    "Observed 2026-12-21 (read-only dry runs): `ra-quota pick green --json --dry-run` gave claude-agent/haiku with duel null; the same flags with --task and --tag gave the same route; `duel pick green --json --checked-by test --dry-run` gave claude-agent/haiku with a non-null trial duel object (d-0); `duel pick red --json --checked-by test --dry-run --not-family claude` gave openkodo/deepseek-v4.1-flash-1214#high with a non-claude trial second. The PM dry run at 05:44 gave claude-agent/sonnet#high for green, so the pick is not stable over time.",
+    "Confirmed from measure_interphase_checks.py: track_incomplete counts every task that is not [x] and has no 'deferred' text, and the final-acceptance gate fails on a non-zero count.",
+    "The numbers of the Problem section (98 of 296, 87 green, 11 red, Claude 7d 67 %) come from PM data outside the readable files. The reviewer did not verify them, and no finding depends on them.",
+    "Zoom-out check: 1 root problem, pass (PM decision; the independence rule stays). 2 speculative feature, none. 3 premature optimization, none. 4 reuse, pass (the existing --dry-run flags and measure_exclusions.py are reused). 5 placement, F7. 6 requirement level, pass.",
+    "Zero-decision check by kind: schema none; CLI shape F1; dependency none; edge-case behavior F4 and F5; file location F2 and F7.",
+    "tests/dsh/test-registry.sh ran through heavy-run.sh on the real measure/tracks.md at HEAD 9b19420 and every check passed, although the track is listed twice under Active Tracks. This confirms F11: the test does not catch the duplicate entry."
+  ],
+  "commands": [
+    "git rev-parse HEAD",
+    "/home/daniebo/Desktop/advantage-pr/scripts/jobs/ra-quota pick green --json --dry-run",
+    "/home/daniebo/Desktop/advantage-pr/scripts/jobs/ra-quota pick green --json --dry-run --task (brief) --tag (tag)",
+    "/home/daniebo/Desktop/advantage-pr/scripts/jobs/ra-quota pick green --json --dry-run --not-family claude",
+    "/home/daniebo/Desktop/advantage-pr/scripts/jobs/ra-quota pick red --json --dry-run",
+    "/home/daniebo/Desktop/advantage-pr/scripts/jobs/duel pick green --json --checked-by test --dry-run",
+    "/home/daniebo/Desktop/advantage-pr/scripts/jobs/duel pick green --json --checked-by none --dry-run",
+    "/home/daniebo/Desktop/advantage-pr/scripts/jobs/duel pick red --json --checked-by test --dry-run --not-family claude",
+    "/home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c 'bash tests/dsh/test-registry.sh' (all checks passed)"
+  ],
+  "changed_files": [
+    "measure/runs/measure_maker_pair_green_first_20261221/spec-review-9b19420.json",
+    "measure/runs/measure_maker_pair_green_first_20261221/spec-review-9b19420.log"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "escalate_human",
+  "confidence": "high"
+}

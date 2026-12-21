@@ -1,0 +1,12 @@
+MEASURE_AGENT_RESULT
+role: measure-closeout
+status: complete
+track: measure_maker_pair_green_first_20261221
+phase: Phase 1: Green-first maker pair
+commits: see git log after 7f5e9a1 (archive commit, then SHA record commit)
+tests_run: heavy-run.sh -c "bash tests/dsh/run.sh": summary 20 passed, 0 failed (run after the archive move)
+files_changed: measure/archive/measure_maker_pair_green_first_20261221/ (moved track, metadata, plan, manifest), measure/tracks.md, measure/tech-debt.md, measure/runs/measure_maker_pair_green_first_20261221/ (closeout-7f5e9a1.json, closeout-7f5e9a1.log)
+plan_updates: Task 1.3 set to [x]; follow-up list kept; six tech-debt rows added; registry entry moved to Archived Tracks; metadata status done, completed 2026-12-22
+known_failures: none. tests/readme/test-readme-heavy-run.sh readme-nothing-else-moves fails on main (tech-debt row added, outside closeout scope). ra-quota run_id 14372.
+handoff: A9 grep found no hardcoded track path in tests or scripts. Rollout card measure_maker_pair_green_first_rollout_20261221 stays active; rollout Task 1.3 must record the two installed-only paragraphs (Review C F4) before copying the repo prompt.
+END_MEASURE_AGENT_RESULT

@@ -12,10 +12,6 @@ This file tracks all major tracks for the Measure project.
   *Link: [./tracks/measure_trial_side_b_rollout_20261221/](./tracks/measure_trial_side_b_rollout_20261221/)*
   *Roll out trial side b after the closeout of the trial side b track: dated backups, fast-forward of main and push, install, smoke on an open trial duel, cleanup of worktrees and branches (phase acceptance F4).*
 
-- [ ] **Track: Maker pair gives Claude to Green first** — *created 2026-12-21*
-  *Link: [./tracks/measure_maker_pair_green_first_20261221/](./tracks/measure_maker_pair_green_first_20261221/)*
-  *Pick the Green route before the Red route so that Claude goes to Green, the role that runs more, and Red excludes the Green family (PM 2026-12-21, P0).*
-
 - [ ] **Track: Roll out the green-first maker pair: backups, install, first live use, cleanup** — *created 2026-12-21*
   *Link: [./tracks/measure_maker_pair_green_first_rollout_20261221/](./tracks/measure_maker_pair_green_first_rollout_20261221/)*
   *Roll out the green-first maker pair after the closeout of measure_maker_pair_green_first_20261221: dated backups, fast-forward main and push, install, first live use, cleanup of the worktree and branch.*
@@ -41,6 +37,10 @@ Cancelled on 2026-10-05. Each `metadata.json` has the reason in `cancel_reason`.
 ---
 
 ## Archived Tracks
+
+- [x] **Track: Maker pair gives Claude to Green first**
+  *Link: [./archive/measure_maker_pair_green_first_20261221/](./archive/measure_maker_pair_green_first_20261221/)*
+  *Pick the Green route before the Red route so that Claude goes to Green, the role that runs more, and Red excludes the Green family (PM 2026-12-21, P0).*
 
 - [x] **Track: Trial routes run as duel side b**
   *Link: [./archive/measure_trial_side_b_20261220/](./archive/measure_trial_side_b_20261220/)*

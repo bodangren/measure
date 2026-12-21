@@ -1,0 +1,16 @@
+Final acceptance audit for track measure_maker_pair_green_first_20261221 at HEAD 7f5e9a1332767ae8b3be8971175392abdd340fc0.
+ra-quota run_id: 14366. Route: openkodo/deepseek-v4.1-flash-1214#high.
+Verdict: pass. Result JSON: measure/runs/measure_maker_pair_green_first_20261221/final-acceptance-7f5e9a1.json.
+
+MEASURE_AGENT_RESULT
+role: measure-final-acceptance
+status: complete
+track: measure_maker_pair_green_first_20261221
+phase: Phase 1: Green-first maker pair
+commits: 35dee44, d806d96, 090a8ac, f3c815c, 7f5e9a1 (audited HEAD; no commit by this role)
+tests_run: heavy-run.sh -c bash tests/dsh/test-maker-pair-green-first.sh exit 0 PASS=16 FAIL=0; heavy-run.sh -c bash tests/dsh/test-maker-pair-green-first-adversarial.sh exit 0 PASS=10 FAIL=0; heavy-run.sh -c bash tests/dsh/run.sh exit 0 summary 20 passed 0 failed; heavy-run.sh -c bash tests/spec_review_gate/run.sh exit 0 28 suites PASS=28 FAIL=0; PROJECT_LINT parity ok exit 0; node --test 393 pass 0 fail; bun test 364 pass 0 fail; FR-4 measure_exclusions.py diff exit 0
+files_changed: measure/runs/measure_maker_pair_green_first_20261221/final-acceptance-7f5e9a1.json, measure/runs/measure_maker_pair_green_first_20261221/final-acceptance-7f5e9a1.log
+plan_updates: none (gate-only role)
+known_failures: none
+handoff: Final acceptance passes at 7f5e9a1 for run_id 14366. Route to measure-closeout for the archive move. Task 1.3 closeout and live pick proof belong to closeout and rollout card measure_maker_pair_green_first_rollout_20261221. Follow-up items stay in plan.md as accepted deferrals.
+END_MEASURE_AGENT_RESULT

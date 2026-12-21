@@ -1,0 +1,116 @@
+{
+  "schema_version": 1,
+  "role": "final-acceptance",
+  "track": "measure_maker_pair_green_first_20261221",
+  "phase": "Phase 1: Green-first maker pair",
+  "baseline_sha": "9e01978ec62d8ad4f822747ff68982e7ca5d20f0",
+  "phase_base_sha": "9e01978ec62d8ad4f822747ff68982e7ca5d20f0",
+  "role_base_sha": "7f5e9a1332767ae8b3be8971175392abdd340fc0",
+  "audited_head_sha": "7f5e9a1332767ae8b3be8971175392abdd340fc0",
+  "status": "pass",
+  "summary": "Final acceptance passes at 7f5e9a1. The track diff 9e01978..7f5e9a1 meets FR-1 to FR-4, all configured gates pass, the plan is honest, and live pick proof stays with the rollout card measure_maker_pair_green_first_rollout_20261221. No blocking findings.",
+  "blocking_findings": [],
+  "nonblocking_findings": [],
+  "evidence": [
+    "PREREQ PASS (measure_prereq.py --for final-acceptance at head 7f5e9a1332767ae8b3be8971175392abdd340fc0): verdict PASS, problems [], tracked_tree_dirty false, phase-acceptance bound covered at 7f5e9a1 in measure/runs/measure_maker_pair_green_first_20261221/phase-acceptance-7f5e9a1.json.",
+    "git rev-parse HEAD returned 7f5e9a1332767ae8b3be8971175392abdd340fc0 before the audit and before the verdict; it equals role_base_sha and audited_head_sha.",
+    "Later-commit coverage: git -c core.quotepath=off diff --no-renames --name-only 7f5e9a1332767ae8b3be8971175392abdd340fc0 HEAD printed no path and exited 0; the NUL-delimited form git -c core.quotepath=off diff --no-renames -z --name-only 7f5e9a1332767ae8b3be8971175392abdd340fc0 HEAD printed no path and exited 0. Audited HEAD equals current HEAD, so no later commit exists to cover.",
+    "track-scope output (scripts/jobs/track-scope measure_maker_pair_green_first_20261221 9e01978ec62d8ad4f822747ff68982e7ca5d20f0..7f5e9a1332767ae8b3be8971175392abdd340fc0): IN SCOPE 35dee44 test(maker-pair): add Red prompt contract tests; IN SCOPE 6af1bc8 measure(plan): record Task 1.1 Red evidence; IN SCOPE d806d96 measure(maker-pair): green-first dry run and Red pick order in rule 2 (track_id); IN SCOPE 5ac2d64 measure(plan): record Task 1.2 Green evidence; IN SCOPE bf5e7ea measure(plan): Task 1.1 done, Task 1.3 deferred; SKIPPED 090a8ac no tag, no path | fix(maker-pair): full duel path in rule 2 Red and Green picks (Review C F1); IN SCOPE f3c815c measure(plan): record Review C F1 remediation and Phase 1 follow-up list; SKIPPED 7f5e9a1 no tag, no path | test: add adversarial semantic checks for green-first maker pair.",
+    "track-scope PATH lines: measure/tracks/measure_maker_pair_green_first_20261221/plan.md; tests/dsh/test-maker-pair-green-first.sh; agents/measure-orchestrator.md; skills/measure-orchestrator/SKILL.md; measure/runs/measure_maker_pair_green_first_20261221/green-d806d96.log.",
+    "All later commits: the later-commit diff is empty and exit 0, so every later commit is covered; the two SKIPPED commits 090a8ac and 7f5e9a1 touch agents/measure-orchestrator.md (a path of the track) and a new test file, and the empty diff to HEAD confirms no later change.",
+    "Exact track diff 9e01978..7f5e9a1: agents/measure-orchestrator.md, skills/measure-orchestrator/SKILL.md, tests/dsh/test-maker-pair-green-first.sh, tests/dsh/test-maker-pair-green-first-adversarial.sh, measure/tracks/measure_maker_pair_green_first_20261221/plan.md; 447 insertions, 4 deletions; git diff --check exit 0.",
+    "FR-1: agents/measure-orchestrator.md:220-228 (rule 2) runs `ra-quota pick green --json --dry-run --tag ... --task ...` before the Red pick, bans `duel pick --dry-run` for the plan, states a dry run never opens a duel and never spawns a side, picks Red with `--checked-by test` and `--not-family <the dry-run route>`, names the second list and trial list, and limits Green exclusion to the shipped Red side after a two-sided Red duel.",
+    "FR-1: agents/measure-orchestrator.md:236 (Duels are live line) adds one clause: For `red` and `green`, rule 2 applies: run the Green dry run before the Red pick. skills/measure-orchestrator/SKILL.md:155 adds the dry-run step to the Model Selection bullet that names measure_exclusions.py.",
+    "FR-2: agents/measure-orchestrator.md:227 runs the real checked Green pick `duel pick green --json --checked-by test --task ... --not-family <the Red route>`, spawns only from that pick with its run_id and duel object, and lets the real pick decide when the route differs from the dry run.",
+    "FR-3: tests/dsh/test-maker-pair-green-first.sh has checks (a) to (g) plus six anchor sanity checks and three controls; tests/dsh/run.sh runs it by glob. Its output at HEAD is 16 checks, PASS=16, FAIL=0. tests/dsh/test-maker-pair-green-first-adversarial.sh adds four semantic checks and two controls; output 10 checks, PASS=10, FAIL=0.",
+    "FR-3 failing-first: git grep of `dry-run` and `dry run` in 9e01978 on agents/measure-orchestrator.md and skills/measure-orchestrator/SKILL.md exited 1 with no match, so checks (a) to (g) cannot pass at the base prompt. Plan Task 1.1 records PASS=9, FAIL=7 at Red commit 35dee44.",
+    "FR-4: git diff --quiet 961e2bab425fc0b48a1540014d792a9df2cf4c54 -- skills/measure-orchestrator/scripts/measure_exclusions.py exited 0.",
+    "Prior results read: review-a-f3c815c.json pass (opencode/iceman-free), review-b-f3c815c.json pass not_applicable (deepseek/deepseek-flash#high), review-c-f3c815c.json pass after F1 remediation 090a8ac (opencode/iceman-free), adversarial-7f5e9a1.json pass (opencode-go/hy4-flash#high), phase-acceptance-7f5e9a1.json pass (kimi-code-plan-cn/k3.1-pro#high). One remediation round (Review C F1) fixed by 090a8ac.",
+    "A5: plan.md passing-command claims match the current commands: contract test 16/16 exit 0, dsh/run.sh 20 passed 0 failed exit 0, spec_review_gate 28 suites PASS=28 FAIL=0 exit 0, plugin bun test 364 pass 0 fail exit 0, context suite 9 pass 0 fail, FR-4 diff exit 0. Plan Task 1.2 records 19 DSH suites at d806d96; the current 20 suites includes the adversarial suite added at 7f5e9a1, so the older count is a historical result, not a false claim.",
+    "A6: measure/tracks.md:15-18 describes the track with no live, done, or test-state claim; the description matches metadata.json. Live pick proof stays with rollout Task 1.4 as plan.md:20-21 and test-strategy.md section 6 state.",
+    "A9: grep of measure/tracks/ and measure_maker_pair_green_first in tests/dsh/test-maker-pair-green-first.sh, tests/dsh/test-maker-pair-green-first-adversarial.sh, and tests/ finds no archived track path.",
+    "Closeout readiness: Task 1.1 [x] with commit 35dee44, Task 1.2 [x] with commits d806d96 and 090a8ac, Task 1.3 [b] deferred:closeout-steward. No non-deferred incomplete task. measure/doctor.sh is absent; the configured project gates are PROJECT_LINT, PROJECT_CHECKS, and PROJECT_TESTS, and all pass.",
+    "Follow-up items (Review C F2, F3, F4, Review A log-pointer nit, measure_prereq applicability note) sit under plan.md '### Follow-up (not in Phase 1)' and are accepted deferrals.",
+    "Changed-contract readers: tests/dsh/test-trial-side-b-prompt-fixes.sh PASS=32 FAIL=0 and tests/dsh/test-trial-side-b-prompts.sh PASS=28 FAIL=0 in tests/dsh/run.sh; plugins/opencode-measure-guard tests/context.test.ts 9 pass 0 fail; spec_review_gate 28 suites pass."
+  ],
+  "commands": [
+    "git rev-parse HEAD: 7f5e9a1332767ae8b3be8971175392abdd340fc0 before audit and before verdict.",
+    "measure_prereq.py --repo . --track measure_maker_pair_green_first_20261221 --for final-acceptance: PREREQ PASS, exit 0.",
+    "git -c core.quotepath=off diff --no-renames --name-only 7f5e9a1332767ae8b3be8971175392abdd340fc0 HEAD: empty, exit 0.",
+    "git -c core.quotepath=off diff --no-renames -z --name-only 7f5e9a1332767ae8b3be8971175392abdd340fc0 HEAD: empty, exit 0.",
+    "scripts/jobs/track-scope measure_maker_pair_green_first_20261221 9e01978ec62d8ad4f822747ff68982e7ca5d20f0..7f5e9a1332767ae8b3be8971175392abdd340fc0: exit 0, five PATH lines.",
+    "heavy-run.sh -c \"bash tests/dsh/test-maker-pair-green-first.sh\": exit 0; 16 checks, PASS=16, FAIL=0.",
+    "heavy-run.sh -c \"bash tests/dsh/test-maker-pair-green-first-adversarial.sh\": exit 0; 10 checks, PASS=10, FAIL=0.",
+    "heavy-run.sh -c \"bash tests/dsh/run.sh\": exit 0; summary 20 passed, 0 failed.",
+    "heavy-run.sh -c \"bash tests/spec_review_gate/run.sh\": exit 0; 28 suites, PASS=28, FAIL=0.",
+    "heavy-run.sh -c \"bash plugins/dsh-measure-guard/scripts/check-parity.sh && bash plugins/opencode-measure-guard/scripts/check-parity.sh\": exit 0; parity ok twice.",
+    "heavy-run.sh -c \"node --test plugins/dsh-measure-guard/tests/*.test.js\": exit 0; 393 pass, 0 fail.",
+    "heavy-run.sh -c \"cd plugins/opencode-measure-guard && bun test\": exit 0; 364 pass, 0 fail.",
+    "git diff --quiet 961e2bab425fc0b48a1540014d792a9df2cf4c54 -- skills/measure-orchestrator/scripts/measure_exclusions.py: exit 0.",
+    "git branch --contains 090a8ac and git branch --contains d806d96: main is not listed.",
+    "git grep -n -e dry-run -e 'dry run' 9e01978 -- agents/measure-orchestrator.md skills/measure-orchestrator/SKILL.md: exit 1, no match."
+  ],
+  "changed_files": [
+    "measure/runs/measure_maker_pair_green_first_20261221/final-acceptance-7f5e9a1.json",
+    "measure/runs/measure_maker_pair_green_first_20261221/final-acceptance-7f5e9a1.log"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "none",
+  "confidence": "high",
+  "route": "openkodo/deepseek-v4.1-flash-1214#high",
+  "ratings": [
+    {
+      "axis": "correctness",
+      "score": 5,
+      "evidence": "agents/measure-orchestrator.md:220-228 and skills/measure-orchestrator/SKILL.md:155 meet FR-1 and FR-2, and the contract and adversarial suites pass 16/16 and 10/10 at 7f5e9a1."
+    },
+    {
+      "axis": "test_meaning",
+      "score": 5,
+      "evidence": "The base prompt at 9e01978 has no dry-run text (git grep exit 1) and plan.md:11 records PASS=9, FAIL=7 at the Red commit, so checks (a) to (g) fail first and then pass."
+    },
+    {
+      "axis": "scope_discipline",
+      "score": 5,
+      "evidence": "git diff --stat 9e01978..7f5e9a1 lists only the two prompt files, two test files, and plan.md; measure_exclusions.py diff against 961e2bab exits 0."
+    },
+    {
+      "axis": "evidence_quality",
+      "score": 5,
+      "evidence": "Every gate claim has a heavy-run.sh exit code, the track-scope output, the empty later-commit diff, or a file:line."
+    }
+  ],
+  "reviewer_ratings": [
+    {
+      "reviewer_role": "review-a",
+      "reviewer_route": "opencode/iceman-free",
+      "agreed": true,
+      "score": 5,
+      "evidence": "I re-checked FR-1 to FR-4 against agents/measure-orchestrator.md:220-236 and the passing contract suite, and the pass verdict holds."
+    },
+    {
+      "reviewer_role": "review-b",
+      "reviewer_route": "deepseek/deepseek-flash#high",
+      "agreed": true,
+      "score": 5,
+      "evidence": "I re-checked the prompt-only diff and confirmed the not_applicable security verdict is right."
+    },
+    {
+      "reviewer_role": "review-c",
+      "reviewer_route": "opencode/iceman-free",
+      "agreed": true,
+      "score": 5,
+      "evidence": "I re-checked the full duel paths at agents/measure-orchestrator.md:224 and :227 and confirmed F1 is fixed."
+    },
+    {
+      "reviewer_role": "adversarial",
+      "reviewer_route": "opencode-go/hy4-flash#high",
+      "agreed": true,
+      "score": 5,
+      "evidence": "I ran tests/dsh/test-maker-pair-green-first-adversarial.sh at 7f5e9a1: 10 checks, PASS=10, FAIL=0, matching the pass verdict."
+    }
+  ]
+}

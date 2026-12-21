@@ -1,0 +1,74 @@
+{
+  "schema_version": 1,
+  "role": "review-a",
+  "track": "measure_maker_pair_green_first_20261221",
+  "phase": "Phase 1: Green-first maker pair",
+  "phase_base_sha": "9e01978ec62d8ad4f822747ff68982e7ca5d20f0",
+  "role_base_sha": "bf5e7ea6ab8ae1040a80837ed92082cdc1556723",
+  "baseline_sha": "9e01978ec62d8ad4f822747ff68982e7ca5d20f0",
+  "audited_head_sha": "bf5e7ea6ab8ae1040a80837ed92082cdc1556723",
+  "status": "pass",
+  "summary": "Phase diff 9e01978..bf5e7ea satisfies FR-1 to FR-4; rule 2 and the Duels line keep their base text as a prefix, the four Duels-line duel pick commands are byte equal to 9e01978, the new test gives Total 16 checks PASS=16 FAIL=0 at HEAD and Total 16 checks PASS=9 FAIL=7 on the base prompt, one mutation per check (a) to (g) flips exactly that check, GREEN_TEST_COMMAND exits 0, callers pass; two nonblocking plan evidence findings for red-35dee44.log and green-d806d96.log.",
+  "blocking_findings": [],
+  "nonblocking_findings": [
+    "F1 [Nit] review-a: plan.md Task 1.2 references `measure/runs/measure_maker_pair_green_first_20261221/green-d806d96.log` as the result block, but commit 5ac2d64 force-added that git-ignored log and commit bf5e7ea removed it from the index; the file is not on disk. The plan text keeps the key evidence values, so correctness is not affected. Rationale: stale evidence pointer reduces traceability; closeout or a follow-up record should point to an existing artifact or drop the dead path. | CONTEST kept: verified; the file is absent on disk and the plan still names it",
+    "F2 [Nit] review-a: plan.md Task 1.1 references `measure/runs/measure_maker_pair_green_first_20261221/red-35dee44.log` as the Red result log, but the file does not exist on disk and was never committed."
+  ],
+  "evidence": [
+    "HEAD confirmed before audit and before verdict: bf5e7ea6ab8ae1040a80837ed92082cdc1556723 on branch measure/maker_pair_green_first_20261221; working tree clean.",
+    "Diff 9e01978ec62d8ad4f822747ff68982e7ca5d20f0..bf5e7ea6ab8ae1040a80837ed92082cdc1556723 touches only agents/measure-orchestrator.md, skills/measure-orchestrator/SKILL.md, tests/dsh/test-maker-pair-green-first.sh, and measure/tracks/measure_maker_pair_green_first_20261221/plan.md.",
+    "Rule 2 keeps its base meaning: the base rule 2 block is a prefix of the head rule 2 block; agents/measure-orchestrator.md lines 220 to 228 add the Green dry run before the Red pick, the dry-run-not-a-pick sentence, the duel pick --dry-run ban, the Red pick with --checked-by test and --not-family with the dry-run route, the second list and trial list note, the real Green pick with --not-family with the Red route and the real pick decides sentence, and the shipped Red side only sentence.",
+    "The Duels line keeps its base text as a prefix; only the clause for red and green rule 2 applies is appended at agents/measure-orchestrator.md line 236; the four Duels-line duel pick commands are byte equal to 9e01978.",
+    "The SKILL.md bullet keeps its base text as a prefix; the appended step names the Green dry run and the Red --not-family with the dry-run route (skills/measure-orchestrator/SKILL.md line 155).",
+    "At HEAD the new test gives Total 16 checks PASS=16 FAIL=0 with exit 0; on the base prompt, in a temp copy with the 9e01978 prompt files and the Red test, it gives Total 16 checks PASS=9 FAIL=7 with exit 1; checks (a) to (g) fail and the six sanity checks and three controls pass.",
+    "Mutation checks: m_a removes --task from the Green dry-run command and flips check (a); m_b swaps the dry-run command line with the Red pick line and flips check (b); m_c changes the Red pick --not-family value to the Red route and flips check (c); m_d changes the real Green pick --not-family value to the dry-run route and flips check (d); m_e replaces never spawns a side and flips check (e); m_f removes --dry-run from the SKILL bullet and flips check (f); m_g removes only from the shipped Red side sentence and flips check (g).",
+    "Missing-deliverable fixture: an agents/measure-orchestrator.md without the Model selection section fails the sanity MODEL_SEL, RULE2, DUELS checks and checks (a), (b), (c), (d), (e), (g).",
+    "GREEN_TEST_COMMAND via heavy-run.sh exits 0: the new test Total 16 checks PASS=16 FAIL=0; tests/dsh/run.sh summary 19 passed, 0 failed; tests/spec_review_gate/run.sh 28 suites PASS=28, FAIL=0; bun test tests/context.test.ts 9 pass, 0 fail; git diff --quiet 961e2bab425fc0b48a1540014d792a9df2cf4c54 -- skills/measure-orchestrator/scripts/measure_exclusions.py clean.",
+    "Caller tests pass: tests/dsh/test-trial-side-b-prompt-fixes.sh Total 32 checks PASS=32, FAIL=0; tests/dsh/test-trial-side-b-prompts.sh Total 28 checks PASS=28, FAIL=0; plugins/opencode-measure-guard bun test tests/context.test.ts 9 pass, 0 fail.",
+    "Commit 5ac2d64 force-added measure/runs/measure_maker_pair_green_first_20261221/green-d806d96.log; commit bf5e7ea removed it from the index; the file is absent on disk; plan.md line 15 references red-35dee44.log and plan.md line 19 references green-d806d96.log, but neither file exists."
+  ],
+  "commands": [
+    "git -C /home/daniebo/Desktop/measure-wt-maker-pair rev-parse HEAD",
+    "git -C /home/daniebo/Desktop/measure-wt-maker-pair diff --name-only 9e01978ec62d8ad4f822747ff68982e7ca5d20f0 bf5e7ea6ab8ae1040a80837ed92082cdc1556723",
+    "/home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c bash /tmp/opencode/revbase/tests/dsh/test-maker-pair-green-first.sh",
+    "/home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c bash tests/dsh/test-maker-pair-green-first.sh",
+    "GREEN_TEST_COMMAND via heavy-run.sh (as supplied)",
+    "heavy-run.sh mutation harness on temp copy /tmp/opencode/mutwork (m_a to m_g)",
+    "git -C /home/daniebo/Desktop/measure-wt-maker-pair diff --quiet 961e2bab425fc0b48a1540014d792a9df2cf4c54 -- skills/measure-orchestrator/scripts/measure_exclusions.py"
+  ],
+  "changed_files": [
+    "agents/measure-orchestrator.md",
+    "skills/measure-orchestrator/SKILL.md",
+    "tests/dsh/test-maker-pair-green-first.sh",
+    "measure/tracks/measure_maker_pair_green_first_20261221/plan.md"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "none",
+  "confidence": "high",
+  "route": "openrouter/recursive/flint-v1.1:free",
+  "ratings": [
+    {
+      "axis": "correctness",
+      "score": 5,
+      "evidence": "FR-1 to FR-4 hold in agents/measure-orchestrator.md rule 2 and skills/measure-orchestrator/SKILL.md; rule 2 and the Duels line keep their base text as a prefix; GREEN_TEST_COMMAND exited 0."
+    },
+    {
+      "axis": "test_meaning",
+      "score": 5,
+      "evidence": "At the base prompt the test gives Total 16 checks PASS=9 FAIL=7 with checks (a) to (g) failing; at HEAD it gives Total 16 checks PASS=16 FAIL=0; one mutation per check (a) to (g) flips exactly that check; sanity and controls pass."
+    },
+    {
+      "axis": "scope_discipline",
+      "score": 5,
+      "evidence": "git diff --name-only 9e01978..bf5e7ea lists only the two prompt files, the new test file, and the track plan; measure_exclusions.py is byte equal to 961e2ba."
+    },
+    {
+      "axis": "evidence_quality",
+      "score": 4,
+      "evidence": "Plan and log record commands and counts; plan.md references red-35dee44.log and green-d806d96.log, which do not exist on disk."
+    }
+  ]
+}

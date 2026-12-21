@@ -1,0 +1,22 @@
+Adversarial testing run for track measure_maker_pair_green_first_20261221, Phase 1: Green-first maker pair. Audited HEAD 7f5e9a1332767ae8b3be8971175392abdd340fc0.
+
+Prerequisite: PREREQ PASS at f3c815c8b3938c57d83af0fb564f14b812086645; review-a, review-b, and review-c bind exactly to f3c815c.
+
+Baseline on audited HEAD 7f5e9a1: base test PASS=16 FAIL=0 exit 0; new adversarial test PASS=10 FAIL=0 exit 0.
+
+Mutation harness result: four mutations pass the base test but fail one new ADV check each (Before-to-After in rule 2, reversed Duels-line order, SKILL dry-run route changed to the Red route, and Green spawned from the dry run). Four listed should-catch mutations fail the base test as designed. Reverting the full duel path to bare duel changes no green-first meaning and is not a gap.
+
+No product defect was exposed. Commit 7f5e9a1 adds the new test file and closes the four coverage gaps.
+
+MEASURE_AGENT_RESULT
+role: adversarial-testing
+status: pass
+track: measure_maker_pair_green_first_20261221
+phase: Phase 1: Green-first maker pair
+commits: 7f5e9a1
+tests_run: base test 16/16 exit 0; adversarial test 10/10 exit 0; mutation harness 9 cases; prereq PREREQ PASS; configured PROJECT_TESTS 393 pass exit 0
+files_changed: tests/dsh/test-maker-pair-green-first-adversarial.sh
+plan_updates: none
+known_failures: none
+handoff: ra-quota run_id 14236. No product defect. Four base-test semantic gaps closed by the new adversarial test in commit 7f5e9a1. Configured gates.json PROJECT_TESTS passes 393 tests but does not include the maker-pair files; add the glob tests/dsh/test-maker-pair-green-first*.sh if enforcement of these checks is wanted.
+END_MEASURE_AGENT_RESULT

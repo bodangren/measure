@@ -1,0 +1,69 @@
+{
+  "schema_version": 1,
+  "role": "review-a-correctness",
+  "track": "measure_maker_pair_green_first_20261221",
+  "phase": "Phase 1: Green-first maker pair",
+  "phase_base_sha": "9e01978ec62d8ad4f822747ff68982e7ca5d20f0",
+  "role_base_sha": "bf5e7ea6ab8ae1040a80837ed92082cdc1556723",
+  "audited_head_sha": "bf5e7ea6ab8ae1040a80837ed92082cdc1556723",
+  "status": "pass",
+  "summary": "The phase diff (9e01978..bf5e7ea, commits 35dee44 6af1bc8 d806d96 5ac2d64 bf5e7ea) satisfies FR-1 to FR-4. Rule 2 now places a Green dry run before the Red pick, keeps the Red/Green family exclusion, and limits post-Red-duel exclusion to the shipped Red side. The four Duels-line duel pick commands remain byte equal to 9e01978; only a referring clause was appended. The new test covers checks (a)-(g) plus sanity and controls, and targeted mutations on a temp copy made each check (a)-(g) fail. GREEN_TEST_COMMAND exited 0 (16/16 new checks, dsh 19 passed 0 failed, spec_review_gate 28 suites PASS=28 FAIL=0, bun context.test.ts 9 pass 0 fail, measure_exclusions.py unchanged). No blocking finding.",
+  "blocking_findings": [],
+  "nonblocking_findings": [
+    "F1 [Nit] review-a: plan.md Task 1.2 references `measure/runs/measure_maker_pair_green_first_20261221/green-d806d96.log` as the result block, but commit 5ac2d64 force-added that git-ignored log and commit bf5e7ea removed it from the index; the file is not on disk. The plan text keeps the key evidence values, so correctness is not affected. Rationale: stale evidence pointer reduces traceability; closeout or a follow-up record should point to an existing artifact or drop the dead path."
+  ],
+  "evidence": [
+    "HEAD confirmed before audit and before verdict: bf5e7ea6ab8ae1040a80837ed92082cdc1556723 (branch measure/maker_pair_green_first_20261221).",
+    "Diff 9e01978..bf5e7ea touches only agents/measure-orchestrator.md, skills/measure-orchestrator/SKILL.md, tests/dsh/test-maker-pair-green-first.sh, and track plan/run-log paths; no measure_exclusions.py change.",
+    "FR-1/FR-2: rule 2 in agents/measure-orchestrator.md contains ra-quota Green dry-run command with --tag and --task, dry-run-not-a-pick sentence, duel pick --dry-run ban, Red pick with --checked-by test and --not-family <the dry-run route>, second/trial list note, real Green pick with --not-family <the Red route> and 'the real pick decides', and 'shipped Red side only' sentence. Duels line keeps four maker duel pick commands byte equal to 9e01978 and appends one rule-2 referring clause for red/green.",
+    "FR-3: tests/dsh/test-maker-pair-green-first.sh (265 lines) defines 6 sanity checks, checks (a)-(g), and controls (b-ctl,c-ctl,d-ctl); reads only repo prompt files; no ra-quota/duel/network calls; no writes outside test logic.",
+    "Mutation check on temp copy /tmp/opencode/mpa.x12w_cw6: baseline 16 PASS 0 FAIL exit 0; mut-a (remove --dry-run token) FAIL (a),(b); mut-b (Red pick before dry run) FAIL (b); mut-c (--not-family Red route) FAIL (c); mut-d (remove 'the real pick decides') FAIL (d); mut-e (remove 'never spawns a side' clause) FAIL (e) and also FAIL (a) due mutation-induced sentence-boundary artifact; mut-f (remove skill --dry-run) FAIL (f); mut-g (remove 'only') FAIL (g).",
+    "GREEN_TEST_COMMAND (heavy-run.sh): exit 0. test-maker-pair-green-first.sh Total 16 checks PASS=16 FAIL=0; tests/dsh/run.sh summary 19 passed 0 failed; tests/spec_review_gate/run.sh 28 suites PASS=28 FAIL=0; bun test plugins/opencode-measure-guard/tests/context.test.ts 9 pass 0 fail; git diff --quiet 961e2bab425fc0b48a1540014d792a9df2cf4c54 -- skills/measure-orchestrator/scripts/measure_exclusions.py => clean.",
+    "Callers observed in gate: tests/dsh/test-trial-side-b-prompt-fixes.sh 32 PASS 0 FAIL; tests/dsh/test-trial-side-b-prompts.sh 28 PASS 0 FAIL; context.test.ts 9 pass 0 fail.",
+    "5ac2d64 added green-d806d96.log then bf5e7ea deleted it from index (name-status D). File absent on disk. Plan still names it (non-blocking stale pointer)."
+  ],
+  "commands": [
+    "git -C /home/daniebo/Desktop/measure-wt-maker-pair rev-parse HEAD",
+    "git -C /home/daniebo/Desktop/measure-wt-maker-pair diff --stat 9e01978ec62d8ad4f822747ff68982e7ca5d20f0..bf5e7ea6ab8ae1040a80837ed92082cdc1556723",
+    "git -C /home/daniebo/Desktop/measure-wt-maker-pair diff 9e01978ec62d8ad4f822747ff68982e7ca5d20f0..bf5e7ea6ab8ae1040a80837ed92082cdc1556723 -- agents/measure-orchestrator.md skills/measure-orchestrator/SKILL.md",
+    "/home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/Desktop/measure-wt-maker-pair && rc=0; bash tests/dsh/test-maker-pair-green-first.sh || rc=1; bash tests/dsh/run.sh || rc=1; bash tests/spec_review_gate/run.sh || rc=1; (cd plugins/opencode-measure-guard && bun test tests/context.test.ts) || rc=1; git diff --quiet 961e2bab425fc0b48a1540014d792a9df2cf4c54 -- skills/measure-orchestrator/scripts/measure_exclusions.py || rc=1; exit $rc\"",
+    "heavy-run.sh python3 mutation harness on temp copy /tmp/opencode/mpa.x12w_cw6 (baseline + mut-a..mut-g)",
+    "git -C /home/daniebo/Desktop/measure-wt-maker-pair diff --quiet 961e2bab425fc0b48a1540014d792a9df2cf4c54 -- skills/measure-orchestrator/scripts/measure_exclusions.py"
+  ],
+  "changed_files": [
+    "agents/measure-orchestrator.md",
+    "skills/measure-orchestrator/SKILL.md",
+    "tests/dsh/test-maker-pair-green-first.sh",
+    "measure/tracks/measure_maker_pair_green_first_20261221/plan.md",
+    "measure/runs/measure_maker_pair_green_first_20261221/green-d806d96.log (added then removed from index)"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "none",
+  "confidence": "high",
+  "route": "opencode/iceman-free",
+  "ratings": [
+    {
+      "axis": "correctness",
+      "score": 5,
+      "evidence": "FR-1 to FR-4 are present in agents/measure-orchestrator.md rule 2/duels line and skills/measure-orchestrator/SKILL.md; GREEN_TEST_COMMAND exited 0 with 16/16 new checks."
+    },
+    {
+      "axis": "test_meaning",
+      "score": 4,
+      "evidence": "tests/dsh/test-maker-pair-green-first.sh checks (a)-(g) failed on targeted temp-copy mutations (mut-a..mut-g) and passed at HEAD; control (d-ctl) second case is trivially false due command-prefix mismatch but does not weaken the real guard."
+    },
+    {
+      "axis": "scope_discipline",
+      "score": 5,
+      "evidence": "Diff 9e01978..bf5e7ea changes only the two prompt files, one test file, and track plan/run evidence; measure_exclusions.py diff is clean."
+    },
+    {
+      "axis": "evidence_quality",
+      "score": 4,
+      "evidence": "Plan and green log record command exits and totals, but plan Task 1.2 points to green-d806d96.log which was removed from index and is absent on disk."
+    }
+  ]
+}

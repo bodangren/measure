@@ -1,0 +1,16 @@
+measure-strategy log, track measure_maker_pair_green_first_20261221, Phase 1. ra-quota run_id 13920.
+role_base_sha: 961e2bab425fc0b48a1540014d792a9df2cf4c54. Strategy commit: 9e01978.
+Step 0: git rebase main dropped f2d4302, 9b19420, 759360e (patch-equal); HEAD was 961e2ba. spec-review-961e2ba.json and .log copied with cp -p.
+
+MEASURE_AGENT_RESULT
+role: measure-strategy
+status: complete
+track: measure_maker_pair_green_first_20261221
+phase: Phase 1: Green-first maker pair
+commits: 9e01978
+tests_run: baseline at 961e2ba through heavy-run.sh: tests/dsh/run.sh summary 18 passed 0 failed (pass); tests/spec_review_gate/run.sh 28 suites PASS=28 FAIL=0 (pass); opencode plugin bun test 364 pass 0 fail (pass); node --test dsh plugin pass 393 fail 0 (pass); both check-parity.sh parity ok (pass); role-gate --role strategy --baseline 961e2ba gave "PASS: strategy gate passed", exit 0 (pass)
+files_changed: measure/tracks/measure_maker_pair_green_first_20261221/test-strategy.md
+plan_updates: none (strategy owns test-strategy.md only; the track index.md has no strategy link, the orchestrator may add it)
+known_failures: none
+handoff: run_id 13920. Phase risk medium. Review A applies; Review B not applicable (no code, no auth path); Review C applies (prompt as API); adversarial applies report-only (section 8: dry run with no route or HOLD is a spec gap); UX browser not applicable. Set RED_TEST_COMMAND and GREEN_TEST_COMMAND and PROJECT_TESTS from section 2 for every role gate. Capture phase_base_sha after this role gate passes, with git -C /home/daniebo/Desktop/measure-wt-maker-pair rev-parse HEAD, before the Green dry run; it must differ from 961e2ba. Red writes tests/dsh/test-maker-pair-green-first.sh with checks (a)-(g), sanity checks, and controls b-ctl, c-ctl, d-ctl (section 4); (d) anchors on a duel pick green command with --not-family, not the rule 2 sentence; (b),(c) need the Red pick inside rule 2 and (b2) a rule 2 clause on the Duels line. Green keeps the four Duels-line duel pick commands byte equal (trial F1a-F1d). Both duel sides run the same commands of section 2.1. Evidence form F13: dry-run route string plus run ids of the Red pick and the real Green pick; record them in plan.md Tasks 1.1 and 1.2.
+END_MEASURE_AGENT_RESULT

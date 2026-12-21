@@ -1,0 +1,56 @@
+MEASURE_AGENT_RESULT
+role: review-a-correctness
+status: pass
+track: measure_maker_pair_green_first_20261221
+phase: Phase 1: Green-first maker pair
+phase_base_sha: 9e01978ec62d8ad4f822747ff68982e7ca5d20f0
+role_base_sha: bf5e7ea6ab8ae1040a80837ed92082cdc1556723
+audited_head_sha: bf5e7ea6ab8ae1040a80837ed92082cdc1556723
+run_id: 13982
+duel: d-13981 side b
+route: opencode/iceman-free
+commits: 35dee44,6af1bc8,d806d96,5ac2d64,bf5e7ea
+tests_run:
+- GREEN_TEST_COMMAND (heavy-run.sh, exit 0): bash tests/dsh/test-maker-pair-green-first.sh => Total 16 checks PASS=16 FAIL=0; bash tests/dsh/run.sh => summary 19 passed 0 failed; bash tests/spec_review_gate/run.sh => 28 suites PASS=28 FAIL=0; (cd plugins/opencode-measure-guard && bun test tests/context.test.ts) => 9 pass 0 fail; git diff --quiet 961e2bab425fc0b48a1540014d792a9df2cf4c54 -- skills/measure-orchestrator/scripts/measure_exclusions.py => clean.
+- Mutation harness (heavy-run.sh, temp copy /tmp/opencode/mpa.x12w_cw6): baseline 16/16 pass; mut-a FAIL (a),(b); mut-b FAIL (b); mut-c FAIL (c); mut-d FAIL (d); mut-e FAIL (e),(a) with mutation-induced sentence-boundary artifact; mut-f FAIL (f); mut-g FAIL (g).
+files_changed:
+- agents/measure-orchestrator.md
+- skills/measure-orchestrator/SKILL.md
+- tests/dsh/test-maker-pair-green-first.sh
+- measure/tracks/measure_maker_pair_green_first_20261221/plan.md
+plan_updates: none (audit only)
+known_failures:
+- Non-blocking: plan Task 1.2 references green-d806d96.log but 5ac2d64 force-added it and bf5e7ea removed it from index; file absent on disk.
+handoff: PASS. FR-1-4 satisfied. Rule 2 keeps prior family-exclusion meaning and adds green-dry-run-first pair order. Four Duels-line maker pick commands remain byte equal to 9e01978; only referring clause appended. Test mutations show (a)-(g) are falsifiable. No blocking findings; one Nit for stale plan evidence pointer.
+dispositions: none
+END_MEASURE_AGENT_RESULT
+
+# Review A (correctness and architecture) - duel d-13981 side b
+
+## Scope
+- Worktree: /home/daniebo/Desktop/measure-wt-maker-pair (measure/maker_pair_green_first_20261221)
+- Audited HEAD: bf5e7ea6ab8ae1040a80837ed92082cdc1556723 (confirmed before audit and before verdict)
+- Phase base: 9e01978ec62d8ad4f822747ff68982e7ca5d20f0
+- Commits reviewed: 35dee44, 6af1bc8, d806d96, 5ac2d64, bf5e7ea
+- Product files: agents/measure-orchestrator.md, skills/measure-orchestrator/SKILL.md
+- Test: tests/dsh/test-maker-pair-green-first.sh
+
+## FR checks
+- FR-1: PASS. Rule 2 contains Green dry-run command (`ra-quota pick green --json --dry-run --tag --task`), dry-run-not-a-pick sentence, ban on `duel pick --dry-run`, Red pick (`duel pick red --json --checked-by test ... --not-family <the dry-run route>`), second/trial-list note, real Green pick (`duel pick green --json --checked-by test ... --not-family <the Red route>`), "the real pick decides", and shipped-Red-side-only exclusion. Duels line appends "For `red` and `green`, rule 2 applies: run the Green dry run before the Red pick." while keeping the four maker pick commands byte equal to 9e01978.
+- FR-2: PASS. Real Green pick and "Spawn only from that pick..." are in rule 2; families remain separated by --not-family THE_RED_ROUTE.
+- FR-3: PASS. Test has 16 checks (6 sanity + 7 FR checks + 3 controls). It reads only prompt files, uses no ra-quota/duel/network, and writes nothing.
+- FR-4: PASS. `measure_exclusions.py` unchanged by diff and by explicit `git diff --quiet 961e2bab... -- skills/measure-orchestrator/scripts/measure_exclusions.py`.
+
+## Rule 2 meaning
+- Preserved: "Red and Green use different families." "For Green, add `--not-family <the Red route>`..." Exclusion scope sentence unchanged. Reviewer/acceptance family rules unchanged.
+
+## Caller / regression checks
+- tests/dsh/test-trial-side-b-prompt-fixes.sh: 32 PASS 0 FAIL (includes F1a-F1h on Duels line).
+- tests/dsh/test-trial-side-b-prompts.sh: 28 PASS 0 FAIL.
+- plugins/opencode-measure-guard/tests/context.test.ts: 9 pass 0 fail.
+
+## Evidence hygiene note
+- 5ac2d64 force-added git-ignored `measure/runs/measure_maker_pair_green_first_20261221/green-d806d96.log`; bf5e7ea removed it from index. The file is absent on disk but plan Task 1.2 still references it. Non-blocking stale pointer.
+
+## Verdict
+PASS (no blocking findings).
