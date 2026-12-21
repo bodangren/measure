@@ -57,6 +57,19 @@ class ExclusionsTest(unittest.TestCase):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text)
 
+    def write_bytes(self, rel: str, data: bytes) -> None:
+        path = self.repo / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+
+    def small_share(self) -> None:
+        """Green holds 1 of 11 product lines: 9.1 %."""
+        self.write("src/app.py", "print(1)\ngreen line\n")
+        self.commit(f"green run 101 (track_id: {TRACK})")
+        self.write("src/app.py",
+                   "print(1)\ngreen line\n" + "".join(f"hy line {i}\n" for i in range(10)))
+        self.commit(f"green run 102 (track_id: {TRACK})")
+
     def commit(self, msg: str) -> str:
         self.git("add", "-A")
         self.git("commit", "-q", "-m", msg)
@@ -111,6 +124,112 @@ class ExclusionsTest(unittest.TestCase):
         self.assertEqual(final.stdout.splitlines()[0],
                          "EXCLUDE: --not-family hy --not-family kimi --not-family openai")
         self.assertIn(green[:8], final.stdout)
+
+    def test_replaced_line_removes_the_family(self) -> None:
+        self.write("src/app.py", "print(1)\ngreen one\n")
+        self.commit(f"green run 101 (track_id: {TRACK})")
+        self.write("src/app.py", "print(1)\nlater one\n")
+        self.commit(f"green run 102 (track_id: {TRACK})")
+        out = self.run_script("phase-acceptance")
+        self.assertEqual(out.returncode, 0, out.stderr)
+        self.assertNotIn("--not-family minimax", out.stdout)
+        self.assertIn("--not-family hy", out.stdout)
+        self.assertIn("minimax: 0 of 1 lines (0.0%), 0 added surviving, "
+                      "0 removed still gone: allowed", out.stdout)
+
+    def test_partly_replaced_commit_keeps_the_family(self) -> None:
+        self.write("src/app.py", "print(1)\ngreen keep\ngreen drop\n")
+        self.commit(f"green run 101 (track_id: {TRACK})")
+        self.write("src/app.py", "print(1)\ngreen keep\nlater one\n")
+        self.commit(f"green run 102 (track_id: {TRACK})")
+        out = self.run_script("phase-acceptance")
+        self.assertIn("--not-family minimax", out.stdout)
+        self.assertIn("minimax: 1 of 2 lines (50.0%), 1 added surviving, "
+                      "0 removed still gone: EXCLUDED", out.stdout)
+
+    def test_deleted_file_counts_its_base_lines(self) -> None:
+        self.write("src/app.py", "print(1)\ngreen extra\n")
+        self.commit(f"green run 101 (track_id: {TRACK})")
+        (self.repo / "src/app.py").unlink()
+        self.commit(f"green run 102 (track_id: {TRACK})")
+        out = self.run_script("phase-acceptance")
+        self.assertNotIn("--not-family minimax", out.stdout)
+        self.assertIn("--not-family hy", out.stdout)
+        self.assertIn("hy: 1 of 1 lines (100.0%), 0 added surviving, "
+                      "1 removed still gone: EXCLUDED", out.stdout)
+
+    def test_reformatted_line_keeps_its_author(self) -> None:
+        self.write("src/app.py", "print(1)\nvalue = 1\n")
+        self.commit(f"green run 101 (track_id: {TRACK})")
+        self.write("src/app.py", "print(1)\nvalue  =  1\n")
+        self.commit(f"green run 102 (track_id: {TRACK})")
+        out = self.run_script("phase-acceptance")
+        self.assertIn("--not-family minimax", out.stdout)
+        self.assertNotIn("--not-family hy", out.stdout)
+        self.assertNotIn("UNKNOWN", out.stdout)
+        self.assertIn("minimax: 1 of 1 lines (100.0%)", out.stdout)
+
+    def test_moved_line_keeps_its_author(self) -> None:
+        self.write("src/app.py", "print(1)\n"
+                   "alpha line that is long enough to be moved by blame\n"
+                   "omega line that is also long enough for the score\n")
+        self.commit(f"green run 101 (track_id: {TRACK})")
+        self.write("src/app.py", "print(1)\n"
+                   "omega line that is also long enough for the score\n"
+                   "alpha line that is long enough to be moved by blame\n")
+        self.commit(f"green run 102 (track_id: {TRACK})")
+        out = self.run_script("phase-acceptance")
+        self.assertIn("--not-family minimax", out.stdout)
+        self.assertNotIn("--not-family hy", out.stdout)
+        self.assertNotIn("UNKNOWN", out.stdout)
+        self.assertIn("minimax: 2 of 2 lines (100.0%)", out.stdout)
+
+    def test_unknown_commit_without_a_line_prints_nothing(self) -> None:
+        self.write("src/app.py", "print(1)\nunknown extra\n")
+        first = self.commit(f"product (track_id: {TRACK})")
+        self.write("src/app.py", "print(1)\ngreen line\n")
+        self.commit(f"green run 101 (track_id: {TRACK})")
+        out = self.run_script("phase-acceptance")
+        self.assertNotIn("UNKNOWN", out.stdout)
+        self.assertNotIn(first[:8], out.stdout)
+
+    def test_unknown_lines_count_in_the_total(self) -> None:
+        self.write("src/app.py", "print(1)\ngreen line\n")
+        self.commit(f"green run 101 (track_id: {TRACK})")
+        self.write("src/app.py", "print(1)\ngreen line\nunknown line\n")
+        self.commit(f"product (track_id: {TRACK})")
+        out = self.run_script("phase-acceptance")
+        self.assertIn("minimax: 1 of 2 lines (50.0%)", out.stdout)
+        self.assertIn("UNKNOWN: author of product commit", out.stdout)
+
+    def test_lane_limit_allows_a_small_share(self) -> None:
+        self.write(f"measure/tracks/{TRACK}/metadata.json", json.dumps({"lane": "standard"}))
+        self.commit(f"lane standard (track_id: {TRACK})")
+        self.small_share()
+        out = self.run_script("phase-acceptance")
+        self.assertNotIn("--not-family minimax", out.stdout)
+        self.assertIn("LANE: standard (metadata.json)", out.stdout)
+        self.assertIn("minimax: 1 of 11 lines (9.1%), 1 added surviving, "
+                      "0 removed still gone: allowed", out.stdout)
+        full = self.run_script("phase-acceptance", "--lane", "full")
+        self.assertIn("--not-family minimax", full.stdout)
+        self.assertIn("LANE: full (--lane)", full.stdout)
+        review = self.run_script("review-a")
+        self.assertIn("--not-family minimax", review.stdout)
+
+    def test_missing_lane_counts_as_full(self) -> None:
+        self.small_share()
+        out = self.run_script("phase-acceptance")
+        self.assertIn("LANE: full (default)", out.stdout)
+        self.assertIn("--not-family minimax", out.stdout)
+
+    def test_binary_product_file_counts_one_line(self) -> None:
+        self.write_bytes("bin/data.bin", b"\x00\x01binary\n")
+        self.commit(f"green run 101 (track_id: {TRACK})")
+        out = self.run_script("phase-acceptance")
+        self.assertIn("--not-family minimax", out.stdout)
+        self.assertIn("minimax: 1 of 1 lines (100.0%), 1 added surviving, "
+                      "0 removed still gone: EXCLUDED", out.stdout)
 
     def test_unshipped_duel_side_does_not_count(self) -> None:
         self.write("src/app.py", "print(5)\n")
