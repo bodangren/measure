@@ -1,0 +1,11 @@
+{
+  "track_id": "measure_fast_check_order_20261222",
+  "title": "Fast check order and two-patch round limit",
+  "type": "chore",
+  "status": "in_progress",
+  "lane": "light",
+  "created_at": "2026-12-22T00:00:00Z",
+  "updated_at": "2026-12-22T00:00:00Z",
+  "description": "Make the parallel check order and the two-patch round limit the rule in the orchestrator skill, its contracts, and the orchestrator prompt (PM order, 2026-12-22).",
+  "estimated_tasks": 3
+}
