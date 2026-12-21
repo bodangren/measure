@@ -221,10 +221,10 @@ Model choice (Daniel, 2026-11-27; PM, 2026-11-30): every role model comes from
     `ra-quota pick green --json --dry-run --tag "<track_id> P<n>" --task "FIRST 300 CHARACTERS OF THE PLANNED GREEN BRIEF"`.
     A dry run is a plan, not a pick. Its output never opens a duel, and the orchestrator never spawns a side for it, even when a duel value is shown.
     Do not use `duel pick --dry-run` for the plan. A dry run prints `run_id` null and writes no ledger row.
-    Record the route of the dry run. Then pick Red: `duel pick red --json --checked-by test --task "FIRST 300 CHARACTERS OF THE RED BRIEF" --not-family <the dry-run route>`.
+    Record the route of the dry run. Then pick Red: `~/Desktop/advantage-pr/scripts/jobs/duel pick red --json --checked-by test --task "FIRST 300 CHARACTERS OF THE RED BRIEF" --not-family <the dry-run route>`.
     Add any other exclusion of this rule to that pick.
     The duel tool passes `--not-family` to the second list and the trial list, so a Red side b stays outside the Green dry-run family.
-    At Green time, run the real checked pick: `duel pick green --json --checked-by test --task "FIRST 300 CHARACTERS OF THE GREEN BRIEF" --not-family <the Red route>`. Spawn only from that pick, with its `run_id` and `duel` object. If the route differs from the dry run, the real pick decides.
+    At Green time, run the real checked pick: `~/Desktop/advantage-pr/scripts/jobs/duel pick green --json --checked-by test --task "FIRST 300 CHARACTERS OF THE GREEN BRIEF" --not-family <the Red route>`. Spawn only from that pick, with its `run_id` and `duel` object. If the route differs from the dry run, the real pick decides.
     After a two-sided Red duel, Green excludes only the route of the shipped Red side. Rule 2 never excludes a side whose work did not merge.
 3. If a route fails to start or hits a quota error, re-run the pick with `--exclude-route <the failed route>`. Never turn a failed route into a
    `--not-family`: it bars the whole family. If the pick exits with no route, re-check the list against
