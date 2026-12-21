@@ -202,18 +202,24 @@ class PrereqTest(unittest.TestCase):
         if primary.exists():
             os.utime(primary, (100, 100))
 
+    def test_adversarial_target_requires_no_results(self) -> None:
+        # The adversarial pass starts with the reviews on the Green HEAD, so it
+        # needs no prerequisite result of its own.
+        code, line, report = self.run_prereq(target="adversarial")
+        self.assertEqual((code, line), (0, "PREREQ PASS"))
+        self.assertEqual(report["checks"], [])
+
     def test_duel_side_b_pass_does_not_mask_a_failed_side_a(self) -> None:
         for role in ("review-a", "review-b", "review-c"):
-            for target in ("adversarial", "phase-acceptance"):
-                with self.subTest(role=role, target=target):
-                    self.all_reviews(self.head1)
-                    self.result(role, self.head1, "fail")
-                    self.duel_side_b(role, "pass")
-                    code, line, report = self.run_prereq(target=target)
-                    self.assertEqual(code, 1, line)
-                    self.assertTrue(line.startswith("PREREQ FAIL:"), line)
-                    check = next(c for c in report["checks"] if c["role"] == role)
-                    self.assertNotIn("-duel-", str(check["file"]))
+            with self.subTest(role=role):
+                self.all_reviews(self.head1)
+                self.result(role, self.head1, "fail")
+                self.duel_side_b(role, "pass")
+                code, line, report = self.run_prereq(target="phase-acceptance")
+                self.assertEqual(code, 1, line)
+                self.assertTrue(line.startswith("PREREQ FAIL:"), line)
+                check = next(c for c in report["checks"] if c["role"] == role)
+                self.assertNotIn("-duel-", str(check["file"]))
 
     def test_duel_side_b_pass_does_not_replace_a_missing_side_a(self) -> None:
         self.all_reviews(self.head1)

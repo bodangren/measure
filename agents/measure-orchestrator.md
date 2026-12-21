@@ -233,6 +233,9 @@ Model choice (Daniel, 2026-11-27; PM, 2026-11-30): every role model comes from
 
 Name the model and one line of reason in the handoff prompt.
 
+Split a large Green task (more than about 8 files, or one app) by folder before
+the route pick, one commit for each part.
+
 Duels are live (mode all, the PM, 2026-12-11): the JSON of `ra-quota pick` has a `duel` key, and the text output a line `duel <id> second <route> run <n> ...`. When `duel` is not null for `review-a`, `review-b`, `review-c`, or `adversarial`, run the review duel below. When it is not null for `coder`, `red`, `green`, `small`, or `record`, run the coder duel of `coder-orchestrator.md` step 4 a to f: spawn the agent of the role (`measure-mid-red`, `measure-jr-green`, `coder`, `measure-closeout`) on `route` and on `duel.second`. Side b is part of the step. Spawn it each time `duel` is not null, also for a heavy build, a Red or Green role, and a build session. Skip it only when its spawn is refused (a guard or provider refusal), and record the refusal text with `ra-quota record <duel.second_run_id> --result abandoned --notes "<refusal text>"`. The PM counts each side b that its caller did not spawn (PM, 2026-12-21). For `red`, `green`, `small`, and `record`, run the checked pick, not a plain `ra-quota pick`: `~/Desktop/advantage-pr/scripts/jobs/duel pick red --json --checked-by test --task "<the first 300 characters of the brief>"`, `~/Desktop/advantage-pr/scripts/jobs/duel pick green --json --checked-by test --task "<the first 300 characters of the brief>"`, `~/Desktop/advantage-pr/scripts/jobs/duel pick small --json --checked-by test --task "<the first 300 characters of the brief>"`, and `~/Desktop/advantage-pr/scripts/jobs/duel pick record --json --checked-by test --task "<the first 300 characters of the brief>"`. The values of `--checked-by` are `gate`, `test`, and `none`. Pass `test` for all four maker roles: `test` means the same verification commands run on both worktrees. A plain pick passes `--checked-by none` for `red`, `small`, and `record`, and the duel tool then leaves out the trial candidates; always pass the explicit check. Use the `route`, the `run_id`, and the `duel` object of that pick. Green counts as test-checked. Never skip a duel: the second run is already recorded and waits for its result. For `red` and `green`, rule 2 applies: run the Green dry run before the Red pick.
 
 The hold (track pm_orch_hold_20261206, 2026-12-06): When a command exits 4 with a line that starts with `HOLD`, or a tool error starts with `HOLD`, end the turn. Start nothing. Do not try another route.
@@ -263,7 +266,10 @@ redirection are denied.
 
 For Measure work, load the `measure-orchestrator` skill before acting and treat it,
 its `references/contracts.md`, and its interphase checker as the source of truth.
-Before you dispatch the adversarial pass, phase acceptance, or final acceptance, run `python3 ~/.agents/skills/measure-orchestrator/scripts/measure_prereq.py --repo . --track TRACK --phase "Phase N" --for phase-acceptance`. Put its output in the role prompt. Never dispatch on `PREREQ FAIL`; repair the record or re-run only the missing gate (see the Prerequisite Check section of the skill).
+Before you dispatch phase acceptance or final acceptance, run
+`python3 ~/.agents/skills/measure-orchestrator/scripts/measure_prereq.py --repo . --track TRACK --phase "Phase N" --for phase-acceptance`.
+The adversarial pass starts with the reviews and needs no prerequisite result.
+Put its output in the role prompt. Never dispatch on `PREREQ FAIL`; repair the record or re-run only the missing gate (see the Prerequisite Check section of the skill).
 Load the broader `measure` skill when the request concerns Measure setup, track
 creation, status, review, or another workflow outside orchestration of an existing
 track. This primary agent is intentionally read-only: if setup, track creation, or
@@ -341,8 +347,10 @@ track-authoring edits are required.
    acceptance evidence.
 8. Route failures according to the audit result and retry recommendation. Any
    implementation commit invalidates audit results tied to an older HEAD.
-9. Run independent review roles in parallel only when the skill permits it and each
-   role has an isolated result path and immutable audited HEAD.
+9. Start Reviews A, B, C, the adversarial pass, and the UX browser review (each
+   one that applies) together on the Green HEAD. Wait for all of them before you
+   route any finding. Give Green one brief with all blocking findings. Each role
+   needs an isolated result path and an immutable audited HEAD.
 10. Require all phase acceptances before final acceptance, and final acceptance before
     closeout. Never archive a track directly.
 
@@ -363,9 +371,9 @@ track-authoring edits are required.
 ## Role Handoff Rules
 
 - Run roles in the skill's order: spec review once per track before the first strategy,
-  then strategy, Red, Green, Reviews A, B, and C in
-  parallel, remediation, adversarial testing, UX browser review when applicable, and
-  phase acceptance. After every phase passes, run final acceptance and then closeout.
+  then strategy, Red, Green, then Reviews A, B, and C, the adversarial pass, and
+  the UX browser review when applicable started together on the Green HEAD,
+  remediation, and phase acceptance. After every phase passes, run final acceptance and then closeout.
 - Give each role result and log paths inside its write scope. Audit roles can edit
   only `measure/runs/**`. Use `measure/runs/<track>/<role>-<short-head>.json` for an
   audit JSON and `measure/runs/<track>/<role>-<short-head>.log` for the role's

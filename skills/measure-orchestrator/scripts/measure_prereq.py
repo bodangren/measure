@@ -48,7 +48,9 @@ FOR_ROLES = {
     "review-a": (),
     "review-b": (),
     "review-c": (),
-    "adversarial": ("review-a", "review-b", "review-c"),
+    # The adversarial pass starts with the reviews on the Green HEAD, so it
+    # needs no prerequisite result of its own.
+    "adversarial": (),
     "phase-acceptance": ROLES,
     "final-acceptance": (),
 }

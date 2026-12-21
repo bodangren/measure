@@ -155,15 +155,15 @@ A re-review runs on the new HEAD. The next run of the role that raised a finding
 
 **No FIX item.** A round with no FIX item makes no Green commit. The orchestrator does not run the `jr-green` role gate for that round. It checks that the result block has a disposition for each routed id. Then it sends the CONTEST items to the re-review on the same HEAD. It handles each CONTEST item the same way as in a round with a new commit.
 
-**Re-review scope.** A re-review reports two finding types as blocking: a kept routed finding, and a defect in the lines that the remediation changed. Each other new finding is nonblocking, so a re-review does not restart a chain for work outside the remediation.
+**Re-review scope.** A re-review reads the changed lines and the routed findings only. It reports two finding types as blocking: a kept routed finding, and a defect in the lines that the remediation changed. Each other new finding is nonblocking, so a re-review does not restart a chain for work outside the remediation.
 
-**Round limit.** After the second remediation round for one base track, the orchestrator sends the open findings to the user with the cause class and does not start a third round. The cause class is record drift (a pinned count or another volatile claim), an input class found one form at a time, or a review of the review's own record. A third round is allowed only when the track's `metadata.json` holds an `escalation` key with a non-empty reason, for example `"escalation": "third round: the fix2 re-review found a defect in the changed lines"`; `tests/dsh/test-registry.sh` rejects an active `_fix[3-9]_` track without that key.
+**Round limit.** After two failed fix rounds for one component in one base track, no third patch starts for that component. One `measure-strategy` step (a ra-quota pick `strategy`) reads all findings and writes the state table or the design that closes the whole class. Then one Red, one Green, and one full parallel round follow. After that round, a new finding goes to `measure/tech-debt.md`, unless the wrong-result exception below applies. The orchestrator decides; nothing goes to the user or the PM for this rule. A kept CONTEST item and an ESCALATE item still go to the user: they are disputes, not the round limit.
 
 **Late-finding stop rule.** After round 2 of a phase, each new finding goes to `measure/tech-debt.md` instead of Green, unless the wrong-result exception below applies.
 
-A round is one audit cycle on one audited HEAD. Reviews A, B, and C that run in parallel on the same HEAD form one round together. The adversarial pass is its own round. Each re-review after a remediation commit adds one round. A finding that a role raises in round 3 or later of a phase is a late finding.
+A round is all checks on one audited HEAD, the adversarial pass included. Reviews A, B, C, the adversarial pass, and the UX review that start together on the same HEAD form one round together. Each re-review after a remediation commit adds one round. A finding that a role raises in round 3 or later of a phase is a late finding.
 
-Two worked counts fix the count. (a) Reviews A/B/C on HEAD1 form round 1. The re-review on HEAD2 is round 2, and the adversarial pass on HEAD2 is round 3, so its new findings are late. (b) Review A alone is round 1. The adversarial pass is round 2, and the re-review after the fix is round 3, so its new findings are late.
+Two worked counts fix the count. (a) Reviews A/B/C, the adversarial pass, and the UX review on HEAD1 form round 1 together. The re-review on HEAD2 is round 2, and the next re-review on HEAD3 is round 3, so its new findings are late. (b) Reviews A/B/C and the adversarial pass on HEAD1 form round 1. The re-review after the fix is round 2, and the next re-review is round 3, so its new findings are late.
 
 A kept routed finding and a defect in the lines that the remediation changed keep the `**Re-review scope.**` treatment. They do not count as new findings.
 
@@ -173,7 +173,7 @@ Second, it states the wrong output that a user or a downstream consumer sees or 
 
 The two rules fit without contradiction. The Round limit bounds fix rounds that already started. It counts them per base track. The stop rule stops new fix rounds from starting late in a phase. The Round limit wins.
 
-When the one fix round is the third remediation round of the base track, do not start it. Send the finding to the user as the Round limit says. The escalation key rule stays. The stop rule never grants a round beyond the Round limit. A one-fix-round finding under the wrong-result exception counts toward the Round limit count.
+When the one fix round would be the third patch of one component, do not start it. Route the finding to the redesign step of the Round limit instead. The stop rule never grants a round beyond the Round limit. A one-fix-round finding under the wrong-result exception counts toward the Round limit count.
 
 Record each call in the track `plan.md` under the current phase heading, one line per finding, in this exact form:
 
