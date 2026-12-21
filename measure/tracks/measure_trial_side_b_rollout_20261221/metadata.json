@@ -2,7 +2,7 @@
   "track_id": "measure_trial_side_b_rollout_20261221",
   "title": "Roll out trial side b: backups, install, smoke, cleanup",
   "type": "chore",
-  "status": "planned",
+  "status": "in_progress",
   "lane": "light",
   "created_at": "2026-12-21T00:00:00Z",
   "updated_at": "2026-12-21T00:00:00Z",
