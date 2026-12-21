@@ -25,3 +25,6 @@ Source: spec review of `measure_maker_pair_green_first_20261221` (F3). It starts
 - [b] deferred:pm Task 1.4: First live use (F8). Done when the record holds the Red pick line and the Green pick line, and both families: the next Red pick of any track in this repo carries `--not-family` with the route of a Green dry run made before it, and the next Green spawn's family differs from the shipped Red family. Record both pick lines and the families. Track done-when (PM, 2026-12-21 15:45): a live Green run picks a Claude route first, and the Red pick of the same pair excludes the Claude family. The evidence is the ledger run ids of the Green dry run, the Red pick, and the real Green pick.
   - Waits for the next live Red and Green pair in this repo. No track in this repo has an open Red task on 2026-12-22.
 - [b] deferred:deletion Task 1.5: Remove the worktree `~/Desktop/measure-wt-maker-pair` and the branch `measure/maker_pair_green_first_20261221`. Waits for Daniel (deletion gate).
+  - Branch `duel/d-13883-b` last commit: `1eab4ea8fb92dca5e3e3c680877cf3f2585c54df`.
+  - Branch `duel/d-13931-b` last commit: `37a7bffd7e0b2dbd6bbb5a9bc73ab5f72d84a233`.
+  - Branch `duel/d-13944-b` last commit: `b072a3d08bf0d5928aebaff64c5477949c88fd45`.
