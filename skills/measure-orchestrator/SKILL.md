@@ -231,6 +231,12 @@ Apply the Late-finding stop rule in `references/contracts.md` to findings that a
 
 ## Closeout Standard
 
+A card or a duel closes only after the worktrees, the merged or replaced
+branches, and the scratch files that you or your roles made are gone. Write the
+last commit sha of an unmerged branch on the card before you delete the branch.
+Ask no approval for this cleanup. The deletion of content, data, production
+records, files of Daniel, or things of another project stays a gate of Daniel.
+
 Do not archive a track just because a markdown artifact says it passed. Closeout must verify:
 
 - no non-deferred plan tasks remain (no `[~]`, no `[ ]` — only `[x]` or `[b]` with

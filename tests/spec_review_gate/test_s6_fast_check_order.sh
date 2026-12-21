@@ -158,6 +158,14 @@ MODEL_SEL_ORCH="$(sed -n '/^## Model selection/,/^## /p' "$ORCH" 2>/dev/null)"
 in_flat 'agents: a large Green task splits by folder' "$MODEL_SEL_ORCH" 'Split a large Green task (more than about 8 files, or one app) by folder before the route pick, one commit for each part.'
 
 # ---------------------------------------------------------------------------
+# Closeout cleanup: a card or duel closes only when its garbage is gone
+CLOSEOUT="$(section "$SKILL" '## Closeout Standard' '^## ')"
+echo "=== SKILL.md: the Closeout Standard section is non-empty ==="
+if blank "$CLOSEOUT"; then fail "SKILL.md has no non-empty '## Closeout Standard' section"; else pass "the Closeout Standard section is non-empty"; fi
+
+in_flat 'closeout: garbage is gone before a card or duel closes' "$CLOSEOUT" 'A card or a duel closes only after the worktrees, the merged or replaced branches, and the scratch files that you or your roles made are gone.'
+
+# ---------------------------------------------------------------------------
 echo ""
 echo "=== Results ==="
 for r in "${RESULTS[@]}"; do echo "$r"; done
