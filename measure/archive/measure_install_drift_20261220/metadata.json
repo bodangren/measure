@@ -2,10 +2,11 @@
   "track_id": "measure_install_drift_20261220",
   "title": "Fold the 15 drifted installed Measure files into source",
   "type": "chore",
-  "status": "planned",
+  "status": "done",
   "lane": "light",
   "created_at": "2026-12-20T00:00:00Z",
-  "updated_at": "2026-12-20T00:00:00Z",
+  "updated_at": "2026-12-22T00:00:00Z",
   "description": "Fold or adopt the 15 drifted installed Measure files (13 role prompts in ~/.config/opencode/agents and two SKILL.md files) that bin/install-measure-skill --check lists as local edits (follow-up of measure_trial_side_b_20261220, decision D1).",
-  "estimated_tasks": 1
+  "estimated_tasks": 1,
+  "completed": "2026-12-22"
 }
