@@ -152,6 +152,7 @@ agent file keeps the role-to-model table, because plans and quotas differ per ho
   Add nothing else. A failed route is not a reason to exclude its family: with
   `ra-quota`, use `--exclude-route <route>` to skip that one route only. An `UNKNOWN`
   line names a commit with no known author run; resolve it from the ledger, do not guess.
+  For a Red and Green pair, run one Green dry run first with `ra-quota pick green --json --dry-run`. A dry run is a plan, not a pick. Then pick Red with `--not-family <the dry-run route>` as well as the EXCLUDE line.
 - Put planning, review, and acceptance roles on the strongest models. Put Green and
   mechanical roles on high-quota models.
 - When the host reports plan quota, check it before a role on a capped plan.
