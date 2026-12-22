@@ -4,17 +4,21 @@ This file tracks all major tracks for the Measure project.
 
 ## Active Tracks
 
-- [~] **Track: A gate command has a TMPDIR fallback** — *created 2026-12-22*
-  *Link: [./tracks/measure_gate_tmpdir_fallback_20261222/](./tracks/measure_gate_tmpdir_fallback_20261222/)*
-  *A gate command without heavy-run writes its temp files under /var/tmp, not under /tmp (PM item, 2026-12-22).*
-
-- [ ] **Track: Fast check order and two-patch round limit** — *created 2026-12-22*
-  *Link: [./tracks/measure_fast_check_order_20261222/](./tracks/measure_fast_check_order_20261222/)*
-  *Make the parallel check order and the two-patch round limit the rule in the orchestrator skill, its contracts, and the orchestrator prompt (PM order, 2026-12-22).*
+- [~] **Track: Repair the gate review findings** — *created 2026-12-22*
+  *Link: [./tracks/measure_gate_review_repairs_20261222/](./tracks/measure_gate_review_repairs_20261222/)*
+  *The gate run cuts give no pass that the work did not earn (review findings F1 to F8, PM item 2026-12-22).*
 
 - [ ] **Track: --exclude keeps the shell operators of a gate command** — *created 2026-12-22*
   *Link: [./tracks/measure_exclude_compound_gate_20261222/](./tracks/measure_exclude_compound_gate_20261222/)*
   *`--exclude` on a gate command with `&&` changes what runs, so a false pass is possible.*
+
+- [ ] **Track: Follow-ups of the gate review** — *created 2026-12-22*
+  *Link: [./tracks/measure_gate_review_followups_20261222/](./tracks/measure_gate_review_followups_20261222/)*
+  *Smaller findings of the gate review and one gap in the prerequisite check (PM item, 2026-12-22).*
+
+- [ ] **Track: Fast check order and two-patch round limit** — *created 2026-12-22*
+  *Link: [./tracks/measure_fast_check_order_20261222/](./tracks/measure_fast_check_order_20261222/)*
+  *Make the parallel check order and the two-patch round limit the rule in the orchestrator skill, its contracts, and the orchestrator prompt (PM order, 2026-12-22).*
 
 - [ ] **Track: Roll out the green-first maker pair: backups, install, first live use, cleanup** — *created 2026-12-21*
   *Link: [./tracks/measure_maker_pair_green_first_rollout_20261221/](./tracks/measure_maker_pair_green_first_rollout_20261221/)*
@@ -637,3 +641,7 @@ Cancelled on 2026-10-05. Each `metadata.json` has the reason in `cancel_reason`.
 - [x] **Track: Fewer repeated gate runs and review rounds** — completed 2026-12-22
   *Link: [./archive/measure_gate_run_cuts_20261222/](./archive/measure_gate_run_cuts_20261222/)*
   *Four small changes to the orchestrator contracts and role gates, so each day gives more accepted work (PM order, 2026-12-22).*
+
+- [x] **Track: A gate command has a TMPDIR fallback** — completed 2026-12-22
+  *Link: [./archive/measure_gate_tmpdir_fallback_20261222/](./archive/measure_gate_tmpdir_fallback_20261222/)*
+  *A gate command without heavy-run writes its temp files under /var/tmp, not under /tmp (PM item, 2026-12-22).*

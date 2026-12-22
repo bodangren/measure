@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "role": "closeout",
+  "status": "pass",
+  "track_id": "measure_gate_tmpdir_fallback_20261222",
+  "track_title": "A gate command has a TMPDIR fallback",
+  "lane": "light",
+  "commits": [
+    "a9899b6"
+  ],
+  "closeout_note": "Light card: no spec, no review, no gates."
+}
