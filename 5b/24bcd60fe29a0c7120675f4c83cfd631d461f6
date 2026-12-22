@@ -1,0 +1,3 @@
+Task 3.1 (core): the set project gates run before an acceptance; a red check stops it.
+
+Merged the machine checks core card (measure_machine_checks_core_20261223, commit 10a084e + hardening 9efba21 + reuse reporting e4984b4): measure_prereq.py runs PROJECT_LINT, PROJECT_CHECKS and PROJECT_TESTS at the checked-out HEAD through the heavy-run runner before phase and final acceptance, refuses a foreign --head or a tree dirty outside measure/, runs no gates when none are set or on an asset card; phase-acceptance text and SKILL.md updated; test_prereq.py extended. Why: fast check order card, Task 3.1 core (PM 2026-12-22).
