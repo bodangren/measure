@@ -228,6 +228,25 @@ class RoleGateHeavyRunTest(unittest.TestCase):
         self.assertIn("wrapper called:", log.read_text(encoding="utf-8"))
         self.assertIn("exit 1", out)
 
+    # ------------------------------------------------------------------ TMPDIR
+    def test_a_gate_command_gets_the_tmpdir_fallback_and_keeps_a_caller_tmpdir(self) -> None:
+        """With no TMPDIR the command gets the fallback folder (mode 700); a caller TMPDIR stays."""
+        seen = Path(self.tmp) / "seen.txt"
+        green = f'printf %s "$TMPDIR" > "{seen}"'
+        fallback = Path(self.tmp) / "fallback"
+        own = str(Path(self.tmp) / "own")
+        for env, expected in (
+            ({"RA_TMP_FALLBACK": str(fallback)}, str(fallback)),
+            ({"RA_TMP_FALLBACK": str(fallback), "TMPDIR": ""}, str(fallback)),
+            ({"RA_TMP_FALLBACK": str(fallback), "TMPDIR": own}, own),
+        ):
+            with self.subTest(env=env):
+                self.assert_gate_pass(green=green, env=env)
+                self.assertEqual(seen.read_text(encoding="utf-8"), expected)
+        self.assertEqual(stat.S_IMODE(fallback.stat().st_mode), 0o700)
+        self.assert_gate_pass(green=green)
+        self.assertEqual(seen.read_text(encoding="utf-8"), f"/var/tmp/ra-tmp-{os.getuid()}")
+
     # ------------------------------------------------------------------ excludes
     def test_one_exclude_leaves_the_file_out(self) -> None:
         """Case 7: one --exclude file is missing from the command the wrapper runs."""
