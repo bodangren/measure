@@ -198,7 +198,7 @@ The checker intentionally fails when required configured gates are missing. Set:
 
 Run each gate test command through a heavy-run wrapper when one is set. The wrapper resolves as `--runner <path>`, then `MEASURE_HEAVY_RUN`, then `heavy-run.sh` on PATH. With no wrapper, the gate runs the command directly and prints one note line. The wrapper takes the gate shell string with `-c` and returns the command exit code.
 
-`PROJECT_TESTS` reuses a pass of the same command when only `measure/` paths changed since and the tree is clean outside `measure/`. Outside a role gate, use `measure_interphase_checks.py project-tests --repo .`.
+`PROJECT_TESTS` reuses a pass of the same command when only `measure/` records changed since and the tree is clean outside them. A record is a file in `runs/`, `tracks/`, or `archive/`, or a document. Outside a role gate, use `measure_interphase_checks.py project-tests --repo .`.
 
 Leave test files out with `--exclude <file>`, once per file. The gate removes the file where the command lists it, or where a glob selects it. A command that names no matching test file fails instead of running the file. Each excluded file prints one `INFO: excluded <file>` line.
 

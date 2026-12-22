@@ -160,6 +160,18 @@ class AssetCardTest(unittest.TestCase):
         self.commit(f"open the card late (track_id: {TRACK})")
         self.assert_code_card("src/early.py")
 
+    def test_code_under_measure_is_not_a_record_and_no_pass_is_reused_for_it(self) -> None:
+        self.card("art/hero.png", f"measure/runs/{TRACK}/result.json", f"measure/tracks/{TRACK}/metadata.json", "measure/tech-debt.md")
+        self.assertTrue(self.card_type().startswith(ASSET))
+        subprocess.run([sys.executable, str(CHECKER), "project-tests", "--repo", str(self.repo)], env=self.env(True), check=True, capture_output=True)
+        self.write("measure/tools/doctor.mjs")
+        self.commit(f"tool (track_id: {TRACK})")
+        line = self.card_type()
+        self.assertTrue(line.startswith(CODE), line)
+        self.assertIn("measure/tools/doctor.mjs", line)
+        self.role_gate()
+        self.assertEqual(self.runs(), ["PROJECT_TESTS", "PROJECT_LINT", "PROJECT_CHECKS", "PROJECT_TESTS"])
+
     def test_the_final_acceptance_role_asks_the_same_code(self) -> None:
         text = (ROOT / "agents" / "measure-final-acceptance.md").read_text(encoding="utf-8")
         self.assertIn("measure_interphase_checks.py card-type --repo . --track <track_id>", text)
