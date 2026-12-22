@@ -1,0 +1,3 @@
+Task 2.1: Count authors by surviving code.
+
+Merged from measure/gates_by_risk_20261222 in d050a02 (merge of ef33c29 claim-ranking work). PM rulings of 2026-12-22: removed lines count; light and standard lane limit 10 %, full lane any share; commit message outranks plan line outranks log, and every family at the strongest level counts; unclaimed commits stay in the total, and the share counts over claimed lines only if a real case of a lowered share appears. This commit archived the gates-by-risk card and recorded the Review A results.
