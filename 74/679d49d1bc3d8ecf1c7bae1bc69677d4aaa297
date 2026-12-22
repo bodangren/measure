@@ -1,0 +1,3 @@
+Task 1.3: Merge to main, dated backups, install, push, --check clean.
+
+Merged 7a12c94; five .bak-20261222-fast-order backups (each sha256 equal to its file) for the installed skill files and orchestrator prompts; bin/install-measure-skill --check clean at 09b0954; both suites exit 0 through heavy-run. Why: rollout of the fast check order card.
