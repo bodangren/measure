@@ -159,7 +159,7 @@ Only a role that failed re-reviews, on the new HEAD (Review B also under the exc
 
 **Re-review scope.** A re-review reads the changed lines and the routed findings only. The changed lines are the diff from `fix_base_sha` (the head of its failed result) to HEAD. It reports two finding types as blocking: a kept routed finding, and a defect in the lines that the remediation changed. Each other new finding is nonblocking, so a re-review does not restart a chain for work outside the remediation.
 
-**Round limit.** The count is per phase. A failed fix round is a fix commit whose re-review or phase acceptance has a blocking finding. After two failed fix rounds: one `measure-strategy` redesign step, one Red, one Green, and one re-review by the roles that failed. No further fix round follows.
+**Round limit.** The count is per phase. A failed fix round is a fix commit, also of tests only, whose re-review or phase acceptance has a blocking finding. After two failed fix rounds: one `measure-strategy` redesign step, one Red, one Green, and one re-review by the roles that failed. No further fix round follows.
 
 Each finding that is still open then becomes a follow-up card in `measure/tracks.md`, also an unmet acceptance criterion. The card names the finding, and the unmet criterion when there is one. `measure-jr-green` writes the card. It also writes one line for each failed role under the phase heading in `plan.md`:
 

@@ -198,7 +198,7 @@ The checker intentionally fails when required configured gates are missing. Set:
 
 Run each gate test command through a heavy-run wrapper when one is set. The wrapper resolves as `--runner <path>`, then `MEASURE_HEAVY_RUN`, then `heavy-run.sh` on PATH. With no wrapper, the gate runs the command directly and prints one note line. The wrapper takes the gate shell string with `-c` and returns the command exit code.
 
-`PROJECT_TESTS` reuses a pass of the same command when only `measure/` records changed since and the tree is clean outside them. A record is a file in `runs/`, `tracks/`, or `archive/`, or a document. Outside a role gate, use `measure_interphase_checks.py project-tests --repo .`.
+`PROJECT_TESTS` reuses a pass of the same command and runner when only `measure/` records changed since, the tree is clean outside them, and git hides no file there. A record is a file in `runs/`, `tracks/`, or `archive/`, or a document. Outside a role gate, use `measure_interphase_checks.py project-tests --repo .`.
 
 Leave test files out with `--exclude <file>`, once per file. The gate removes the file where the command lists it, or where a glob selects it. A command that names no matching test file fails instead of running the file. Each excluded file prints one `INFO: excluded <file>` line.
 
@@ -212,7 +212,8 @@ python3 ~/.agents/skills/measure-orchestrator/scripts/measure_prereq.py --repo .
 
 - `--for` takes `review-b`, `review-c`, `adversarial`, `phase-acceptance`, or `final-acceptance`. The default is `phase-acceptance`. For `final-acceptance`, omit `--phase`.
 - The script reads `measure/runs/<track>/*.json`. For each required role it checks that a result file exists for the phase, that `status` is `pass` with no blocking finding or violation, and that `audited_head_sha` is HEAD. An older head also binds when the two heads differ only in test files, `measure/` record paths, or `measure/runs/`. A passing result also stands (binding `standing`) when each later product change follows a failed result of the phase. Review B does not stand when the fix changes a sensitive path; pass `--sensitive-fix` when the paths do not show it. `--strict-binding` turns `standing` off.
-- Review A, Review B, and Review C are required. Adversarial testing and UX review are required only when `test-strategy.md` marks them applicable for the phase, or when you pass `--require <role>`.
+- Review A, Review B, and Review C are required. Adversarial testing and UX review are required only when `test-strategy.md` marks them applicable for the phase, or when you pass `--require <role>`. `--sensitive-fix`, or a change of a sensitive path after a Review B pass, requires Review B also when the strategy marks it not applicable.
+- `final-acceptance` takes the paths of the track from advantage-pr `track-scope` (`MEASURE_TRACK_SCOPE` names another path). It fails with no track base: the `phase_base_sha` of the first phase heading, or `--track-base`.
 - The last line is `PREREQ PASS` or `PREREQ FAIL: <item>. Fix: <fix>`. The exit code is 0, 1, or 2 (usage or repository error).
 - A record commit does not invalidate a binding (PM decision, 2026-12-20). A record commit touches only `measure/` paths: `plan.md`, `metadata.json`, the registry, `tracks.md`, or other bookkeeping, and no product code. Pass `--strict-binding` for the old rule, where only test files and `measure/runs/` may sit between a result head and HEAD.
 

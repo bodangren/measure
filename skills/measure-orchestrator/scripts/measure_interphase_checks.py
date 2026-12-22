@@ -1242,7 +1242,7 @@ RECORD_FOLDERS = ("measure/runs/", "measure/tracks/", "measure/archive/")
 ASSET_SUFFIXES = frozenset(
     ".png .jpg .jpeg .gif .webp .avif .bmp .tif .tiff .ico .svg"
     " .mp3 .wav .ogg .flac .m4a .aac .opus .mp4 .webm .mov .mkv .avi .m4v .ttf .otf .woff .woff2"
-    " .md .txt .pdf .doc .docx .ppt .pptx .xls .xlsx .odt .ods .odp .rtf .epub".split()
+    " .md .rst .adoc .txt .pdf .doc .docx .ppt .pptx .xls .xlsx .odt .ods .odp .rtf .epub".split()
 )
 # A file in these folders, or with these names, steers an agent, a test, or a build, whatever its suffix.
 CODE_FOLDERS = frozenset("agents skills commands prompts tests test __tests__ __snapshots__ fixtures testdata requirements".split())
@@ -1261,6 +1261,14 @@ def is_asset_path(path: str) -> bool:
 def is_measure_record(path: str) -> bool:
     """A path under measure/ that is not code: a record folder, or a document."""
     return path.startswith("measure/") and is_asset_path(path)
+
+
+def executable_paths(repo: Path, revision: str) -> set[str] | None:
+    """The files with an executable mode in one tree; None when git fails."""
+    listed = git(repo, "ls-tree", "-r", "-z", "--full-tree", revision)
+    if listed.returncode != 0:
+        return None
+    return {entry.split("\t", 1)[1] for entry in listed.stdout.split("\0") if entry.startswith("100755 ")}
 
 
 def card_base(repo: Path, track: str) -> str | None:
@@ -1309,7 +1317,10 @@ def asset_card(repo: Path, track: str) -> tuple[int, str]:
         if paths is None:
             return 0, f"git cannot list commit {sha[:12]}"
         files.update(paths)
-    code = sorted(path for path in files if not is_asset_path(path))
+    before, after = executable_paths(repo, base), executable_paths(repo, "HEAD")
+    if before is None or after is None:
+        return 0, "git cannot list the file modes"
+    code = sorted(path for path in files if path in before | after or not is_asset_path(path))
     if code:
         return 0, f"not an asset or document: {code[0]}" + (f" and {len(code) - 1} more" if len(code) > 1 else "")
     return (len(files), "") if files else (0, "no changed file")
@@ -1350,12 +1361,17 @@ def project_tests_records(path: Path | None) -> list[dict[str, str]]:
         for item in payload
         if isinstance(item, dict)
         and isinstance(item.get("command"), str)
+        and isinstance(item.get("runner"), str)
         and re.fullmatch(r"[0-9a-f]{40,64}", str(item.get("commit")))
     ]
 
 
 def clean_outside_measure(repo: Path) -> bool:
-    """True when no tracked or untracked change sits outside the measure/ records."""
+    """True when no tracked or untracked change sits outside the measure/ records, and git hides no file there."""
+    listed = git(repo, "ls-files", "-v", "-z", "--full-name", ":/")
+    # A lower-case tag is assume-unchanged, S is skip-worktree: git status shows no change of such a file.
+    if listed.returncode != 0 or any((e[0].islower() or e[0] == "S") and not is_measure_record(e[2:]) for e in listed.stdout.split("\0") if e):
+        return False
     result = git(repo, "status", "--porcelain", "-z", "--no-renames", "--untracked-files=all", "--ignore-submodules=none")
     return result.returncode == 0 and all(is_measure_record(entry[3:]) for entry in result.stdout.split("\0") if entry)
 
@@ -1363,11 +1379,14 @@ def clean_outside_measure(repo: Path) -> bool:
 def only_measure_changed(repo: Path, older: str, newer: str) -> bool:
     """Compare the two trees. `git log` hides an edit made in a merge resolution."""
     result = git(repo, "diff", "--name-only", "--no-renames", "--ignore-submodules=none", "-z", older, newer, "--")
-    return result.returncode == 0 and all(is_measure_record(path) for path in result.stdout.split("\0") if path)
+    before, after = executable_paths(repo, older), executable_paths(repo, newer)
+    if result.returncode != 0 or before is None or after is None:
+        return False
+    return all(is_measure_record(path) and path not in before | after for path in result.stdout.split("\0") if path)
 
 
 def project_tests_feedback(repo: Path, *, runner: str = "", excludes: tuple[str, ...] = ()) -> list[str]:
-    """Run PROJECT_TESTS, or reuse a pass of the same command on the same code."""
+    """Run PROJECT_TESTS, or reuse a pass of the same command through the same runner on the same code."""
     command = gate_value(repo, "PROJECT_TESTS")
     final, unappliable = apply_exclusions(command, list(excludes), repo) if command and excludes else (command, [])
     path = project_tests_record_path(repo)
@@ -1376,7 +1395,7 @@ def project_tests_feedback(repo: Path, *, runner: str = "", excludes: tuple[str,
     records = project_tests_records(path)
     if final and not unappliable and head and clean:
         for item in records:
-            if item["command"] == final and only_measure_changed(repo, item["commit"], head):
+            if item["command"] == final and item["runner"] == runner and only_measure_changed(repo, item["commit"], head):
                 print(f"PROJECT_TESTS: PASS reused from {item['commit']}")
                 return []
     feedback = gate_command(repo, "PROJECT_TESTS", command, runner=runner, excludes=excludes)
@@ -1385,7 +1404,7 @@ def project_tests_feedback(repo: Path, *, runner: str = "", excludes: tuple[str,
     if not (path and head and clean and git_head(repo) == head and clean_outside_measure(repo)):
         print("INFO: PROJECT_TESTS pass not recorded: HEAD moved or a path outside the measure/ records is not committed")
         return []
-    records = [{"commit": head, "command": final}, *records][:PROJECT_TESTS_RECORD_LIMIT]
+    records = [{"commit": head, "command": final, "runner": runner}, *records][:PROJECT_TESTS_RECORD_LIMIT]
     temporary = path.with_name(f"{path.name}.{os.getpid()}")
     try:
         temporary.write_text(json.dumps(records, indent=2) + "\n", encoding="utf-8")

@@ -137,6 +137,30 @@ class ProjectTestsReuseTest(unittest.TestCase):
         self.first_pass()
         self.assert_runs_again(command=self.command + " && true")
 
+    def test_run_again_through_another_runner(self) -> None:
+        runners = []
+        for name in ("first.sh", "second.sh"):
+            runner = self.tmp / name
+            runner.write_text('#!/bin/sh\nexec /bin/sh "$@"\n', encoding="utf-8")
+            runner.chmod(0o755)
+            runners.append(str(runner))
+        for runner in (runners[0], runners[1]):
+            self.assertNotIn(REUSED, self.project_tests("--runner", runner))
+        self.assertIn(REUSED, self.project_tests("--runner", runners[0]))
+        self.assertNotIn(REUSED, self.project_tests())
+        self.assertEqual(self.runs(), 3)
+
+    def test_a_file_that_git_hides_stops_the_reuse_and_the_record(self) -> None:
+        for flag in ("--assume-unchanged", "--skip-worktree"):
+            with self.subTest(flag=flag):
+                self.setUp()
+                self.first_pass()
+                self.git("update-index", flag, "src.txt")
+                self.write("src.txt", "hidden change\n")
+                self.assertNotIn(REUSED, self.project_tests())
+                self.assertNotIn(REUSED, self.project_tests())
+                self.assertEqual(self.runs(), 3)
+
     def test_failed_run_records_nothing(self) -> None:
         flag = self.tmp / "flag"
         command = f"{self.command} && test -f {shlex.quote(str(flag))}"

@@ -19,12 +19,26 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "skills" / "measure-orchestrator" / "scripts" / "measure_prereq.py"
 TRACK = "demo_track_20261220"
+# A stand-in for advantage-pr `track-scope`: the paths of each commit of the range whose subject has no "(other)".
+SCOPE_STUB = """#!/usr/bin/env python3
+import subprocess, sys
+log = subprocess.run(["git", "log", "--format=%x01%s", "--name-only", sys.argv[2]], capture_output=True, text=True, check=True).stdout
+for block in log.split("\\x01")[1:]:
+    subject, *paths = block.strip().split("\\n")
+    if "(other)" not in subject:
+        print("".join(f"PATH {path}\\n" for path in paths if path), end="")
+"""
 
 
 class PrereqTest(unittest.TestCase):
     def setUp(self) -> None:
         self.tmp = Path(tempfile.mkdtemp(prefix="prereq_"))
         self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
+        tools = Path(tempfile.mkdtemp(prefix="prereq_tools_"))
+        self.addCleanup(shutil.rmtree, tools, ignore_errors=True)
+        self.scope_tool = tools / "track-scope"
+        self.scope_tool.write_text(SCOPE_STUB, encoding="utf-8")
+        self.scope_tool.chmod(0o755)
         self.git("init", "-q")
         self.git("config", "user.email", "t@example.com")
         self.git("config", "user.name", "t")
@@ -60,7 +74,7 @@ class PrereqTest(unittest.TestCase):
 
     def run_prereq(self, *extra: str, target: str = "phase-acceptance", phase: str = "Phase 1") -> tuple[int, str, dict]:
         proc = subprocess.run([sys.executable, str(SCRIPT), "--repo", str(self.tmp), "--track", TRACK, "--phase", phase, "--for", target, *extra],
-                              capture_output=True, text=True)
+                              capture_output=True, text=True, env={**os.environ, "MEASURE_TRACK_SCOPE": str(self.scope_tool)})
         lines = proc.stdout.strip().splitlines()
         report = json.loads("\n".join(lines[:-1])) if len(lines) > 1 else {}
         return proc.returncode, lines[-1] if lines else "", report
@@ -147,13 +161,13 @@ class PrereqTest(unittest.TestCase):
 
     CARD = "follow_up_20261222"
 
-    def failed_rounds(self, fixes: int) -> str:
+    def failed_rounds(self, fixes: int, rel: str = "src/app.py") -> str:
         """Review A fails the first review and then `fixes` fix rounds; B and C pass the first head."""
         self.all_reviews(self.head1)
         head = self.head1
         self.result("review-a", head, status="fail")
         for _ in range(fixes):
-            head = self.fix()
+            head = self.fix(rel)
             self.result("review-a", head, status="fail")
         return head
 
@@ -209,6 +223,77 @@ class PrereqTest(unittest.TestCase):
         self.result("review-a", later, status="fail")
         code, _, report = self.run_prereq()
         self.assertIn("review-a", self.stale(report), "the line covers only the result that it names")
+
+    def test_sensitive_fix_requires_review_b_that_the_strategy_skips(self) -> None:
+        self.write(f"measure/tracks/{TRACK}/test-strategy.md", "| Phase | Review A | Review B | Review C |\n|---|---|---|---|\n| Phase 1 | required | not applicable | required |\n")
+        head = self.commit("strategy")
+        self.result("review-a", head, status="fail")
+        self.result("review-c", head)
+        self.result("review-a", self.fix("db/migrations/01.sql"))
+        code, _, report = self.run_prereq()
+        self.assertEqual(code, 0, "no Review B pass and no flag: the strategy stands")
+        code, _, report = self.run_prereq("--sensitive-fix")
+        self.assertEqual((code, self.stale(report)), (1, ["review-b"]))
+        self.result("review-b", head)
+        code, _, report = self.run_prereq()
+        self.assertEqual((code, self.stale(report)), (1, ["review-b"]), "the fix after the Review B pass adds a migration")
+
+    def test_a_test_only_fix_counts_as_a_fix_round(self) -> None:
+        self.carry(self.failed_rounds(2, "tests/test_app.py"))
+        code, line, report = self.run_prereq()
+        self.assertEqual((code, report["carried"]), (1, []))
+        self.assertIn("carried line refused", line)
+        self.setUp()
+        self.carry(self.failed_rounds(3, "tests/test_app.py"))
+        code, line, _ = self.run_prereq()
+        self.assertEqual((code, line), (0, f"PREREQ PASS carried: review-a to {self.CARD}"))
+
+    def final(self, *extra: str) -> tuple[int, str, dict]:
+        return self.run_prereq(*extra, target="final-acceptance", phase="")
+
+    def test_final_acceptance_uses_the_paths_of_track_scope(self) -> None:
+        self.write("src/own.py", "1\n")
+        self.commit("own work")
+        self.write("src/their.py", "1\n")
+        self.result("phase-acceptance", self.commit("their work (other)"))
+        self.write("src/their.py", "2\n")
+        self.commit("their later work (other)")
+        self.assertEqual(self.final()[:2], (0, "PREREQ PASS"))
+        self.write("src/own.py", "2\n")
+        self.commit("own later work")
+        code, line, _ = self.final()
+        self.assertEqual(code, 1)
+        self.assertIn("src/own.py", line)
+        self.scope_tool.unlink()
+        code, line, _ = self.final()
+        self.assertEqual(code, 1)
+        self.assertIn("track-scope gave no answer", line)
+
+    def test_final_acceptance_with_no_track_base_fails(self) -> None:
+        self.write(f"measure/tracks/{TRACK}/plan.md", f"# plan\n\n## Phase 1: Work\n- [x] Task 1.1: x\n## Phase 2: More [phase_base_sha: {self.head1}]\n")
+        head = self.commit("no base on the first phase")
+        self.result("phase-acceptance", head)
+        self.result("phase-acceptance", head, phase="Phase 2: More", name="phase-acceptance-p2")
+        for extra in ((), ("--track-base", "0" * 40)):
+            code, line, _ = self.final(*extra)
+            self.assertEqual(code, 1)
+            self.assertIn("no track base", line)
+        self.assertEqual(self.final("--track-base", self.base)[:2], (0, "PREREQ PASS"))
+
+    def test_final_acceptance_sees_an_edit_inside_a_merge(self) -> None:
+        self.write("src/own.py", "1\n")
+        head = self.commit("own work")
+        self.result("phase-acceptance", head)
+        self.git("checkout", "-q", "-b", "side")
+        self.write("docs/side.md", "side\n")
+        self.commit("side (other)")
+        self.git("checkout", "-q", "-")
+        self.git("merge", "-q", "--no-ff", "--no-commit", "side")
+        self.write("src/own.py", "edited in the merge\n")
+        self.commit("merge side (other)")
+        code, line, _ = self.final()
+        self.assertEqual(code, 1)
+        self.assertIn("src/own.py", line)
 
     def test_a_failed_optional_role_reviews_the_fix(self) -> None:
         self.all_reviews(self.head1)
