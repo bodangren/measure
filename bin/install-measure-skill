@@ -44,6 +44,16 @@ show() { printf '%s' "${1/#"$HOME"/\~}"; }
 
 sha_of() { sha256sum -- "$1" | cut -d' ' -f1; }
 
+# A source file may hold @HOME@; it becomes $HOME, so a public source holds no
+# user name and an installed copy names the file where it really is.
+fill() {
+  local text
+  text="$(cat -- "$1"; printf x)"
+  text="${text%x}"
+  printf '%s' "${text//@HOME@/$HOME}"
+}
+filled_sha() { fill "$1" | sha256sum | cut -d' ' -f1; }
+
 # --- Options -----------------------------------------------------------------
 
 ref="main"
@@ -162,12 +172,12 @@ report() { # kind path (--check only)
 # then sets the target mode to the source mode.
 # Replaces the target atomically: a sibling temporary file with the source mode is
 # renamed over it, so an interrupted or failed write leaves the previous file intact.
-put() {
+put() { # src dst
   local src="$1" dst="$2" src_mode tmp
   mkdir -p -- "$(dirname -- "$dst")" || return 1
   src_mode="$(stat -c %a -- "$src")" || return 1
   tmp="$dst.measure-install.tmp.$$"
-  if ! cat -- "$src" >"$tmp"; then
+  if ! fill "$src" >"$tmp"; then
     rm -f -- "$tmp"
     return 1
   fi
@@ -218,7 +228,7 @@ for i in "${!targets[@]}"; do
   for rel in "${rels[@]}"; do
     [[ -n "$rel" ]] || continue
     src="$src_dir/$rel" dst="$target/$rel"
-    src_hash="$(sha_of "$src")"
+    src_hash="$(filled_sha "$src")"
     if [[ ! -e "$dst" ]]; then
       if [[ "$mode" == check ]]; then report missing "$dst"; continue; fi
       put "$src" "$dst" || die "cannot write $(show "$dst")"

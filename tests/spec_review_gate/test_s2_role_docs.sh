@@ -380,7 +380,7 @@ else
 fi
 
 # --- heavy-run prompt line: the five audit roles run tests with no shell redirection (PM request, 2026-11-15) ---
-HEAVY_PARA='Run tests with no shell redirection (`>`, `>>`, or `tee`), also through a wrapper such as `heavy-run.sh`. The shell rules of this role deny redirection. Read the test output in the tool result.'
+HEAVY_PARA='Run tests with no shell redirection (`>`, `>>`, or `tee`), also through a wrapper such as `heavy-run.sh` (the wrapper path that the brief or `MEASURE_HEAVY_RUN` gives). The shell rules of this role deny redirection. Read the test output in the tool result.'
 HEAVY_ROLES=(
   agents/measure-review-a-correctness.md
   agents/measure-review-b-security.md

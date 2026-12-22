@@ -80,4 +80,16 @@ grep -q "^ref .*$" "$DEST/.measure-install" || fail "the stamp lacks the ref lin
 grep -q "^commit " "$DEST/.measure-install" || fail "the stamp lacks the commit line"
 [[ "$(grep -c '^file ' "$DEST/.measure-install")" == "2" ]] || fail "the stamp does not list both files"
 
+# 5. @HOME@ in a source file becomes $HOME in the installed file, and the stamp
+#    holds the filled hash, so --check is clean.
+printf 'read @HOME@/agents/block.md\n' >"$REPO/skills/demo/references/pointer.md"
+git -C "$REPO" add -A
+git -C "$REPO" -c user.email=t@example.com -c user.name=t commit -qm pointer
+ref3="$(git -C "$REPO" rev-parse HEAD)"
+install "$ref3" || fail "the placeholder install failed"
+grep -qxF "read $HOME/agents/block.md" "$DEST/references/pointer.md" || fail "the placeholder was not filled with HOME"
+grep -q "^file $(printf 'read %s/agents/block.md\n' "$HOME" | sha256sum | cut -d' ' -f1)  references/pointer.md$" "$DEST/.measure-install" ||
+  fail "the stamp holds the unfilled hash"
+bash "$INSTALLER" --ref "$ref3" --check >/dev/null || fail "--check is not clean after the placeholder install"
+
 echo "[PASS] test-skill-install.sh"

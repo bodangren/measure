@@ -395,7 +395,7 @@ is reported. Record exactly one outcome: `submitted`, `submission-failed`, or
    | Copy | Path | SHA-256 |
    |---|---|---|
    | Tracked | `.agents/skills/build-graph/SKILL.md` | `dacbc72d35ca918d5765b888f2960c24e4c8141c366185eed77209c8bc880ca3` |
-   | Installed | `/home/daniebo/.agents/skills/build-graph/SKILL.md` | `2c51a75013733725697a510a01d29c1abd091b4348866ead5dd1dbff984d1a6b` |
+   | Installed | `@HOME@/.agents/skills/build-graph/SKILL.md` | `2c51a75013733725697a510a01d29c1abd091b4348866ead5dd1dbff984d1a6b` |
 
    During explicit release verification, compare both copies with
    `sha256sum` and record both paths, both values, and equality. Do not write

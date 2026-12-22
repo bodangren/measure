@@ -200,7 +200,7 @@ independence and review diversity.
 ## Model selection
 
 Model choice (Daniel, 2026-11-27; PM, 2026-11-30): every role model comes from
-`/home/daniebo/Desktop/advantage-pr/scripts/jobs/ra-quota pick <role> --json`. Never name a route yourself.
+`@HOME@/Desktop/advantage-pr/scripts/jobs/ra-quota pick <role> --json`. Never name a route yourself.
 
 1. Quota: the pick's GO/WAIT already applies the plan stops Daniel set (Claude and Codex stop at 95 %,
    Daniel 2026-11-29; Ark by its daily budget). Do not add your own percent cap.
@@ -265,7 +265,7 @@ redirection are denied.
 ## Canonical Instructions
 
 For Measure work, load the `measure-orchestrator` skill before acting and treat it,
-its `references/contracts.md`, and its interphase checker as the source of truth.
+its `@HOME@/.agents/skills/measure-orchestrator/references/contracts.md` (read it there, never search the disk for it), and its interphase checker as the source of truth.
 Before you dispatch phase acceptance or final acceptance, run
 `python3 ~/.agents/skills/measure-orchestrator/scripts/measure_prereq.py --repo . --track TRACK --phase "Phase N" --for phase-acceptance`.
 The adversarial pass starts with the reviews and needs no prerequisite result.

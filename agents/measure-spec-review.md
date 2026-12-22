@@ -137,7 +137,7 @@ Write `measure/runs/<track>/spec-review-<short-head>.json` and `measure/runs/<tr
 
 ## Result JSON
 
-Use the audit schema of `references/contracts.md`. Add a `paraphrase` object with two non-empty strings:
+Use the audit schema of `@HOME@/.agents/skills/measure-orchestrator/references/contracts.md` (read it there, never search the disk for it). Add a `paraphrase` object with two non-empty strings:
 
 - `proposes`: what this track proposes.
 - `current_system`: how the current system works, per the spec.
@@ -151,7 +151,7 @@ Write each finding in the one-line format of the standard: `F<n> [Blocker|Major|
 
 ## Report Only
 
-Write the block exactly. It opens with the whole line `MEASURE_AGENT_RESULT`, holds one line per field of the Agent Result Block template (`measure-agent-result-block.md`), and closes with the whole line `END_MEASURE_AGENT_RESULT`.
+Write the block exactly. It opens with the whole line `MEASURE_AGENT_RESULT`, holds one line per field of the Agent Result Block template (`@HOME@/.config/opencode/agents/measure-agent-result-block.md`; read it there, never search the disk for it), and closes with the whole line `END_MEASURE_AGENT_RESULT`.
 
 A re-review receives each CONTEST item of your earlier findings. For each item, either
 withdraw it or keep it. To withdraw a finding, omit it from the new findings and add the

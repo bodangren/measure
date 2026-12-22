@@ -47,7 +47,7 @@ Commit implementation and any implementation-owned tests first. Then update `pla
 ## Routed findings
 
 The orchestrator can route audit findings to Green. Each routed finding has the form and the
-four dispositions of `Finding Dispositions` in `references/contracts.md`.
+four dispositions of `Finding Dispositions` in `@HOME@/.agents/skills/measure-orchestrator/references/contracts.md` (read it there, never search the disk for it).
 
 - Put the `dispositions:` line inside the result block, before `END_MEASURE_AGENT_RESULT`, when
   the brief holds routed findings.
