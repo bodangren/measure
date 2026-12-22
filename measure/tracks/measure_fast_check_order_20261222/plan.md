@@ -21,7 +21,7 @@ Source: PM order of 2026-12-22 05:20, due today 12:00. Measured over 72 h: check
 
 ## Phase 2: Count authors by surviving code (gates by risk item 1)
 
-- [x] Task 2.1: Count authors by surviving code. Merged from measure/gates_by_risk_20261222 in d050a02. PM rulings of 2026-12-22: removed lines count; light and standard lane limit 10 %, full lane any share; commit message outranks plan line outranks log, and every family at the strongest level counts; unclaimed commits stay in the total, and the share counts over claimed lines only if a real case of a lowered share appears.
+- [x] Task 2.1: Count authors by surviving code. Merged from measure/gates_by_risk_20261222 in d050a02. PM rulings of 2026-12-22: removed lines count; light and standard lane limit 10 %, full lane any share; commit message outranks plan line outranks log, and every family at the strongest level counts; unclaimed commits stay in the total, and the share counts over claimed lines only if a real case of a lowered share appears. — 9f2d295
 
 ## Phase 3: A machine check never costs a model run
 
