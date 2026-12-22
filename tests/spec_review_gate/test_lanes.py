@@ -85,6 +85,10 @@ WEB_CASES = (
     ("changed server session check", "app/dashboard/page.tsx", "const s = await getServerSession(options)", "full"),
     ("changed Convex identity check", "convex/words.ts", "const me = await ctx.auth.getUserIdentity()", "full"),
     ("changed role check", "src/lib/menu.ts", "if (user.role === 'teacher') show()", "full"),
+    ("changed bare role check", "src/lib/menu.ts", "if (role !== 'admin') return", "full"),
+    ("Django sign-in import", "shop/views.py", "from django.contrib.auth import login", "full"),
+    ("chat message role", "src/lib/chat.ts", "if (message.role === 'assistant') show()", "standard"),
+    ("a library name in a list", "scripts/names.py", "NAMES = ('flask_login', 'passlib')", "standard"),
     ("changed 403 answer", "src/server/words.ts", "return res.status(403).end()", "full"),
     ("admin page", "app/admin/page.tsx", "export default function Page() { return <main/> }", "full"),
     # payments
