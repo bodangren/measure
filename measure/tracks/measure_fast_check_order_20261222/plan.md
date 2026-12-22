@@ -1,6 +1,6 @@
 # Plan: Fast check order and two-patch round limit
 
-Status: in_progress, created 2026-12-22.
+Status: planned, created 2026-12-22.
 
 Source: PM order of 2026-12-22 05:20, due today 12:00. Measured over 72 h: checks ran one after another and patch rounds had no working limit. Outcome: the orchestrator skill makes the fast check order the rule.
 
@@ -31,3 +31,7 @@ Source: PM order of 2026-12-22 05:20, due today 12:00. Measured over 72 h: check
 ## Phase 4: Lanes by risk
 
 Task 4.1 (lanes by risk) moved to card measure_lanes_by_risk_20261223.
+
+## Phase 5: Closeout
+
+- [ ] Task 5.1: One final acceptance and then closeout, after the lanes branch is installed. No phase or final acceptance has run on this card.
