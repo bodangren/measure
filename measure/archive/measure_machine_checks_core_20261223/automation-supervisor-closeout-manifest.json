@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "role": "closeout",
+  "status": "pass",
+  "track_id": "measure_machine_checks_core_20261223",
+  "track_title": "Machine checks core for the prerequisite check",
+  "lane": "light",
+  "commits": [
+    "5865b97",
+    "10a084e",
+    "9efba21",
+    "e4984b4",
+    "5b24bcd"
+  ],
+  "closeout_note": "Light card: no spec, no review, no gates. Review A passed e4984b4 (run 15299). Follow-up findings moved to measure_machine_checks_followups_20261223."
+}

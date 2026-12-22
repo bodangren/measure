@@ -12,9 +12,9 @@ This file tracks all major tracks for the Measure project.
   *Link: [./tracks/measure_fast_check_order_20261222/](./tracks/measure_fast_check_order_20261222/)*
   *Make the parallel check order and the two-patch round limit the rule in the orchestrator skill, its contracts, and the orchestrator prompt (PM order, 2026-12-22). HELD: branch measure/machine_checks_20261222 (fe0ceb0) is unmerged and held.*
 
-- [~] **Track: Machine checks core for the prerequisite check** — *created 2026-12-23*
-  *Link: [./tracks/measure_machine_checks_core_20261223/](./tracks/measure_machine_checks_core_20261223/)*
-  *Build the prerequisite machine checks from main: run the set project gates at HEAD for phase and final acceptance, and refuse a foreign head or a dirty tree outside measure/ (PM item, 2026-12-23).*
+- [ ] **Track: Follow-ups of the machine checks** — *created 2026-12-23*
+  *Link: [./tracks/measure_machine_checks_followups_20261223/](./tracks/measure_machine_checks_followups_20261223/)*
+  *Follow-up findings of the machine-check work: the grouped review findings of the held branch plus F8, F10, and F11 of the core reviews (PM item, 2026-12-23).*
 
 ---
 
@@ -37,6 +37,10 @@ Cancelled on 2026-10-05. Each `metadata.json` has the reason in `cancel_reason`.
 ---
 
 ## Archived Tracks
+
+- [x] **Track: Machine checks core for the prerequisite check** — completed 2026-12-23
+  *Link: [./archive/measure_machine_checks_core_20261223/](./archive/measure_machine_checks_core_20261223/)*
+  *Build the prerequisite machine checks from main: run the set project gates at HEAD for phase and final acceptance, and refuse a foreign head or a dirty tree outside measure/ (PM item, 2026-12-23).*
 
 - [x] **Track: measure-status board: the track line marker decides the column** — completed 2026-12-22
   *Link: [./archive/measure_status_board_marker_20261222/](./archive/measure_status_board_marker_20261222/)*
