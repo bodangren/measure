@@ -33,6 +33,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # also with `python3 -I`
+import measure_interphase_checks as mic  # noqa: E402 - the gate code and the record paths
 from measure_interphase_checks import is_measure_record  # noqa: E402 - the one definition of a record path
 
 # A duel side b result file (the path of agents/measure-orchestrator.md, ROLE-duel-SHORTHEAD.json) is ignored.
@@ -507,6 +508,61 @@ def check_final(repo: Path, track: str, head: str, plan_text: str, results: list
     return checks
 
 
+def machine_checks(repo: Path, args: argparse.Namespace, head: str, machine: dict, problems: list[tuple[str, str]]) -> None:
+    """Run the set project gates at the checked-out HEAD, after the record checks pass."""
+    if args.target == "final-acceptance":
+        count, _reason = mic.asset_card(repo, args.track)
+        if count:
+            machine["notes"].append("machine checks not run: asset or document card")
+            return
+    keys = ("PROJECT_LINT", "PROJECT_CHECKS", "PROJECT_TESTS")
+    commands = {key: mic.gate_value(repo, key) for key in keys}
+    if not any(commands.values()):
+        machine["notes"].append("machine checks not run: no gates set")
+        return
+    runner = mic.resolve_runner(getattr(args, "runner", "") or "")
+    chosen = mic.git_head(repo)
+    if head != chosen:
+        machine["status"] = "refused"
+        problems.append((f"machine-check: --head {short(head)} is not the checked-out HEAD {short(chosen)}", "check out the audited HEAD, then rerun prereq"))
+        return
+    if not mic.clean_outside_measure(repo):
+        machine["status"] = "refused"
+        problems.append(("machine-check: tree is dirty outside the measure/ records", "commit or stash changes outside the measure/ records, then rerun prereq"))
+        return
+    if not runner:
+        machine["status"] = "refused"
+        problems.append(("machine-check: no heavy-run wrapper found (pass --runner or set MEASURE_HEAVY_RUN)", "set the heavy-run wrapper, then rerun prereq"))
+        return
+    for key in keys:
+        if not commands[key]:
+            machine["gates"][key] = "not run"
+            machine["notes"].append(f"{key}: not run (gate unset)")
+    failed: list[str] = []
+    for key in ("PROJECT_LINT", "PROJECT_CHECKS"):
+        if not commands[key]:
+            continue
+        if mic.gate_command(repo, key, commands[key], runner=runner):
+            machine["gates"][key] = "fail"
+            failed.append(key)
+        else:
+            machine["gates"][key] = "pass"
+    if commands["PROJECT_TESTS"]:
+        if mic.project_tests_feedback(repo, runner=runner):
+            machine["gates"]["PROJECT_TESTS"] = "fail"
+            failed.append("PROJECT_TESTS")
+        else:
+            machine["gates"]["PROJECT_TESTS"] = "pass"
+    if failed:
+        machine["status"] = "fail"
+        names = ", ".join(failed)
+        problems.append((f"machine-check: {names} failed at HEAD {short(head)}", f"repair {names}, then rerun prereq (no acceptor spawn)"))
+        return
+    machine["status"] = "pass"
+    passed = [key for key in keys if machine["gates"].get(key) == "pass"]
+    machine["notes"].append(f"machine checks passed at HEAD {short(head)}: {', '.join(passed)}")
+
+
 def run(args: argparse.Namespace) -> tuple[dict, bool]:
     repo = Path(args.repo).resolve()
     if git(repo, "rev-parse", "--git-dir").returncode != 0:
@@ -566,6 +622,9 @@ def run(args: argparse.Namespace) -> tuple[dict, bool]:
     for check in checks:
         if not check["ok"]:
             problems.append((check["problem"], check["fix"]))
+    machine: dict = {"status": "not run", "gates": {}, "notes": []}
+    if args.target in ("phase-acceptance", "final-acceptance") and not problems:
+        machine_checks(repo, args, head, machine, problems)
     dirty = git(repo, "status", "--porcelain", "--untracked-files=no").stdout.strip()
     report = {
         "schema_version": 1,
@@ -580,6 +639,7 @@ def run(args: argparse.Namespace) -> tuple[dict, bool]:
         "checks": checks,
         "carried": carried,
         "warnings": warnings,
+        "machine_checks": machine,
         "problems": [{"item": item, "fix": fix} for item, fix in problems],
         "verdict": "PASS" if not problems else "FAIL",
     }
@@ -599,6 +659,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--strict-binding", action="store_true", help="only test files and measure/runs/ may sit between a result head and HEAD (the old rule)")
     parser.add_argument("--sensitive-fix", action="store_true", help="the fix changes sign-in, access rights, student data, payments, or the database; Review B runs again")
     parser.add_argument("--json-out", default="")
+    parser.add_argument("--runner", default="", help="heavy-run wrapper path; wins over MEASURE_HEAVY_RUN and PATH")
     return parser
 
 
@@ -612,6 +673,8 @@ def main() -> int:
     text = json.dumps(report, indent=2, sort_keys=True)
     if args.json_out:
         Path(args.json_out).write_text(text + "\n", encoding="utf-8")
+    for note in report.get("machine_checks", {}).get("notes", []):
+        print(note)
     print(text)
     if ok:
         moved = "; ".join(f"{item['role']} to {item['card']}" for item in report["carried"])
