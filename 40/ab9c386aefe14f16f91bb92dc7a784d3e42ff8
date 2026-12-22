@@ -1,0 +1,3 @@
+F11: The archived plan of the gate run cuts states the correct count of tests that failed before 25ac5be.
+
+Corrected the Red count in the archived gate run cuts plan to five of six new tests failed (11 failure records with subtests; test_product_commit_with_no_failure_behind_it_needs_the_reviews passed), verified on an export of 25ac5be^ under /var/tmp/f11check with test_prereq.py from 25ac5be. Why: gate review follow-up.
