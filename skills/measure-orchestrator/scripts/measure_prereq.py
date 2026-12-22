@@ -9,12 +9,15 @@ Usage:
   measure_prereq.py --repo . --track TRACK --phase "Phase 6" [--head SHA]
                     [--for phase-acceptance|review-a|review-b|review-c|adversarial|final-acceptance]
                     [--strict-binding] [--sensitive-fix] [--json-out PATH]
+                    [--flake-test NAME --flake-command CMD]
 
 The lane of the card (measure_lanes.py) sets the required reviews and acceptances.
 
 A pass stays valid while later commits change no file that it read and add no other
 change of the card, except a fix of a failed result (binding `standing`). Review B
 does not stand when the fix changes a sensitive path.
+
+A failed project gate passes only under the flake rule: `--flake-test` and `--flake-command`.
 
 After round 2, a line under the phase heading in plan.md moves a failed result to a
 card: `- Carried <role> at <head>: <card> (no access, data, or user-step fault)`.
@@ -39,6 +42,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # also with `python3 -I`
+import measure_flake as flake  # noqa: E402 - the text rules of the flake rule
 import measure_interphase_checks as mic  # noqa: E402 - the gate code and the record paths
 import measure_lanes as lanes  # noqa: E402 - the one copy of the lane rules
 from measure_interphase_checks import is_measure_record  # noqa: E402 - the one definition of a record path
@@ -646,27 +650,15 @@ def machine_checks(repo: Path, args: argparse.Namespace, head: str, machine: dic
         machine["notes"].append(feedback[0])
         machine["notes"].extend(f"  | {line}" for item in feedback[1:] for line in item.splitlines())
 
-    failed: list[str] = []
-    for key in ("PROJECT_LINT", "PROJECT_CHECKS"):
-        if not commands[key]:
-            continue
-        feedback = mic.gate_command(repo, key, commands[key], runner=runner, excludes=excludes)
-        if feedback:
-            machine["gates"][key] = "fail"
-            show(feedback)
-            machine["notes"].append(f"{key}: fail at HEAD {short(head)}")
-            failed.append(key)
-        else:
-            machine["gates"][key] = "pass"
-            machine["notes"].append(f"{key}: pass at HEAD {short(head)}")
-        problem = state_change(f"during {key}")
-        if problem:
-            stop_changed(key, problem)
-            return
-    if commands["PROJECT_TESTS"]:
+    def full_run(key: str, reuse: bool = True) -> tuple[list[str], str, str | None]:
+        """One run of a project gate: its feedback, its whole output, and the commit of a reused pass."""
+        seen: list[str] = []
+        if key != "PROJECT_TESTS":
+            feedback = mic.gate_command(repo, key, commands[key], runner=runner, excludes=excludes, seen=seen)
+            return feedback, "".join(seen), None
         captured = io.StringIO()
         with contextlib.redirect_stdout(captured):
-            feedback = mic.project_tests_feedback(repo, runner=runner, excludes=excludes)
+            feedback = mic.project_tests_feedback(repo, runner=runner, excludes=excludes, seen=seen, reuse=reuse)
         reused = None
         for line in captured.getvalue().splitlines():
             match = re.fullmatch(r"PROJECT_TESTS: PASS reused from ([0-9a-f]{40,64})", line.strip())
@@ -674,21 +666,55 @@ def machine_checks(repo: Path, args: argparse.Namespace, head: str, machine: dic
                 reused = match.group(1)
             elif line.strip():
                 machine["notes"].append(line.strip())
+        return feedback, "".join(seen), reused
+
+    def alone_twice(key: str) -> bool:
+        for _attempt in range(2):
+            feedback = mic.gate_command(repo, "FLAKE_TEST", args.flake_command, runner=runner)
+            if feedback:
+                show(feedback)
+                machine["notes"].append(f"{key}: the single-test command did not exit 0 two times; the gate stays red")
+                return False
+        return True
+
+    failed: list[str] = []
+    for key in keys:
+        if not commands[key]:
+            continue
+        feedback, output, reused = full_run(key)
+        counted = False
         if feedback:
-            machine["gates"]["PROJECT_TESTS"] = "fail"
+            machine["gates"][key] = "fail"
             show(feedback)
-            machine["notes"].append(f"PROJECT_TESTS: fail at HEAD {short(head)}")
-            failed.append("PROJECT_TESTS")
+        problem = state_change(f"during {key}")
+        if not problem and feedback and args.flake_test:
+            if not flake.names_test(output, args.flake_test):
+                machine["notes"].append(f"{key}: the failed output does not name {args.flake_test} as a whole name; the gate stays red")
+            else:
+                passed_alone = alone_twice(key)
+                problem = state_change("during the single-test runs")
+                if passed_alone and not problem:
+                    feedback = full_run(key, reuse=False)[0]
+                    problem = state_change(f"during the second run of {key}")
+                    if feedback:
+                        show(feedback)
+                        machine["notes"].append(f"{key}: the second full run failed; the gate stays red")
+                    counted = not feedback and not problem
+        if feedback:
+            machine["notes"].append(f"{key}: fail at HEAD {short(head)}")
+            failed.append(key)
         elif reused:
             state = f"pass, reused from {reused}; only measure/ changed since"
-            machine["gates"]["PROJECT_TESTS"] = state
-            machine["notes"].append(f"PROJECT_TESTS: {state}")
+            machine["gates"][key] = state
+            machine["notes"].append(f"{key}: {state}")
         else:
-            machine["gates"]["PROJECT_TESTS"] = "pass"
-            machine["notes"].append(f"PROJECT_TESTS: pass at HEAD {short(head)}")
-        problem = state_change("during PROJECT_TESTS")
+            machine["gates"][key] = "pass"
+            machine["notes"].append(f"{key}: pass at HEAD {short(head)}")
+        if counted:
+            machine["notes"].append(f"{key}: {args.flake_test} counted as a flake: it was named in the failed run, its command exited 0 two times, and the second full run exited 0")
+            machine["notes"].extend(flake.record_flake(repo, args.track, head, key, args.flake_test, args.flake_command))
         if problem:
-            stop_changed("PROJECT_TESTS", problem)
+            stop_changed(key, problem)
             return
     problem = state_change("before the pass")
     if problem:
@@ -726,6 +752,8 @@ def run(args: argparse.Namespace) -> tuple[dict, bool]:
     head = resolve(repo, args.head or "HEAD")
     if head is None:
         raise RepoError(f"cannot resolve head {args.head!r}")
+    if bool(args.flake_test.strip()) != bool(args.flake_command.strip()):
+        raise RepoError("--flake-test and --flake-command go together")
     plan_text = plan_path.read_text(encoding="utf-8", errors="ignore")
     token = phase_token(args.phase) if args.phase else None
     heading_base = None
@@ -812,6 +840,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--json-out", default="")
     parser.add_argument("--runner", default="", help="heavy-run wrapper path; wins over MEASURE_HEAVY_RUN and PATH")
     parser.add_argument("--exclude", action="append", default=[], help="repo-relative test file to leave out; repeatable")
+    parser.add_argument("--flake-test", default="", help="a failed test that may be a flake, as the failed output prints it")
+    parser.add_argument("--flake-command", default="", help="the command that runs that test alone")
     return parser
 
 

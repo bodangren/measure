@@ -1019,7 +1019,8 @@ TAIL_LINES = 30
 TAIL_WIDTH = 4000
 
 
-def gate_command(repo: Path, label: str, command: str, *, expect_failure: bool = False, required: bool = True, runner: str = "", excludes: tuple[str, ...] = ()) -> list[str]:
+def gate_command(repo: Path, label: str, command: str, *, expect_failure: bool = False, required: bool = True, runner: str = "", excludes: tuple[str, ...] = (), seen: list[str] | None = None) -> list[str]:
+    """Run one gate command. `seen` receives its whole output."""
     if not command:
         return [f"{label} is required but unset"] if required else []
     if excludes:
@@ -1055,6 +1056,8 @@ def gate_command(repo: Path, label: str, command: str, *, expect_failure: bool =
             timeout=timeout,
             check=False,
         )
+    if seen is not None:
+        seen.append(result.stdout)
     passed = result.returncode != 0 if expect_failure else result.returncode == 0
     if passed:
         return []
@@ -1440,7 +1443,8 @@ def only_measure_changed(repo: Path, older: str, newer: str) -> bool:
     return changes is not None and all(is_measure_record(path) and not special for special, path in changes)
 
 
-def project_tests_feedback(repo: Path, *, runner: str = "", excludes: tuple[str, ...] = ()) -> list[str]:
+def project_tests_feedback(repo: Path, *, runner: str = "", excludes: tuple[str, ...] = (), seen: list[str] | None = None,
+                           reuse: bool = True) -> list[str]:
     """Run PROJECT_TESTS, or reuse a pass of the same command through the same runner on the same code."""
     command = gate_value(repo, "PROJECT_TESTS")
     final, unappliable, _why = apply_exclusions(command, list(excludes), repo) if command and excludes else (command, [], "")
@@ -1448,12 +1452,12 @@ def project_tests_feedback(repo: Path, *, runner: str = "", excludes: tuple[str,
     head = git_head(repo)
     clean = clean_outside_measure(repo)
     records = project_tests_records(path)
-    if final and not unappliable and head and clean:
+    if reuse and final and not unappliable and head and clean:
         for item in records:
             if item["command"] == final and item["runner"] == runner and only_measure_changed(repo, item["commit"], head):
                 print(f"PROJECT_TESTS: PASS reused from {item['commit']}")
                 return []
-    feedback = gate_command(repo, "PROJECT_TESTS", command, runner=runner, excludes=excludes)
+    feedback = gate_command(repo, "PROJECT_TESTS", command, runner=runner, excludes=excludes, seen=seen)
     if feedback:
         return feedback
     if not (path and head and clean and git_head(repo) == head and clean_outside_measure(repo)):

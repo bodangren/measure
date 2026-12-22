@@ -194,7 +194,7 @@ agent file keeps the role-to-model table, because plans and quotas differ per ho
 
 ## Inter-Phase Checks
 
-Run the checker after each role. Treat failures as feedback for the next attempt.
+Run the checker after each role. Treat failures as feedback.
 
 ```bash
 python3 ~/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py role-gate --repo . --role spec-review --track TRACK --phase "track setup" --baseline BASE_SHA --result-file RESULT.json --log-file LOG
@@ -203,7 +203,7 @@ python3 ~/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.
 python3 ~/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py closeout --repo . --track TRACK
 ```
 
-The checker intentionally fails when required configured gates are missing. Set:
+The checker fails when a required gate is unset. Set:
 
 - `RED_TEST_COMMAND` for Mid.
 - `GREEN_TEST_COMMAND` for Jr.
@@ -211,11 +211,11 @@ The checker intentionally fails when required configured gates are missing. Set:
 - `PROJECT_DEV_URL` when UX browser review is applicable.
 - `UX_REQUIRED=auto|always|never`.
 
-Run each gate test command through a heavy-run wrapper when one is set. The wrapper resolves as `--runner <path>`, then `MEASURE_HEAVY_RUN`, then `heavy-run.sh` on PATH. With no wrapper, the gate runs the command directly and prints one note line. The wrapper takes the gate shell string with `-c` and returns the command exit code.
+Run each gate test command through a heavy-run wrapper when one is set. The wrapper resolves as `--runner <path>`, then `MEASURE_HEAVY_RUN`, then `heavy-run.sh` on PATH. With no wrapper, the command runs directly, with one note. The wrapper takes the gate shell string with `-c` and returns the command exit code.
 
 `PROJECT_TESTS` reuses a pass of the same command and runner when only `measure/` records changed since, the tree is clean outside them, and git hides no file there. A record is a file in `runs/`, `tracks/`, or `archive/`, or a document. Outside a role gate, use `measure_interphase_checks.py project-tests --repo .`.
 
-Leave test files out with `--exclude <file>`, once per file. The gate cuts the file out of a command that names it, and never expands a glob or a folder. It fails when a remaining word would still pick up the file, when no test file name is left, when the command does not name the file, or when the command has shell syntax (`&&`, `;`, a pipe, a redirection, a variable, a comment). Each excluded file prints one `INFO: excluded <file>` line.
+Leave test files out with `--exclude <file>`, once per file. The gate cuts the file out of a command that names it, and never expands a glob or a folder. It fails when a remaining word would still pick up the file, when no test file name is left, when the command does not name the file, or when the command has shell syntax (`&&`, `;`, a pipe, a redirection, a variable, a comment).
 
 ## Prerequisite Check
 
@@ -228,12 +228,13 @@ python3 ~/.agents/skills/measure-orchestrator/scripts/measure_prereq.py --repo .
 - At phase and final acceptance the script runs the set project gates at HEAD. Export
   `PROJECT_LINT`, `PROJECT_CHECKS`, and `PROJECT_TESTS` in the same shell call;
   `measure/gates.json` supplies a gate that you do not export.
-- `--for` takes `review-b`, `review-c`, `adversarial`, `phase-acceptance`, or `final-acceptance`. The default is `phase-acceptance`. For `final-acceptance`, omit `--phase`.
-- The script reads `measure/runs/<track>/*.json`. For each role that the lane requires, it checks that a result file exists for the phase, that `status` is `pass` with no blocking finding or violation, and that the result binds to HEAD.
+- `--for` takes `review-b`, `review-c`, `adversarial`, `phase-acceptance` (default), or `final-acceptance` (omit `--phase`).
+- The script reads `measure/runs/<track>/*.json`. Each role of the lane needs a result for the phase that binds to HEAD, with `status` `pass` and no blocking finding or violation.
 - A pass stays valid (binding `standing`) while later commits change no file that it read and add no other change of the card, except a fix of a failed result. Review B does not stand when the fix changes a sensitive path; pass `--sensitive-fix` when the paths do not show it. Test files count, but not a new one in lane full. `measure/` records never break a binding. `--strict-binding` turns `standing` off and counts records outside `measure/runs/`.
 - In lane full, `test-strategy.md` can mark a review as not applicable to a phase. It cannot remove Review A, or Review B on sensitive or route files. `--require <role>` adds a role.
 - `final-acceptance` checks each phase in the lane of its own files: its phase acceptance, or its reviews. It never passes with no check. It needs the track base: the `phase_base_sha` of the first phase heading, or `--track-base`. Track paths come from advantage-pr `track-scope` (`MEASURE_TRACK_SCOPE`).
 - `--exclude <file>` (repeatable) leaves a test file out of the project gates, with the rules of a role gate. A failing gate prints its last 30 lines.
+- Flake: `--flake-test NAME --flake-command CMD`. The failed output must name NAME, CMD must exit 0 two times, and the gate command must then exit 0. Commit or add the `measure/tech-debt.md` row. Role gates take no flake flags.
 - The last line is `PREREQ PASS` or `PREREQ FAIL: <item>. Fix: <fix>`. The exit code is 0, 1, or 2 (usage or repository error).
 - When that line says `no phase acceptance` or `no final acceptance`, do not dispatch that role.
 
@@ -250,8 +251,7 @@ The adversarial pass starts with the reviews and needs
 no prerequisite result. Run the script before Review B and Review C on a new
 HEAD, and put `head`, `phase_base_sha`, and `role_base_sha` from its JSON in the
 role prompt. Put the script output (the JSON and the last line) in the
-acceptance prompt. The acceptance role does not check binding by hand. It judges
-the work.
+acceptance prompt. The acceptance role does not check binding by hand.
 
 ## Contracts
 

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import unittest
 
-from test_prereq import PrereqTest
+import test_prereq as base  # a module import, so its cases do not run again here
 
 NAME = "tests/test_app.py::test_flaky"
 REGISTRY = "measure/tech-debt.md"
@@ -24,16 +24,16 @@ ROWS = (
 
 
 class FlakeRuleTest(unittest.TestCase):
-    git = PrereqTest.git
-    write = PrereqTest.write
-    commit = PrereqTest.commit
-    result = PrereqTest.result
-    all_reviews = PrereqTest.all_reviews
-    run_prereq = PrereqTest.run_prereq
-    gate_runner = PrereqTest.gate_runner
+    git = base.PrereqTest.git
+    write = base.PrereqTest.write
+    commit = base.PrereqTest.commit
+    result = base.PrereqTest.result
+    all_reviews = base.PrereqTest.all_reviews
+    run_prereq = base.PrereqTest.run_prereq
+    gate_runner = base.PrereqTest.gate_runner
 
     def setUp(self) -> None:
-        PrereqTest.setUp(self)
+        base.PrereqTest.setUp(self)
         self.all_reviews(self.head1)
 
     def counted(self, name: str, fails: str, output: str = f"FAILED {NAME}") -> str:
