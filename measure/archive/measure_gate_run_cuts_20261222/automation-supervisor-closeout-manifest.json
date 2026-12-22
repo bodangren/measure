@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "role": "closeout",
+  "status": "pass",
+  "track_id": "measure_gate_run_cuts_20261222",
+  "track_title": "Fewer repeated gate runs and review rounds",
+  "lane": "light",
+  "commits": [
+    "a19a3e3",
+    "25ac5be",
+    "03ac5f9",
+    "c112791",
+    "0341e75",
+    "a0af54f",
+    "0274156"
+  ],
+  "closeout_note": "Light card: no spec, no review, no gates. Each step has its evidence in plan.md."
+}

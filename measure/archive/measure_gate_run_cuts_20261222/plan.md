@@ -1,6 +1,6 @@
 # Plan: Fewer repeated gate runs and review rounds
 
-Status: in_progress, created 2026-12-22. Light card: no spec, no review, no gates.
+Status: done 2026-12-22, created 2026-12-22. Light card: no spec, no review, no gates.
 
 Source: PM order of 2026-12-22. The order of work is step 3, 1, 2, 4. Each step is a small change with its own test. It goes live when its tests pass.
 
@@ -14,4 +14,6 @@ Source: PM order of 2026-12-22. The order of work is step 3, 1, 2, 4. Each step 
   - Evidence: `python3 -m unittest discover -s tests/spec_review_gate -p test_prereq.py`: the new tests failed before the change; 30 of 30 pass after it. The stale test `test_s5b_standalone.sh` failed CI run 51041352016; `c112791` fixed it; CI run 51042404633 passed.
 - [x] Step 4: Final acceptance of an art, text, or document card runs no code suite. It checks the assets and the evidence. `0341e75`
   - Evidence: `python3 -m unittest discover -s tests/spec_review_gate -p test_asset_card.py`: the tests failed before the change; 9 of 9 pass after it. CI run 51049686395 on `d6033e1` passed.
-- [~] Task 5: A pass must be true (PM, added 2026-12-22, after step 4). When the plan has no `Paths` line, `scripts/jobs/track-scope` of advantage-pr counts a commit with no tag and no path as in scope. A commit tagged for another track stays skipped. A plan with a `Paths` line behaves as today.
+  - Fix of a design fault (2026-12-22): a card that changed only code under `measure/` skipped the suite. Under `measure/`, only `runs/`, `tracks/`, `archive/`, and documents now count as records. `a0af54f`, merge `725a5bf`.
+- [x] Task 5: A pass must be true (PM, added 2026-12-22, after step 4). When the plan has no `Paths` line, `scripts/jobs/track-scope` of advantage-pr counts a commit with no tag and no path as in scope. A commit tagged for another track stays skipped. A plan with a `Paths` line behaves as today. `5a7dd3b58` (advantage-pr), `0274156`
+  - Evidence: `python3 -I tests/jobs/track_scope.test.py` in advantage-pr: the new test failed before the change; 15 of 15 pass after it. A read-only run on a real track with no `Paths` line: skipped commits went from 8 to 0. CI run 51062635417 on `725a5bf` passed.

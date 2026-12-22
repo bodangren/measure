@@ -4,10 +4,6 @@ This file tracks all major tracks for the Measure project.
 
 ## Active Tracks
 
-- [~] **Track: Fewer repeated gate runs and review rounds** — *created 2026-12-22*
-  *Link: [./tracks/measure_gate_run_cuts_20261222/](./tracks/measure_gate_run_cuts_20261222/)*
-  *Four small changes to the orchestrator contracts and role gates, so each day gives more accepted work (PM order, 2026-12-22).*
-
 - [ ] **Track: Fast check order and two-patch round limit** — *created 2026-12-22*
   *Link: [./tracks/measure_fast_check_order_20261222/](./tracks/measure_fast_check_order_20261222/)*
   *Make the parallel check order and the two-patch round limit the rule in the orchestrator skill, its contracts, and the orchestrator prompt (PM order, 2026-12-22).*
@@ -633,3 +629,7 @@ Cancelled on 2026-10-05. Each `metadata.json` has the reason in `cancel_reason`.
 - [x] **Track: Board names the next ready card** — completed 2026-12-19
   *Link: [./archive/measure_status_next_ready_20261219/](./archive/measure_status_next_ready_20261219/)*
   *measure-status: each repo section names its next ready card, in registry order (PM 2026-12-19, for Daniel).*
+
+- [x] **Track: Fewer repeated gate runs and review rounds** — completed 2026-12-22
+  *Link: [./archive/measure_gate_run_cuts_20261222/](./archive/measure_gate_run_cuts_20261222/)*
+  *Four small changes to the orchestrator contracts and role gates, so each day gives more accepted work (PM order, 2026-12-22).*
