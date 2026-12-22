@@ -131,7 +131,9 @@ describe('F4: the fixture column matches the classifier column for its state', (
     }
     const plan = plans[state as Exclude<CardState, 'done'>]
     if (plan === undefined) throw new Error(`no plan for state ${state}`)
-    return classifyTrack({ ...base, plan: { kind: 'plan', plan: parsePlan(plan) } }).column
+    // Running needs a [~] track line: a [ ] line keeps its card in Planned.
+    const registryMarker = state === 'running' ? '~' : base.registryMarker
+    return classifyTrack({ ...base, registryMarker, plan: { kind: 'plan', plan: parsePlan(plan) } }).column
   }
 
   test('every card has a consistent column and a non-empty reason', () => {
@@ -168,11 +170,11 @@ describe('F3: Next in line names the current task, not the count note', () => {
     expect(card.taskText).toBe('Task: First')
   })
 
-  test('an In progress card with a current task names that task', () => {
+  test('a Planned card with a current task names that task', () => {
     const card = classifyTrack(
       inputOf('## Phase 1: Work\n\n- [x] Task: Done\n- [ ] Task: First\n'),
     )
-    expect(card.column).toBe('in-progress')
+    expect(card.column).toBe('planned')
     expect(card.state).toBe('next')
     expect(card.reason).toBe('Next in line: Task: First')
     expect(card.reason).not.toContain('no current task')

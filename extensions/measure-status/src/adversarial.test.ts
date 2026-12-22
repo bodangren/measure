@@ -214,7 +214,7 @@ describe('hostile registry text', () => {
     const plan = parsePlan('## Phase 1: Work\n\n- [~] Task: Work\n')
     const inputs = entries.map(one => input(one.folder ?? 'tracks/none_1', ' ', { kind: 'plan', plan }))
     const board = buildBoard('invented-volume', inputs)
-    expect(board.cards.filter(card => card.column === 'in-progress').length).toBe(10_000)
+    expect(board.cards.filter(card => card.column === 'planned').length).toBe(10_000)
   })
 
   // Boundary, pinned with the guard in mind: the entry grammar reads a

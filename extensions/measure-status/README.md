@@ -110,7 +110,9 @@ the line names a Google Task id (`Task` plus 10 or more id characters).
 Without the Task id the same line is Waits for PM with the reason
 `gate without a Task: open the Task or decide it`. Every other owner,
 including deploy, sudo or login, proof, and look, gives Waits for PM.
-A `[~]` task gives Running.
+A `[~]` task gives Running. The track line marker decides the column: a `[ ]`
+line is Planned, also when a task is done or `[~]`, and a `[~]` line is In
+progress. A folder with no track line follows the tasks.
 A `[b]` task with a non-gate owner gives Waits for PM. `deferred:pm` and
 `deferred:mid-red` are examples. A registry marker `[b]` gives Waits for PM.
 Its line is `Waits for PM: registry marker [b]`. A plan with all tasks closed

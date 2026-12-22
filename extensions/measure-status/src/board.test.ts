@@ -142,7 +142,7 @@ describe('User Manual Verification and GATE text make no Daniel card', () => {
   test('a User Manual Verification task is an ordinary next task', () => {
     const track = card({ plan: { kind: 'plan', plan: plan(gate) }, lastChange: NOW - 14 * DAY })
     expect(track).toMatchObject({
-      column: 'in-progress',
+      column: 'planned',
       line: null,
       marker: ' ',
       note: null,
@@ -155,19 +155,19 @@ describe('User Manual Verification and GATE text make no Daniel card', () => {
   test('is ordinary for a GATE body', () => {
     const md = '## Phase 1: A\n\n- [x] Task: One\n- [ ] Task 1.5: GATE. PM look, then Daniel accepts the look.\n'
     const track = card({ plan: { kind: 'plan', plan: plan(md) } })
-    expect(track.column).toBe('in-progress')
+    expect(track.column).toBe('planned')
     expect(track.reason).toContain('Next in line:')
     expect(cardLabel(track)).toBeNull()
   })
 
   test('gives an ordinary card at 14 days plus one millisecond', () => {
     const track = card({ plan: { kind: 'plan', plan: plan(gate) }, lastChange: NOW - 14 * DAY - 1 })
-    expect(track).toMatchObject({ column: 'in-progress', line: null })
+    expect(track).toMatchObject({ column: 'planned', line: null })
   })
 
   test('gives an ordinary card with an older or unknown age', () => {
-    expect(card({ plan: { kind: 'plan', plan: plan(gate) }, lastChange: NOW - 20 * DAY }).column).toBe('in-progress')
-    expect(card({ plan: { kind: 'plan', plan: plan(gate) }, lastChange: null }).column).toBe('in-progress')
+    expect(card({ plan: { kind: 'plan', plan: plan(gate) }, lastChange: NOW - 20 * DAY }).column).toBe('planned')
+    expect(card({ plan: { kind: 'plan', plan: plan(gate) }, lastChange: null }).column).toBe('planned')
   })
 
   test('wins no Daniel card over an open [b] task', () => {
@@ -192,17 +192,17 @@ describe('User Manual Verification and GATE text make no Daniel card', () => {
       '',
     ].join('\n')
     const track = card({ plan: { kind: 'plan', plan: plan(md) } })
-    expect(track.column).toBe('in-progress')
+    expect(track.column).toBe('planned')
     expect(track.line).toBeNull()
   })
 })
 
 describe('R3b: an open [b] task', () => {
-  test('gives Running when a [~] task follows a [b] task with no gate', () => {
+  test('keeps a [~] task on a [ ] track line out of In progress', () => {
     const md = '## Phase 1: A\n\n- [x] Task: One\n- [b] Task: Two\n- [~] Task: Three\n'
     const track = card({ plan: { kind: 'plan', plan: plan(md) } })
     expect(track).toMatchObject({
-      column: 'in-progress',
+      column: 'planned',
       state: 'running',
       line: null,
       marker: '~',
@@ -226,15 +226,15 @@ describe('R3b: an open [b] task', () => {
 
   test('does not apply to a closed [b] task', () => {
     const md = '## Phase 1: A\n\n- [x] Task: One\n- [b] Task: Two deferred:later-track\n- [~] Task: Three\n'
-    expect(card({ plan: { kind: 'plan', plan: plan(md) } }).column).toBe('in-progress')
+    expect(card({ plan: { kind: 'plan', plan: plan(md) } }).column).toBe('planned')
   })
 })
 
 describe('R3c and R3d: the current task decides', () => {
-  test('is In progress for a [~] current task', () => {
+  test('is Planned for a [~] current task on a [ ] track line', () => {
     const md = '## Phase 1: A\n\n- [x] Task: One\n- [~] Task: Two\n'
     const track = card({ plan: { kind: 'plan', plan: plan(md) } })
-    expect(track).toMatchObject({ column: 'in-progress', marker: '~', line: null, note: null })
+    expect(track).toMatchObject({ column: 'planned', marker: '~', line: null, note: null })
   })
 
   test('is Blocked with the registry line when the current task is [ ] and the marker is b', () => {
@@ -250,14 +250,21 @@ describe('R3c and R3d: the current task decides', () => {
     expect(card({ plan: { kind: 'plan', plan: plan(md) }, registryMarker: '~' }).column).toBe('in-progress')
   })
 
-  test('is In progress when the current task is [ ] and a task is [x]', () => {
+  test('is Planned when the current task is [ ] and a task is [x] on a [ ] track line', () => {
     const md = '## Phase 1: A\n\n- [x] Task: One\n- [ ] Task: Two\n'
-    expect(card({ plan: { kind: 'plan', plan: plan(md) } }).column).toBe('in-progress')
+    expect(card({ plan: { kind: 'plan', plan: plan(md) } }).column).toBe('planned')
   })
 
   test('is Planned when the current task is [ ] and no task is [x]', () => {
     const md = '## Phase 1: A\n\n- [ ] Task: One\n- [ ] Task: Two\n'
     expect(card({ plan: { kind: 'plan', plan: plan(md) } }).column).toBe('planned')
+  })
+
+  test('never puts a [ ] track line in In progress', () => {
+    const done = '## Phase 1: A\n\n- [x] Task: One\n- [ ] Task: Two\n'
+    expect(card({ plan: { kind: 'plan', plan: plan(done) } }).column).toBe('planned')
+    const tilde = '## Phase 1: A\n\n- [x] Task: One\n- [~] Task: Two\n'
+    expect(card({ plan: { kind: 'plan', plan: plan(tilde) } }).column).toBe('planned')
   })
 })
 

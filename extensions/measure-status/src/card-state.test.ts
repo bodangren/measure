@@ -162,7 +162,7 @@ describe('one state and one reason per card (FR-11)', () => {
   test('a gate-text current task is an ordinary next task', () => {
     const label = taskLabel('GATE check the deploy list')
     const found = card('## Phase 1: Work\n\n- [~] GATE check the deploy list\n')
-    expect(found.column).toBe('in-progress')
+    expect(found.column).toBe('planned')
     expect(found.state as CardState).toBe('running')
     expect(found.reason).toBe(`Running: ${label}`)
   })
@@ -179,7 +179,7 @@ describe('one state and one reason per card (FR-11)', () => {
   test('a tilde task gives Running with the exact reason line', () => {
     const label = taskLabel('Task: Do the work')
     const found = card('## Phase 1: Work\n\n- [~] Task: Do the work\n')
-    expect(found.column).toBe('in-progress')
+    expect(found.column).toBe('planned')
     expect(found.state as CardState).toBe('running')
     expect(found.reason).toBe(`Running: ${label}`)
   })
@@ -208,7 +208,7 @@ describe('one state and one reason per card (FR-11)', () => {
     const found = card(
       '## Phase 1: Trust\n\n- [~] Task: Doing the work\n## Phase 2: Checks\n\n- [b] Task: Test file\n  \u2014 deferred:mid-red\n',
     )
-    expect(found.column).toBe('in-progress')
+    expect(found.column).toBe('planned')
     expect(found.state as CardState).toBe('running')
     expect(found.reason).toBe(`Running: ${label}`)
   })
@@ -248,9 +248,9 @@ describe('one state and one reason per card (FR-11)', () => {
     expect(found.reason).toBe('Next in line: Plan unreadable.')
   })
 
-  test('a Next in line card with a done task goes to In progress', () => {
+  test('a Next in line card with a done task stays Planned on a [ ] track line', () => {
     const found = card('## Phase 1: Work\n\n- [ ] Task: Wait\n- [x] Task: Done `aaaaaaa`\n')
-    expect(found.column).toBe('in-progress')
+    expect(found.column).toBe('planned')
     expect(found.state as CardState).toBe('next')
     expect(found.reason).toBe('Next in line: 1 open task, no current task.')
   })

@@ -115,7 +115,7 @@ const EXCLUDED: readonly Excluded[] = [
     column: 'waiting',
     state: 'waits-daniel',
   },
-  { name: 'a Running track', over: { plan: planOf('- [~] Task: Busy') }, column: 'in-progress', state: 'running' },
+  { name: 'a Running track', over: { plan: planOf('- [~] Task: Busy') }, column: 'planned', state: 'running' },
   { name: 'a track with no plan', over: { plan: { kind: 'missing' } }, column: 'planned', state: 'next' },
   { name: 'a track with an unreadable plan', over: { plan: { kind: 'unreadable' } }, column: 'planned', state: 'next' },
   { name: 'a track with no folder', over: { folder: null, plan: { kind: 'missing' } }, column: 'planned', state: 'next' },
@@ -128,7 +128,7 @@ const EXCLUDED: readonly Excluded[] = [
   {
     name: 'a track whose only open task sits behind the last done task',
     over: { plan: planOf('- [ ] Task: stale open', '- [x] Task: later done') },
-    column: 'in-progress',
+    column: 'planned',
     state: 'next',
   },
 ]
@@ -327,7 +327,7 @@ describe('registry order against file time', () => {
     const board = boardOf(track('a_1', 'Alpha'), track('b_1', 'Beta', { plan: planOf('- [~] Task: Busy') }))
     const root = dom(sectionOf(board))
     const counts = Array.from(root.querySelectorAll('.counts .count, .counts .badge')).map(node => node.textContent)
-    expect(counts).toEqual(['1 Planned', '1 In progress', '0 Waits for PM', '0 Waits for Daniel', '0 Done'])
+    expect(counts).toEqual(['2 Planned', '0 In progress', '0 Waits for PM', '0 Waits for Daniel', '0 Done'])
     expect(root.querySelectorAll('.column').length).toBe(5)
     expect(root.querySelectorAll('li.card').length).toBe(2)
     expect(root.querySelector('.board')?.hasAttribute('hidden')).toBe(true)

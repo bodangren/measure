@@ -2332,7 +2332,8 @@ ${GUEST_UI_LOOK_CSS}`;
       }
     }
     if (current2 !== null && current2.marker === "~") {
-      return cardOf2("in-progress", "running", `Running: ${taskLabel(current2.text)}`, null);
+      const column2 = input.registryMarker === " " ? "planned" : "in-progress";
+      return cardOf2(column2, "running", `Running: ${taskLabel(current2.text)}`, null);
     }
     if (first !== null && first.marker === "b") {
       return cardOf2("blocked", "waits-pm", `Waits for PM: ${taskLabel(first.text)}`, first.text);
@@ -2348,7 +2349,7 @@ ${GUEST_UI_LOOK_CSS}`;
     if (current2 === null && noteText === "All tasks closed.") {
       return cardOf2("blocked", "waits-pm", "Waits for PM: All tasks closed.", null);
     }
-    const progressed = input.registryMarker === "~" || tasks.some((task) => task.marker === "x");
+    const progressed = input.registryMarker === "~" || input.registryMarker !== " " && tasks.some((task) => task.marker === "x");
     const column = progressed ? "in-progress" : "planned";
     return cardOf2(column, "next", `Next in line: ${nextLabel}`, null);
   };

@@ -318,9 +318,11 @@ export const classifyTrack = (input: TrackInput): Card => {
     }
   }
 
-  // FR-11 b: a task is [~].
+  // FR-11 b: a task is [~]. The track line marker decides the column: a [ ]
+  // line is Planned, never In progress.
   if (current !== null && current.marker === '~') {
-    return cardOf('in-progress', 'running', `Running: ${taskLabel(current.text)}`, null)
+    const column: Column = input.registryMarker === ' ' ? 'planned' : 'in-progress'
+    return cardOf(column, 'running', `Running: ${taskLabel(current.text)}`, null)
   }
 
   // FR-11 c: another [b] owner, a registry marker [b], or all tasks closed.
@@ -339,8 +341,11 @@ export const classifyTrack = (input: TrackInput): Card => {
     return cardOf('blocked', 'waits-pm', 'Waits for PM: All tasks closed.', null)
   }
 
-  // FR-11 d: every other open track needs no input.
-  const progressed = input.registryMarker === '~' || tasks.some(task => task.marker === 'x')
+  // FR-11 d: every other open track needs no input. The track line marker
+  // decides the column: a [ ] line is Planned, also when a task is done.
+  const progressed =
+    input.registryMarker === '~' ||
+    (input.registryMarker !== ' ' && tasks.some(task => task.marker === 'x'))
   const column: Column = progressed ? 'in-progress' : 'planned'
   return cardOf(column, 'next', `Next in line: ${nextLabel}`, null)
 }
