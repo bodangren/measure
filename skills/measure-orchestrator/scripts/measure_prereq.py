@@ -510,17 +510,11 @@ def check_final(repo: Path, track: str, head: str, plan_text: str, results: list
 
 def machine_checks(repo: Path, args: argparse.Namespace, head: str, machine: dict, problems: list[tuple[str, str]]) -> None:
     """Run the set project gates at the checked-out HEAD, after the record checks pass."""
-    if args.target == "final-acceptance":
-        count, _reason = mic.asset_card(repo, args.track)
-        if count:
-            machine["notes"].append("machine checks not run: asset or document card")
-            return
     keys = ("PROJECT_LINT", "PROJECT_CHECKS", "PROJECT_TESTS")
     commands = {key: mic.gate_value(repo, key) for key in keys}
     if not any(commands.values()):
         machine["notes"].append("machine checks not run: no gates set")
         return
-    runner = mic.resolve_runner(getattr(args, "runner", "") or "")
     chosen = mic.git_head(repo)
     if head != chosen:
         machine["status"] = "refused"
@@ -530,37 +524,86 @@ def machine_checks(repo: Path, args: argparse.Namespace, head: str, machine: dic
         machine["status"] = "refused"
         problems.append(("machine-check: tree is dirty outside the measure/ records", "commit or stash changes outside the measure/ records, then rerun prereq"))
         return
-    if not runner:
-        machine["status"] = "refused"
-        problems.append(("machine-check: no heavy-run wrapper found (pass --runner or set MEASURE_HEAVY_RUN)", "set the heavy-run wrapper, then rerun prereq"))
+    count, _reason = mic.asset_card(repo, args.track)
+    if count:
+        machine["notes"].append("machine checks not run: asset or document card")
         return
+    runner = mic.resolve_runner(getattr(args, "runner", "") or "")
+    if not runner:
+        machine["notes"].append("INFO: no heavy-run wrapper found; running gate commands directly")
+    excludes = tuple(getattr(args, "exclude", None) or ())
+    for item in excludes:
+        machine["notes"].append(f"INFO: excluded {item}")
+    machine["gates"] = {key: "not run" for key in keys}
     for key in keys:
         if not commands[key]:
-            machine["gates"][key] = "not run"
             machine["notes"].append(f"{key}: not run (gate unset)")
+
+    def state_change(action: str) -> tuple[str, str] | None:
+        current = mic.git_head(repo)
+        if current != head:
+            return (
+                f"machine-check: HEAD changed {action} ({short(head)} to {short(current)})",
+                f"restore HEAD {short(head)}, then rerun prereq",
+            )
+        if not mic.clean_outside_measure(repo):
+            return (
+                f"machine-check: tree is dirty outside the measure/ records {action}",
+                f"restore a clean tree at HEAD {short(head)}, then rerun prereq",
+            )
+        return None
+
+    def stop_changed(key: str, problem: tuple[str, str]) -> None:
+        machine["status"] = "fail"
+        problems.append(problem)
+        for other in keys:
+            if commands[other] and machine["gates"].get(other) == "not run" and other != key:
+                machine["notes"].append(f"{other}: not run (stopped after {key})")
+
     failed: list[str] = []
     for key in ("PROJECT_LINT", "PROJECT_CHECKS"):
         if not commands[key]:
             continue
-        if mic.gate_command(repo, key, commands[key], runner=runner):
+        feedback = mic.gate_command(repo, key, commands[key], runner=runner, excludes=excludes)
+        if feedback:
             machine["gates"][key] = "fail"
+            machine["notes"].append(f"{key}: fail at HEAD {short(head)}")
             failed.append(key)
         else:
             machine["gates"][key] = "pass"
+            machine["notes"].append(f"{key}: pass at HEAD {short(head)}")
+        problem = state_change(f"during {key}")
+        if problem:
+            stop_changed(key, problem)
+            return
     if commands["PROJECT_TESTS"]:
-        if mic.project_tests_feedback(repo, runner=runner):
+        feedback = mic.project_tests_feedback(repo, runner=runner, excludes=excludes)
+        if feedback:
             machine["gates"]["PROJECT_TESTS"] = "fail"
+            machine["notes"].append(f"PROJECT_TESTS: fail at HEAD {short(head)}")
             failed.append("PROJECT_TESTS")
         else:
             machine["gates"]["PROJECT_TESTS"] = "pass"
+            machine["notes"].append(f"PROJECT_TESTS: pass at HEAD {short(head)}")
+        problem = state_change("during PROJECT_TESTS")
+        if problem:
+            stop_changed("PROJECT_TESTS", problem)
+            return
+    problem = state_change("before the pass")
+    if problem:
+        stop_changed("the pass", problem)
+        return
     if failed:
         machine["status"] = "fail"
         names = ", ".join(failed)
         problems.append((f"machine-check: {names} failed at HEAD {short(head)}", f"repair {names}, then rerun prereq (no acceptor spawn)"))
         return
-    machine["status"] = "pass"
     passed = [key for key in keys if machine["gates"].get(key) == "pass"]
-    machine["notes"].append(f"machine checks passed at HEAD {short(head)}: {', '.join(passed)}")
+    if len(passed) == len(keys):
+        machine["status"] = "pass"
+        machine["notes"].append(f"machine checks passed at HEAD {short(head)}: {', '.join(passed)}")
+    else:
+        machine["status"] = "partial"
 
 
 def run(args: argparse.Namespace) -> tuple[dict, bool]:
@@ -660,6 +703,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--sensitive-fix", action="store_true", help="the fix changes sign-in, access rights, student data, payments, or the database; Review B runs again")
     parser.add_argument("--json-out", default="")
     parser.add_argument("--runner", default="", help="heavy-run wrapper path; wins over MEASURE_HEAVY_RUN and PATH")
+    parser.add_argument("--exclude", action="append", default=[], help="repo-relative test file to leave out; repeatable")
     return parser
 
 

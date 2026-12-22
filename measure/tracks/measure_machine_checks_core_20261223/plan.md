@@ -16,3 +16,7 @@ Source: PM item of 2026-12-23. Build the core fresh from main. Held branch measu
 - [ ] Track base fallbacks: F8 and P1 the fallback matches the track id as a substring, so it misses the prefix-tag form and can pass unearned; P2 a body mention of the track id picks a foreign commit as the oldest track commit; N1 plan wording says oldest track commit where the code uses its parent.
 - [ ] Close-on-green: F11 rejects an acceptance that failed only a machine check because it demands `status: pass` before checking `criteria_all_pass` and `machine_check_only`.
 - [ ] Plan record: F13 the historical six-failure Red SHA in `measure_fast_check_order_20261222/plan.md` is 2a90cc6, not 6e34a26.
+
+## Follow-up findings of this card
+
+- [ ] F8 (review run 15284, `review-a-10a084e.json`): The prerequisite check discards the failure details from the gate helpers. Show the command, exit code, and final output for a failed machine gate.
