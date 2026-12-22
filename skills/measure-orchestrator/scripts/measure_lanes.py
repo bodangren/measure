@@ -378,6 +378,16 @@ def card_key(repo: Path, track: str) -> str:
 # The one answer
 
 
+def phase_needs(repo: Path, track: str, lane: str, card: dict, start: str | None, end: str | None, live: bool) -> dict:
+    """The requirements of the files from start to end; with no start, the files of the whole card."""
+    files, known, added = card["files"], card["known"], card["added"]
+    if start and end:
+        files, known = range_files(repo, track, start, end)
+        added = added_lines(repo, start, end, files)
+    dev_url = bool(mic.gate_value(repo, "PROJECT_DEV_URL"))
+    return requirements(lane, sorted(files), special=card["special"], added=added, dev_url=dev_url, goes_live=live, known=known)
+
+
 def assess(repo: Path, track: str, *, phase: str = "", phase_base: str | None = None, requested: str | None = None, head: str | None = None) -> dict:
     """The lane of a card and what it requires, for one phase or for the whole card."""
     repo = Path(repo).resolve()
@@ -409,17 +419,14 @@ def assess(repo: Path, track: str, *, phase: str = "", phase_base: str | None = 
     sample = bool(register(card_key(repo, track), lane, code).get("sample"))
     effective = "full" if sample else lane
 
-    live = any(GOES_LIVE in heading for heading, _ in plan_phases(plan_text))
-    scope, scope_known = files, known
+    card = {"files": files, "known": known, "added": added, "special": special}
     if phase:
         start, end, heading = phase_range(repo, plan_text, phase_token(phase), head or "", phase_base)
         live = GOES_LIVE in heading
-        if start and head:
-            scope, scope_known = range_files(repo, track, start, end)
-            added = added_lines(repo, start, end, scope)
-    dev_url = bool(mic.gate_value(repo, "PROJECT_DEV_URL"))
-    needs = dict(special=special, added=added, dev_url=dev_url, goes_live=live, known=scope_known)
-    want = requirements(effective, sorted(scope), **needs)
+    else:
+        start, end = None, head
+        live = any(GOES_LIVE in heading for heading, _ in plan_phases(plan_text))
+    want = phase_needs(repo, track, effective, card, start, end, live)
     return {
         "track": track,
         "phase": phase or None,
@@ -428,7 +435,8 @@ def assess(repo: Path, track: str, *, phase: str = "", phase_base: str | None = 
         "code": found["code"],
         "reasons": found["reasons"],
         "notes": notes,
-        "lane_reviews": requirements(lane, sorted(scope), **needs)["reviews"],
+        "lane_reviews": phase_needs(repo, track, lane, card, start, end, live)["reviews"],
+        "card": card,
         **want,
     }
 

@@ -1015,6 +1015,9 @@ def gate_env() -> dict[str, str]:
     return env
 
 
+TAIL_LINES = 30
+
+
 def gate_command(repo: Path, label: str, command: str, *, expect_failure: bool = False, required: bool = True, runner: str = "", excludes: tuple[str, ...] = ()) -> list[str]:
     if not command:
         return [f"{label} is required but unset"] if required else []
@@ -1055,7 +1058,12 @@ def gate_command(repo: Path, label: str, command: str, *, expect_failure: bool =
     if passed:
         return []
     expectation = "expected failure" if expect_failure else "expected success"
-    return [f"{label} failed ({expectation}, exit {result.returncode}): {command}", result.stdout[-4000:]]
+    return [f"{label} failed ({expectation}, exit {result.returncode}): {command}", output_tail(result.stdout)]
+
+
+def output_tail(output: str) -> str:
+    """The last lines of a failing check, each cut to its last 500 characters."""
+    return "\n".join(line[-500:] for line in output.splitlines()[-TAIL_LINES:])
 
 
 def active_registry_contains(repo: Path, track: str) -> bool:
@@ -1504,6 +1512,7 @@ def lanes_module():
 def cmd_lane(args: argparse.Namespace) -> int:
     lanes = lanes_module()
     answer = lanes.assess(repo_root(args.repo), args.track, phase=args.phase, requested=args.lane or None)
+    del answer["card"]
     if args.json:
         print(json.dumps(answer, indent=2, sort_keys=True))
     else:

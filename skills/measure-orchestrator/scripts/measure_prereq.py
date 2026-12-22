@@ -10,12 +10,15 @@ Usage:
                     [--for phase-acceptance|review-a|review-b|review-c|adversarial|final-acceptance]
                     [--strict-binding] [--sensitive-fix] [--json-out PATH]
 
-A passing result on an older head stands (binding `standing`) when each later
-product change follows a failed result of the phase, so only the failed role
-reviews the fix. Review B does not stand when the fix changes a sensitive path.
+The lane of the card (measure_lanes.py) sets the required reviews and acceptances.
 
-After the round limit, a line under the phase heading in plan.md moves a failed
-result to a card: `- Carried <role> at <head>: <card> (no access or data fault)`. The last line then reads `PREREQ PASS carried: <role> to <card>`.
+A pass stays valid while later commits change no file that it read and add no other
+change of the card, except a fix of a failed result (binding `standing`). Review B
+does not stand when the fix changes a sensitive path.
+
+After round 2, a line under the phase heading in plan.md moves a failed result to a
+card: `- Carried <role> at <head>: <card> (no access, data, or user-step fault)`.
+The last line then reads `PREREQ PASS carried: <role> to <card>`.
 
 Output: one JSON object, then one last line: `PREREQ PASS` or `PREREQ FAIL: <item and fix>`.
 Exit codes: 0 pass, 1 fail, 2 usage or repository error.
@@ -36,7 +39,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # also with `python3 -I`
 import measure_interphase_checks as mic  # noqa: E402 - the gate code and the record paths
+import measure_lanes as lanes  # noqa: E402 - the one copy of the lane rules
 from measure_interphase_checks import is_measure_record  # noqa: E402 - the one definition of a record path
+from measure_lanes import phase_token, plan_phases, scope_paths, sensitive_path  # noqa: E402
 
 # A duel side b result file (the path of agents/measure-orchestrator.md, ROLE-duel-SHORTHEAD.json) is ignored.
 DUEL_SIDE_B_GLOB = "*-duel-*.json"
@@ -71,20 +76,9 @@ FOR_ROLES = {
 HARD_FIELDS = ("test_strategy_violations", "live_contract_violations", "prod_wiring_violations", "route_parity_violations")
 TEST_SUFFIXES = (".test.ts", ".test.tsx", ".spec.ts", ".spec.tsx", ".test.js", ".test.jsx", ".spec.js", ".spec.jsx", "_test.go", ".bats")
 SHA_RE = re.compile(r"^[0-9a-f]{7,40}$")
-# Words of a path that names sign-in, access rights, student data, payments, or a database change.
-SENSITIVE_RE = re.compile(
-    r"\b(auth|authn|authz|authentication|authorization|authorize|oauth|sso|signin|signup|sign (in|up|out)|log ?(in|out)"
-    r"|passwords?|credentials?|sessions?|permissions?|access|acl|rbac|rls|polic(y|ies)|roles?|security"
-    r"|students?|enrollments?|rosters?|payments?|billing|invoices?|checkout|subscriptions?|stripe"
-    r"|migrations?|migrate|schemas?|prisma|drizzle|sql)\b"
-)
-CARRIED_RE = re.compile(rf"- Carried ({'|'.join((*ROLES, 'phase-acceptance'))}) at ([0-9a-f]{{7,40}}): `?([A-Za-z0-9_.-]+)`? \(no access or data fault\)")
-# Failed product states before findings move to a card: the first review, two failed fix rounds, and the redesign re-review.
-ROUND_LIMIT_STATES = 4
-
-
-# The one scope rule of the final acceptance (MEASURE_TRACK_SCOPE names another path).
-TRACK_SCOPE = "Desktop/advantage-pr/scripts/jobs/track-scope"
+CARRIED_RE = re.compile(rf"- Carried ({'|'.join((*ROLES, 'phase-acceptance'))}) at ([0-9a-f]{{7,40}}): `?([A-Za-z0-9_.-]+)`? \(no access, data, or user-step fault\)")
+# Failed product states before findings move to a card: the first review and the second round.
+ROUND_LIMIT_STATES = 2
 
 
 class RepoError(Exception):
@@ -122,28 +116,10 @@ def tree_paths(repo: Path, older: str, newer: str) -> list[str] | None:
     return [path for path in proc.stdout.split("\0") if path]
 
 
-def scope_paths(repo: Path, track: str, base: str, head: str) -> set[str] | None:
-    """The paths of the track in base..head, as advantage-pr `track-scope` gives them; None with no answer."""
-    tool = os.environ.get("MEASURE_TRACK_SCOPE") or str(Path.home() / TRACK_SCOPE)
-    try:
-        proc = subprocess.run([tool, track, f"{base}..{head}"], cwd=str(repo), capture_output=True, timeout=600)
-    except (OSError, subprocess.TimeoutExpired):
-        return None
-    if proc.returncode != 0:
-        return None
-    lines = proc.stdout.decode("utf-8", "surrogateescape").split("\n")
-    return {line[len("PATH "):] for line in lines if line.startswith("PATH ")}
-
-
 def product_paths(repo: Path, track: str, older: str, newer: str, strict: bool = False) -> list[str] | None:
     """The paths beyond tests and measure/ that differ between two trees; None when git fails."""
     changed = tree_paths(repo, older, newer)
     return None if changed is None else sorted(path for path in changed if not allowed_path(path, track, strict))
-
-
-def sensitive_path(path: str) -> bool:
-    words = " ".join(word.lower() for word in re.findall(r"[A-Z]+(?![a-z])|[A-Z]?[a-z]+|[0-9]+", path))
-    return bool(SENSITIVE_RE.search(words))
 
 
 def is_test_path(path: str) -> bool:
@@ -163,20 +139,6 @@ def allowed_path(path: str, track: str, strict: bool) -> bool:
 
 def short(sha: str | None) -> str:
     return sha[:8] if sha else "none"
-
-
-def phase_token(text: str) -> str | None:
-    match = re.search(r"phase\s+([A-Za-z0-9.]+)", text, re.IGNORECASE)
-    return match.group(1).rstrip(".").lower() if match else None
-
-
-def plan_phases(plan_text: str) -> list[tuple[str, str | None]]:
-    phases = []
-    for line in plan_text.splitlines():
-        if line.startswith("## ") and phase_token(line):
-            base = re.search(r"\[phase_base_sha:\s*([0-9a-fA-F]{7,40})\]", line)
-            phases.append((line[3:].strip(), base.group(1) if base else None))
-    return phases
 
 
 def canon_role(raw: object, filename: str) -> str | None:
@@ -254,7 +216,23 @@ def load_results(repo: Path, track: str) -> list[dict]:
     return results
 
 
-def bind(repo: Path, track: str, audited: object, head: str, strict: bool) -> dict:
+def card_changes(repo: Path, track: str, older: str, newer: str, phase_base: str | None, strict: bool = False) -> list[str] | None:
+    """The product paths between two heads that change what a result at `older` read, or add to the card.
+
+    Another card's commit on another file does not count. With no scope answer, each path counts.
+    """
+    changed = product_paths(repo, track, older, newer, strict)
+    if not changed or strict or phase_base is None or not is_ancestor(repo, phase_base, older):
+        return changed
+    read = scope_paths(repo, track, phase_base, older)
+    since = scope_paths(repo, track, older, newer)
+    if read is None or since is None:
+        return changed
+    # `track-scope` gives lines, so it cannot carry a name with a line break: such a name always counts.
+    return [path for path in changed if path in read or path in since or "\n" in path or "\r" in path]
+
+
+def bind(repo: Path, track: str, audited: object, head: str, strict: bool, phase_base: str | None = None) -> dict:
     """How a result's audited head relates to the head under check."""
     sha = resolve(repo, audited) if isinstance(audited, str) else None
     if sha is None:
@@ -263,12 +241,12 @@ def bind(repo: Path, track: str, audited: object, head: str, strict: bool) -> di
         return {"kind": "exact", "audited": sha}
     if not is_ancestor(repo, sha, head):
         return {"kind": "not-ancestor", "audited": sha, "detail": f"{short(sha)} is not an ancestor of {short(head)}"}
-    bad = product_paths(repo, track, sha, head, strict)
+    bad = card_changes(repo, track, sha, head, phase_base, strict)
     if bad is None:
         return {"kind": "diff", "audited": sha, "paths": [], "detail": f"git cannot compare {short(sha)} and {short(head)}"}
     if bad:
         return {"kind": "diff", "audited": sha, "paths": bad, "detail": f"{short(sha)} to {short(head)} changes {len(bad)} path(s) beyond tests and measure/ records: {', '.join(bad[:5])}"}
-    return {"kind": "ancestor-ok", "audited": sha, "detail": f"{short(sha)} to {short(head)} touches only test files or measure/runs"}
+    return {"kind": "ancestor-ok", "audited": sha, "detail": f"{short(sha)} to {short(head)} changes no file that the result read and adds no other change of the card"}
 
 
 def distance(repo: Path, audited: object, head: str) -> int:
@@ -316,12 +294,16 @@ def failed_states(repo: Path, track: str, upto: str, phase: list[dict]) -> int:
     ordered = sorted((sha for sha in heads if sha and is_ancestor(repo, sha, upto)), key=lambda sha: -distance(repo, sha, upto))
     states: list[str] = []
     for sha in ordered:
-        if not states or paths_outside_records(repo, states[-1], sha):
-            states.append(sha)
+        if states:
+            changed = paths_outside_records(repo, states[-1], sha)
+            own = scope_paths(repo, track, states[-1], sha) if changed else None
+            if not (changed if own is None else own.intersection(changed)):
+                continue
+        states.append(sha)
     return len(states)
 
 
-def sensitive_after_result(repo: Path, track: str, head: str, phase: list[dict]) -> bool:
+def sensitive_after_result(repo: Path, track: str, head: str, phase: list[dict], phase_base: str | None = None) -> bool:
     """True when a sensitive path changed after a head that a result of the phase audited.
 
     A failed result with no audited head counts as such a change: nothing shows what its fix changed.
@@ -334,7 +316,7 @@ def sensitive_after_result(repo: Path, track: str, head: str, phase: list[dict])
             if failed_result(entry):
                 return True
             continue
-        changed = product_paths(repo, track, sha, head)
+        changed = card_changes(repo, track, sha, head, phase_base)
         if changed is None or any(sensitive_path(path) for path in changed):
             return True
     return False
@@ -358,7 +340,7 @@ def apply_carried(repo: Path, track: str, token: str, head: str, plan_text: str,
     for line in lines:
         match = CARRIED_RE.fullmatch(line)
         if not match:
-            refused.append((f"carried line refused: {line}", "write `- Carried <role> at <head>: <card> (no access or data fault)`"))
+            refused.append((f"carried line refused: {line}", "write `- Carried <role> at <head>: <card> (no access, data, or user-step fault)`"))
             continue
         role, named, card = match.groups()
         named = resolve(repo, named)
@@ -372,7 +354,7 @@ def apply_carried(repo: Path, track: str, token: str, head: str, plan_text: str,
         elif not failed:
             why, fix = f"{role} has no failed result at that head in this phase", "name the head of the failed result"
         elif failed_states(repo, track, named, phase) < ROUND_LIMIT_STATES:
-            why, fix = f"the redesign re-review of {role} has not failed (the round limit is not reached)", "fix the findings"
+            why, fix = f"the second round of {role} has not failed (the round limit is not reached)", "fix the findings"
         if why:
             refused.append((f"carried line refused: {line}: {why}", fix))
             continue
@@ -383,20 +365,20 @@ def apply_carried(repo: Path, track: str, token: str, head: str, plan_text: str,
     return carried, refused
 
 
-def fixes_only(repo: Path, track: str, passed: str, head: str, phase: list[dict]) -> bool:
+def fixes_only(repo: Path, track: str, passed: str, head: str, phase: list[dict], phase_base: str | None = None) -> bool:
     """True when each product change from a passed head to HEAD follows a failed result."""
     audited = [(audited_head(repo, e), failed_result(e)) for e in phase]
     points = {sha for sha, _ in audited if sha and is_ancestor(repo, passed, sha) and is_ancestor(repo, sha, head)} | {passed}
     chain = [*sorted(points - {head}, key=lambda sha: distance(repo, passed, sha)), head]
     failures = [sha for sha, failed in audited if sha and failed]
     return all(
-        product_paths(repo, track, older, newer) == []
-        or any(product_paths(repo, track, failure, older) == [] for failure in failures)
+        card_changes(repo, track, older, newer, phase_base) == []
+        or any(card_changes(repo, track, failure, older, phase_base) == [] for failure in failures)
         for older, newer in zip(chain, chain[1:])
     )
 
 
-def check_role(repo: Path, track: str, role: str, token: str | None, head: str, results: list[dict], strict: bool, sensitive_fix: bool = False) -> dict:
+def check_role(repo: Path, track: str, role: str, token: str | None, head: str, results: list[dict], strict: bool, sensitive_fix: bool = False, phase_base: str | None = None) -> dict:
     phase = phase_results(results, track, token)
     mine = [entry for entry in phase if entry["role"] == role]
     mine.sort(key=lambda item: item["mtime"], reverse=True)
@@ -408,7 +390,7 @@ def check_role(repo: Path, track: str, role: str, token: str | None, head: str, 
         return info
     bound = []
     for entry in mine:
-        entry["bind"] = bind(repo, track, entry["payload"].get("audited_head_sha") or entry["payload"].get("audited_head"), head, strict)
+        entry["bind"] = bind(repo, track, entry["payload"].get("audited_head_sha") or entry["payload"].get("audited_head"), head, strict, phase_base)
         if entry["bind"]["kind"] in ("exact", "ancestor-ok"):
             bound.append(entry)
     if not bound:
@@ -418,7 +400,7 @@ def check_role(repo: Path, track: str, role: str, token: str | None, head: str, 
         if older and not strict:
             last = min(older, key=lambda item: distance(repo, item["bind"]["audited"], head))
             passed, fix = last["bind"]["audited"], last["bind"]["paths"]
-            if (last.get("carried") or audit_pass(last["payload"])[0]) and fixes_only(repo, track, passed, head, phase):
+            if (last.get("carried") or audit_pass(last["payload"])[0]) and fixes_only(repo, track, passed, head, phase, phase_base):
                 if role == "review-b":
                     sensitive = [path for path in fix if sensitive_path(path)] or (fix if sensitive_fix else [])
                 if not sensitive:
@@ -429,7 +411,7 @@ def check_role(repo: Path, track: str, role: str, token: str | None, head: str, 
         kind = newest["bind"]["kind"]
         info["problem"] = f"{role}: {newest['file']} {newest['bind'].get('detail', kind)}"
         if kind == "diff":
-            info["fix"] = f"run {label} again on HEAD {short(head)}, on the fix only (fix_base_sha {newest['bind']['audited']})"
+            info["fix"] = f"run {label} again on HEAD {short(head)}, same route, on the fix only (fix_base_sha {newest['bind']['audited']})"
             if sensitive:
                 info["problem"] += f"; the fix changes sign-in, access, student data, payment, or database paths: {', '.join(sensitive[:5])}"
         elif kind == "unbound":
@@ -444,9 +426,9 @@ def check_role(repo: Path, track: str, role: str, token: str | None, head: str, 
         info["ok"] = True
     else:
         info["problem"] = f"{role}: {chosen['file']} is bound to HEAD but {why}"
-        info["fix"] = f"route the findings to Green, then run {label} on the new HEAD"
+        info["fix"] = f"route the findings to Green, then run {label} on the new HEAD with the same route, on the fix only"
         if failed_states(repo, track, chosen["bind"]["audited"], phase) >= ROUND_LIMIT_STATES:
-            info["fix"] = f"no further fix round: put `- Carried {role} at {short(chosen['bind']['audited'])}: <card> (no access or data fault)` under the phase heading, or fix the access or data fault"
+            info["fix"] = f"round 2 failed: fix an access, data, or user-step fault; else put `- Carried {role} at {short(chosen['bind']['audited'])}: <card> (no access, data, or user-step fault)` under the phase heading"
     return info
 
 
@@ -510,6 +492,53 @@ def check_final(repo: Path, track: str, head: str, plan_text: str, results: list
     return checks
 
 
+def required_roles(repo: Path, args: argparse.Namespace, token: str, head: str, phase_base: str | None, want: dict, lane: str, results: list[dict]) -> list[str]:
+    """The reviews that a phase needs: the lane set, the strategy in lane full, and each failed role."""
+    wanted = set(want["reviews"])
+    if lane == "full" and wanted:
+        applic = strategy_applicability(repo / "measure" / "tracks" / args.track / "test-strategy.md", token)
+        for role, applies in applic.items():
+            if applies:
+                wanted.add(role)
+            elif role not in want["fixed"]:
+                wanted.discard(role)
+    mine = phase_results(results, args.track, token)
+    wanted |= set(args.require) | {entry["role"] for entry in mine if failed_result(entry)}
+    if "review-b" not in wanted and (args.sensitive_fix or sensitive_after_result(repo, args.track, head, mine, phase_base)):
+        wanted.add("review-b")
+    return [role for role in ROLES if role in wanted]
+
+
+def check_lane_final(repo: Path, args: argparse.Namespace, head: str, plan_text: str, results: list[dict], answer: dict) -> list[dict]:
+    """Final acceptance in lane light and standard: the lane reviews of each phase."""
+    phases = plan_phases(plan_text)
+    named = args.track_base or (phases[0][1] if phases else None)
+    base = resolve(repo, named) if named else None
+    if base is None:
+        return [{"role": "review-a", "ok": False, "problem": "no track base",
+                 "fix": "put [phase_base_sha: <sha>] on the first phase heading, or pass --track-base"}]
+    checks: list[dict] = []
+    for heading, _ in phases:
+        token = phase_token(heading)
+        start, end, _heading = lanes.phase_range(repo, plan_text, token, head)
+        start = start or base
+        # A result after the start of the next phase still belongs to this phase.
+        for entry in phase_results(results, args.track, token):
+            sha = audited_head(repo, entry) if entry["role"] in (*ROLES, "phase-acceptance") else None
+            if sha and is_ancestor(repo, end, sha) and is_ancestor(repo, sha, head):
+                end = sha
+        want = lanes.phase_needs(repo, args.track, answer["lane"], answer["card"], start, end, lanes.GOES_LIVE in heading)
+        roles = required_roles(repo, args, token, end, start, want, answer["lane"], results)
+        mine = [check_role(repo, args.track, role, token, end, results, args.strict_binding, args.sensitive_fix, start) for role in roles]
+        accepted = check_role(repo, args.track, "phase-acceptance", token, end, results, args.strict_binding, phase_base=start)
+        if want["phase_acceptance"]:
+            mine.append(accepted)
+        elif accepted["ok"] and not all(check["ok"] for check in mine):
+            mine = [accepted]  # a card already in work holds a phase acceptance
+        checks.extend({**check, "phase": heading} for check in mine)
+    return checks
+
+
 def machine_checks(repo: Path, args: argparse.Namespace, head: str, machine: dict, problems: list[tuple[str, str]]) -> None:
     """Run the set project gates at the checked-out HEAD, after the record checks pass."""
     keys = ("PROJECT_LINT", "PROJECT_CHECKS", "PROJECT_TESTS")
@@ -562,6 +591,11 @@ def machine_checks(repo: Path, args: argparse.Namespace, head: str, machine: dic
             if commands[other] and machine["gates"].get(other) == "not run" and other != key:
                 machine["notes"].append(f"{other}: not run (stopped after {key})")
 
+    def show(feedback: list[str]) -> None:
+        # The mark keeps an output line from reading as the report or the verdict.
+        machine["notes"].append(feedback[0])
+        machine["notes"].extend(f"  | {line}" for item in feedback[1:] for line in item.splitlines())
+
     failed: list[str] = []
     for key in ("PROJECT_LINT", "PROJECT_CHECKS"):
         if not commands[key]:
@@ -569,6 +603,7 @@ def machine_checks(repo: Path, args: argparse.Namespace, head: str, machine: dic
         feedback = mic.gate_command(repo, key, commands[key], runner=runner, excludes=excludes)
         if feedback:
             machine["gates"][key] = "fail"
+            show(feedback)
             machine["notes"].append(f"{key}: fail at HEAD {short(head)}")
             failed.append(key)
         else:
@@ -591,6 +626,7 @@ def machine_checks(repo: Path, args: argparse.Namespace, head: str, machine: dic
                 machine["notes"].append(line.strip())
         if feedback:
             machine["gates"]["PROJECT_TESTS"] = "fail"
+            show(feedback)
             machine["notes"].append(f"PROJECT_TESTS: fail at HEAD {short(head)}")
             failed.append("PROJECT_TESTS")
         elif reused:
@@ -658,32 +694,29 @@ def run(args: argparse.Namespace) -> tuple[dict, bool]:
         carried.extend(accepted)
         problems.extend(refused)
 
-    if args.target != "final-acceptance":
+    final = args.target == "final-acceptance"
+    if not final and token is not None and phase_base is None:
+        for entry in results:
+            payload = entry["payload"] or {}
+            if phase_token(str(payload.get("phase") or "")) == token and resolve(repo, str(payload.get("phase_base_sha") or "")):
+                phase_base = resolve(repo, str(payload["phase_base_sha"]))
+                break
+        warnings.append("phase_base_sha is not on the plan.md phase heading" + (" (taken from a result file)" if phase_base else "; pass --phase-base"))
+    answer = lanes.assess(repo, args.track, phase="" if final else args.phase, phase_base=None if final else phase_base,
+                          requested=args.lane or None, head=head)
+    lane = "full" if answer["sample"] else answer["lane"]
+
+    if not final:
         if token is None:
             raise RepoError("--phase must name a phase, for example 'Phase 6'")
-        if phase_base is None:
-            for entry in results:
-                payload = entry["payload"] or {}
-                if phase_token(str(payload.get("phase") or "")) == token and resolve(repo, str(payload.get("phase_base_sha") or "")):
-                    phase_base = resolve(repo, str(payload["phase_base_sha"]))
-                    break
-            warnings.append("phase_base_sha is not on the plan.md phase heading" + (" (taken from a result file)" if phase_base else "; pass --phase-base"))
         if phase_base is not None and not is_ancestor(repo, phase_base, head):
             problems.append((f"phase_base_sha {short(phase_base)} is not an ancestor of HEAD {short(head)}", "correct the phase_base_sha on the phase heading"))
-        applic = strategy_applicability(track_dir / "test-strategy.md", token)
-        failed_roles = {entry["role"] for entry in phase_results(results, args.track, token) if failed_result(entry)}
-        for role in FOR_ROLES[args.target]:
-            required = applic.get(role, DEFAULT_REQUIRED[role])
-            if (args.require and role in args.require) or role in failed_roles:
-                required = True
-            if role == "review-b" and not required:
-                required = args.sensitive_fix or sensitive_after_result(repo, args.track, head, phase_results(results, args.track, token))
-            if not required:
-                checks.append({"role": role, "ok": True, "skipped": "not applicable by test-strategy.md or not required"})
-                continue
-            checks.append(check_role(repo, args.track, role, token, head, results, args.strict_binding, args.sensitive_fix))
-    else:
+        for role in required_roles(repo, args, token, head, phase_base, answer, lane, results) if FOR_ROLES[args.target] else ():
+            checks.append(check_role(repo, args.track, role, token, head, results, args.strict_binding, args.sensitive_fix, phase_base))
+    elif lane == "full":
         checks.extend(check_final(repo, args.track, head, plan_text, results, args.track_base or None))
+    else:
+        checks.extend(check_lane_final(repo, args, head, plan_text, results, {**answer, "lane": lane}))
 
     for check in checks:
         if not check["ok"]:
@@ -704,6 +737,7 @@ def run(args: argparse.Namespace) -> tuple[dict, bool]:
         "tracked_tree_dirty": bool(dirty),
         "checks": checks,
         "carried": carried,
+        "lane": {key: value for key, value in answer.items() if key != "card"},
         "warnings": warnings,
         "machine_checks": machine,
         "problems": [{"item": item, "fix": fix} for item, fix in problems],
@@ -721,6 +755,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--phase-base", default="")
     parser.add_argument("--track-base", default="")
     parser.add_argument("--for", dest="target", default="phase-acceptance", choices=sorted(FOR_ROLES))
+    parser.add_argument("--lane", default="", choices=("", *lanes.LANES), help="raise the lane of the card; a lower value is ignored")
     parser.add_argument("--require", action="append", default=[], choices=ROLES, help="require a role that the test strategy does not list")
     parser.add_argument("--strict-binding", action="store_true", help="only test files and measure/runs/ may sit between a result head and HEAD (the old rule)")
     parser.add_argument("--sensitive-fix", action="store_true", help="the fix changes sign-in, access rights, student data, payments, or the database; Review B runs again")
@@ -740,12 +775,16 @@ def main() -> int:
     text = json.dumps(report, indent=2, sort_keys=True)
     if args.json_out:
         Path(args.json_out).write_text(text + "\n", encoding="utf-8")
-    for note in report.get("machine_checks", {}).get("notes", []):
+    for note in [*lanes.report_lines(report["lane"]), *report.get("machine_checks", {}).get("notes", [])]:
         print(note)
     print(text)
     if ok:
         moved = "; ".join(f"{item['role']} to {item['card']}" for item in report["carried"])
-        print(f"PREREQ PASS carried: {moved}" if moved else "PREREQ PASS")
+        line = f"PREREQ PASS carried: {moved}" if moved else "PREREQ PASS"
+        gate = {"phase-acceptance": "phase", "final-acceptance": "final"}.get(args.target)
+        if gate and not report["lane"][f"{gate}_acceptance"]:
+            line += f" (no {gate} acceptance: lane {report['lane']['lane']})"
+        print(line)
         return 0
     detail = " | ".join(f"{p['item']}. Fix: {p['fix']}" for p in report["problems"])
     # A path name can hold a line break; the reader takes the verdict from the last line.
