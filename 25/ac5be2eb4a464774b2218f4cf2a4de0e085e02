@@ -1,0 +1,3 @@
+Step 1: A reviewer that passed does not run again.
+
+Only the role that failed reviews the fix, and it reads only the fix; when the fix changes sign-in, access rights, student data, payments, or a database migration, Review B also runs again. Changed README.md, agents/measure-orchestrator.md, the review/adversarial/UX role prompts, and new card files for measure_exclude_compound_gate_20261222; test tests/spec_review_gate/test_prereq.py (six new tests failed before the change, 25 of 25 pass after). Why: PM order 2026-12-22 - fewer repeated gate runs.
