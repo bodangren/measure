@@ -221,7 +221,7 @@ On `PREREQ FAIL`, the orchestrator repairs the record and runs the script again:
 - A missing result file: run only the missing gate.
 - A result bound to an older head with a product diff: run only the gates that `PREREQ FAIL` names, on the new HEAD.
 - A result without `audited_head_sha`, or a wrong path or name: ask the role that wrote it to correct its own artifact. Do not edit a result file by hand.
-- A `fail` verdict on HEAD: route the findings to Green, as in Delegation.
+- A `fail` verdict on HEAD: route the findings to Green, as in Delegation, or carry them after the Round limit.
 
 Dispatch Phase acceptance (step 9) and Final acceptance (step 11) only after
 `PREREQ PASS`.
@@ -236,7 +236,7 @@ the work.
 
 Read `references/contracts.md` before writing or reviewing role prompts. It defines the
 required `MEASURE_AGENT_RESULT` block and audit JSON shape.
-Apply the Late-finding stop rule in `references/contracts.md` to findings that arrive late in a phase.
+Apply the Round limit in `references/contracts.md`. It counts for the phase.
 
 ## Closeout Standard
 

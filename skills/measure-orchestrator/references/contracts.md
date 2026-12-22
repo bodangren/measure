@@ -159,31 +159,15 @@ Only a role that failed re-reviews, on the new HEAD (Review B also under the exc
 
 **Re-review scope.** A re-review reads the changed lines and the routed findings only. The changed lines are the diff from `fix_base_sha` (the head of its failed result) to HEAD. It reports two finding types as blocking: a kept routed finding, and a defect in the lines that the remediation changed. Each other new finding is nonblocking, so a re-review does not restart a chain for work outside the remediation.
 
-**Round limit.** After two failed fix rounds for one component in one base track, no third patch starts for that component. One `measure-strategy` step (a ra-quota pick `strategy`) reads all findings and writes the state table or the design that closes the whole class. Then one Red, one Green, and one re-review by the roles that failed follow. After that round, a new finding goes to `measure/tech-debt.md`, unless the wrong-result exception below applies. The orchestrator decides; nothing goes to the user or the PM for this rule. A kept CONTEST item and an ESCALATE item still go to the user: they are disputes, not the round limit.
+**Round limit.** The count is per phase. A failed fix round is a fix commit whose re-review or phase acceptance has a blocking finding. After two failed fix rounds: one `measure-strategy` redesign step, one Red, one Green, and one re-review by the roles that failed. No further fix round follows.
 
-**Late-finding stop rule.** After round 2 of a phase, each new finding goes to `measure/tech-debt.md` instead of Green, unless the wrong-result exception below applies.
+Each finding that is still open then becomes a follow-up card in `measure/tracks.md`, also an unmet acceptance criterion. The card names the finding, and the unmet criterion when there is one. `measure-jr-green` writes the card. It also writes one line for each failed role under the phase heading in `plan.md`:
 
-A round is all checks on one audited HEAD, the adversarial pass included. Reviews A, B, C, the adversarial pass, and the UX review that start together on the same HEAD form one round together. Each re-review after a remediation commit adds one round. A finding that a role raises in round 3 or later of a phase is a late finding.
+`- Carried <role> at <head>: <card> (no access or data fault)`
 
-Two worked counts fix the count. (a) Reviews A/B/C, the adversarial pass, and the UX review on HEAD1 form round 1 together. The re-review on HEAD2 is round 2, and the next re-review on HEAD3 is round 3, so its new findings are late. (b) Reviews A/B/C and the adversarial pass on HEAD1 form round 1. The re-review after the fix is round 2, and the next re-review is round 3, so its new findings are late.
+`measure_prereq.py` checks each line and prints it with `PREREQ PASS`. After a carried phase acceptance, run phase acceptance again.
 
-A kept routed finding and a defect in the lines that the remediation changed keep the `**Re-review scope.**` treatment. They do not count as new findings.
-
-A new finding that can hide a wrong result in the delivered work gets exactly one fix round. The finding meets this bar only when both tests hold. First, it names a file, value, or behavior that the phase delivers. The item must be a product file that the plan lists for the phase. Test tooling, gate scripts, fixtures, logs, and records do not meet this test.
-
-Second, it states the wrong output that a user or a downstream consumer sees or receives. Send each other finding to `measure/tech-debt.md`. When the orchestrator cannot decide, it takes the careful call of one fix round and records "unsure" in the reason. Green fixes the finding once. Each further finding from that fix round goes to `measure/tech-debt.md`. No second fix round follows from this rule.
-
-The two rules fit without contradiction. The Round limit bounds fix rounds that already started. It counts them per base track. The stop rule stops new fix rounds from starting late in a phase. The Round limit wins.
-
-When the one fix round would be the third patch of one component, do not start it. Route the finding to the redesign step of the Round limit instead. The stop rule never grants a round beyond the Round limit. A one-fix-round finding under the wrong-result exception counts toward the Round limit count.
-
-Record each call in the track `plan.md` under the current phase heading, one line per finding, in this exact form:
-
-- Late finding <id>: <tech-debt|one-fix-round> (<reason>)
-
-The reason states why the finding did or did not meet the wrong-result exception.
-
-The worked example fixes two cases. A fourth-round finding on the phase's own gate script goes to `measure/tech-debt.md`. A finding that the delivered dashboard number is wrong gets one fix round.
+An open access fault or data fault holds the phase until it is fixed. Access fault: a person or program can read or change what they must not. Data fault: stored data is lost, wrongly changed, or exposed. Ordinary wrong output is neither. The orchestrator decides; nothing goes to the user or the PM for this rule. A kept CONTEST item and an ESCALATE item still go to the user.
 
 ## Gap-Closing Red
 

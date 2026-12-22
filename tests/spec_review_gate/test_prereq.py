@@ -145,6 +145,71 @@ class PrereqTest(unittest.TestCase):
         code, line, _ = self.run_prereq()
         self.assertEqual((code, line), (0, "PREREQ PASS"))
 
+    CARD = "follow_up_20261222"
+
+    def failed_rounds(self, fixes: int) -> str:
+        """Review A fails the first review and then `fixes` fix rounds; B and C pass the first head."""
+        self.all_reviews(self.head1)
+        head = self.head1
+        self.result("review-a", head, status="fail")
+        for _ in range(fixes):
+            head = self.fix()
+            self.result("review-a", head, status="fail")
+        return head
+
+    LINE = "- Carried review-a at {head}: follow_up_20261222 (no access or data fault)"
+
+    def carry(self, head: str, line: str = LINE, card: bool = True) -> str:
+        plan = self.tmp / "measure" / "tracks" / TRACK / "plan.md"
+        line = line.format(head=head[:8])
+        plan.write_text(plan.read_text() + line + "\n\n## Phase 2: Other\n")
+        link = f"./tracks/{self.CARD}/"
+        self.write("measure/tracks.md", f"# Tracks\n\n- [ ] **Track: Follow-up**\n  *Link: [{link}]({link})*\n" if card else "# Tracks\n")
+        return self.commit("carry")
+
+    def test_after_the_round_limit_a_carried_role_passes_and_is_printed(self) -> None:
+        self.carry(self.failed_rounds(3))
+        code, line, report = self.run_prereq()
+        self.assertEqual((code, line), (0, f"PREREQ PASS carried: review-a to {self.CARD}"))
+        self.assertEqual(report["carried"], [{"phase": "1", "role": "review-a", "card": self.CARD}])
+        self.result("phase-acceptance", report["head"])
+        self.result("phase-acceptance", report["head"], phase="Phase 2: Other", name="phase-acceptance-p2")
+        code, line, _ = self.run_prereq(target="final-acceptance", phase="")
+        self.assertEqual((code, line), (0, f"PREREQ PASS carried: review-a to {self.CARD}"))
+
+    def test_without_the_carried_line_the_failed_role_stays_failed(self) -> None:
+        self.failed_rounds(3)
+        code, _, report = self.run_prereq()
+        self.assertEqual((code, self.stale(report)), (1, ["review-a"]))
+        self.assertIn("- Carried review-a at ", report["problems"][0]["fix"])
+
+    def test_the_carried_line_is_refused_before_the_limit(self) -> None:
+        self.carry(self.failed_rounds(2))
+        code, line, report = self.run_prereq()
+        self.assertEqual((code, self.stale(report), report["carried"]), (1, ["review-a"], []))
+        self.assertIn("carried line refused", line)
+
+    def test_the_carried_line_is_refused_without_the_card_or_the_fault_statement(self) -> None:
+        for line, card in ((self.LINE, False),
+                           ("- Carried review-a at {head}: follow_up_20261222", True),
+                           (f"- Carried review-a at {{head}}: {TRACK} (no access or data fault)", True),
+                           ("- Carried review-b at {head}: follow_up_20261222 (no access or data fault)", True)):
+            with self.subTest(line=line, card=card):
+                self.setUp()
+                self.carry(self.failed_rounds(3), line, card)
+                code, last, report = self.run_prereq()
+                self.assertEqual((code, report["carried"]), (1, []))
+                self.assertIn("carried line refused", last)
+
+    def test_a_product_commit_after_the_carried_result_needs_review(self) -> None:
+        self.carry(self.failed_rounds(3))
+        later = self.fix("src/later.py")
+        code, _, report = self.run_prereq()
+        self.assertEqual((code, self.stale(report)), (1, ["review-a", "review-b", "review-c"]))
+        self.result("review-a", later, status="fail")
+        code, _, report = self.run_prereq()
+        self.assertIn("review-a", self.stale(report), "the line covers only the result that it names")
+
     def test_a_failed_optional_role_reviews_the_fix(self) -> None:
         self.all_reviews(self.head1)
         self.result("adversarial-testing", self.head1, status="fail")

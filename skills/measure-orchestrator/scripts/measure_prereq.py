@@ -14,6 +14,9 @@ A passing result on an older head stands (binding `standing`) when each later
 product change follows a failed result of the phase, so only the failed role
 reviews the fix. Review B does not stand when the fix changes a sensitive path.
 
+After the round limit, a line under the phase heading in plan.md moves a failed
+result to a card: `- Carried <role> at <head>: <card> (no access or data fault)`. The last line then reads `PREREQ PASS carried: <role> to <card>`.
+
 Output: one JSON object, then one last line: `PREREQ PASS` or `PREREQ FAIL: <item and fix>`.
 Exit codes: 0 pass, 1 fail, 2 usage or repository error.
 """
@@ -68,6 +71,9 @@ SENSITIVE_RE = re.compile(
     r"|students?|enrollments?|rosters?|payments?|billing|invoices?|checkout|subscriptions?|stripe"
     r"|migrations?|migrate|schemas?|prisma|drizzle|sql)\b"
 )
+CARRIED_RE = re.compile(rf"- Carried ({'|'.join((*ROLES, 'phase-acceptance'))}) at ([0-9a-f]{{7,40}}): `?([A-Za-z0-9_.-]+)`? \(no access or data fault\)")
+# Failed product states before findings move to a card: the first review, two failed fix rounds, and the redesign re-review.
+ROUND_LIMIT_STATES = 4
 
 
 class RepoError(Exception):
@@ -259,14 +265,72 @@ def phase_results(results: list[dict], track: str, token: str | None) -> list[di
 def failed_result(entry: dict) -> bool:
     """A review or acceptance result that sends work back to Green."""
     payload = entry["payload"]
-    if entry["role"] not in (*ROLES, "phase-acceptance"):
+    if entry["role"] not in (*ROLES, "phase-acceptance") or entry.get("carried"):
         return False
     return payload.get("status") == "fail" or any(payload.get(field) for field in ("blocking_findings", *HARD_FIELDS))
 
 
+def audited_head(repo: Path, entry: dict) -> str | None:
+    return resolve(repo, entry["payload"].get("audited_head_sha") or entry["payload"].get("audited_head"))
+
+
+def failed_states(repo: Path, track: str, upto: str, phase: list[dict]) -> int:
+    """The product states up to a head that have a failed result: the first review and each failed fix round."""
+    heads = {audited_head(repo, e) for e in phase if failed_result(e)}
+    ordered = sorted((sha for sha in heads if sha and is_ancestor(repo, sha, upto)), key=lambda sha: -distance(repo, sha, upto))
+    states: list[str] = []
+    for sha in ordered:
+        if not states or product_paths(repo, track, states[-1], sha) != []:
+            states.append(sha)
+    return len(states)
+
+
+def apply_carried(repo: Path, track: str, token: str, head: str, plan_text: str, results: list[dict]) -> tuple[list[dict], list[tuple[str, str]]]:
+    """Accept the carried lines of one phase and mark the failed results that they cover."""
+    lines: list[str] = []
+    inside = False
+    for line in plan_text.splitlines():
+        if line.startswith("## "):
+            inside = phase_token(line) == token
+        elif inside and line.strip().startswith("- Carried"):
+            lines.append(line.strip())
+    phase = phase_results(results, track, token)
+    registry = repo / "measure" / "tracks.md"
+    listed = registry.read_text(encoding="utf-8", errors="ignore") if registry.exists() else ""
+    carried: list[dict] = []
+    refused: list[tuple[str, str]] = []
+    covered: list[dict] = []
+    for line in lines:
+        match = CARRIED_RE.fullmatch(line)
+        if not match:
+            refused.append((f"carried line refused: {line}", "write `- Carried <role> at <head>: <card> (no access or data fault)`"))
+            continue
+        role, named, card = match.groups()
+        named = resolve(repo, named)
+        failed = [] if named is None or not is_ancestor(repo, named, head) else [
+            e for e in phase
+            if e["role"] == role and failed_result(e) and audited_head(repo, e) and product_paths(repo, track, audited_head(repo, e), named) == []
+        ]
+        why = fix = None
+        if card == track or not re.search(rf"(tracks|archive)/{re.escape(card)}/", listed):
+            why, fix = f"card {card} is not another card in measure/tracks.md", "add the follow-up card to measure/tracks.md"
+        elif not failed:
+            why, fix = f"{role} has no failed result at that head in this phase", "name the head of the failed result"
+        elif failed_states(repo, track, named, phase) < ROUND_LIMIT_STATES:
+            why, fix = f"the redesign re-review of {role} has not failed (the round limit is not reached)", "fix the findings"
+        if why:
+            refused.append((f"carried line refused: {line}: {why}", fix))
+            continue
+        carried.append({"phase": token, "role": role, "card": card})
+        covered.extend(failed)
+    for entry in covered:
+        entry["carried"] = True
+    return carried, refused
+
+
 def fixes_only(repo: Path, track: str, passed: str, head: str, phase: list[dict]) -> bool:
     """True when each product change from a passed head to HEAD follows a failed result."""
-    audited = [(resolve(repo, e["payload"].get("audited_head_sha") or e["payload"].get("audited_head")), failed_result(e)) for e in phase]
+    audited = [(audited_head(repo, e), failed_result(e)) for e in phase]
     points = {sha for sha, _ in audited if sha and is_ancestor(repo, passed, sha) and is_ancestor(repo, sha, head)} | {passed}
     chain = [*sorted(points - {head}, key=lambda sha: distance(repo, passed, sha)), head]
     failures = [sha for sha, failed in audited if sha and failed]
@@ -299,7 +363,7 @@ def check_role(repo: Path, track: str, role: str, token: str | None, head: str, 
         if older and not strict:
             last = min(older, key=lambda item: distance(repo, item["bind"]["audited"], head))
             passed, fix = last["bind"]["audited"], last["bind"]["paths"]
-            if audit_pass(last["payload"])[0] and fixes_only(repo, track, passed, head, phase):
+            if (last.get("carried") or audit_pass(last["payload"])[0]) and fixes_only(repo, track, passed, head, phase):
                 if role == "review-b":
                     sensitive = [path for path in fix if sensitive_path(path)] or (fix if sensitive_fix else [])
                 if not sensitive:
@@ -321,11 +385,13 @@ def check_role(repo: Path, track: str, role: str, token: str | None, head: str, 
     chosen = bound[0]
     ok, why = audit_pass(chosen["payload"])
     info.update(file=chosen["file"], bound=chosen["bind"])
-    if ok:
+    if ok or chosen.get("carried"):
         info["ok"] = True
     else:
         info["problem"] = f"{role}: {chosen['file']} is bound to HEAD but {why}"
         info["fix"] = f"route the findings to Green, then run {label} on the new HEAD"
+        if failed_states(repo, track, chosen["bind"]["audited"], phase) >= ROUND_LIMIT_STATES:
+            info["fix"] = f"no further fix round: put `- Carried {role} at {short(chosen['bind']['audited'])}: <card> (no access or data fault)` under the phase heading, or fix the access or data fault"
     return info
 
 
@@ -394,6 +460,12 @@ def run(args: argparse.Namespace) -> tuple[dict, bool]:
     checks: list[dict] = []
     problems: list[tuple[str, str]] = []
     warnings: list[str] = []
+    carried: list[dict] = []
+    tokens = [token] if args.target != "final-acceptance" else [phase_token(heading) for heading, _ in plan_phases(plan_text)]
+    for item in filter(None, tokens):
+        accepted, refused = apply_carried(repo, args.track, item, head, plan_text, results)
+        carried.extend(accepted)
+        problems.extend(refused)
 
     if args.target != "final-acceptance":
         if token is None:
@@ -435,6 +507,7 @@ def run(args: argparse.Namespace) -> tuple[dict, bool]:
         "strict_binding": bool(args.strict_binding),
         "tracked_tree_dirty": bool(dirty),
         "checks": checks,
+        "carried": carried,
         "warnings": warnings,
         "problems": [{"item": item, "fix": fix} for item, fix in problems],
         "verdict": "PASS" if not problems else "FAIL",
@@ -470,7 +543,8 @@ def main() -> int:
         Path(args.json_out).write_text(text + "\n", encoding="utf-8")
     print(text)
     if ok:
-        print("PREREQ PASS")
+        moved = "; ".join(f"{item['role']} to {item['card']}" for item in report["carried"])
+        print(f"PREREQ PASS carried: {moved}" if moved else "PREREQ PASS")
         return 0
     detail = " | ".join(f"{p['item']}. Fix: {p['fix']}" for p in report["problems"])
     print(f"PREREQ FAIL: {detail}")
