@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "role": "closeout",
+  "status": "pass",
+  "track_id": "measure_maker_pair_green_first_rollout_20261221",
+  "track_title": "Roll out the green-first maker pair: backups, install, first live use, cleanup",
+  "lane": "light",
+  "commits": [
+    "a535aa6",
+    "8318b49",
+    "60b71e2"
+  ],
+  "closeout_note": "Light card: no spec, no review, no gates."
+}

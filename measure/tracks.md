@@ -8,13 +8,9 @@ This file tracks all major tracks for the Measure project.
   *Link: [./tracks/measure_gate_review_followups_20261222/](./tracks/measure_gate_review_followups_20261222/)*
   *Smaller findings of the gate review and one gap in the prerequisite check (PM item, 2026-12-22).*
 
-- [ ] **Track: Fast check order and two-patch round limit** — *created 2026-12-22*
+- [~] **Track: Fast check order and two-patch round limit** — *created 2026-12-22*
   *Link: [./tracks/measure_fast_check_order_20261222/](./tracks/measure_fast_check_order_20261222/)*
   *Make the parallel check order and the two-patch round limit the rule in the orchestrator skill, its contracts, and the orchestrator prompt (PM order, 2026-12-22).*
-
-- [ ] **Track: Roll out the green-first maker pair: backups, install, first live use, cleanup** — *created 2026-12-21*
-  *Link: [./tracks/measure_maker_pair_green_first_rollout_20261221/](./tracks/measure_maker_pair_green_first_rollout_20261221/)*
-  *Roll out the green-first maker pair after the closeout of the green-first maker pair track: dated backups, fast-forward main and push, install, first live use, cleanup of the worktree and branch.*
 
 ---
 
@@ -645,3 +641,7 @@ Cancelled on 2026-10-05. Each `metadata.json` has the reason in `cancel_reason`.
 - [x] **Track: Repair the gate review findings** — completed 2026-12-22
   *Link: [./archive/measure_gate_review_repairs_20261222/](./archive/measure_gate_review_repairs_20261222/)*
   *The gate run cuts give no pass that the work did not earn (review findings F1 to F8, PM item 2026-12-22).*
+
+- [x] **Track: Roll out the green-first maker pair: backups, install, first live use, cleanup** — completed 2026-12-22
+  *Link: [./archive/measure_maker_pair_green_first_rollout_20261221/](./archive/measure_maker_pair_green_first_rollout_20261221/)*
+  *Roll out the green-first maker pair after the closeout of the green-first maker pair track: dated backups, fast-forward main and push, install, first live use, cleanup of the worktree and branch.*
