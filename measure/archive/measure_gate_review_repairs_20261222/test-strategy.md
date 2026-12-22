@@ -1,0 +1,34 @@
+# Test strategy: redesign step of the round limit
+
+Phase 1 only. Source: `measure/runs/measure_gate_review_repairs_20261222/review-a-472592b.json`. One Red, one Green, and one Review A follow. Then each open finding becomes a follow-up card.
+
+Rule for all rows: a rare input may get a FAIL or a refusal. It never gets a PASS that it did not earn. Green removes more lines than it adds in the two scripts.
+`P` is `tests/spec_review_gate/test_prereq.py`. `H` is `tests/spec_review_gate/test_role_gate_heavy_run.py`.
+
+| Finding | Class | Design | Test, input, and required result |
+|---|---|---|---|
+| F1 | A tree comparison with a head that is not an ancestor counts changes that HEAD never got. | `sensitive_after_result` compares from `git merge-base <audited> HEAD`, not from the audited head. For an ancestor, the two are the same commit. No merge base: Review B is required. Do not skip a result off the branch: after a rebase, that skip hides a sensitive fix. | `P` `test_a_result_of_an_abandoned_branch_adds_no_review_b`. Start with `skip_review_b()`. A side branch adds `db/migrations/01.sql` and has a Review A result there (subtests: pass, fail). The main branch adds `src/display.py`, and Reviews A and C pass at its HEAD. Result: exit 0, `PREREQ PASS`. Control `P` `test_a_result_from_before_a_rebase_keeps_review_b`: the side branch adds `src/display.py` with a failed Review A, and the main branch adds the migration. Result: exit 1, stale is `["review-b"]`. |
+| F2 | Two functions answer "is this change a record?", and one ignores the file mode. | Delete `paths_outside_records`. `failed_states` and `apply_carried` call `only_measure_changed` of `measure_interphase_checks.py`, which reads the path and the mode. A file with mode 100755 or 120000 is code in each folder, as for `card-type`. | `P` `test_an_executable_document_counts_as_a_fix_round`. `measure/tools/verify.md` has mode 755 before the first fix. `failed_rounds(3)` and the carried line: exit 0, `PREREQ PASS carried: review-a to follow_up_20261222`. `failed_rounds(2)`: exit 1, `round limit is not reached`. Control: `test_a_record_change_is_no_fix_round` stays as it is. |
+| F8b | A path name goes through a line format. | `scope_paths` reads no `PATH` line. It reads each full sha of the lines `IN SCOPE <sha> ` and lists the paths with `commit_paths` (NUL-delimited). No `IN SCOPE` line, or a commit that git cannot list: `track-scope gave no answer`. Delete the `broken` block of `check_final`: names with a line break now compare exactly. | `P` `test_final_acceptance_compares_a_name_with_a_line_break` (replaces `test_final_acceptance_refuses_a_path_that_a_line_cannot_carry`). The accepted names are `src/shared<LF>column.py` and `src/carriage<CR>return.py`. An `(other)` commit then adds `src/shared` and `src/carriage`: exit 0. An edit of an accepted name: exit 1, and the last line holds the name with `\n` or `\r` as two characters. `P` `test_a_scope_answer_with_no_commit_is_refused`: the tool prints only `PATH src/own.py` and exits 0. Result: exit 1, `track-scope gave no answer`. |
+| F12 | The gate guesses what a word selects. | `--exclude` changes a plain command only. Replace `SHELL_SYNTAX_RE` with one full match: `(?!.*\.\.\.)[\w./:=@%+ \t-]+`. All else is refused: a quote, a glob, a comma, `~`, `...`. Then `command.split()` gives the words. A word that stays is refused when it is an existing folder or names the file. Test the word, and the word without its `--name=` or `-X` start. Delete `WORD_RE`, `picks_up`, the open-quote branch, and the imports `fnmatch` and `shlex`. Keep `names_file`, `TEST_ID_RE`, and the rule "no test file is left". | `H` `test_exclude_refuses_each_word_that_is_not_plain`. Each command also names the excluded file and `tests/g_a.test.js`. Extra words: `"my tests"/g_*.test.js`, `"my tests"` (for these two, exclude `my tests/g_b.test.js`), `link/g_*.test.js` (`link` points to `tests`), `--files=tests/g_a.test.js,tests/g_b.test.js`. Result: exit 1, `the command has shell syntax`, no runner log. `H` `test_exclude_refuses_each_folder_word`: `other` (it holds a link to `tests`), `-Itests`, `--dir=other`, and a folder in which the excluded file is a link to a file elsewhere. Result: exit 1, `would still pick up the file`, no runner log. |
+
+## Changes of existing tests (Red owns them)
+
+- The `P` stub `SCOPE_STUB` prints the real format: `IN SCOPE <sha> <subject>` or `SKIPPED <sha> other track | <subject>`, then raw `PATH` lines (read git with `-z`). With quoted names, the F8b test passes before Green and proves nothing.
+- `H` case 9 and the two glob tests: a word with a glob, a quote, or `...` now gives `the command has shell syntax`. A folder word and `--file=tests/g_b.test.js` keep `would still pick up the file`. The `::one` and `:12` words still pass.
+- `H` `test_a_folder_is_no_exclusion`: remove `tests/unit/*.js` from the command. `test_exclude_keeps_every_other_word_as_written`: use the words `CI=true --x=1 -- @a/b a.test.js`. Case 11: the last command with `other/*.js 'c d'` is now refused; assert the pass with `true a.test.js b.test.js`.
+
+## Gates
+
+- Red: run each named test alone, for example `python3 -B tests/spec_review_gate/test_prereq.py PrereqTest.<name>` or `python3 -B tests/spec_review_gate/test_role_gate_heavy_run.py RoleGateHeavyRunTest.<name>`. Each new test fails on its assertion, not on an error. The rebase control passes before Green. The full suite is red until Green.
+- Green: files `P`, `H`, `test_git_names.py`, `test_project_tests_reuse.py`, and `test_asset_card.py` exit 0. Green also corrects the `--exclude` paragraph of `skills/measure-orchestrator/SKILL.md`. Closeout: the CI run of the merge passes.
+- All tests are live behavior tests: the real script runs as a process in a temporary git repository. The only stub is `track-scope`. Green runs the F8b input once with the real `track-scope` and records the output.
+- Anti-patterns: A3, compare exact exit codes and full last lines. A4, each refusal test also asserts that no runner log exists. A5, `plan.md` cites a result only after its run.
+- Risk: high, because the scripts are live in all repositories. Review A: required, on the fix only. Review B, Review C, adversarial, UX, and browser: not applicable.
+- The orchestrator records `phase_base_sha` directly after the commit of this file and before Red.
+
+## Accepted results (not findings)
+
+- A failed result off the branch still makes its own role required. A sensitive change between the merge base and HEAD requires Review B.
+- `--exclude` refuses a runner word that is also a folder name, a bracket route folder, and a quoted name filter. Give a plain command that names each test file.
+- Out of scope, as recorded: a later tagged commit with a new product file, a relative `RA_TMP_FALLBACK`, `measure/` as records in the sensitive-path check, and a name filter or a config that selects an excluded file.
