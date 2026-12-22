@@ -4,6 +4,10 @@ This file tracks all major tracks for the Measure project.
 
 ## Active Tracks
 
+- [~] **Track: A gate command has a TMPDIR fallback** — *created 2026-12-22*
+  *Link: [./tracks/measure_gate_tmpdir_fallback_20261222/](./tracks/measure_gate_tmpdir_fallback_20261222/)*
+  *A gate command without heavy-run writes its temp files under /var/tmp, not under /tmp (PM item, 2026-12-22).*
+
 - [ ] **Track: Fast check order and two-patch round limit** — *created 2026-12-22*
   *Link: [./tracks/measure_fast_check_order_20261222/](./tracks/measure_fast_check_order_20261222/)*
   *Make the parallel check order and the two-patch round limit the rule in the orchestrator skill, its contracts, and the orchestrator prompt (PM order, 2026-12-22).*

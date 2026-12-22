@@ -1003,6 +1003,21 @@ def apply_exclusions(command: str, excludes: list[str], repo: Path) -> tuple[str
     return shlex.join(tokens), []
 
 
+def gate_env() -> dict[str, str]:
+    """The environment of a gate command: with no TMPDIR from the caller, temp files go under /var/tmp.
+
+    /tmp is a small tmpfs on the host. The rule is the one of heavy-run.sh; the folder is never removed.
+    """
+    env = dict(os.environ)
+    if not env.get("TMPDIR"):
+        env["TMPDIR"] = env.get("RA_TMP_FALLBACK") or f"/var/tmp/ra-tmp-{os.getuid()}"
+        try:
+            os.makedirs(env["TMPDIR"], mode=0o700, exist_ok=True)
+        except OSError:
+            pass
+    return env
+
+
 def gate_command(repo: Path, label: str, command: str, *, expect_failure: bool = False, required: bool = True, runner: str = "", excludes: tuple[str, ...] = ()) -> list[str]:
     if not command:
         return [f"{label} is required but unset"] if required else []
@@ -1019,6 +1034,7 @@ def gate_command(repo: Path, label: str, command: str, *, expect_failure: bool =
         result = subprocess.run(
             [runner, "-c", command],
             cwd=str(repo),
+            env=gate_env(),
             text=True,
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
@@ -1029,6 +1045,7 @@ def gate_command(repo: Path, label: str, command: str, *, expect_failure: bool =
         result = subprocess.run(
             command,
             cwd=str(repo),
+            env=gate_env(),
             shell=True,
             text=True,
             stdout=subprocess.PIPE,
