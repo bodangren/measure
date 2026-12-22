@@ -4,7 +4,11 @@ This file tracks all major tracks for the Measure project.
 
 ## Active Tracks
 
-- [~] **Track: Fast check order and two-patch round limit** — *created 2026-12-22*
+- [~] **Track: Fewer repeated gate runs and review rounds** — *created 2026-12-22*
+  *Link: [./tracks/measure_gate_run_cuts_20261222/](./tracks/measure_gate_run_cuts_20261222/)*
+  *Four small changes to the orchestrator contracts and role gates, so each day gives more accepted work (PM order, 2026-12-22).*
+
+- [ ] **Track: Fast check order and two-patch round limit** — *created 2026-12-22*
   *Link: [./tracks/measure_fast_check_order_20261222/](./tracks/measure_fast_check_order_20261222/)*
   *Make the parallel check order and the two-patch round limit the rule in the orchestrator skill, its contracts, and the orchestrator prompt (PM order, 2026-12-22).*
 

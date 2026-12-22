@@ -1,0 +1,190 @@
+"""`PROJECT_TESTS` reuses an earlier pass (track measure_gate_run_cuts_20261222).
+
+A green run records the commit and the final command in the git common folder.
+A later call reuses it only when the command is the same, the tree diff since
+that commit lists only `measure/` paths, and the work tree is clean outside
+`measure/`. Each case runs the checker as a subprocess in a temporary git
+repository. The suite appends one line to a counter file outside the
+repository, so each case counts the real runs.
+"""
+
+from __future__ import annotations
+
+import fnmatch
+import shlex
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+CHECKER = ROOT / "skills" / "measure-orchestrator" / "scripts" / "measure_interphase_checks.py"
+FINAL_ROLE = ROOT / "agents" / "measure-final-acceptance.md"
+TRACK = "demo_track"
+REUSED = "PROJECT_TESTS: PASS reused from "
+GIT = ["git", "-c", "user.name=test", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false"]
+
+
+class ProjectTestsReuseTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self.tmp = Path(tempfile.mkdtemp(prefix="project_tests_reuse_"))
+        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
+        self.repo = self.tmp / "repo"
+        self.repo.mkdir()
+        self.counter = self.tmp / "runs.txt"
+        self.command = f"echo run >> {shlex.quote(str(self.counter))}"
+        self.write("measure/index.md", "# Measure\n")
+        self.write("measure/tracks.md", "# Tracks\n")
+        self.write(f"measure/tracks/{TRACK}/plan.md", "# Plan\n")
+        self.write("src.txt", "one\n")
+        self.git("init", "-q", "-b", "main")
+        self.commit("fixture")
+
+    def write(self, rel: str, text: str, repo: Path | None = None) -> None:
+        path = (repo or self.repo) / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+
+    def env(self, command: str) -> dict[str, str]:
+        return {
+            "PATH": "/usr/bin:/bin",
+            "HOME": "/nonexistent-home-for-test",
+            "LC_ALL": "C.UTF-8",
+            "GIT_CONFIG_GLOBAL": "/dev/null",
+            "GIT_CONFIG_NOSYSTEM": "1",
+            "PYTHONDONTWRITEBYTECODE": "1",
+            "PROJECT_TESTS": command,
+        }
+
+    def git(self, *args: str, repo: Path | None = None) -> str:
+        proc = subprocess.run([*GIT, *args], cwd=str(repo or self.repo), env=self.env(""), text=True, capture_output=True, check=False)
+        self.assertEqual(proc.returncode, 0, f"git {args}: {proc.stdout}{proc.stderr}")
+        return proc.stdout.strip()
+
+    def commit(self, message: str) -> str:
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", message)
+        return self.git("rev-parse", "HEAD")
+
+    def checker(self, *args: str, command: str | None = None, repo: Path | None = None) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            [sys.executable, str(CHECKER), *args, "--repo", str(repo or self.repo)],
+            env=self.env(self.command if command is None else command),
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+
+    def project_tests(self, *extra: str, **kwargs) -> str:
+        proc = self.checker("project-tests", *extra, **kwargs)
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        return proc.stdout
+
+    def runs(self) -> int:
+        return len(self.counter.read_text().splitlines()) if self.counter.exists() else 0
+
+    def first_pass(self) -> str:
+        head = self.git("rev-parse", "HEAD")
+        self.assertNotIn(REUSED, self.project_tests())
+        self.assertEqual(self.runs(), 1)
+        return head
+
+    def assert_runs_again(self, **kwargs) -> None:
+        self.assertNotIn(REUSED, self.project_tests(**kwargs))
+        self.assertEqual(self.runs(), 2)
+
+    def test_reuse_after_a_measure_only_commit(self) -> None:
+        recorded = self.first_pass()
+        self.write("measure/runs/demo_track/result.json", "{}\n")
+        self.commit("record")
+        self.write("measure/untracked.md", "note\n")
+        self.assertIn(REUSED + recorded, self.project_tests())
+        self.assertEqual(self.runs(), 1)
+
+    def test_run_again_after_a_product_change(self) -> None:
+        self.first_pass()
+        self.write("src.txt", "two\n")
+        self.commit("product")
+        self.assert_runs_again()
+
+    def test_run_again_after_an_edit_inside_a_merge_resolution(self) -> None:
+        self.first_pass()
+        self.git("checkout", "-q", "-b", "side")
+        self.write("measure/side.md", "side\n")
+        self.commit("side record")
+        self.git("checkout", "-q", "main")
+        self.write("measure/main.md", "main\n")
+        self.commit("main record")
+        self.git("merge", "-q", "--no-ff", "--no-commit", "side")
+        self.write("src.txt", "edited in the merge\n")
+        self.commit("merge")
+        self.assert_runs_again()
+
+    def test_run_again_on_a_dirty_file(self) -> None:
+        self.first_pass()
+        self.write("src.txt", "dirty\n")
+        self.assert_runs_again()
+
+    def test_run_again_on_an_untracked_file(self) -> None:
+        self.first_pass()
+        self.git("config", "status.showUntrackedFiles", "no")
+        self.write("new/test_new.py", "x = 1\n")
+        self.assert_runs_again()
+
+    def test_run_again_on_a_changed_command(self) -> None:
+        self.first_pass()
+        self.assert_runs_again(command=self.command + " && true")
+
+    def test_failed_run_records_nothing(self) -> None:
+        flag = self.tmp / "flag"
+        command = f"{self.command} && test -f {shlex.quote(str(flag))}"
+        proc = self.checker("project-tests", command=command)
+        self.assertEqual(proc.returncode, 1, proc.stdout)
+        self.assertIn("FAIL: PROJECT_TESTS failed", proc.stdout)
+        flag.touch()
+        self.assert_runs_again(command=command)
+
+    def test_pass_on_a_dirty_tree_records_nothing(self) -> None:
+        self.write("src.txt", "dirty\n")
+        self.assertIn("not recorded", self.project_tests())
+        self.git("checkout", "-q", "--", "src.txt")
+        self.assert_runs_again()
+
+    def test_pass_with_a_moved_head_records_nothing(self) -> None:
+        command = f"{self.command} && {shlex.join(GIT)} commit -q --allow-empty -m during"
+        self.assertIn("not recorded", self.project_tests(command=command))
+        self.assert_runs_again(command=command)
+
+    def test_a_second_worktree_reuses_the_pass(self) -> None:
+        recorded = self.first_pass()
+        other = self.tmp / "other"
+        self.git("worktree", "add", "-q", "-b", "other", str(other))
+        self.assertIn(REUSED + recorded, self.project_tests(repo=other))
+        self.assertEqual(self.runs(), 1)
+
+    def test_role_gates_reuse_the_pass(self) -> None:
+        recorded = self.first_pass()
+        for role in ("adversarial-testing", "final-acceptance"):
+            proc = self.checker("role-gate", "--role", role, "--track", TRACK)
+            self.assertIn(REUSED + recorded, proc.stdout, role)
+        self.assertEqual(self.runs(), 1)
+
+    def test_final_acceptance_role_calls_the_command_and_may_run_it(self) -> None:
+        text = FINAL_ROLE.read_text(encoding="utf-8")
+        self.assertIn("measure_interphase_checks.py project-tests --repo .", text)
+        command = "python3 /h/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py project-tests --repo . --exclude tests/a.py"
+        rules = []
+        for line in text.split("\n---\n", 1)[0].splitlines():
+            key, _, value = line.strip().lstrip("- ").partition(": ")
+            if key == "action":
+                rules.append([value])
+            elif key in ("resource", "effect"):
+                rules[-1].append(value.strip('"'))
+        effects = [effect for action, pattern, effect in rules if action == "shell" and fnmatch.fnmatchcase(command, pattern)]
+        self.assertEqual(effects[-1:], ["allow"])
+
+
+if __name__ == "__main__":
+    unittest.main()
