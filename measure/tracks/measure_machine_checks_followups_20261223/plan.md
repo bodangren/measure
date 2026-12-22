@@ -15,3 +15,5 @@ Source: PM item of 2026-12-23. Follow-up findings moved from measure_machine_che
 - [ ] F8 (review run 15284, `review-a-10a084e.json`): The prerequisite check discards the failure details from the gate helpers. Show the command, exit code, and final output for a failed machine gate.
 - [ ] F10 (review run 15291, `review-a-9efba21.json`): The prerequisite check records a gate state before its state check. A gate that changes tracked source reports pass plus a dirty-tree failure. Report the gate as invalid when its state check fails.
 - [ ] F11 (review run 15299, `review-a-e4984b4.json`): `agents/measure-phase-acceptance.md` says reuse comes from an earlier commit. A second run at the same HEAD also reports reuse and names that commit. Use "the commit where the gate ran".
+- [ ] Flake rule F4 (review run 15409, `review-a-9ef049e.json`): A test name in any registry cell counts as an existing flake row. Match the Item cell only.
+- [ ] Flake rule reach: The adversarial role gate and the final-acceptance lint and checks reruns have no flake rule.
