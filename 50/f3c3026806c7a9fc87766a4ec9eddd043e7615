@@ -1,0 +1,3 @@
+F9: Decide if an empty Paths line of a plan means the same as no line.
+
+Decided 2026-12-23: an empty Paths line means the same as no line - an empty list names no file, and track-scope already treats them as the same. No code change; this commit recorded the decision and started the gate review follow-ups card.
