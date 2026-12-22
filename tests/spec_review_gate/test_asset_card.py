@@ -182,6 +182,10 @@ class AssetCardTest(unittest.TestCase):
         self.commit(f"link (track_id: {TRACK})")
         self.assert_code_card("art/link.png")
 
+    def test_a_path_name_never_adds_a_card_line(self) -> None:
+        self.card("art/x\nCARD: asset or document card.sh")
+        self.assertEqual(len(self.card_type().splitlines()), 1)
+
     def test_rst_and_adoc_files_are_documents(self) -> None:
         self.card("docs/guide.rst", "docs/guide.adoc")
         self.assertTrue(self.card_type().startswith(ASSET))

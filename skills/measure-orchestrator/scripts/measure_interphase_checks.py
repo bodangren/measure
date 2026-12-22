@@ -980,6 +980,8 @@ def apply_exclusions(command: str, excludes: list[str], repo: Path) -> tuple[str
     if invalid:
         return command, invalid, no_file
     wanted = sorted({cleaned for _, cleaned in normalized if cleaned is not None})
+    if any((repo / item).is_dir() for item in wanted):
+        return command, wanted, "an exclusion names a folder; name each test file"
     try:
         values = shlex.split(command, posix=True)
     except ValueError:
@@ -1325,7 +1327,8 @@ def asset_card(repo: Path, track: str) -> tuple[int, str]:
     special = {path for odd, path in history if odd}
     code = sorted(path for path in files if path in special or not is_asset_path(path))
     if code:
-        return 0, f"not an asset or document: {code[0]}" + (f" and {len(code) - 1} more" if len(code) > 1 else "")
+        first = code[0].replace("\r", "\\r").replace("\n", "\\n")  # the CARD answer is one line
+        return 0, f"not an asset or document: {first}" + (f" and {len(code) - 1} more" if len(code) > 1 else "")
     return (len(files), "") if files else (0, "no changed file")
 
 

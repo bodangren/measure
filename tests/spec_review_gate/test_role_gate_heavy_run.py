@@ -312,6 +312,10 @@ class RoleGateHeavyRunTest(unittest.TestCase):
     def test_a_folder_glob_that_holds_the_file_is_refused(self) -> None:
         self.assert_exclude_refused("would still pick up the file", "echo **/unit tests/g_a.test.js", exclude="tests/unit/c.test.js")
 
+    def test_a_folder_is_no_exclusion(self) -> None:
+        """A file under an excluded folder would still run, so the gate takes files only."""
+        self.assert_exclude_refused("names a folder", "echo tests tests/g_a.test.js tests/unit/*.js", exclude="tests")
+
     def test_exclude_keeps_every_other_word_as_written(self) -> None:
         script, log = self.make_wrapper("exclude_words.sh")
         words = "a.test.js '*.txt' 'say *.txt now' \"two  spaces\" x=''"
