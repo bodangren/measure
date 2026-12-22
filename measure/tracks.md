@@ -4,7 +4,7 @@ This file tracks all major tracks for the Measure project.
 
 ## Active Tracks
 
-- [ ] **Track: Follow-ups of the gate review** — *created 2026-12-22*
+- [~] **Track: Follow-ups of the gate review** — *created 2026-12-22*
   *Link: [./tracks/measure_gate_review_followups_20261222/](./tracks/measure_gate_review_followups_20261222/)*
   *Smaller findings of the gate review and one gap in the prerequisite check (PM item, 2026-12-22).*
 
