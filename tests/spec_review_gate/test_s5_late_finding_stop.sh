@@ -26,7 +26,7 @@
 #   the **Round limit.** paragraph itself:
 #   - `After two failed fix rounds for one component in one base track, no third patch starts for that component.`
 #   - `the state table or the design that closes the whole class`
-#   - `one Red, one Green, and one full parallel round`
+#   - `one Red, one Green, and one re-review by the roles that failed`
 #   - `The orchestrator decides; nothing goes to the user or the PM for this rule.`
 #   - the paragraph holds no `escalation` key rule
 #   SKILL.md (one pointer line under `## Contracts`):
@@ -159,7 +159,7 @@ if blank "$ROUND_LIMIT"; then fail "contracts.md has no '**Round limit.**' parag
 # FR-0: the two-patch round limit and the redesign step
 in_flat 'round limit: no third patch after two failed fix rounds' "$ROUND_LIMIT" 'After two failed fix rounds for one component in one base track, no third patch starts for that component.'
 in_flat 'round limit: the strategy step closes the whole class' "$ROUND_LIMIT" 'the state table or the design that closes the whole class'
-in_flat 'round limit: one Red, one Green, and one full parallel round follow' "$ROUND_LIMIT" 'one Red, one Green, and one full parallel round'
+in_flat 'round limit: one Red, one Green, and one re-review by the roles that failed follow' "$ROUND_LIMIT" 'one Red, one Green, and one re-review by the roles that failed'
 in_flat 'round limit: the orchestrator decides, nothing goes to the user or the PM' "$ROUND_LIMIT" 'The orchestrator decides; nothing goes to the user or the PM for this rule.'
 in_flat 'round limit: kept CONTEST and ESCALATE items still go to the user' "$ROUND_LIMIT" 'still go to the user'
 

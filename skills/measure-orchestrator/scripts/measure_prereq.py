@@ -8,7 +8,11 @@ result exists, passes, and is bound to the head that the gate will audit.
 Usage:
   measure_prereq.py --repo . --track TRACK --phase "Phase 6" [--head SHA]
                     [--for phase-acceptance|review-a|review-b|review-c|adversarial|final-acceptance]
-                    [--strict-binding] [--json-out PATH]
+                    [--strict-binding] [--sensitive-fix] [--json-out PATH]
+
+A passing result on an older head stands (binding `standing`) when each later
+product change follows a failed result of the phase, so only the failed role
+reviews the fix. Review B does not stand when the fix changes a sensitive path.
 
 Output: one JSON object, then one last line: `PREREQ PASS` or `PREREQ FAIL: <item and fix>`.
 Exit codes: 0 pass, 1 fail, 2 usage or repository error.
@@ -57,6 +61,13 @@ FOR_ROLES = {
 HARD_FIELDS = ("test_strategy_violations", "live_contract_violations", "prod_wiring_violations", "route_parity_violations")
 TEST_SUFFIXES = (".test.ts", ".test.tsx", ".spec.ts", ".spec.tsx", ".test.js", ".test.jsx", ".spec.js", ".spec.jsx", "_test.go", ".bats")
 SHA_RE = re.compile(r"^[0-9a-f]{7,40}$")
+# Words of a path that names sign-in, access rights, student data, payments, or a database change.
+SENSITIVE_RE = re.compile(
+    r"\b(auth|authn|authz|authentication|authorization|authorize|oauth|sso|signin|signup|sign (in|up|out)|log ?(in|out)"
+    r"|passwords?|credentials?|sessions?|permissions?|access|acl|rbac|rls|polic(y|ies)|roles?|security"
+    r"|students?|enrollments?|rosters?|payments?|billing|invoices?|checkout|subscriptions?|stripe"
+    r"|migrations?|migrate|schemas?|prisma|drizzle|sql)\b"
+)
 
 
 class RepoError(Exception):
@@ -81,6 +92,22 @@ def is_ancestor(repo: Path, older: str, newer: str) -> bool:
 def paths_between(repo: Path, older: str, newer: str) -> set[str]:
     proc = git(repo, "log", "--format=", "--name-only", "--no-renames", f"{older}..{newer}")
     return {line for line in proc.stdout.splitlines() if line.strip()}
+
+
+def product_paths(repo: Path, track: str, older: str, newer: str, strict: bool = False) -> list[str] | None:
+    """The paths beyond tests and records that differ between two trees; None when git fails.
+
+    A tree diff sees an edit made inside a merge, which `git log --name-only` hides.
+    """
+    proc = git(repo, "diff", "--name-only", "--no-renames", "--ignore-submodules=none", "-z", older, newer, "--")
+    if proc.returncode != 0:
+        return None
+    return sorted(path for path in proc.stdout.split("\0") if path and not allowed_path(path, track, strict))
+
+
+def sensitive_path(path: str) -> bool:
+    words = " ".join(word.lower() for word in re.findall(r"[A-Z]+(?![a-z])|[A-Z]?[a-z]+|[0-9]+", path))
+    return bool(SENSITIVE_RE.search(words))
 
 
 def is_test_path(path: str) -> bool:
@@ -200,8 +227,9 @@ def bind(repo: Path, track: str, audited: object, head: str, strict: bool) -> di
         return {"kind": "exact", "audited": sha}
     if not is_ancestor(repo, sha, head):
         return {"kind": "not-ancestor", "audited": sha, "detail": f"{short(sha)} is not an ancestor of {short(head)}"}
-    between = paths_between(repo, sha, head)
-    bad = sorted(path for path in between if not allowed_path(path, track, strict))
+    bad = product_paths(repo, track, sha, head, strict)
+    if bad is None:
+        return {"kind": "diff", "audited": sha, "paths": [], "detail": f"git cannot compare {short(sha)} and {short(head)}"}
     if bad:
         return {"kind": "diff", "audited": sha, "paths": bad, "detail": f"{short(sha)} to {short(head)} changes {len(bad)} path(s) beyond tests and measure/ records: {', '.join(bad[:5])}"}
     return {"kind": "ancestor-ok", "audited": sha, "detail": f"{short(sha)} to {short(head)} touches only test files or measure/runs"}
@@ -214,17 +242,44 @@ def distance(repo: Path, audited: object, head: str) -> int:
     return int(proc.stdout.strip()) if proc.returncode == 0 and proc.stdout.strip().isdigit() else 10**9
 
 
-def check_role(repo: Path, track: str, role: str, token: str | None, head: str, results: list[dict], strict: bool) -> dict:
+def phase_results(results: list[dict], track: str, token: str | None) -> list[dict]:
     mine = []
     for entry in results:
         payload = entry["payload"]
-        if entry["role"] != role or payload is None:
+        if payload is None:
             continue
         if isinstance(payload.get("track"), str) and payload["track"] != track:
             continue
         if isinstance(payload.get("phase"), str) and token is not None and phase_token(payload["phase"]) not in (None, token):
             continue
         mine.append(entry)
+    return mine
+
+
+def failed_result(entry: dict) -> bool:
+    """A review or acceptance result that sends work back to Green."""
+    payload = entry["payload"]
+    if entry["role"] not in (*ROLES, "phase-acceptance"):
+        return False
+    return payload.get("status") == "fail" or any(payload.get(field) for field in ("blocking_findings", *HARD_FIELDS))
+
+
+def fixes_only(repo: Path, track: str, passed: str, head: str, phase: list[dict]) -> bool:
+    """True when each product change from a passed head to HEAD follows a failed result."""
+    audited = [(resolve(repo, e["payload"].get("audited_head_sha") or e["payload"].get("audited_head")), failed_result(e)) for e in phase]
+    points = {sha for sha, _ in audited if sha and is_ancestor(repo, passed, sha) and is_ancestor(repo, sha, head)} | {passed}
+    chain = [*sorted(points - {head}, key=lambda sha: distance(repo, passed, sha)), head]
+    failures = [sha for sha, failed in audited if sha and failed]
+    return all(
+        product_paths(repo, track, older, newer) == []
+        or any(product_paths(repo, track, failure, older) == [] for failure in failures)
+        for older, newer in zip(chain, chain[1:])
+    )
+
+
+def check_role(repo: Path, track: str, role: str, token: str | None, head: str, results: list[dict], strict: bool, sensitive_fix: bool = False) -> dict:
+    phase = phase_results(results, track, token)
+    mine = [entry for entry in phase if entry["role"] == role]
     mine.sort(key=lambda item: item["mtime"], reverse=True)
     info: dict = {"role": role, "ok": False, "file": None, "bound": None, "problem": None, "fix": None}
     label = ROLE_LABEL[role]
@@ -239,11 +294,25 @@ def check_role(repo: Path, track: str, role: str, token: str | None, head: str, 
             bound.append(entry)
     if not bound:
         newest = min(mine, key=lambda item: distance(repo, item["bind"].get("audited"), head))
+        older = [item for item in mine if item["bind"]["kind"] == "diff"]
+        sensitive: list[str] = []
+        if older and not strict:
+            last = min(older, key=lambda item: distance(repo, item["bind"]["audited"], head))
+            passed, fix = last["bind"]["audited"], last["bind"]["paths"]
+            if audit_pass(last["payload"])[0] and fixes_only(repo, track, passed, head, phase):
+                if role == "review-b":
+                    sensitive = [path for path in fix if sensitive_path(path)] or (fix if sensitive_fix else [])
+                if not sensitive:
+                    detail = f"passed at {short(passed)}; each later product change fixes a failed result"
+                    info.update(ok=True, file=last["file"], bound={"kind": "standing", "audited": passed, "detail": detail})
+                    return info
         info.update(file=newest["file"], bound=newest["bind"])
         kind = newest["bind"]["kind"]
         info["problem"] = f"{role}: {newest['file']} {newest['bind'].get('detail', kind)}"
         if kind == "diff":
-            info["fix"] = f"run {label} again on HEAD {short(head)}"
+            info["fix"] = f"run {label} again on HEAD {short(head)}, on the fix only (fix_base_sha {newest['bind']['audited']})"
+            if sensitive:
+                info["problem"] += f"; the fix changes sign-in, access, student data, payment, or database paths: {', '.join(sensitive[:5])}"
         elif kind == "unbound":
             info["fix"] = f"write audited_head_sha (full SHA) into {newest['file']}, or run {label} again on HEAD {short(head)}"
         else:
@@ -339,14 +408,15 @@ def run(args: argparse.Namespace) -> tuple[dict, bool]:
         if phase_base is not None and not is_ancestor(repo, phase_base, head):
             problems.append((f"phase_base_sha {short(phase_base)} is not an ancestor of HEAD {short(head)}", "correct the phase_base_sha on the phase heading"))
         applic = strategy_applicability(track_dir / "test-strategy.md", token)
+        failed_roles = {entry["role"] for entry in phase_results(results, args.track, token) if failed_result(entry)}
         for role in FOR_ROLES[args.target]:
             required = applic.get(role, DEFAULT_REQUIRED[role])
-            if args.require and role in args.require:
+            if (args.require and role in args.require) or role in failed_roles:
                 required = True
             if not required:
                 checks.append({"role": role, "ok": True, "skipped": "not applicable by test-strategy.md or not required"})
                 continue
-            checks.append(check_role(repo, args.track, role, token, head, results, args.strict_binding))
+            checks.append(check_role(repo, args.track, role, token, head, results, args.strict_binding, args.sensitive_fix))
     else:
         checks.extend(check_final(repo, args.track, head, plan_text, results, resolve(repo, args.track_base) if args.track_base else None))
 
@@ -383,6 +453,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--for", dest="target", default="phase-acceptance", choices=sorted(FOR_ROLES))
     parser.add_argument("--require", action="append", default=[], choices=ROLES, help="require a role that the test strategy does not list")
     parser.add_argument("--strict-binding", action="store_true", help="only test files and measure/runs/ may sit between a result head and HEAD (the old rule)")
+    parser.add_argument("--sensitive-fix", action="store_true", help="the fix changes sign-in, access rights, student data, payments, or the database; Review B runs again")
     parser.add_argument("--json-out", default="")
     return parser
 

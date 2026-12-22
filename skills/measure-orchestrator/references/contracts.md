@@ -149,7 +149,7 @@ The re-review reads the evidence and withdraws `F2`. It keeps the routed item `F
 "retry_recommendation": "escalate_human"
 ```
 
-A re-review runs on the new HEAD. The next run of the role that raised a finding receives each CONTEST item with its evidence.
+Only a role that failed re-reviews, on the new HEAD (Review B also under the exception in `SKILL.md` Role Order). The next run of the role that raised a finding receives each CONTEST item with its evidence.
 
 - To withdraw an item, the reviewer omits the finding and adds the `evidence` entry `F<n> withdrawn: <what the reviewer checked>`.
 - To keep an item, the reviewer writes the routed finding text plus ` | CONTEST kept: <reason>` in that run's result, in the same list that held the finding before (`blocking_findings` or `nonblocking_findings`), and sets `retry_recommendation: escalate_human`.
@@ -157,9 +157,9 @@ A re-review runs on the new HEAD. The next run of the role that raised a finding
 
 **No FIX item.** A round with no FIX item makes no Green commit. The orchestrator does not run the `jr-green` role gate for that round. It checks that the result block has a disposition for each routed id. Then it sends the CONTEST items to the re-review on the same HEAD. It handles each CONTEST item the same way as in a round with a new commit.
 
-**Re-review scope.** A re-review reads the changed lines and the routed findings only. It reports two finding types as blocking: a kept routed finding, and a defect in the lines that the remediation changed. Each other new finding is nonblocking, so a re-review does not restart a chain for work outside the remediation.
+**Re-review scope.** A re-review reads the changed lines and the routed findings only. The changed lines are the diff from `fix_base_sha` (the head of its failed result) to HEAD. It reports two finding types as blocking: a kept routed finding, and a defect in the lines that the remediation changed. Each other new finding is nonblocking, so a re-review does not restart a chain for work outside the remediation.
 
-**Round limit.** After two failed fix rounds for one component in one base track, no third patch starts for that component. One `measure-strategy` step (a ra-quota pick `strategy`) reads all findings and writes the state table or the design that closes the whole class. Then one Red, one Green, and one full parallel round follow. After that round, a new finding goes to `measure/tech-debt.md`, unless the wrong-result exception below applies. The orchestrator decides; nothing goes to the user or the PM for this rule. A kept CONTEST item and an ESCALATE item still go to the user: they are disputes, not the round limit.
+**Round limit.** After two failed fix rounds for one component in one base track, no third patch starts for that component. One `measure-strategy` step (a ra-quota pick `strategy`) reads all findings and writes the state table or the design that closes the whole class. Then one Red, one Green, and one re-review by the roles that failed follow. After that round, a new finding goes to `measure/tech-debt.md`, unless the wrong-result exception below applies. The orchestrator decides; nothing goes to the user or the PM for this rule. A kept CONTEST item and an ESCALATE item still go to the user: they are disputes, not the round limit.
 
 **Late-finding stop rule.** After round 2 of a phase, each new finding goes to `measure/tech-debt.md` instead of Green, unless the wrong-result exception below applies.
 

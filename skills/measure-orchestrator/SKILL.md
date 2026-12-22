@@ -65,8 +65,12 @@ on the Green HEAD. The orchestrator waits for all of them before it routes any
 finding. Green then gets one brief with all blocking findings. No finding goes to
 Green while another check of that HEAD still runs. The adversarial role commits
 its tests only after the reviews of that HEAD end, or it works in its own
-worktree. A remediation commit after a review sends the phase back to the same
-checks on the new HEAD. Phase acceptance runs last, on an immutable HEAD. The
+worktree. After a remediation commit, only a role that failed reviews the fix.
+It reads only the fix (`fix_base_sha`, the head of its failed result, to HEAD)
+and the routed findings. A passing result stands. When the fix changes sign-in,
+access rights, student data, payments, or a database migration, Review B also
+runs again. A failed phase acceptance reviews its own fix. Phase acceptance runs
+last, on an immutable HEAD. The
 audit role runs at any point in the cycle (recommended: weekly). Final Acceptance
 must pass before Closeout.
 
@@ -118,7 +122,7 @@ leaves a valid artifact.
 Review and audit roles are report-only for implementation defects.
 They may write only their required result artifact and role log. They must not modify production code, tests, or implementation plans to fix findings.
 The orchestrator must route implementation findings back to `measure-jr-green` with exact evidence and a bounded remediation brief.
-Any remediation commit invalidates review artifacts bound to an older HEAD, so fresh applicable reviews must run.
+After a remediation commit, run the reviews that `PREREQ FAIL` names (Role Order).
 The Green role updates `measure/lessons-learned.md` only when the finding yields durable, reusable project knowledge and the project memory limit permits it.
 Preserve unrelated user work and do not revert changes made by other agents.
 
@@ -207,7 +211,7 @@ python3 ~/.agents/skills/measure-orchestrator/scripts/measure_prereq.py --repo .
 ```
 
 - `--for` takes `review-b`, `review-c`, `adversarial`, `phase-acceptance`, or `final-acceptance`. The default is `phase-acceptance`. For `final-acceptance`, omit `--phase`.
-- The script reads `measure/runs/<track>/*.json`. For each required role it checks that a result file exists for the phase, that `status` is `pass` with no blocking finding or violation, and that `audited_head_sha` is HEAD. An older head also binds when every commit between the two heads touches only test files, `measure/` record paths, or `measure/runs/`.
+- The script reads `measure/runs/<track>/*.json`. For each required role it checks that a result file exists for the phase, that `status` is `pass` with no blocking finding or violation, and that `audited_head_sha` is HEAD. An older head also binds when the two heads differ only in test files, `measure/` record paths, or `measure/runs/`. A passing result also stands (binding `standing`) when each later product change follows a failed result of the phase. Review B does not stand when the fix changes a sensitive path; pass `--sensitive-fix` when the paths do not show it. `--strict-binding` turns `standing` off.
 - Review A, Review B, and Review C are required. Adversarial testing and UX review are required only when `test-strategy.md` marks them applicable for the phase, or when you pass `--require <role>`.
 - The last line is `PREREQ PASS` or `PREREQ FAIL: <item>. Fix: <fix>`. The exit code is 0, 1, or 2 (usage or repository error).
 - A record commit does not invalidate a binding (PM decision, 2026-12-20). A record commit touches only `measure/` paths: `plan.md`, `metadata.json`, the registry, `tracks.md`, or other bookkeeping, and no product code. Pass `--strict-binding` for the old rule, where only test files and `measure/runs/` may sit between a result head and HEAD.
@@ -215,7 +219,7 @@ python3 ~/.agents/skills/measure-orchestrator/scripts/measure_prereq.py --repo .
 On `PREREQ FAIL`, the orchestrator repairs the record and runs the script again:
 
 - A missing result file: run only the missing gate.
-- A result bound to an older head with a product diff: run only the gates that the diff invalidates, on the new HEAD.
+- A result bound to an older head with a product diff: run only the gates that `PREREQ FAIL` names, on the new HEAD.
 - A result without `audited_head_sha`, or a wrong path or name: ask the role that wrote it to correct its own artifact. Do not edit a result file by hand.
 - A `fail` verdict on HEAD: route the findings to Green, as in Delegation.
 
