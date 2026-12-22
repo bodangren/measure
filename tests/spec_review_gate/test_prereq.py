@@ -854,6 +854,23 @@ class LanePrereqTest(PrereqTest.__base__):
         self.result("review-a", head2, phase="Phase 2: More", name="review-a-p2")
         self.assertEqual(self.final()[:2], (0, "PREREQ PASS"))
 
+    def test_a_phase_gate_reads_each_commit_up_to_head(self) -> None:
+        """Phases can run at the same time: code of phase 1 can follow the base of phase 2."""
+        self.work("src/words.py")
+        base2 = self.git("rev-parse", "HEAD")
+        plan = self.tmp / "measure" / "tracks" / TRACK / "plan.md"
+        plan.write_text(plan.read_text() + f"\n## Phase 2: More [phase_base_sha: {base2}]\n- [ ] Task 2.1: x\n")
+        self.commit("phase 2")
+        self.write("src/lib/studentList.ts", "x\n")
+        self.commit("late work of phase 1")
+        self.assertEqual(self.required()[0], ["review-a", "review-b"])
+
+    def test_standard_final_acceptance_never_passes_on_nothing(self) -> None:
+        self.work("src/words.py", message="code that the scope tool does not count (other)")
+        code, line, _ = self.final()
+        self.assertEqual(code, 1)
+        self.assertIn("review-a", line)
+
     def test_a_phase_acceptance_of_a_card_in_work_still_counts(self) -> None:
         head = self.work("src/words.py")
         self.result("phase-acceptance", head)

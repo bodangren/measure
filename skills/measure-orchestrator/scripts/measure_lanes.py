@@ -163,6 +163,8 @@ def requirements(lane: str, files, *, special=frozenset(), added=None, dev_url=F
     elif code and lane == "full":
         wanted = {"review-a", "review-b", "review-c"} | ({"ux-browser-review"} if screen and dev_url else set())
         fixed = {"review-a"} | ({"review-b"} if sensitive or route else set())
+    elif not code and not any(not path.startswith("measure/") for path in files):
+        wanted = {"review-a"}  # no delivered file in scope: what was done is not known
     elif code:
         wanted = {"review-a"}
         if sensitive or route:
@@ -422,7 +424,9 @@ def assess(repo: Path, track: str, *, phase: str = "", phase_base: str | None = 
 
     card = {"files": files, "known": known, "added": added, "special": special}
     if phase:
-        start, end, heading = phase_range(repo, plan_text, phase_token(phase), head or "", phase_base)
+        # The gate of a phase audits HEAD. Phases can run at the same time, so the range ends there.
+        start, _end, heading = phase_range(repo, plan_text, phase_token(phase), head or "", phase_base)
+        end = head
         live = GOES_LIVE in heading
     else:
         start, end = None, head

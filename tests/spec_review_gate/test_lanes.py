@@ -99,6 +99,8 @@ REVIEW_CASES = (
     ("full code", "full", ["src/auth/a.py"], True, ["review-a", "review-b", "review-c"]),
     ("full screen", "full", ["src/Card.tsx"], True, ["review-a", "review-b", "review-c", "ux-browser-review"]),
     ("full document phase", "full", ["README.md"], True, []),
+    ("standard with no file in scope", "standard", [], True, ["review-a"]),
+    ("full with records only in scope", "full", [f"measure/tracks/{TRACK}/plan.md"], True, ["review-a"]),
 )
 
 
