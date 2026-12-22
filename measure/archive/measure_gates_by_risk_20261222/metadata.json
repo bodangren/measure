@@ -2,10 +2,11 @@
   "track_id": "measure_gates_by_risk_20261222",
   "title": "Gates by risk: the share of product lines that survive at HEAD",
   "type": "chore",
-  "status": "in_progress",
+  "status": "done",
   "lane": "light",
   "created_at": "2026-12-22T00:00:00Z",
-  "updated_at": "2026-12-22T00:00:00Z",
+  "updated_at": "2026-12-22T11:35:00Z",
   "description": "Exclude an accepting family by the share of product lines it still owns at HEAD: count added surviving and removed still gone lines, allow a family under 10 % in the light and standard lanes, and keep the strict rule in reviews (PM order, 2026-12-22).",
-  "estimated_tasks": 3
+  "estimated_tasks": 3,
+  "completed": "2026-12-22"
 }

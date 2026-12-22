@@ -8,10 +8,6 @@ This file tracks all major tracks for the Measure project.
   *Link: [./tracks/measure_fast_check_order_20261222/](./tracks/measure_fast_check_order_20261222/)*
   *Make the parallel check order and the two-patch round limit the rule in the orchestrator skill, its contracts, and the orchestrator prompt (PM order, 2026-12-22).*
 
-- [~] **Track: Gates by risk: the share of product lines that survive at HEAD** — *created 2026-12-22*
-  *Link: [./tracks/measure_gates_by_risk_20261222/](./tracks/measure_gates_by_risk_20261222/)*
-  *Exclude an accepting family by the share of product lines it still owns at HEAD: count added surviving and removed still gone lines, allow a family under 10 % in the light and standard lanes, and keep the strict rule in reviews (PM order, 2026-12-22).*
-
 - [ ] **Track: Roll out the green-first maker pair: backups, install, first live use, cleanup** — *created 2026-12-21*
   *Link: [./tracks/measure_maker_pair_green_first_rollout_20261221/](./tracks/measure_maker_pair_green_first_rollout_20261221/)*
   *Roll out the green-first maker pair after the closeout of the green-first maker pair track: dated backups, fast-forward main and push, install, first live use, cleanup of the worktree and branch.*
@@ -37,6 +33,10 @@ Cancelled on 2026-10-05. Each `metadata.json` has the reason in `cancel_reason`.
 ---
 
 ## Archived Tracks
+
+- [x] **Track: Gates by risk: the share of product lines that survive at HEAD** — completed 2026-12-22
+  *Link: [./archive/measure_gates_by_risk_20261222/](./archive/measure_gates_by_risk_20261222/)*
+  *Exclude an accepting family by the share of product lines it still owns at HEAD: count added surviving and removed still gone lines, allow a family under 10 % in the light and standard lanes, and keep the strict rule in reviews (PM order, 2026-12-22).*
 
 - [x] **Track: Roll out trial side b: backups, install, smoke, cleanup** — completed 2026-12-22
   *Link: [./archive/measure_trial_side_b_rollout_20261221/](./archive/measure_trial_side_b_rollout_20261221/)*

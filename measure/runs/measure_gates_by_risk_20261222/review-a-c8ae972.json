@@ -1,0 +1,83 @@
+{
+  "schema_version": 1,
+  "status": "fail",
+  "summary": "The change implements the PM share rule and all three plan evidence claims reproduce, but five reproduced defects let wrong results through. F1 (Blocker): removed_lines parses a removed line whose content starts with '-- ' as a file header, so a family that deleted a whole product file comes out 0 of 0 and is allowed in lane full. F2 (Blocker): a base line another family added back still counts as removed for the remover, the same physical line counts twice, and a family at a true 10.0% share is allowed in lane standard. F3 (Major): a family that only renamed a file is credited with deletions it did not make. F4 (Major): commits without the track_id tag vanish from numerator and denominator, so a partially tagged family passes below its true share. F5 (Major): review and adversarial roles allow a claimed family with 0 lines, against rule 5 and the unchanged SKILL.md review sentence. Test claims verify: failing-first 10 failures, spec suite 28 of 28, dsh 20 of 0.",
+  "blocking_findings": [
+    "F1 [Blocker] review-a: skills/measure-orchestrator/scripts/measure_exclusions.py:369 (removed_lines) reads a removed line whose content starts with '-- ' as a '--- ' file header, so the section path is corrupted and Blamer.keys (check=False) returns empty for the wrong path, dropping every later removed line of that hunk. Rationale: a family that deletes a whole product file whose line 1 is a SQL comment comes out 0 of 0 and is allowed in lane full, where the rule requires 3 of 3 EXCLUDED. Repro: python3 measure/runs/measure_gates_by_risk_20261222/fixture_attacks.py case C1, or python3 skills/measure-orchestrator/scripts/measure_exclusions.py --repo /tmp/opencode/excl_fixtures/c1_sql_delete --track demo_track_20261220 --phase 'Phase 1' --for phase-acceptance --routes-config /tmp/opencode/excl_fixtures/routes.json --ledger /tmp/opencode/excl_fixtures/outcomes.sqlite --duels /tmp/opencode/excl_fixtures/none.sqlite --lane full; wrong output 'EXCLUDE: ' empty and 'deepseek: 0 of 0 lines (0.0%) ... allowed', correct output 'EXCLUDE: --not-family deepseek' and 'deepseek: 3 of 3 lines (100.0%) ... EXCLUDED'. Case C1b drops 4 of 4 deleted base lines the same way.",
+    "F2 [Blocker] review-a: skills/measure-orchestrator/scripts/measure_exclusions.py:499 counts a base line as 'removed still gone' whenever its blame identity is absent at HEAD, so a line another family added back counts as removed for the remover and the same physical line is added to the total twice (line 465 head_keys holds only blame identities, not content presence). Rationale: the inflated total shrinks other shares, so a family at a true 10.0% share passes the lane limit and can accept its own code; the remover is also excluded though it owns 0 lines at HEAD, against the plan outcome. Repro: python3 measure/runs/measure_gates_by_risk_20261222/fixture_attacks.py case C3 (direct run on /tmp/opencode/excl_fixtures/c3_inflation with --lane standard); wrong output 'kimi: 1 of 19 lines (5.3%) ... allowed', correct output 'kimi: 1 of 10 lines (10.0%) ... EXCLUDED'. Case C2 wrongly gives the remover 'deepseek: 1 of 2 lines (50.0%) ... EXCLUDED' although the line is present at HEAD."
+  ],
+  "nonblocking_findings": [
+    "F3 [Major] review-a: skills/measure-orchestrator/scripts/measure_exclusions.py:465 and :499 credit the family that only renamed a file with 'removed still gone' for the base lines it moved when a later commit deletes that file, because head_keys covers only files present at HEAD, and count the same base lines again for the deleting family. Rationale: the docstring says a moved line is neither added nor removed, the renamer owns 0 lines at HEAD yet is excluded, and the double count inflates the total for every other family's share. Repro: python3 measure/runs/measure_gates_by_risk_20261222/fixture_attacks.py case C5; wrong output 'kimi: 3 of 6 lines (50.0%) ... EXCLUDED' for the renamer plus 'glm: 3 of 6' for the same 3 physical lines, correct output 'kimi: 0 of 3 ... allowed' and 'glm: 3 of 3 (100.0%) ... EXCLUDED'.",
+    "F4 [Major] review-a: skills/measure-orchestrator/scripts/measure_exclusions.py:206 drops every commit of the range that lacks the track_id tag from both the numerator and the denominator, so a partially tagged track understates a family's share. Rationale: rule 1 counts all product lines of the diff, rule 3 counts unclaimed commits in the total, contracts.md Track scope assigns a commit with no id to the track, and the old script excluded such a family by claim. Repro: python3 measure/runs/measure_gates_by_risk_20261222/fixture_attacks.py case C9 with --lane standard; wrong output 'kimi: 1 of 11 lines (9.1%) ... allowed', correct output 'kimi: 10 of 20 lines (50.0%) ... EXCLUDED'.",
+    "F5 [Major] review-a: skills/measure-orchestrator/scripts/measure_exclusions.py:566-572 returns n > 0 for review-a, review-b, review-c and adversarial, so a family that wrote a product commit with 0 counted lines is allowed to review; rule 5 keeps today's claim-based strictness and SKILL.md still says a review never uses a family that wrote product code in the reviewed diff. Rationale: a review can run on the family that wrote the code when its lines were all replaced or moved, which weakens review independence. Repro: python3 measure/runs/measure_gates_by_risk_20261222/c14_review_strictness.py; wrong output for review-a 'EXCLUDE: --not-family minimax' with deepseek and kimi allowed, while main's script on the same fixture prints 'EXCLUDE: --not-family deepseek --not-family kimi --not-family minimax'."
+  ],
+  "evidence": [
+    "Provenance: git rev-parse HEAD => c8ae9727b9cf229e89ced8d7f8ece3c589ecd373 equals audited_head_sha; git merge-base main c8ae972 => 3879280b01d8cd2f093186d9237c79bf2adcfd7c equals 007cb94^ and is the range base; git status --porcelain is empty (only the result artifacts under measure/runs/ were written, they do not show).",
+    "Scope: git diff --stat main...c8ae972 => 7 files, 401 insertions, 23 deletions: measure_exclusions.py, test_exclusions.py, SKILL.md (one sentence), plan.md, metadata.json, index.md, tracks.md. The files match plan Tasks 1.1-1.3; no unrelated change.",
+    "Failing-first (plan Task 1.1 claim): python3 tests/spec_review_gate/test_exclusions.py against main's measure_exclusions.py in /tmp/opencode/failing_first => Ran 14 tests, FAILED (failures=10), exit 1. The 4 old tests pass, every new case fails.",
+    "Plan Task 1.2 claim: bash tests/spec_review_gate/run.sh through heavy-run => exit 0, 28 suites (PASS=28, FAIL=0). bash tests/dsh/run.sh through heavy-run => exit 0, summary: 20 passed, 0 failed.",
+    "Plan Task 1.3 claim: verbal --track ux_edit_inspector_20261122 --phase 'Phase 3' --for phase-acceptance --lane standard => 'deepseek: 725 of 795 lines (91.2%) ... EXCLUDED', plus 2 UNKNOWN commits (rule 3: printed, exclude nobody).",
+    "Plan Task 1.3 claim: advantage-forge --track riven_base_character_20261009 --phase 'Phase 4' --for phase-acceptance --lane standard => 'deepseek: 1 of 2117 lines (0.0%) ... allowed' and 'subq: 251 of 2117 lines (11.9%) ... EXCLUDED'.",
+    "Plan Task 1.3 claim: Workbooks --track book1_visual_rebuild_20261215 --phase 'Phase 2' --for phase-acceptance --lane full => 7 excluded families (claude, deepseek, hy, mimo, minimax, pickle, subq). The same run without --phase prints 8 (openai joins), so the claim reproduces with Phase 2; the plan line does not name the phase.",
+    "Git evidence for the only allowed family (forge deepseek): the Phase 4 range claims it only through run 14234 in jr-green-p4-remediation-f1-63a6a21f.log, commit 63a6a21f, a 1-line product change to packs/riven-lands/assets/knight.ts; the line '.paintWhere(iris, h.tint.iris!)' survives at HEAD 804e340a line 55; knight.ts does not exist at the phase base 103c3f8a, so 0 removed lines is correct; 1 of 2117 is under any limit.",
+    "verify_families.py over the three cards: no family absent from the output claims any product commit of the range from commit messages; every printed family resolves from message, plan-line or run-log records (Book 1 claude/deepseek/minimax/pickle from plan lines; forge claude/deepseek/openai/subq from plan and log records).",
+    "F1 direct repro: python3 skills/measure-orchestrator/scripts/measure_exclusions.py --repo /tmp/opencode/excl_fixtures/c1_sql_delete --track demo_track_20261220 --phase 'Phase 1' --for phase-acceptance --routes-config /tmp/opencode/excl_fixtures/routes.json --ledger /tmp/opencode/excl_fixtures/outcomes.sqlite --duels /tmp/opencode/excl_fixtures/none.sqlite --lane full => 'EXCLUDE: ' and 'deepseek: 0 of 0 lines (0.0%) ... allowed'.",
+    "F2 direct repro: the same command with --repo /tmp/opencode/excl_fixtures/c3_inflation --lane standard => 'kimi: 1 of 19 lines (5.3%) ... allowed' with phantom '9 removed still gone' for deepseek and glm although glm restored all 9 lines at HEAD.",
+    "F3 repro: fixture_attacks.py C5 => 'kimi: 3 of 6 lines (50.0%) ... EXCLUDED' for the pure renamer and 'glm: 3 of 6' for the same 3 base lines; fixture C4 shows a rename without a later delete is correctly 0 lines.",
+    "F4 repro: fixture_attacks.py C9 => 'kimi: 1 of 11 lines (9.1%) ... allowed' in lane standard while kimi owns 10 of 20 product lines of the range.",
+    "F5 repro: c14_review_strictness.py on the new script prints review-a 'EXCLUDE: --not-family minimax' and allows deepseek and kimi; main's script on the same fixture prints 'EXCLUDE: --not-family deepseek --not-family kimi --not-family minimax'.",
+    "Speed on large diffs: fixture C13 (40 product commits, 100 product files, about 5100 lines) 1.06 s; Workbooks whole track 7.8 s (9278 counted lines); verbal Phase 3 14.8 s; forge Phase 4 3.4 s.",
+    "A3 digit-only count: every count assertion in tests/spec_review_gate/test_exclusions.py uses labeled text ('N of M lines (P%)'); no bare-digit count.",
+    "A4 vacuous pass: the failing-first run shows all 10 new tests fail when the script is the old one, so no new check passes on a missing deliverable.",
+    "A5 false-claim text: plan Tasks 1.1, 1.2 and 1.3 claims match the command results above; no 'all checks pass' claim contradicts an exit code.",
+    "Correct behaviors verified by fixture: shares sum per family across commits (C6), exactly 10% excluded and 9.1% allowed (C11), UNKNOWN lines count in the total and exclude nobody (C12), merge commits in range do not crash (C7), binary add and delete count one line (C8), invalid or missing lane falls back to full and --lane overrides metadata (C10), pure rename is neutral (C4), renamed-then-deleted base lines are counted for the deleting family (C5 glm side).",
+    "Track has no spec.md and no test-strategy.md (light card, plan.md line 3); the audit read plan.md, metadata.json, SKILL.md and references/contracts.md."
+  ],
+  "commands": [
+    "git rev-parse HEAD; git merge-base main c8ae9727b9cf229e89ced8d7f8ece3c589ecd373; git status --porcelain",
+    "git diff --stat main...c8ae9727b9cf229e89ced8d7f8ece3c589ecd373",
+    "/home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c 'cd /tmp/opencode/failing_first && python3 tests/spec_review_gate/test_exclusions.py ...' => Ran 14 tests, FAILED (failures=10), FAILING_FIRST_EXIT=1",
+    "/home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c 'cd /home/daniebo/Desktop/measure-wt-gates && bash tests/spec_review_gate/run.sh ...' => 28 suites (PASS=28, FAIL=0), SPEC_EXIT=0",
+    "/home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c '... bash tests/dsh/run.sh ...' => summary: 20 passed, 0 failed, DSH_EXIT=0",
+    "python3 measure/runs/measure_gates_by_risk_20261222/fixture_attacks.py (through heavy-run) => cases C1-C13, five defect reproductions",
+    "python3 measure/runs/measure_gates_by_risk_20261222/c14_review_strictness.py (through heavy-run) => review-a/review-b/adversarial allow 0-line claimed families",
+    "python3 measure/runs/measure_gates_by_risk_20261222/verify_families.py => no absent family claims product commits on the three cards",
+    "python3 skills/measure-orchestrator/scripts/measure_exclusions.py --repo /home/daniebo/Desktop/Workbooks --track book1_visual_rebuild_20261215 --phase 'Phase 2' --for phase-acceptance --lane full => 7 excluded families",
+    "python3 skills/measure-orchestrator/scripts/measure_exclusions.py --repo /home/daniebo/Desktop/verbal --track ux_edit_inspector_20261122 --phase 'Phase 3' --for phase-acceptance --lane standard => deepseek 725 of 795 (91.2%) EXCLUDED",
+    "python3 skills/measure-orchestrator/scripts/measure_exclusions.py --repo /home/daniebo/Desktop/advantage-forge --track riven_base_character_20261009 --phase 'Phase 4' --for phase-acceptance --lane standard => deepseek 1 of 2117 (0.0%) allowed, subq 251 of 2117 (11.9%) EXCLUDED",
+    "git show 63a6a21f -- packs/riven-lands/assets/knight.ts; git show 804e340a:packs/riven-lands/assets/knight.ts (deepseek line survives at line 55); git show 103c3f8a:packs/riven-lands/assets/knight.ts (absent at phase base)",
+    "python3 /tmp/opencode/failing_first/skills/measure-orchestrator/scripts/measure_exclusions.py --repo /tmp/opencode/excl_fixtures/c14_review --for review-a => EXCLUDE: --not-family deepseek --not-family kimi --not-family minimax (old strictness)"
+  ],
+  "changed_files": [
+    "skills/measure-orchestrator/scripts/measure_exclusions.py",
+    "tests/spec_review_gate/test_exclusions.py",
+    "skills/measure-orchestrator/SKILL.md",
+    "measure/tracks.md",
+    "measure/tracks/measure_gates_by_risk_20261222/plan.md",
+    "measure/tracks/measure_gates_by_risk_20261222/metadata.json",
+    "measure/tracks/measure_gates_by_risk_20261222/index.md"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [
+    "skills/measure-orchestrator/SKILL.md Model Selection still says a review never uses a family that wrote product code in the reviewed diff, but measure_exclusions.py:566-572 allows a claimed family with 0 counted lines for review-a, review-b, review-c and adversarial (F5).",
+    "skills/measure-orchestrator/references/contracts.md Track scope assigns a commit with no track id to the track, but measure_exclusions.py:206 drops such commits from the share numerator and denominator (F4)."
+  ],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "retry_implementation",
+  "confidence": "high",
+  "role": "measure-review-a-correctness",
+  "track": "measure_gates_by_risk_20261222",
+  "phase": "Phase 1",
+  "baseline_sha": "3879280b01d8cd2f093186d9237c79bf2adcfd7c",
+  "phase_base_sha": "3879280b01d8cd2f093186d9237c79bf2adcfd7c",
+  "role_base_sha": "c8ae9727b9cf229e89ced8d7f8ece3c589ecd373",
+  "audited_head_sha": "c8ae9727b9cf229e89ced8d7f8ece3c589ecd373",
+  "route": "opencode-go/mimo-v2.6-flash",
+  "ratings": [
+    {"axis": "correctness", "score": 2, "evidence": "measure_exclusions.py:369 lets a family that deleted a whole file come out allowed in lane full (fixture C1), and :499 flips a true 10.0% family to allowed in lane standard (fixture C3); main cases such as C4, C6, C7, C8, C11 behave per the rule."},
+    {"axis": "test_meaning", "score": 3, "evidence": "Failing-first shows all 10 new tests fail on the old script and the suite pins lanes, boundaries and UNKNOWN counts, but no test covers the five reproduced defect cases (C1, C3, C5, C9, C14)."},
+    {"axis": "scope_discipline", "score": 5, "evidence": "git diff --stat main...c8ae972 lists exactly the 7 files the plan tasks name, with no unrelated change."},
+    {"axis": "evidence_quality", "score": 4, "evidence": "Every plan claim reproduces by command (failing-first 10 failures, 28 of 28 suites, 20 of 0 dsh, 91.2%, 0.0/11.9, 7 families), but Task 1.3 cites an unreadable build-session report and omits the phase for Book 1."}
+  ]
+}
