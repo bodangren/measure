@@ -277,21 +277,64 @@ class RoleGateHeavyRunTest(unittest.TestCase):
         self.assertNotIn("b.test.js", logged)
         self.assertNotIn("c.test.js", logged)
 
-    def test_exclude_applies_to_a_glob_selection(self) -> None:
-        """Case 9: a glob that selects the excluded file becomes the other files."""
-        self.write("tests/g_a.test.js", "pass\n")
-        self.write("tests/g_b.test.js", "pass\n")
-        script, log = self.make_wrapper("exclude_glob.sh")
-        out = self.assert_gate_pass(
-            green="echo tests/g_*.test.js",
-            runner=str(script),
-            excludes=["tests/g_b.test.js"],
+    def assert_exclude_refused(self, why: str, green: str, exclude: str = "tests/g_b.test.js") -> None:
+        for rel in ("tests/g_a.test.js", "tests/g_b.test.js", "tests/unit/c.test.js"):
+            self.write(rel, "pass\n")
+        script, log = self.make_wrapper("exclude_refused.sh")
+        out = self.assert_gate_fails(
+            f"--exclude {exclude} cannot be applied to GREEN_TEST_COMMAND: ",
+            green=green, runner=str(script), excludes=[exclude],
         )
-        self.assertIn("INFO: excluded tests/g_b.test.js", out)
-        logged = log.read_text(encoding="utf-8")
-        self.assertIn("tests/g_a.test.js", logged)
-        self.assertNotIn("tests/g_b.test.js", logged)
-        self.assertNotIn("g_*", logged)
+        self.assertIn(why, out)
+        self.assertFalse(log.exists(), "no part of a refused command runs")
+
+    def test_a_glob_or_folder_that_still_picks_up_the_file_is_refused(self) -> None:
+        """Case 9: the gate never expands a glob or a folder; it refuses the exclusion."""
+        for word in (
+            "tests/g_*.test.js", "'tests/*.js'", "tests/g_?.test.js", "tests/g_[ab].test.js", "tests/g_{a,b}.test.js",
+            "**/*.js", "t*", "tests", "tests/", "./tests/", ".", "./...", "--dir=tests", "--match=tests/*.js",
+            "tests/g_b.test.js::one", "./tests//g_b.test.js:12", "'jest tests/g_b.test.js'", "--file=tests/g_b.test.js",
+        ):
+            with self.subTest(word=word):
+                green = f"echo tests/g_a.test.js tests/g_b.test.js {word}"
+                if word.startswith(("tests/g_b.test.js::", "./tests//")):
+                    self.write("tests/g_a.test.js", "pass\n")
+                    script, log = self.make_wrapper("exclude_node.sh")
+                    self.assert_gate_pass(green=green, runner=str(script), excludes=["tests/g_b.test.js"])
+                    self.assertIn("-c echo tests/g_a.test.js\n", log.read_text(encoding="utf-8"))
+                    log.unlink()
+                else:
+                    self.assert_exclude_refused("would still pick up the file", green)
+
+    def test_two_overlapping_globs_are_refused(self) -> None:
+        self.assert_exclude_refused("would still pick up the file", "echo tests/g_*.test.js tests/*.test.js")
+
+    def test_a_folder_glob_that_holds_the_file_is_refused(self) -> None:
+        self.assert_exclude_refused("would still pick up the file", "echo **/unit tests/g_a.test.js", exclude="tests/unit/c.test.js")
+
+    def test_a_folder_is_no_exclusion(self) -> None:
+        """A file under an excluded folder would still run, so the gate takes files only."""
+        self.assert_exclude_refused("names a folder", "echo tests tests/g_a.test.js tests/unit/*.js", exclude="tests")
+
+    def test_exclude_keeps_every_other_word_as_written(self) -> None:
+        script, log = self.make_wrapper("exclude_words.sh")
+        words = "a.test.js '*.txt' 'say *.txt now' \"two  spaces\" x=''"
+        self.write("only.txt", "x\n")
+        self.assert_gate_pass(green=f"echo b.test.js {words}", runner=str(script), excludes=["b.test.js"])
+        self.assertIn(f"-c echo {words}\n", log.read_text(encoding="utf-8"))
+
+    def test_exclude_never_leaves_a_runner_with_no_test_file(self) -> None:
+        """A runner with no test file left runs everything, also the excluded file."""
+        for green in (
+            "./bin/tool a.test.js",
+            "echo --config vitest.config.ts a.test.js",
+            "echo --import ./setup.js --test a.test.js",
+            "echo -c pytest.ini a.test.js",
+        ):
+            with self.subTest(green=green):
+                script, log = self.make_wrapper("exclude_bare.sh")
+                self.assert_gate_fails("no test file is left", green=green, runner=str(script), excludes=["a.test.js"])
+                self.assertFalse(log.exists())
 
     def test_exclude_command_cannot_take_fails_closed(self) -> None:
         """Case 10: a command that names no matching test file fails instead of running it."""
@@ -318,7 +361,6 @@ class RoleGateHeavyRunTest(unittest.TestCase):
             'test -n "$HOME" a.test.js b.test.js',
             "true a.test.js b.test.js # && false",
             "! true a.test.js b.test.js",
-            "FOO='x y' true a.test.js b.test.js",
         ):
             with self.subTest(green=green):
                 self.assert_gate_fails(

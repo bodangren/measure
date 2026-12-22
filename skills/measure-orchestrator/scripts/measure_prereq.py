@@ -32,6 +32,9 @@ import subprocess
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # also with `python3 -I`
+from measure_interphase_checks import is_measure_record  # noqa: E402 - the one definition of a record path
+
 # A duel side b result file (the path of agents/measure-orchestrator.md, ROLE-duel-SHORTHEAD.json) is ignored.
 DUEL_SIDE_B_GLOB = "*-duel-*.json"
 
@@ -86,7 +89,12 @@ class RepoError(Exception):
 
 
 def git(repo: Path, *args: str) -> subprocess.CompletedProcess:
-    return subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True)
+    """Run git. A `-z` listing keeps each name as git has it."""
+    done = subprocess.run(["git", "-C", str(repo), *args], capture_output=True)
+    text = done.stdout.decode("utf-8")  # strict: a name that is not UTF-8 stops the check
+    if "-z" not in args:
+        text = text.replace("\r\n", "\n").replace("\r", "\n")
+    return subprocess.CompletedProcess(done.args, done.returncode, text, done.stderr.decode("utf-8", "replace"))
 
 
 def resolve(repo: Path, ref: str) -> str | None:
@@ -100,37 +108,34 @@ def is_ancestor(repo: Path, older: str, newer: str) -> bool:
     return git(repo, "merge-base", "--is-ancestor", older, newer).returncode == 0
 
 
-def later_paths(repo: Path, older: str, newer: str) -> set[str] | None:
-    """Every path a later commit names, and every path that differs; the log alone hides an edit inside a merge."""
-    log = git(repo, "log", "-z", "--format=", "--name-only", "--no-renames", f"{older}..{newer}")
-    diff = git(repo, "diff", "-z", "--name-only", "--no-renames", "--ignore-submodules=none", older, newer, "--")
-    if log.returncode != 0 or diff.returncode != 0:
-        return None
-    return {path.strip("\n") for path in f"{log.stdout}\0{diff.stdout}".split("\0") if path.strip("\n")}
-
-
-def scope_paths(repo: Path, track: str, base: str, head: str) -> set[str] | None:
-    """The paths of the track in base..head, as advantage-pr `track-scope` gives them; None with no answer."""
-    tool = os.environ.get("MEASURE_TRACK_SCOPE") or str(Path.home() / TRACK_SCOPE)
-    try:
-        proc = subprocess.run([tool, track, f"{base}..{head}"], cwd=str(repo), capture_output=True,
-                              text=True, errors="surrogateescape", timeout=600)
-    except (OSError, subprocess.TimeoutExpired):
-        return None
-    if proc.returncode != 0:
-        return None
-    return {line[len("PATH "):] for line in proc.stdout.split("\n") if line.startswith("PATH ")}
-
-
-def product_paths(repo: Path, track: str, older: str, newer: str, strict: bool = False) -> list[str] | None:
-    """The paths beyond tests and records that differ between two trees; None when git fails.
+def tree_paths(repo: Path, older: str, newer: str) -> list[str] | None:
+    """The paths that differ between two trees; None when git fails.
 
     A tree diff sees an edit made inside a merge, which `git log --name-only` hides.
     """
     proc = git(repo, "diff", "--name-only", "--no-renames", "--ignore-submodules=none", "-z", older, newer, "--")
     if proc.returncode != 0:
         return None
-    return sorted(path for path in proc.stdout.split("\0") if path and not allowed_path(path, track, strict))
+    return [path for path in proc.stdout.split("\0") if path]
+
+
+def scope_paths(repo: Path, track: str, base: str, head: str) -> set[str] | None:
+    """The paths of the track in base..head, as advantage-pr `track-scope` gives them; None with no answer."""
+    tool = os.environ.get("MEASURE_TRACK_SCOPE") or str(Path.home() / TRACK_SCOPE)
+    try:
+        proc = subprocess.run([tool, track, f"{base}..{head}"], cwd=str(repo), capture_output=True, timeout=600)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    if proc.returncode != 0:
+        return None
+    lines = proc.stdout.decode("utf-8", "surrogateescape").split("\n")
+    return {line[len("PATH "):] for line in lines if line.startswith("PATH ")}
+
+
+def product_paths(repo: Path, track: str, older: str, newer: str, strict: bool = False) -> list[str] | None:
+    """The paths beyond tests and measure/ that differ between two trees; None when git fails."""
+    changed = tree_paths(repo, older, newer)
+    return None if changed is None else sorted(path for path in changed if not allowed_path(path, track, strict))
 
 
 def sensitive_path(path: str) -> bool:
@@ -296,12 +301,10 @@ def audited_head(repo: Path, entry: dict) -> str | None:
     return resolve(repo, entry["payload"].get("audited_head_sha") or entry["payload"].get("audited_head"))
 
 
-def paths_outside_measure(repo: Path, older: str, newer: str) -> list[str] | None:
-    """The paths outside measure/ that differ between two trees, also tests; None when git fails."""
-    proc = git(repo, "diff", "--name-only", "--no-renames", "--ignore-submodules=none", "-z", older, newer, "--")
-    if proc.returncode != 0:
-        return None
-    return [path for path in proc.stdout.split("\0") if path and not path.startswith("measure/")]
+def paths_outside_records(repo: Path, older: str, newer: str) -> list[str] | None:
+    """The paths that differ between two trees and are no measure/ record, also tests; None when git fails."""
+    changed = tree_paths(repo, older, newer)
+    return None if changed is None else [path for path in changed if not is_measure_record(path)]
 
 
 def failed_states(repo: Path, track: str, upto: str, phase: list[dict]) -> int:
@@ -310,19 +313,28 @@ def failed_states(repo: Path, track: str, upto: str, phase: list[dict]) -> int:
     ordered = sorted((sha for sha in heads if sha and is_ancestor(repo, sha, upto)), key=lambda sha: -distance(repo, sha, upto))
     states: list[str] = []
     for sha in ordered:
-        if not states or paths_outside_measure(repo, states[-1], sha):
+        if not states or paths_outside_records(repo, states[-1], sha):
             states.append(sha)
     return len(states)
 
 
-def sensitive_after_pass(repo: Path, track: str, head: str, phase: list[dict]) -> bool:
-    """True when a product change after the latest Review B pass touches a sensitive path."""
-    passed = [audited_head(repo, e) for e in phase if e["role"] == "review-b" and audit_pass(e["payload"])[0]]
-    passed = [sha for sha in passed if sha and is_ancestor(repo, sha, head)]
-    if not passed:
-        return False
-    changed = product_paths(repo, track, min(passed, key=lambda sha: distance(repo, sha, head)), head)
-    return changed is None or any(sensitive_path(path) for path in changed)
+def sensitive_after_result(repo: Path, track: str, head: str, phase: list[dict]) -> bool:
+    """True when a sensitive path changed after a head that a result of the phase audited.
+
+    A failed result with no audited head counts as such a change: nothing shows what its fix changed.
+    """
+    for entry in phase:
+        if entry["role"] not in (*ROLES, "phase-acceptance"):
+            continue
+        sha = audited_head(repo, entry)
+        if sha is None:
+            if failed_result(entry):
+                return True
+            continue
+        changed = product_paths(repo, track, sha, head)
+        if changed is None or any(sensitive_path(path) for path in changed):
+            return True
+    return False
 
 
 def apply_carried(repo: Path, track: str, token: str, head: str, plan_text: str, results: list[dict]) -> tuple[list[dict], list[tuple[str, str]]]:
@@ -349,7 +361,7 @@ def apply_carried(repo: Path, track: str, token: str, head: str, plan_text: str,
         named = resolve(repo, named)
         failed = [] if named is None or not is_ancestor(repo, named, head) else [
             e for e in phase
-            if e["role"] == role and failed_result(e) and audited_head(repo, e) and paths_outside_measure(repo, audited_head(repo, e), named) == []
+            if e["role"] == role and failed_result(e) and audited_head(repo, e) and paths_outside_records(repo, audited_head(repo, e), named) == []
         ]
         why = fix = None
         if card == track or not re.search(rf"(tracks|archive)/{re.escape(card)}/", listed):
@@ -468,7 +480,14 @@ def check_final(repo: Path, track: str, head: str, plan_text: str, results: list
             info["fix"] = f"run Phase acceptance for {heading} on HEAD"
             checks.append(info)
             continue
-        later = later_paths(repo, audited, head)
+        later = tree_paths(repo, audited, head)
+        broken = [p for p in later or () if "\n" in p or "\r" in p]
+        if broken:
+            # `track-scope` gives the track paths as lines, so such a name cannot be compared.
+            info["problem"] = f"phase-acceptance: {chosen['file']}: a later path name holds a line break: {broken[0]!r}"
+            info["fix"] = f"rename the file, then run Phase acceptance for {heading} on HEAD"
+            checks.append(info)
+            continue
         track_paths = scope_paths(repo, track, base, audited) if is_ancestor(repo, base, audited) else None
         if later is None or track_paths is None:
             why = f"no track base: {short(base)} is not an ancestor of {short(audited)}" if not is_ancestor(repo, base, audited) else "track-scope gave no answer" if track_paths is None else "git cannot list the later changes"
@@ -536,7 +555,7 @@ def run(args: argparse.Namespace) -> tuple[dict, bool]:
             if (args.require and role in args.require) or role in failed_roles:
                 required = True
             if role == "review-b" and not required:
-                required = args.sensitive_fix or sensitive_after_pass(repo, args.track, head, phase_results(results, args.track, token))
+                required = args.sensitive_fix or sensitive_after_result(repo, args.track, head, phase_results(results, args.track, token))
             if not required:
                 checks.append({"role": role, "ok": True, "skipped": "not applicable by test-strategy.md or not required"})
                 continue
@@ -599,7 +618,8 @@ def main() -> int:
         print(f"PREREQ PASS carried: {moved}" if moved else "PREREQ PASS")
         return 0
     detail = " | ".join(f"{p['item']}. Fix: {p['fix']}" for p in report["problems"])
-    print(f"PREREQ FAIL: {detail}")
+    # A path name can hold a line break; the reader takes the verdict from the last line.
+    print("PREREQ FAIL: " + detail.replace("\r", "\\r").replace("\n", "\\n"))
     return 1
 
 

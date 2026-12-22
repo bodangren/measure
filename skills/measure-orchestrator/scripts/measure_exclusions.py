@@ -64,11 +64,13 @@ class DiffError(ScriptError):
 
 
 def git(repo, *args, check=True):
-    done = subprocess.run(["git", "-C", str(repo), *args], capture_output=True,
-                          text=True)
+    done = subprocess.run(["git", "-C", str(repo), *args], capture_output=True)
     if check and done.returncode != 0:
-        raise ScriptError(f"git {' '.join(args)}: {done.stderr.strip()}")
-    return done.stdout
+        raise ScriptError(f"git {' '.join(args)}: {done.stderr.decode('utf-8', 'replace').strip()}")
+    text = done.stdout.decode("utf-8")
+    if "-z" not in args:  # a -z listing keeps each name as git has it
+        text = text.replace("\r\n", "\n").replace("\r", "\n")
+    return text
 
 
 def git_bytes(repo, *args):
