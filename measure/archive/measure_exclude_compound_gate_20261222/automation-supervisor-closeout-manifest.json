@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "role": "closeout",
+  "status": "pass",
+  "track_id": "measure_exclude_compound_gate_20261222",
+  "track_title": "--exclude keeps the shell operators of a gate command",
+  "lane": "light",
+  "commits": [
+    "104c979"
+  ],
+  "closeout_note": "Light card: no spec, no review, no gates."
+}

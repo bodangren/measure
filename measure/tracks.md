@@ -4,10 +4,6 @@ This file tracks all major tracks for the Measure project.
 
 ## Active Tracks
 
-- [~] **Track: --exclude keeps the shell operators of a gate command** — *created 2026-12-22*
-  *Link: [./tracks/measure_exclude_compound_gate_20261222/](./tracks/measure_exclude_compound_gate_20261222/)*
-  *`--exclude` on a gate command with `&&` changes what runs, so a false pass is possible.*
-
 - [ ] **Track: Follow-ups of the gate review** — *created 2026-12-22*
   *Link: [./tracks/measure_gate_review_followups_20261222/](./tracks/measure_gate_review_followups_20261222/)*
   *Smaller findings of the gate review and one gap in the prerequisite check (PM item, 2026-12-22).*
@@ -645,3 +641,7 @@ Cancelled on 2026-10-05. Each `metadata.json` has the reason in `cancel_reason`.
 - [x] **Track: Repair the gate review findings** — completed 2026-12-22
   *Link: [./archive/measure_gate_review_repairs_20261222/](./archive/measure_gate_review_repairs_20261222/)*
   *The gate run cuts give no pass that the work did not earn (review findings F1 to F8, PM item 2026-12-22).*
+
+- [x] **Track: --exclude keeps the shell operators of a gate command** — completed 2026-12-22
+  *Link: [./archive/measure_exclude_compound_gate_20261222/](./archive/measure_exclude_compound_gate_20261222/)*
+  *`--exclude` on a gate command with `&&` changes what runs, so a false pass is possible.*
