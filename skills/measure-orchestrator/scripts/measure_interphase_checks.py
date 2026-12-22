@@ -1294,6 +1294,8 @@ def card_base(repo: Path, track: str) -> str | None:
     if not points:
         return None
     plan = measure_dir(repo) / "tracks" / track / "plan.md"
+    if not plan.is_file():
+        plan = measure_dir(repo) / "archive" / track / "plan.md"
     if plan.is_file():
         points.extend(re.findall(r"\[phase_base_sha:\s*([0-9a-fA-F]{7,40})\]", plan.read_text(encoding="utf-8", errors="ignore")))
     base = git(repo, "merge-base", "--octopus", *dict.fromkeys(points))
@@ -1488,6 +1490,34 @@ def cmd_closeout(args: argparse.Namespace) -> int:
             print(f"FAIL: {item}")
         return 1
     print("PASS: closeout checks passed")
+    return 0
+
+
+def lanes_module():
+    """measure_lanes, the one copy of the lane rules. It imports this module, so the import is late."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import measure_lanes
+
+    return measure_lanes
+
+
+def cmd_lane(args: argparse.Namespace) -> int:
+    lanes = lanes_module()
+    answer = lanes.assess(repo_root(args.repo), args.track, phase=args.phase, requested=args.lane or None)
+    if args.json:
+        print(json.dumps(answer, indent=2, sort_keys=True))
+    else:
+        print("\n".join(lanes.report_lines(answer)))
+    return 0
+
+
+def cmd_lane_sample(args: argparse.Namespace) -> int:
+    lanes = lanes_module()
+    key = lanes.card_key(repo_root(args.repo), args.track)
+    if not lanes.record_finding(key, args.found, args.serious == "yes"):
+        print(f"FAIL: the lane state file holds no card {key}; run `lane` for the track first")
+        return 1
+    print("PASS: finding recorded")
     return 0
 
 
@@ -1702,6 +1732,21 @@ def build_parser() -> argparse.ArgumentParser:
     card.add_argument("--repo", default="")
     card.add_argument("--track", required=True)
     card.set_defaults(func=cmd_card_type)
+
+    lane = sub.add_parser("lane", help="say the lane of a card, its reviews, and its acceptances")
+    lane.add_argument("--repo", default="")
+    lane.add_argument("--track", required=True)
+    lane.add_argument("--phase", default="")
+    lane.add_argument("--lane", default="", help="raise the lane; a lower value is ignored")
+    lane.add_argument("--json", action="store_true")
+    lane.set_defaults(func=cmd_lane)
+
+    sample = sub.add_parser("lane-sample", help="record what the full set of a sampled card found that its lane missed")
+    sample.add_argument("--repo", default="")
+    sample.add_argument("--track", required=True)
+    sample.add_argument("--found", required=True)
+    sample.add_argument("--serious", required=True, choices=("yes", "no"))
+    sample.set_defaults(func=cmd_lane_sample)
 
     tests = sub.add_parser("project-tests", help="run PROJECT_TESTS or reuse a pass on the same code")
     tests.add_argument("--repo", default="")
