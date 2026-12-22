@@ -62,11 +62,12 @@ rule() {
 }
 rule 'the count is per phase' 'The count is per phase.'
 rule 'a failed fix round is defined' 'A failed fix round is a fix commit, also of tests only, whose re-review or phase acceptance has a blocking finding.'
-rule 'one redesign round after two failed fix rounds' 'After two failed fix rounds: one `measure-strategy` redesign step, one Red, one Green, and one re-review by the roles that failed. No further fix round follows.'
-rule 'open findings become cards' 'also an unmet acceptance criterion.'
-rule 'the carried line' '`- Carried <role> at <head>: <card> (no access or data fault)`'
-rule 'an access or data fault holds the phase' 'An open access fault or data fault holds the phase until it is fixed.'
-rule 'ordinary wrong output is no fault' 'Ordinary wrong output is neither.'
+rule 'round 2 reads the fixes' 'Round 2 is the re-review of the fixes.'
+rule 'open findings become cards after round 2' 'After round 2, each open point that does not lose data, open access, or break a user'\''s step becomes a follow-up card'
+rule 'an unmet criterion becomes a card too' 'also an unmet acceptance criterion.'
+rule 'the carried line' '`- Carried <role> at <head>: <card> (no access, data, or user-step fault)`'
+rule 'an access, data, or user-step fault holds the phase' 'An open access fault, data fault, or user-step fault holds the phase until it is fixed.'
+rule 'other wrong output is no fault' 'Other wrong output is none of these.'
 rule 'disputes still go to the user' 'A kept CONTEST item and an ESCALATE item still go to the user.'
 
 holds 'SKILL.md points to the round limit' "$SKILL" 'Apply the Round limit in `references/contracts.md`.'
@@ -75,7 +76,7 @@ for f in "$CONTRACTS" "$SKILL" "$REVIEW_A" "$REVIEW_B" "$REVIEW_C" "$ADVERSARIAL
   lacks "no count per component: ${f#"$ROOT"/}" "$f" 'for one component'
 done
 for f in "$PHASE_ACC" "$FINAL_ACC"; do
-  holds "carried findings do not fail: ${f#"$ROOT"/}" "$f" 'moves to a card does not fail acceptance, also an unmet criterion, unless it is an access or data fault.'
+  holds "carried findings do not fail: ${f#"$ROOT"/}" "$f" 'moves to a card does not fail acceptance, also an unmet criterion, unless it is an access, data, or user-step fault.'
 done
 
 echo ""

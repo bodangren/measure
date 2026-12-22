@@ -322,12 +322,7 @@ The orchestrator or a track applies it; this role only reads and reports.
 
 ## When to run
 
-- **Weekly** (recommended cadence — catches regressions before they compound).
-- **On every new `tests/*.sh` file** (the new test should be tested for vacuous-pass and
-  over-broad-filter patterns before commit).
-- **On every `measure/tracks.md` change** (registry overstatement detector fires here).
-- **Before any `measure-closeout` run** (the closeout should not archive a track if the
-  audit is failing).
+Weekly (recommended), on each new `tests/*.sh` file, on each `measure/tracks.md` change, and before a `measure-closeout` run.
 
 Write the block exactly. It opens with the whole line `MEASURE_AGENT_RESULT`, holds one line per field of the Agent Result Block template (`@HOME@/.config/opencode/agents/measure-agent-result-block.md`; read it there, never search the disk for it), and closes with the whole line `END_MEASURE_AGENT_RESULT`.
 

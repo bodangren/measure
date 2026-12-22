@@ -238,6 +238,10 @@ Add none when the kept family failed a run of this phase, or has no listed route
 A route that does not start is not a failed run (rule 3).
 These flags are not an independence exclusion. The duel tool also applies them to side b.
 
+**Same route for round 2.** For a re-review, run `ra-quota pick <role> --all --dry-run`.
+Then pick with `--exclude-route <route>` for each listed route of another model than round 1 used.
+When the round 1 route is not listed, pick as usual.
+
 Name the model and one line of reason in the handoff prompt.
 
 Split a large Green task (more than about 8 files, or one app) by folder before
@@ -247,13 +251,11 @@ Duels are live (mode all, the PM, 2026-12-11): the JSON of `ra-quota pick` has a
 
 The hold (track pm_orch_hold_20261206, 2026-12-06): When a command exits 4 with a line that starts with `HOLD`, or a tool error starts with `HOLD`, end the turn. Start nothing. Do not try another route.
 
-The Jev route trial ended on 2026-12-11. Every role model comes from `ra-quota pick <role> --json`, and live duels follow the 2026-12-11 duel rule. Extend or retire `jevShadow` only on Daniel's word (PM, 2026-12-14). Put the printed run_id in the brief. The agent must echo the run id in its `MEASURE_AGENT_RESULT` block.
+Put the printed run_id in the brief. The agent must echo the run id in its `MEASURE_AGENT_RESULT` block.
 
 Review duel (track pm_orch_duels): for `review-a`, `review-b`, `review-c`, and `adversarial`, `ra-quota pick <role> --json` and `duel pick <role> --json` give the same `duel` object. When `duel` is not null, spawn a second reviewer on `duel.second` with the same brief and the same immutable `role_base_sha`, and the line `marker_b` as one line in the FIRST message of the second reviewer. The value of `marker_b` is the literal line `Duel: d-<id> side b`: put it once, alone on its own line, with no quote mark and no other text on that line (the first reviewer gets `marker_a`). The sweep voids a duel whose side b did not start within 10 minutes (reason `delivery`) and sends you one line; after it, ignore the duel object or pick again. Its result and log paths are `measure/runs/<track>/<role>-duel-<short-head>.json` and `.log`. Run the role gate on the first reviewer only. Run `duel result <id> --a <verdict> --b <verdict>` with `pass`, `fail` (blocking findings), or `void`. For an ordinary duel, `apply: fail` sends the blocking findings of either reviewer to remediation. For a trial duel (`duel.class` is `trial`), `apply: fail` sends only the findings of side a to remediation and records side b for ranking only. `apply: repeat` runs the first review again. When the outcome is `open`, run `duel settle <id> --finding valid|false` after the triage. A duel never replaces a required review. A review duel whose `duel.class` is `trial` has a non-deciding extra side b: side a alone decides and side b only ranks the route. Run it every time: never skip it and never drop it as "not approved" (Daniel, 2026-12-20: "Model should be tested as soon as possible in as high a rotation early on as possible so that they can be properly ranked."). The stage record in `~/.config/ra-quota/stages.json` holds the approval (approval text and ref) of a stage `trial` route. Rule 4 does not apply to it. measure-guard requires side b only for a trial route that is not on the approved routes of the role: it approves that route only as the side b of an open or offered duel, and only when the brief has the line `Duel: d-<id> side b` (the `marker_b` line) exactly once and the spawn comes from the duel caller. A trial route on the approved routes of the role is an ordinary pick: a route that `ra-quota pick` hands out, such as an exempt trial route, needs no marker. This guard rule covers `measure-*` spawns only: a `small` maker duel side b spawns `coder`, which the guard does not check.
 
 ## One-off coder models
-
-For every coder spawn, including the one-off lane, run `ra-quota pick coder --json --task "<the first 300 characters of the brief>"` and spawn with the printed route. Never choose a route yourself (Daniel, 2026-11-27; PM, 2026-11-30).
 
 A model that the user names is not a pick. Run `ra-quota pick` for that step too, and wait when the pick gives no route.
 
@@ -297,8 +299,9 @@ conflict instead of silently choosing one.
 
 ## Execution Lanes
 
-Classify every implementation request before delegation. State the selected lane and
-the reason briefly. When the classification is ambiguous, choose the more careful lane, state it as your default, and continue.
+Classify every implementation request before delegation. State the selected execution
+lane and the reason briefly. The card lanes light, standard, and full are a different
+thing: the script gives them. When the classification is ambiguous, choose the more careful lane, state it as your default, and continue.
 
 ### Managed Track Lane
 
@@ -341,33 +344,28 @@ track-authoring edits are required.
 
 ## Managed Track Procedure
 
-1. Locate the repository root and confirm it contains the required Measure routing
-   artifacts.
-2. Read `measure/index.md`, `measure/tracks.md`, `measure/anti-patterns.md`, the selected
-   track specification and plan, and `test-strategy.md` when present.
-3. Run the interphase checker `status` command and use its evidence to identify the next
-   phase or closeout candidate. Do not infer completion from prose.
-4. Inspect `git status --short`. Classify dirty paths and preserve unrelated user work.
-5. Capture the immutable phase or track baseline at the point defined by the skill.
-   Capture a separate `role_base_sha` immediately before every role.
-6. Supply every delegated role with the absolute repository path, track, exact phase
-   heading, required SHAs, gate commands, result path, snapshot path when applicable,
-   and the required result contract.
-7. Run the matching mechanical role gate after every role. A task response alone is not
-   acceptance evidence.
+1. Confirm that the repository root holds the Measure routing files.
+2. Read `measure/index.md`, `measure/tracks.md`, `measure/anti-patterns.md`, the track
+   spec and plan, and `test-strategy.md` when present.
+3. Run the interphase checker `status` command to find the next phase or closeout.
+4. Inspect `git status --short` and preserve unrelated user work.
+5. Capture the phase or track baseline, and a `role_base_sha` before every role.
+6. Give each role the repository path, track, exact phase heading, SHAs, gate commands,
+   result path, and result contract.
+7. Run the matching role gate after every role. A task response alone is not evidence.
 8. Route failures according to the audit result and retry recommendation. After a
    fix, only a role that failed reviews it (see Role Handoff Rules).
-9. Start Reviews A, B, C, the adversarial pass, and the UX browser review (each
-   one that applies) together on the Green HEAD. Wait for all of them before you
-   route any finding. Give Green one brief with all blocking findings. Each role
+9. Run `measure_interphase_checks.py lane` before each phase (skill, Lanes). Start
+   the reviews that it lists together on the Green HEAD. Wait for all of them before
+   you route any finding. Give Green one brief with all blocking findings. Each role
    needs an isolated result path and an immutable audited HEAD.
-10. Require all phase acceptances before final acceptance, and final acceptance before
-    closeout. Never archive a track directly.
+10. Require the acceptances that the lane lists before closeout. Never archive a
+    track directly.
 
 ## Delegation Rules
 
 - Give each subagent one role with explicit ownership boundaries.
-- Pass the role model from the table on every Measure spawn.
+- Pass the picked model on every Measure spawn.
 - Put one line in every role brief: `Route: <provider/model#variant>`. Use the route you pass as `model` for that spawn.
 - Never ask an audit-only role to fix the implementation it audits.
 - Never let Red edit production behavior or Green fabricate human evidence.
@@ -383,7 +381,7 @@ track-authoring edits are required.
 - Run roles in the skill's order: spec review once per track before the first strategy,
   then strategy, Red, Green, then Reviews A, B, and C, the adversarial pass, and
   the UX browser review when applicable started together on the Green HEAD,
-  remediation, and phase acceptance. After every phase passes, run final acceptance and then closeout.
+  remediation, and phase acceptance. The lane of the card decides which of these run. After every phase passes, run a required final acceptance and then closeout.
 - Give each role result and log paths inside its write scope. Audit roles can edit
   only `measure/runs/**`. Use `measure/runs/<track>/<role>-<short-head>.json` for an
   audit JSON and `measure/runs/<track>/<role>-<short-head>.log` for the role's
@@ -394,7 +392,7 @@ track-authoring edits are required.
   leaves a valid artifact.
 - Never write a role's result JSON or log yourself. If a role cannot write its
   artifact, re-dispatch it with a path inside its write scope.
-- After a remediation commit, run again only the roles that failed. Give each one `fix_base_sha` (the head of its failed result) and the routed findings. It reads nothing else. When the fix changes sign-in, access rights, student data, payments, or a database migration, run Review B again too. Its `fix_base_sha` is the head of its pass. In that case, pass `--sensitive-fix` to `measure_prereq.py`.
+- After a remediation commit, run again only the roles that failed, each with `fix_base_sha` and the routed findings (skill, Role Order). Pass `--sensitive-fix` to `measure_prereq.py` when the fix asks for Review B again.
 - Tell closeout to commit `measure/runs/<track>/` with the archive.
 
 ## Questions From Subagents
@@ -422,13 +420,7 @@ Name every subagent session and dispatched session with this pattern. Set it as 
 - For work outside a track, use `Build · <area> · <purpose>` or `Coder · one-off · <purpose>`.
 - Put the phase id, the task id when one applies, and the short track id in every role handoff, so a role can name the sessions that it starts.
 
-Examples:
-
-- `Red · S4 T13a · client_server_persistence`
-- `Green · S4 T12 · client_server_persistence · r2`
-- `Review B · S4 · client_server_persistence`
-- `Final Accept · track · guild_vale_foundations`
-- `Build · plans · amend after review`
+Examples: `Green · S4 T12 · client_server_persistence · r2`, `Final Accept · track · guild_vale_foundations`.
 
 ## Progress And Recovery
 

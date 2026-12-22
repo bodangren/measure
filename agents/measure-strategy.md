@@ -38,7 +38,7 @@ Write a concise test strategy with:
 - intentionally-red aggregate-suite handling
 - notes distinguishing artifact/documentation tests from live behavior tests
 - a risk classification for each phase (`low`, `medium`, `high`, or `critical`)
-- explicit applicability for security review, UX/API review, adversarial testing, and browser review
+- explicit applicability for security review, UX/API review, adversarial testing, and browser review (these marks count in lane full only)
 - the exact point after the strategy commit where the orchestrator must capture the immutable `phase_base_sha`; do not embed a SHA that predates the committed strategy
 - **anti-pattern coverage**: per phase, list which A-class anti-patterns from
   `measure/anti-patterns.md` the phase's tests must defend against, and what the
