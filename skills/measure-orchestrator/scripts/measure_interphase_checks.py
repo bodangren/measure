@@ -909,6 +909,10 @@ def resolve_runner(explicit: str = "") -> str:
 
 
 SHELL_OPERATORS = {"&&", "||", ";", "|", "&", "!", "(", ")", "{", "}"}
+# An operator, a redirection, a substitution, a variable, a comment, a backslash, a second line, or a
+# quoted assignment. An exclusion rebuilds the command from its words, so it must not touch such a
+# command, also when the character is inside quotes.
+SHELL_SYNTAX_RE = re.compile(r"[;&|<>()$`#\\\n\r]|(^|\s)(!(\s|$)|[A-Za-z_]\w*=[\"'])")
 
 
 def normalize_exclude(repo: Path, raw: str) -> str | None:
@@ -958,6 +962,10 @@ def apply_exclusions(command: str, excludes: list[str], repo: Path) -> tuple[str
     cannot apply. The caller fails closed on those instead of running the file.
     """
     pending = [raw for raw in excludes if raw.strip()]
+    if not pending:
+        return command, []
+    if SHELL_SYNTAX_RE.search(command):
+        return command, pending
     normalized = [(raw, normalize_exclude(repo, raw)) for raw in pending]
     invalid = sorted({raw for raw, cleaned in normalized if cleaned is None})
     if invalid:
@@ -1000,7 +1008,9 @@ def apply_exclusions(command: str, excludes: list[str], repo: Path) -> tuple[str
     if wanted and not has_file_operand(tokens):
         # A bare test runner would run everything, so fail closed too.
         return command, list(wanted)
-    return shlex.join(tokens), []
+    # A word of the command stays as written: quoting it would stop a glob or a "~".
+    written = set(command.split())
+    return " ".join(token if token in written else shlex.quote(token) for token in tokens), []
 
 
 def gate_env() -> dict[str, str]:
@@ -1022,12 +1032,14 @@ def gate_command(repo: Path, label: str, command: str, *, expect_failure: bool =
     if not command:
         return [f"{label} is required but unset"] if required else []
     if excludes:
-        command, unappliable = apply_exclusions(command, list(excludes), repo)
+        changed, unappliable = apply_exclusions(command, list(excludes), repo)
         if unappliable:
+            why = "the command has shell syntax, so the gate cannot change it" if SHELL_SYNTAX_RE.search(command) else "command names no matching test file"
             return [
-                f"--exclude {item} cannot be applied to {label}: command names no matching test file"
+                f"--exclude {item} cannot be applied to {label}: {why}"
                 for item in unappliable
             ]
+        command = changed
     timeout = int(os.environ.get("PROJECT_GATE_TIMEOUT_SECONDS", os.environ.get("ROLE_TIMEOUT_SECONDS", "3600")))
     if runner:
         # The wrapper takes the gate shell string with -c and returns the command exit code.
