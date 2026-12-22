@@ -18,7 +18,7 @@ Source: review run 15124 of `2a13520` (`measure/runs/measure_gate_run_cuts_20261
   - Evidence: test_an_executable_file_is_never_an_asset, test_a_removed_executable_file_is_a_code_change. The test failed before the change and passes after it.
 - [x] F6: `.rst` and `.adoc` files are documents. `bf515b0`
   - Evidence: test_rst_and_adoc_files_are_documents. The test failed before the change and passes after it.
-- [x] F7: `track-scope` of advantage-pr reads the `Paths` line from the plan at the head of the range. `7013f1412`
+- [x] F7: `track-scope` of advantage-pr reads the `Paths` line from the plan at the head of the range. `bf515b0`
   - Evidence: test_the_paths_line_comes_from_the_plan_at_the_head_of_the_range (advantage-pr). The test failed before the change and passes after it.
 - [x] F8: The final-acceptance prerequisite check uses the scope of `track-scope`, fails with no track base, and sees an edit inside a merge. `bf515b0`
   - Evidence: test_final_acceptance_uses_the_paths_of_track_scope, test_final_acceptance_with_no_track_base_fails, test_final_acceptance_sees_an_edit_inside_a_merge. The test failed before the change and passes after it.
