@@ -307,6 +307,28 @@ class RoleGateHeavyRunTest(unittest.TestCase):
         self.assertFalse(marker.exists(), "the gate command must not run when the exclude cannot apply")
         self.assertFalse(log.exists(), "the wrapper must not run when the exclude cannot apply")
 
+    def test_exclude_never_changes_a_command_with_shell_syntax(self) -> None:
+        """Case 11: with && or other shell syntax the gate refuses; else the command runs as written."""
+        script, log = self.make_wrapper("exclude_shell.sh")
+        for green in (
+            "true a.test.js b.test.js && false",
+            "true a.test.js b.test.js; false",
+            "false a.test.js b.test.js || false",
+            "true a.test.js b.test.js | false",
+            'test -n "$HOME" a.test.js b.test.js',
+            "true a.test.js b.test.js # && false",
+            "! true a.test.js b.test.js",
+            "FOO='x y' true a.test.js b.test.js",
+        ):
+            with self.subTest(green=green):
+                self.assert_gate_fails(
+                    "--exclude a.test.js cannot be applied to GREEN_TEST_COMMAND: the command has shell syntax",
+                    green=green, runner=str(script), excludes=["a.test.js"],
+                )
+        self.assertFalse(log.exists(), "no part of a refused command runs")
+        self.assert_gate_pass(green="true a.test.js b.test.js other/*.js 'c d'", runner=str(script), excludes=["a.test.js"])
+        self.assertIn("-c true b.test.js other/*.js 'c d'", log.read_text(encoding="utf-8"))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -200,7 +200,7 @@ Run each gate test command through a heavy-run wrapper when one is set. The wrap
 
 `PROJECT_TESTS` reuses a pass of the same command and runner when only `measure/` records changed since, the tree is clean outside them, and git hides no file there. A record is a file in `runs/`, `tracks/`, or `archive/`, or a document. Outside a role gate, use `measure_interphase_checks.py project-tests --repo .`.
 
-Leave test files out with `--exclude <file>`, once per file. The gate removes the file where the command lists it, or where a glob selects it. A command that names no matching test file fails instead of running the file. Each excluded file prints one `INFO: excluded <file>` line.
+Leave test files out with `--exclude <file>`, once per file. The gate removes the file where the command lists it, or where a glob selects it. A command that names no matching test file fails instead of running the file. A command with shell syntax (`&&`, `;`, a pipe, a redirection, a variable, a comment) also fails: the gate changes only a plain command. Each excluded file prints one `INFO: excluded <file>` line.
 
 ## Prerequisite Check
 
