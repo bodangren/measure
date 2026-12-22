@@ -165,7 +165,7 @@ After round 2, each open point that does not lose data, open access, or break a 
 
 `- Carried <role> at <head>: <card> (no access, data, or user-step fault)`
 
-`measure_prereq.py` checks each line and prints it with `PREREQ PASS`. After a carried phase acceptance, run phase acceptance again.
+`measure_prereq.py` checks each line and prints it with `PREREQ PASS`. Lines from before lanes, `(no access or data fault)`, still pass. After a carried phase acceptance, run phase acceptance again.
 
 An open access fault, data fault, or user-step fault holds the phase until it is fixed. Access fault: a person or program can read or change what they must not. Data fault: stored data is lost, wrongly changed, or exposed. User-step fault: a user cannot complete a step that the card serves. Other wrong output is none of these. The orchestrator decides; nothing goes to the user or the PM for this rule. A kept CONTEST item and an ESCALATE item still go to the user.
 

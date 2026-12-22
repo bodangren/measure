@@ -64,4 +64,3 @@ root's mode override to `strict`, reload with a **semantic** change (a comment
 marker is not enough — the loader ignores it), then prompt a source edit with no
 Red phase: the reply carries the strict deny. A subagent of another session
 still cannot do this, because its guard root stays that parent session's root.
-
