@@ -1,0 +1,3 @@
+Step 2: The round limit counts for the phase, not for each component.
+
+After two failed fix rounds: one redesign step, then the rest becomes follow-up cards; only an open access or data fault may hold the phase longer. Changed agents/measure-adversarial-testing.md, agents/measure-final-acceptance.md, agents/measure-phase-acceptance.md, review role files, SKILL.md, references/contracts.md, scripts/measure_prereq.py and specs; tests test_prereq.py (new tests failed before, 30 of 30 pass after) and test_s5_late_finding_stop.sh. The stale test test_s5b_standalone.sh failed CI run 51041352016; c112791 fixed it; CI run 51042404633 passed. Why: PM order 2026-12-22 - fewer repeated gate runs.
