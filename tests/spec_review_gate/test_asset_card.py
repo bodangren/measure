@@ -155,6 +155,33 @@ class AssetCardTest(unittest.TestCase):
         self.commit(f"remove (track_id: {TRACK})")
         self.assert_code_card("scripts/release.txt")
 
+    def test_an_executable_mode_at_any_commit_of_the_range_is_code(self) -> None:
+        self.card("art/hero.png")
+        self.write("scripts/release.txt", "#!/bin/sh\n")
+        (self.repo / "scripts/release.txt").chmod(0o755)
+        self.commit(f"add (track_id: {TRACK})")
+        (self.repo / "scripts/release.txt").chmod(0o644)
+        self.commit(f"call it with sh (track_id: {TRACK})")
+        self.assert_code_card("scripts/release.txt")
+
+    def test_an_executable_mode_on_a_merged_branch_is_code(self) -> None:
+        self.card("art/hero.png")
+        self.git("checkout", "-q", "-b", "side")
+        self.write("scripts/release.txt", "#!/bin/sh\n")
+        (self.repo / "scripts/release.txt").chmod(0o755)
+        self.commit(f"add (track_id: {TRACK})")
+        (self.repo / "scripts/release.txt").chmod(0o644)
+        self.commit(f"call it with sh (track_id: {TRACK})")
+        self.git("checkout", "-q", "main")
+        self.git("merge", "-q", "--no-ff", "-m", f"merge (track_id: {TRACK})", "side")
+        self.assert_code_card("scripts/release.txt")
+
+    def test_a_symbolic_link_is_never_an_asset(self) -> None:
+        self.card("art/hero.png")
+        (self.repo / "art/link.png").symlink_to("../src/app.py")
+        self.commit(f"link (track_id: {TRACK})")
+        self.assert_code_card("art/link.png")
+
     def test_rst_and_adoc_files_are_documents(self) -> None:
         self.card("docs/guide.rst", "docs/guide.adoc")
         self.assertTrue(self.card_type().startswith(ASSET))

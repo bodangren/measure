@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 import argparse
-import glob
+import fnmatch
 import json
 import os
 import re
@@ -156,14 +156,14 @@ def measure_dir(repo: Path) -> Path:
 
 
 def git(repo: Path, *args: str) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(
-        ["git", *args],
-        cwd=str(repo),
-        text=True,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
-        check=False,
-    )
+    """Run git. A `-z` listing keeps each name as git has it; a warning is never part of one."""
+    done = subprocess.run(["git", *args], cwd=str(repo), capture_output=True, check=False)
+    text = done.stdout.decode("utf-8")  # strict: a name that is not UTF-8 stops the gate
+    if done.returncode != 0:
+        text += done.stderr.decode("utf-8", "replace")
+    if "-z" not in args:
+        text = text.replace("\r\n", "\n").replace("\r", "\n")
+    return subprocess.CompletedProcess(done.args, done.returncode, text)
 
 
 def git_head(repo: Path) -> str:
@@ -206,10 +206,10 @@ def history_files(repo: Path, baseline: str) -> set[str]:
 
 
 def diff_names(repo: Path, *args: str) -> set[str]:
-    result = git(repo, "diff", "--name-only", *args)
+    result = git(repo, "diff", "--name-only", "-z", *args)
     if result.returncode != 0:
         return set()
-    return {line.strip() for line in result.stdout.splitlines() if line.strip()}
+    return {path for path in result.stdout.split("\0") if path}
 
 
 def worktree_files(repo: Path) -> set[str]:
@@ -237,7 +237,7 @@ def committed_files(repo: Path, baseline: str) -> list[str]:
     if not baseline:
         return []
     result = git(repo, "diff", "--name-only", "--no-renames", "-z", f"{baseline}..HEAD")
-    files = {path for path in result.stdout.split("\0") if path.strip()} if result.returncode == 0 else set()
+    files = {path for path in result.stdout.split("\0") if path} if result.returncode == 0 else set()
     files.update(history_files(repo, baseline))
     return sorted(files)
 
@@ -908,11 +908,15 @@ def resolve_runner(explicit: str = "") -> str:
     return shutil.which("heavy-run.sh") or ""
 
 
-SHELL_OPERATORS = {"&&", "||", ";", "|", "&", "!", "(", ")", "{", "}"}
-# An operator, a redirection, a substitution, a variable, a comment, a backslash, a second line, or a
-# quoted assignment. An exclusion rebuilds the command from its words, so it must not touch such a
-# command, also when the character is inside quotes.
-SHELL_SYNTAX_RE = re.compile(r"[;&|<>()$`#\\\n\r]|(^|\s)(!(\s|$)|[A-Za-z_]\w*=[\"'])")
+# An operator, a redirection, a substitution, a variable, a comment, a backslash, or a second line.
+# An exclusion cuts words out of the command, so it must not touch such a command, also inside quotes.
+SHELL_SYNTAX_RE = re.compile(r"[;&|<>()$`#\\\n\r]|(^|\s)!(\s|$)")
+# One word of a command without that syntax, with its quotes as written.
+WORD_RE = re.compile(r"""(?:[^ \t'"]|'[^']*'|"[^"]*")+""")
+# A test id or a line number after a file name.
+TEST_ID_RE = re.compile(r"(::.*|(:\d+)+)$")
+# A word that names a test file, or a path under a test folder.
+TEST_WORD_RE = re.compile(r"(^|/)(tests?|__tests__|spec)/|(^|/)test[_-][^/]*\.\w+$|([._-](test|spec)|Tests?)\.\w+$|\.bats$")
 
 
 def normalize_exclude(repo: Path, raw: str) -> str | None:
@@ -926,91 +930,72 @@ def normalize_exclude(repo: Path, raw: str) -> str | None:
             return candidate.resolve().relative_to(repo.resolve()).as_posix()
         except ValueError:
             return None
-    cleaned = text.lstrip("./")
-    return cleaned or None
+    cleaned = os.path.normpath(text)
+    return None if cleaned == "." else cleaned
 
 
-def token_matches(repo: Path, token: str, exclude: str) -> bool:
-    """True when a command token names the excluded repo-relative path."""
-    if token in (exclude, f"./{exclude}"):
-        return True
-    candidate = Path(token)
-    if candidate.is_absolute():
-        try:
-            return candidate.resolve().relative_to(repo.resolve()).as_posix() == exclude
-        except ValueError:
-            return False
+def names_file(repo: Path, word: str, exclude: str) -> bool:
+    """True when a word is the excluded file, in any spelling of its path."""
+    return (repo / os.path.expanduser(TEST_ID_RE.sub("", word))).resolve() == (repo / exclude).resolve()
+
+
+def picks_up(repo: Path, word: str, exclude: str) -> bool:
+    """True when a word would select the excluded file: the file, a folder that holds it, or a glob.
+
+    A quoted word can hold a command, and `--name=value` selects by its value, so each part counts.
+    """
+    file = (repo / exclude).resolve()
+    folders = [exclude, *(str(parent) for parent in PurePosixPath(exclude).parents if str(parent) != ".")]
+    for part in word.split():
+        for value in (part, part.partition("=")[2]):
+            value = re.sub(r"(^|/)\.\.\.$", r"\1.", TEST_ID_RE.sub("", value))  # "./..." of Go is a folder
+            if not value:
+                continue
+            if any(char in value for char in "*?[{"):
+                pattern = os.path.normpath(re.sub(r"\{[^{}]*\}", "*", value).replace("[^", "[!"))
+                if os.path.isabs(pattern):
+                    pattern = os.path.relpath(pattern, repo)
+                # fnmatch lets "*" cross "/", so it selects no less than the shell or the runner.
+                if any(fnmatch.fnmatch(name, glob) for name in folders for glob in (pattern, pattern.replace("**/", ""))):
+                    return True
+            elif file.is_relative_to((repo / os.path.expanduser(value)).resolve()):
+                return True
     return False
 
 
-def has_file_operand(tokens: list[str]) -> bool:
-    """True when the command still names a file after the exclusion."""
-    for token in tokens:
-        if token.startswith("-") or token in SHELL_OPERATORS:
-            continue
-        if "." in token or "/" in token:
-            return True
-    return False
+def apply_exclusions(command: str, excludes: list[str], repo: Path) -> tuple[str, list[str], str]:
+    """Cut each excluded file out of a gate shell command; every other word stays as written.
 
-
-def apply_exclusions(command: str, excludes: list[str], repo: Path) -> tuple[str, list[str]]:
-    """Remove each excluded file from a gate shell command where it is listed or selected.
-
-    A literal path token that names the file is removed. A glob token is
-    expanded against the repo: a glob that selects the file is replaced with
-    the remaining files. The result is the new command plus the excludes that
-    cannot apply. The caller fails closed on those instead of running the file.
+    The gate never expands or rewrites a word. It refuses when a word that stays would still pick up
+    an excluded file. The result is the new command, the excludes that cannot apply, and the reason.
     """
     pending = [raw for raw in excludes if raw.strip()]
     if not pending:
-        return command, []
+        return command, [], ""
     if SHELL_SYNTAX_RE.search(command):
-        return command, pending
+        return command, pending, "the command has shell syntax, so the gate cannot change it"
+    no_file = "command names no matching test file"
     normalized = [(raw, normalize_exclude(repo, raw)) for raw in pending]
     invalid = sorted({raw for raw, cleaned in normalized if cleaned is None})
     if invalid:
-        return command, invalid
+        return command, invalid, no_file
     wanted = sorted({cleaned for _, cleaned in normalized if cleaned is not None})
     try:
-        tokens = shlex.split(command, posix=True)
+        values = shlex.split(command, posix=True)
     except ValueError:
-        return command, list(wanted)
-    consumed: set[str] = set()
-    # Glob pass: a token that selects an excluded file becomes the other files.
-    for index, token in enumerate(list(tokens)):
-        if token.startswith("-") or not any(char in token for char in "*?["):
-            continue
-        try:
-            found = glob.glob(str(repo / token), recursive=True)
-        except Exception:
-            continue
-        found_rel = sorted({os.path.relpath(path, str(repo)) for path in found})
-        hit = (set(wanted) - consumed) & set(found_rel)
-        if not hit:
-            continue
-        rest = sorted(set(found_rel) - set(wanted))
-        if not rest:
-            # No file is left: a bare test runner would run everything.
-            return command, sorted(hit)
-        tokens[index : index + 1] = rest
-        consumed |= hit
-    # Literal pass: remove each token that names an excluded file.
-    leftover = set(wanted) - consumed
-    original = list(tokens)
-    tokens = [token for token in tokens if not any(token_matches(repo, token, item) for item in leftover)]
-    for token in original:
-        for item in leftover:
-            if token_matches(repo, token, item):
-                consumed.add(item)
-    unappliable = sorted(set(wanted) - consumed)
-    if unappliable:
-        return command, unappliable
-    if wanted and not has_file_operand(tokens):
-        # A bare test runner would run everything, so fail closed too.
-        return command, list(wanted)
-    # A word of the command stays as written: quoting it would stop a glob or a "~".
-    written = set(command.split())
-    return " ".join(token if token in written else shlex.quote(token) for token in tokens), []
+        return command, wanted, "the command has an open quote"
+    kept = [(word, value) for word, value in zip(WORD_RE.findall(command), values, strict=True)
+            if not any(names_file(repo, value, item) for item in wanted)]
+    picked = [item for item in wanted if any(picks_up(repo, value, item) for _, value in kept)]
+    if picked:
+        return command, picked, "a word of the command would still pick up the file; name each test file instead"
+    missing = [item for item in wanted if not any(names_file(repo, value, item) for value in values)]
+    if missing:
+        return command, missing, no_file
+    if not any(TEST_WORD_RE.search(value) for _, value in kept[1:] if not value.startswith("-")):
+        # A runner with no test file left runs everything.
+        return command, wanted, "no test file is left, so the runner would run everything"
+    return " ".join(word for word, _ in kept), [], ""
 
 
 def gate_env() -> dict[str, str]:
@@ -1032,9 +1017,8 @@ def gate_command(repo: Path, label: str, command: str, *, expect_failure: bool =
     if not command:
         return [f"{label} is required but unset"] if required else []
     if excludes:
-        changed, unappliable = apply_exclusions(command, list(excludes), repo)
+        changed, unappliable, why = apply_exclusions(command, list(excludes), repo)
         if unappliable:
-            why = "the command has shell syntax, so the gate cannot change it" if SHELL_SYNTAX_RE.search(command) else "command names no matching test file"
             return [
                 f"--exclude {item} cannot be applied to {label}: {why}"
                 for item in unappliable
@@ -1275,12 +1259,17 @@ def is_measure_record(path: str) -> bool:
     return path.startswith("measure/") and is_asset_path(path)
 
 
-def executable_paths(repo: Path, revision: str) -> set[str] | None:
-    """The files with an executable mode in one tree; None when git fails."""
-    tree = git(repo, "ls-tree", "-r", "-z", "--full-tree", revision)
-    if tree.returncode != 0:
+# A mode that is not a plain file: executable, or a symbolic link.
+SPECIAL_MODES = {"100755", "120000"}
+
+
+def raw_changes(repo: Path, command: str, *args: str) -> list[tuple[bool, str]] | None:
+    """(a side has a special mode, path) for each entry of `git diff|log --raw`; None when git fails."""
+    raw = git(repo, command, "--raw", "-z", "--no-renames", "--no-abbrev", *args)
+    if raw.returncode != 0:
         return None
-    return {entry.split("\t", 1)[1] for entry in tree.stdout.split("\0") if entry.startswith("100755 ")}
+    fields = raw.stdout.split("\0")
+    return [(bool(SPECIAL_MODES & set(meta.strip("\n:").split()[:2])), path) for meta, path in zip(fields[::2], fields[1::2])]
 
 
 def card_base(repo: Path, track: str) -> str | None:
@@ -1329,10 +1318,12 @@ def asset_card(repo: Path, track: str) -> tuple[int, str]:
         if paths is None:
             return 0, f"git cannot list commit {sha[:12]}"
         files.update(paths)
-    before, after = executable_paths(repo, base), executable_paths(repo, "HEAD")
-    if before is None or after is None:
+    # A mode at any commit of the range counts, also one that a later commit removes.
+    history = raw_changes(repo, "log", "--diff-merges=separate", "--no-show-signature", "--format=", f"{base}..HEAD")
+    if history is None:
         return 0, "git cannot list the file modes"
-    code = sorted(path for path in files if path in before | after or not is_asset_path(path))
+    special = {path for odd, path in history if odd}
+    code = sorted(path for path in files if path in special or not is_asset_path(path))
     if code:
         return 0, f"not an asset or document: {code[0]}" + (f" and {len(code) - 1} more" if len(code) > 1 else "")
     return (len(files), "") if files else (0, "no changed file")
@@ -1390,17 +1381,14 @@ def clean_outside_measure(repo: Path) -> bool:
 
 def only_measure_changed(repo: Path, older: str, newer: str) -> bool:
     """Compare the two trees. `git log` hides an edit made in a merge resolution."""
-    result = git(repo, "diff", "--name-only", "--no-renames", "--ignore-submodules=none", "-z", older, newer, "--")
-    before, after = executable_paths(repo, older), executable_paths(repo, newer)
-    if result.returncode != 0 or before is None or after is None:
-        return False
-    return all(is_measure_record(path) and path not in before | after for path in result.stdout.split("\0") if path)
+    changes = raw_changes(repo, "diff", "--ignore-submodules=none", older, newer, "--")
+    return changes is not None and all(is_measure_record(path) and not special for special, path in changes)
 
 
 def project_tests_feedback(repo: Path, *, runner: str = "", excludes: tuple[str, ...] = ()) -> list[str]:
     """Run PROJECT_TESTS, or reuse a pass of the same command through the same runner on the same code."""
     command = gate_value(repo, "PROJECT_TESTS")
-    final, unappliable = apply_exclusions(command, list(excludes), repo) if command and excludes else (command, [])
+    final, unappliable, _why = apply_exclusions(command, list(excludes), repo) if command and excludes else (command, [], "")
     path = project_tests_record_path(repo)
     head = git_head(repo)
     clean = clean_outside_measure(repo)

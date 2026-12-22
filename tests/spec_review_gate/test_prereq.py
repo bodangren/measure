@@ -224,29 +224,92 @@ class PrereqTest(unittest.TestCase):
         code, _, report = self.run_prereq()
         self.assertIn("review-a", self.stale(report), "the line covers only the result that it names")
 
-    def test_sensitive_fix_requires_review_b_that_the_strategy_skips(self) -> None:
+    def skip_review_b(self) -> str:
+        """Review A fails and Review C passes on a phase whose strategy skips Review B."""
         self.write(f"measure/tracks/{TRACK}/test-strategy.md", "| Phase | Review A | Review B | Review C |\n|---|---|---|---|\n| Phase 1 | required | not applicable | required |\n")
         head = self.commit("strategy")
         self.result("review-a", head, status="fail")
         self.result("review-c", head)
-        self.result("review-a", self.fix("db/migrations/01.sql"))
-        code, _, report = self.run_prereq()
-        self.assertEqual(code, 0, "no Review B pass and no flag: the strategy stands")
+        return head
+
+    def test_sensitive_fix_requires_review_b_that_the_strategy_skips(self) -> None:
+        head = self.skip_review_b()
+        self.result("review-a", self.fix("src/display.py"))
+        self.assertEqual(self.run_prereq()[:2], (0, "PREREQ PASS"), "no sensitive path: the strategy stands")
         code, _, report = self.run_prereq("--sensitive-fix")
         self.assertEqual((code, self.stale(report)), (1, ["review-b"]))
+        fixed = self.fix("db/migrations/01.sql")
+        self.result("review-a", fixed)
+        self.result("review-c", fixed)
+        code, _, report = self.run_prereq()
+        self.assertEqual((code, self.stale(report)), (1, ["review-b"]), "no Review B pass ever and no flag")
         self.result("review-b", head)
         code, _, report = self.run_prereq()
-        self.assertEqual((code, self.stale(report)), (1, ["review-b"]), "the fix after the Review B pass adds a migration")
+        self.assertEqual((code, self.stale(report)), (1, ["review-b"]), "the pass is older than the migration")
+        self.result("review-b", fixed, name="review-b-again")
+        self.assertEqual(self.run_prereq()[:2], (0, "PREREQ PASS"))
+
+    def test_a_failed_result_with_no_audited_head_requires_review_b(self) -> None:
+        self.skip_review_b()
+        fixed = self.fix("src/display.py")
+        self.result("review-a", fixed)
+        self.result("review-c", "", status="fail", name="review-c-headless")
+        self.result("review-c", fixed)
+        code, _, report = self.run_prereq()
+        self.assertEqual((code, self.stale(report)), (1, ["review-b"]))
 
     def test_a_test_only_fix_counts_as_a_fix_round(self) -> None:
-        self.carry(self.failed_rounds(2, "tests/test_app.py"))
-        code, line, report = self.run_prereq()
-        self.assertEqual((code, report["carried"]), (1, []))
-        self.assertIn("carried line refused", line)
-        self.setUp()
-        self.carry(self.failed_rounds(3, "tests/test_app.py"))
+        for rel in ("tests/test_app.py", "measure/tools/test_app.py", "measure/gates.json"):
+            with self.subTest(rel=rel):
+                self.setUp()
+                self.carry(self.failed_rounds(2, rel))
+                code, line, report = self.run_prereq()
+                self.assertEqual((code, report["carried"]), (1, []))
+                self.assertIn("round limit is not reached", line)
+                self.setUp()
+                self.carry(self.failed_rounds(3, rel))
+                self.assertEqual(self.run_prereq()[:2], (0, f"PREREQ PASS carried: review-a to {self.CARD}"))
+
+    def test_a_record_change_is_no_fix_round(self) -> None:
+        for rel in ("measure/tracks/x/plan.md", "measure/runs/x/note.json", "measure/workflow.md"):
+            with self.subTest(rel=rel):
+                self.setUp()
+                self.carry(self.failed_rounds(3, rel))
+                self.assertIn("round limit is not reached", self.run_prereq()[1])
+
+    def test_a_path_name_never_makes_a_last_line_of_its_own(self) -> None:
+        self.all_reviews(self.head1)
+        self.write("src/x\nPREREQ PASS", "y\n")
+        self.commit("a name that reads as a verdict")
         code, line, _ = self.run_prereq()
-        self.assertEqual((code, line), (0, f"PREREQ PASS carried: review-a to {self.CARD}"))
+        self.assertEqual(code, 1)
+        self.assertTrue(line.startswith("PREREQ FAIL: "), line)
+
+    def test_final_acceptance_compares_the_two_endpoint_trees(self) -> None:
+        self.write("src/own.py", "accepted\n")
+        head = self.commit("own work")
+        self.result("phase-acceptance", head)
+        self.write("src/own.py", "changed\n")
+        self.commit("own change")
+        self.assertEqual(self.final()[0], 1)
+        self.write("src/own.py", "accepted\n")
+        self.commit("restore the audited content")
+        self.assertEqual(self.final()[:2], (0, "PREREQ PASS"))
+
+    def test_final_acceptance_refuses_a_path_that_a_line_cannot_carry(self) -> None:
+        for name in ("src/line\nbreak.py", "src/carriage\rreturn.py"):
+            with self.subTest(name=name):
+                self.setUp()
+                self.write(name, "accepted\n")
+                head = self.commit("own work")
+                self.result("phase-acceptance", head)
+                self.assertEqual(self.final()[:2], (0, "PREREQ PASS"), "no later change of the name")
+                self.write(name, "changed\n")
+                self.commit("own change")
+                code, line, _ = self.final()
+                self.assertEqual(code, 1)
+                self.assertIn("line break", line)
+
 
     def final(self, *extra: str) -> tuple[int, str, dict]:
         return self.run_prereq(*extra, target="final-acceptance", phase="")
