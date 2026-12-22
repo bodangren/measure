@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import sqlite3
 import subprocess
@@ -84,7 +85,8 @@ class ExclusionsTest(unittest.TestCase):
             [sys.executable, str(SCRIPT), "--repo", str(self.repo), "--track", TRACK,
              "--phase", "Phase 1", "--for", role, "--routes-config", str(self.config),
              "--ledger", str(self.ledger), "--duels", str(self.duels), *extra],
-            capture_output=True, text=True)
+            capture_output=True, text=True,
+            env={**os.environ, "MEASURE_LANE_STATE": str(self.tmp / "lanes.json"), "MEASURE_TRACK_SCOPE": "/nonexistent"})
 
     def test_red_is_not_excluded_green_is(self) -> None:
         self.write("tests/a.test.py", "x\n")
@@ -217,11 +219,16 @@ class ExclusionsTest(unittest.TestCase):
         review = self.run_script("review-a")
         self.assertIn("--not-family minimax", review.stdout)
 
-    def test_missing_lane_counts_as_full(self) -> None:
+    def test_the_lane_comes_from_the_files(self) -> None:
         self.small_share()
         out = self.run_script("phase-acceptance")
-        self.assertIn("LANE: full (default)", out.stdout)
-        self.assertIn("--not-family minimax", out.stdout)
+        self.assertIn("LANE: standard (files)", out.stdout)
+        self.assertNotIn("--not-family minimax", out.stdout)
+        self.write("src/auth/token.py", "x = 1\n")
+        self.commit(f"green run 102 (track_id: {TRACK})")
+        full = self.run_script("phase-acceptance", "--lane", "light")
+        self.assertIn("LANE: full (files)", full.stdout)
+        self.assertIn("--not-family minimax", full.stdout)
 
     def test_binary_product_file_counts_one_line(self) -> None:
         self.write_bytes("bin/data.bin", b"\x00\x01binary\n")

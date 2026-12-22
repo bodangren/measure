@@ -1182,20 +1182,8 @@ def metadata_closeout_feedback(metadata_path: Path) -> list[str]:
     return feedback
 
 
-def metadata_lane(metadata_path: Path) -> str | None:
-    """The optional metadata lane value; None when absent or unreadable."""
-    if not metadata_path.exists():
-        return None
-    try:
-        payload = json.loads(metadata_path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
-        return None
-    lane = payload.get("lane") if isinstance(payload, dict) else None
-    return lane if isinstance(lane, str) else None
-
-
 def final_acceptance_feedback(repo: Path, track: str) -> list[str]:
-    """Closeout needs a passing recorded final acceptance unless the light lane is declared."""
+    """Closeout needs a passing recorded final acceptance."""
     run_dir = measure_dir(repo) / "runs" / track
     candidates = sorted(run_dir.glob("final-acceptance-*.json")) if run_dir.exists() else []
     if not candidates:
@@ -1207,6 +1195,31 @@ def final_acceptance_feedback(repo: Path, track: str) -> list[str]:
             return []
         last_feedback = [f"final acceptance does not pass: {path}", *feedback]
     return last_feedback
+
+
+def light_closeout_feedback(repo: Path, track: str, runner: str = "") -> list[str]:
+    """A light code card closes on green project checks and a passing Review A."""
+    import measure_prereq as prereq  # lanes_module() has set the path
+
+    feedback: list[str] = []
+    keys = ("PROJECT_LINT", "PROJECT_CHECKS", "PROJECT_TESTS")
+    commands = {key: gate_value(repo, key) for key in keys}
+    if not any(commands.values()):
+        feedback.append(f"light code card needs a project check: set {', '.join(keys)} (environment or measure/gates.json)")
+    for key in keys[:2]:
+        feedback.extend(gate_command(repo, key, commands[key], required=False, runner=runner))
+    if commands["PROJECT_TESTS"]:
+        feedback.extend(project_tests_feedback(repo, runner=runner))
+    lanes = prereq.lanes
+    head = git_head(repo)
+    plan_text = lanes.track_file(repo, track, "plan.md")
+    results = prereq.load_results(repo, track)
+    for heading, _ in lanes.plan_phases(plan_text):
+        prereq.apply_carried(repo, track, lanes.phase_token(heading), head, plan_text, results)
+    check = prereq.check_role(repo, track, "review-a", None, head, results, False, phase_base=lanes.card_base(repo, track))
+    if not check["ok"]:
+        feedback.append(f"{check['problem']}. Fix: {check['fix']}")
+    return feedback
 
 
 def closeout_feedback(repo: Path, track: str, runner: str = "") -> list[str]:
@@ -1222,10 +1235,13 @@ def closeout_feedback(repo: Path, track: str, runner: str = "") -> list[str]:
     feedback.extend(plan_closeout_feedback(archive / "plan.md"))
     feedback.extend(metadata_closeout_feedback(archive / "metadata.json"))
     feedback.extend(registry_description_feedback(repo, track))
-    if metadata_lane(archive / "metadata.json") == "light":
-        print("INFO: light lane, no final acceptance")
-    else:
+    answer = lanes_module().assess(repo, track)
+    if answer["lane"] != "light" or answer["sample"]:
         feedback.extend(final_acceptance_feedback(repo, track))
+    else:
+        print("INFO: light lane, no final acceptance")
+        if answer["code"]:
+            feedback.extend(light_closeout_feedback(repo, track, runner))
     if not (measure_dir(repo) / "generated").is_dir():
         print("INFO: no measure/generated folder, skipping the generated freshness check")
     else:
@@ -1669,7 +1685,7 @@ def cmd_role_gate(args: argparse.Namespace) -> int:
                 feedback.extend(gate_command(repo, "PROJECT_CHECKS", gate_value(repo, "PROJECT_CHECKS"), runner=runner, excludes=excludes))
                 feedback.extend(project_tests_feedback(repo, runner=runner, excludes=excludes))
         if role == "closeout":
-            feedback.extend(closeout_feedback(repo, args.track))
+            feedback.extend(closeout_feedback(repo, args.track, runner))
         if role == "spec-review":
             if not args.baseline:
                 feedback.append("--baseline is required for spec-review")

@@ -14,7 +14,7 @@ The rule (SKILL.md, Model Selection):
     product lines it removed that are still gone, over all such lines. A moved or
     reformatted line is neither added nor removed.
   - Lane light and lane standard allow a share under 10 % for phase and final acceptance.
-    Lane full excludes any share above 0. A missing lane counts as full.
+    Lane full excludes any share above 0. measure_lanes.py gives the lane.
   - Review B differs from Review A.
   - Final acceptance differs from Review A and from phase acceptance.
 
@@ -35,6 +35,9 @@ import sqlite3
 import subprocess
 import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # also with `python3 -I`
+import measure_lanes  # noqa: E402 - the one copy of the lane rules
 
 FOR_ROLES = ("phase-acceptance", "final-acceptance", "review-a", "review-b",
              "review-c", "adversarial")
@@ -658,17 +661,16 @@ def share(args):
     duels = Duels(args.duels)
     number = phase_number(args.phase)
 
-    lane = args.lane
-    lane_source = "--lane"
-    if lane is None:
-        meta = load_json(Path(repo, "measure", "tracks", args.track, "metadata.json"))
-        value = meta.get("lane") if isinstance(meta, dict) else None
-        if value in ("light", "standard", "full"):
-            lane = value
-            lane_source = "metadata.json"
-        else:
-            lane = "full"
-            lane_source = "default"
+    # measure_lanes is the one copy of the lane rules: metadata and --lane can only raise.
+    answer = measure_lanes.assess(repo, args.track, requested=args.lane, head=head)
+    lane = "full" if answer["sample"] else answer["lane"]
+    meta = load_json(Path(repo, "measure", "tracks", args.track, "metadata.json"))
+    if args.lane == lane:
+        lane_source = "--lane"
+    elif isinstance(meta, dict) and meta.get("lane") == lane:
+        lane_source = "metadata.json"
+    else:
+        lane_source = "sample" if answer["sample"] else "files"
 
     if args.role == "final-acceptance":
         base = track_base(repo, args.track, head)
