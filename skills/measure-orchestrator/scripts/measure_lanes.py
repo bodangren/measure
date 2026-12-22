@@ -52,7 +52,8 @@ SIGNIN_RE = re.compile(
     r"|verifyIdToken|createSessionCookie|setCustomUserClaims)\s*\("
     r"|\.auth\.(signIn|signUp|signOut|resetPassword|admin)\w*"
     r"|\bjwt\.(sign|verify|encode|decode)\s*\("
-    r"|\b(django\.contrib\.auth|flask_login|passlib)\b"
+    r"|^\s*(from|import)\s+(django\.contrib\.auth|flask_login|passlib)\b",
+    re.MULTILINE,
 )
 PAYMENT_RE = re.compile(
     r"""['"](@(stripe|paypal|paddle|lemonsqueezy)/|(stripe|razorpay|braintree|omise|omise-node|xendit-node)['"/])"""
@@ -99,7 +100,8 @@ ACCESS_RE = re.compile(
     r"\bauth\.(getUser|getSession|getClaims)\b|\b(get_current_user|current_user)\b|"
     r"\b(getServerSession|getSession|getUserIdentity|getAuth|currentUser|requireAuth\w*|requireUser|requireRole"
     r"|requireAdmin|checkPermission|hasPermission|hasRole|isAdmin|isAuthenticated|withAuth|useSession|useAuth)\b"
-    r"|\bauth\s*\(\s*\)|\bauth\.protect\b|\brole\s*(===?|!==?)"
+    r"|\bauth\s*\(\s*\)|\bauth\.protect\b|\b(user|session|me|profile|member|account)\??\.role\s*(===?|!==?)"
+    r"|\brole\s*(===?|!==?)\s*['\"](admin|superadmin|owner|staff|manager|teacher|student|parent)['\"]"
     r"|\bstatus\s*[(:]\s*(401|403)\b|@login_required|\bpermission_classes\b|\b(unauthorized|forbidden)\s*\("
 )
 # The files whose content the rules read; a file with no suffix is a script.
