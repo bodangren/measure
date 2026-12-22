@@ -12,5 +12,5 @@ Source: PM order of 2026-12-22. The order of work is step 3, 1, 2, 4. Each step 
   - Evidence: `python3 -m unittest discover -s tests/spec_review_gate -p test_prereq.py`: the six new tests failed before the change; 25 of 25 pass after it.
 - [x] Step 2: The round limit counts for the phase, not for each component. After two failed fix rounds: one redesign step, then the rest becomes follow-up cards. Only an open access or data fault may hold the phase longer. `03ac5f9`
   - Evidence: `python3 -m unittest discover -s tests/spec_review_gate -p test_prereq.py`: the new tests failed before the change; 30 of 30 pass after it. The stale test `test_s5b_standalone.sh` failed CI run 51041352016; `c112791` fixed it; CI run 51042404633 passed.
-- [ ] Step 4: Final acceptance of an art, text, or document card runs no code suite. It checks the assets and the evidence.
+- [~] Step 4: Final acceptance of an art, text, or document card runs no code suite. It checks the assets and the evidence.
 - [ ] Task 5: A pass must be true (PM, added 2026-12-22, after step 4). When the plan has no `Paths` line, `scripts/jobs/track-scope` of advantage-pr counts a commit with no tag and no path as in scope. A commit tagged for another track stays skipped. A plan with a `Paths` line behaves as today.
