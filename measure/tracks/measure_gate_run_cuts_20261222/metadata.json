@@ -1,0 +1,11 @@
+{
+  "track_id": "measure_gate_run_cuts_20261222",
+  "title": "Fewer repeated gate runs and review rounds",
+  "type": "chore",
+  "status": "in_progress",
+  "lane": "light",
+  "created_at": "2026-12-22T00:00:00Z",
+  "updated_at": "2026-12-22T00:00:00Z",
+  "description": "Four small changes to the orchestrator contracts and role gates, so each day gives more accepted work (PM order, 2026-12-22).",
+  "estimated_tasks": 4
+}
