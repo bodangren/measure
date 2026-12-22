@@ -25,7 +25,7 @@ Source: PM order of 2026-12-22 05:20, due today 12:00. Measured over 72 h: check
 
 ## Phase 3: A machine check never costs a model run
 
-- [ ] Task 3.1: A machine check never costs a model run. Paused for the PM order, resumes after the four steps of measure_gate_run_cuts_20261222. Branch measure/machine_checks_20261222.
+- [ ] Task 3.1: A machine check never costs a model run. Paused for the PM order, resumes after the four steps of measure_gate_run_cuts_20261222. Branch measure/machine_checks_20261222. On rebase, the machine checks must use `project_tests_feedback` for `PROJECT_TESTS`.
 
 ## Phase 4: Lanes by risk
 

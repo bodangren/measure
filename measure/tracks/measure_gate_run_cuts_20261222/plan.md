@@ -8,7 +8,8 @@ Source: PM order of 2026-12-22. The order of work is step 3, 1, 2, 4. Each step 
 
 - [x] Step 3: No second full suite when nothing changed. `PROJECT_TESTS` accepts an earlier pass when the diff since that commit touches only `measure/`, and the work tree is clean outside `measure/`. `a19a3e3`
   - Evidence: `python3 -m unittest discover -s tests/spec_review_gate -p test_project_tests_reuse.py`: 12 of 12 failed before the change and passed after it.
-- [~] Step 1: A reviewer that passed does not run again. Only the role that failed reviews the fix, and it reads only the fix. Exception: when the fix changes sign-in, access rights, student data, payments, or a database migration, Review B also runs again.
+- [x] Step 1: A reviewer that passed does not run again. Only the role that failed reviews the fix, and it reads only the fix. Exception: when the fix changes sign-in, access rights, student data, payments, or a database migration, Review B also runs again. `25ac5be`
+  - Evidence: `python3 -m unittest discover -s tests/spec_review_gate -p test_prereq.py`: the six new tests failed before the change; 25 of 25 pass after it.
 - [ ] Step 2: The round limit counts for the phase, not for each component. After two failed fix rounds: one redesign step, then the rest becomes follow-up cards. Only an open access or data fault may hold the phase longer.
 - [ ] Step 4: Final acceptance of an art, text, or document card runs no code suite. It checks the assets and the evidence.
 - [ ] Task 5: A pass must be true (PM, added 2026-12-22, after step 4). When the plan has no `Paths` line, `scripts/jobs/track-scope` of advantage-pr counts a commit with no tag and no path as in scope. A commit tagged for another track stays skipped. A plan with a `Paths` line behaves as today.

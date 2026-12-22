@@ -89,6 +89,82 @@ class PrereqTest(unittest.TestCase):
         self.assertIn("src/app.py", line)
         self.assertEqual(report["checks"][0]["bound"]["kind"], "diff")
 
+    def fix(self, rel: str = "src/app.py") -> str:
+        self.write(rel, f"fix {len(list((self.tmp / 'measure').rglob('*.json')))}\n")
+        return self.commit("fix")
+
+    def stale(self, report: dict) -> list[str]:
+        return [check["role"] for check in report["checks"] if not check["ok"]]
+
+    def test_only_the_failed_role_reviews_the_fix(self) -> None:
+        self.all_reviews(self.head1)
+        self.result("review-b", self.head1, status="fail")
+        head2 = self.fix()
+        code, _, report = self.run_prereq()
+        self.assertEqual((code, self.stale(report)), (1, ["review-b"]))
+        self.assertIn(f"fix_base_sha {self.head1}", report["problems"][0]["fix"])
+        self.result("review-b", head2, status="fail")
+        head3 = self.fix()
+        self.result("review-b", head3)
+        code, line, report = self.run_prereq()
+        self.assertEqual((code, line), (0, "PREREQ PASS"))
+        self.assertEqual(report["checks"][0]["bound"]["kind"], "standing")
+        code, _, report = self.run_prereq("--strict-binding")
+        self.assertEqual(self.stale(report), ["review-a", "review-c"])
+
+    def test_product_commit_with_no_failure_behind_it_needs_the_reviews(self) -> None:
+        self.all_reviews(self.head1)
+        head2 = self.fix("src/feature.py")
+        self.result("review-b", head2, status="fail")
+        self.result("review-b", self.fix())
+        code, _, report = self.run_prereq()
+        self.assertEqual((code, self.stale(report)), (1, ["review-a", "review-c"]))
+
+    def test_sensitive_fix_runs_review_b_again(self) -> None:
+        paths = ("src/auth/token.py", "app/signIn.tsx", "db/migrations/0002_add.sql", "src/lib/studentData.ts", "api/billing/charge.ts", "policies/accessControl.ts")
+        for path in paths:
+            with self.subTest(path=path):
+                self.setUp()
+                self.all_reviews(self.head1)
+                self.result("review-a", self.head1, status="fail")
+                self.result("review-a", self.fix(path))
+                code, _, report = self.run_prereq()
+                self.assertEqual((code, self.stale(report)), (1, ["review-b"]))
+        self.setUp()
+        self.all_reviews(self.head1)
+        self.result("review-a", self.head1, status="fail")
+        self.result("review-a", self.fix("docs/AuthorCard/design-input.tsx"))
+        self.assertEqual(self.run_prereq()[0], 0)
+        code, _, report = self.run_prereq("--sensitive-fix")
+        self.assertEqual((code, self.stale(report)), (1, ["review-b"]))
+
+    def test_failed_phase_acceptance_keeps_the_review_passes(self) -> None:
+        self.all_reviews(self.head1)
+        self.result("phase-acceptance", self.head1, status="fail")
+        self.fix()
+        code, line, _ = self.run_prereq()
+        self.assertEqual((code, line), (0, "PREREQ PASS"))
+
+    def test_a_failed_optional_role_reviews_the_fix(self) -> None:
+        self.all_reviews(self.head1)
+        self.result("adversarial-testing", self.head1, status="fail")
+        self.fix()
+        code, _, report = self.run_prereq()
+        self.assertEqual((code, self.stale(report)), (1, ["adversarial-testing"]))
+
+    def test_an_edit_inside_a_merge_breaks_a_pass(self) -> None:
+        self.git("checkout", "-q", "-b", "side")
+        self.write("measure/side.md", "side\n")
+        self.commit("side record")
+        self.git("checkout", "-q", "-")
+        self.all_reviews(self.head1)
+        self.git("merge", "-q", "--no-ff", "--no-commit", "side")
+        self.write("src/app.py", "print(7)\n")
+        self.commit("merge")
+        code, line, _ = self.run_prereq()
+        self.assertEqual(code, 1)
+        self.assertIn("src/app.py", line)
+
     def test_ancestor_with_test_only_diff_passes(self) -> None:
         self.all_reviews(self.head1)
         self.write("tests/test_app.py", "def test_x(): pass\n")

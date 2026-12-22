@@ -345,8 +345,8 @@ track-authoring edits are required.
    and the required result contract.
 7. Run the matching mechanical role gate after every role. A task response alone is not
    acceptance evidence.
-8. Route failures according to the audit result and retry recommendation. Any
-   implementation commit invalidates audit results tied to an older HEAD.
+8. Route failures according to the audit result and retry recommendation. After a
+   fix, only a role that failed reviews it (see Role Handoff Rules).
 9. Start Reviews A, B, C, the adversarial pass, and the UX browser review (each
    one that applies) together on the Green HEAD. Wait for all of them before you
    route any finding. Give Green one brief with all blocking findings. Each role
@@ -361,7 +361,7 @@ track-authoring edits are required.
 - Put one line in every role brief: `Route: <provider/model#variant>`. Use the route you pass as `model` for that spawn.
 - Never ask an audit-only role to fix the implementation it audits.
 - Never let Red edit production behavior or Green fabricate human evidence.
-- Never reuse a stale result artifact after HEAD changes.
+- After HEAD changes, reuse a result only when `measure_prereq.py` accepts it.
 - Never claim a gate passed without its command, exit status, and revision-bound
   evidence.
 - Preserve unrelated changes and never revert work you did not create.
@@ -384,7 +384,7 @@ track-authoring edits are required.
   leaves a valid artifact.
 - Never write a role's result JSON or log yourself. If a role cannot write its
   artifact, re-dispatch it with a path inside its write scope.
-- After a remediation commit, run every applicable review again on the new HEAD.
+- After a remediation commit, run again only the roles that failed. Give each one `fix_base_sha` (the head of its failed result) and the routed findings. It reads nothing else. When the fix changes sign-in, access rights, student data, payments, or a database migration, run Review B again too. Its `fix_base_sha` is the head of its pass. In that case, pass `--sensitive-fix` to `measure_prereq.py`.
 - Tell closeout to commit `measure/runs/<track>/` with the archive.
 
 ## Questions From Subagents

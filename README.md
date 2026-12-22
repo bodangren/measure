@@ -247,7 +247,7 @@ For larger tracks, the `measure-orchestrator` skill runs a track as a sequence o
 | `measure-closeout` | Archives the track and checks the closeout record. |
 | `measure-orchestrator-audit` | Audits the framework itself for known anti-patterns, and each week for doc-to-code drift. |
 
-Review and audit roles only report. The orchestrator sends each finding back to the Green role with its evidence, and a fix makes older reviews invalid, so the reviews run again. Each routed finding gets one disposition: FIX, CONTEST with cited evidence, ESCALATE to the user, or DECLINE for a Nit finding.
+Review and audit roles only report. The orchestrator sends each finding back to the Green role with its evidence, and then only a review that failed reads the fix. The security review also reads a fix to sign-in, access, student data, payments, or the database. Each routed finding gets one disposition: FIX, CONTEST with cited evidence, ESCALATE to the user, or DECLINE for a Nit finding.
 
 Before Red starts, the spec review gate runs `measure-spec-review` once per track and writes `spec-review.md`. The `role-gate` command runs mechanical checks on each role result between phases. The anti-pattern catalog has 9 active entries, A2 to A7 and A9 to A11, and two retired entries, A1 and A8. Each week, the audit role runs a doc drift check that reports differences between the documents and the code as nonblocking `DRIFT:` findings.
 

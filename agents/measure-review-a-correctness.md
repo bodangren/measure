@@ -134,6 +134,7 @@ Audit for incorrect behavior, shallow tests, unnecessary abstractions, pattern d
 - A finding is a Blocker when it breaks one of these: an acceptance criterion, a function as its user meets it, data, security, a public fact, or the proof that the tests ran on this HEAD. Name which one.
 - A spec line that is not met and breaks none of these is nonblocking. Report it with its file and line. It goes to a follow-up card and does not hold the track (PM, 2026-12-22: one unused metadata field held a track for two hours).
 
+A re-review reads only `fix_base_sha..audited_head_sha` (the brief gives `fix_base_sha`) and the routed findings, not the phase diff.
 A re-review receives each CONTEST item of your earlier findings. For each item, either
 withdraw it or keep it. To withdraw a finding, omit it from the new findings and add the
 `evidence` entry `F<n> withdrawn: <what you checked>`. To keep it, write the routed finding
