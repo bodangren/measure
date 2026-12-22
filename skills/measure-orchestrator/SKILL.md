@@ -150,15 +150,18 @@ agent file keeps the role-to-model table, because plans and quotas differ per ho
   is absent or `unknown`, use a family other than the family of the host build agent, and
   record the assumption as a deviation.
 - An auditor uses a family other than the family whose work it audits.
-- Review A and Review B use different families.
+- Review A and Review B use different families. A family with no surviving or deleted
+  product line is not an author, in every role.
 - Acceptance (phase and final) never uses a family that wrote product code in the
   change (Green, Green-owned coder). A family that wrote only tests (Red) is not an
   author and may accept (Daniel, 2026-12-03). Final acceptance uses a family other
   than Review A and phase acceptance.
 - Compute the families to exclude with the script, not by hand. Run
   `python3 ~/.agents/skills/measure-orchestrator/scripts/measure_exclusions.py --repo . --track TRACK --phase "Phase N" --for ROLE`.
-  It prints `EXCLUDE: --not-family a ...` for the families that wrote product code in the
-  reviewed diff, plus Review A (review-b) or Review A and phase acceptance (final acceptance).
+  It prints `EXCLUDE: --not-family a ...` for the families whose product code is still
+  there at HEAD, plus Review A (review-b) or Review A and phase acceptance (final acceptance).
+  In lane light and lane standard a family under 10 % of the lines may accept; lane full
+  excludes any share above 0.
   Add nothing else. A failed route is not a reason to exclude its family: with
   `ra-quota`, use `--exclude-route <route>` to skip that one route only. An `UNKNOWN`
   line names a commit with no known author run; resolve it from the ledger, do not guess.
