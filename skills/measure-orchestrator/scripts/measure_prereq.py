@@ -24,7 +24,9 @@ Exit codes: 0 pass, 1 fail, 2 usage or repository error.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import fnmatch
+import io
 import json
 import os
 import re
@@ -577,11 +579,24 @@ def machine_checks(repo: Path, args: argparse.Namespace, head: str, machine: dic
             stop_changed(key, problem)
             return
     if commands["PROJECT_TESTS"]:
-        feedback = mic.project_tests_feedback(repo, runner=runner, excludes=excludes)
+        captured = io.StringIO()
+        with contextlib.redirect_stdout(captured):
+            feedback = mic.project_tests_feedback(repo, runner=runner, excludes=excludes)
+        reused = None
+        for line in captured.getvalue().splitlines():
+            match = re.fullmatch(r"PROJECT_TESTS: PASS reused from ([0-9a-f]{40,64})", line.strip())
+            if match:
+                reused = match.group(1)
+            elif line.strip():
+                machine["notes"].append(line.strip())
         if feedback:
             machine["gates"]["PROJECT_TESTS"] = "fail"
             machine["notes"].append(f"PROJECT_TESTS: fail at HEAD {short(head)}")
             failed.append("PROJECT_TESTS")
+        elif reused:
+            state = f"pass, reused from {reused}; only measure/ changed since"
+            machine["gates"]["PROJECT_TESTS"] = state
+            machine["notes"].append(f"PROJECT_TESTS: {state}")
         else:
             machine["gates"]["PROJECT_TESTS"] = "pass"
             machine["notes"].append(f"PROJECT_TESTS: pass at HEAD {short(head)}")
@@ -599,9 +614,17 @@ def machine_checks(repo: Path, args: argparse.Namespace, head: str, machine: dic
         problems.append((f"machine-check: {names} failed at HEAD {short(head)}", f"repair {names}, then rerun prereq (no acceptor spawn)"))
         return
     passed = [key for key in keys if machine["gates"].get(key) == "pass"]
-    if len(passed) == len(keys):
+    reused = [key for key in keys if str(machine["gates"].get(key, "")).startswith("pass, reused from ")]
+    if len(passed) + len(reused) == len(keys):
         machine["status"] = "pass"
-        machine["notes"].append(f"machine checks passed at HEAD {short(head)}: {', '.join(passed)}")
+        if reused:
+            parts = []
+            if passed:
+                parts.append(f"{', '.join(passed)} at HEAD {short(head)}")
+            parts.extend(f"{key} {machine['gates'][key]}" for key in keys if key not in passed)
+            machine["notes"].append("machine checks passed: " + "; ".join(parts))
+        else:
+            machine["notes"].append(f"machine checks passed at HEAD {short(head)}: {', '.join(passed)}")
     else:
         machine["status"] = "partial"
 

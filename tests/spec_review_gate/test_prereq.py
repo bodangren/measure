@@ -713,8 +713,33 @@ class PrereqTest(unittest.TestCase):
 
     def test_phase_acceptance_doc_waives_only_a_gate_marked_passed(self) -> None:
         doc = (ROOT / "agents" / "measure-phase-acceptance.md").read_text(encoding="utf-8")
-        self.assertIn("Do not rerun a gate that the output marks as passed at this HEAD", doc)
+        self.assertIn("Do not rerun a gate that the output marks as passed at this HEAD or passed by reuse", doc)
+        self.assertIn("passed by reuse from an earlier commit", doc)
         self.assertIn("A gate marked not run is still your job.", doc)
+
+    def test_project_tests_reuse_names_the_older_commit(self) -> None:
+        self.all_reviews(self.head1)
+        runner, _log = self.gate_runner()
+        counter = self.tools / "tests_count"
+        env = {**self.passing_gates(), "PROJECT_TESTS": f"echo run >> {counter}"}
+        code, line, _ = self.run_prereq(env=env, runner=runner)
+        self.assertEqual((code, line), (0, "PREREQ PASS"))
+        old = self.head1
+        self.write(f"measure/runs/{TRACK}/note.log", "x\n")
+        head2 = self.commit("record")
+        self.all_reviews(head2)
+        code, line, report = self.run_prereq(env=env, runner=runner)
+        self.assertEqual((code, line), (0, "PREREQ PASS"))
+        self.assertEqual(counter.read_text().split(), ["run"])
+        state = report["machine_checks"]["gates"]["PROJECT_TESTS"]
+        self.assertEqual(state, f"pass, reused from {old}; only measure/ changed since")
+        lines = self.last_stdout.splitlines()
+        self.assertIn(f"PROJECT_LINT: pass at HEAD {head2[:8]}", lines)
+        self.assertIn(f"PROJECT_TESTS: {state}", lines)
+        summary = [item for item in lines if item.startswith("machine checks passed")]
+        self.assertEqual(len(summary), 1)
+        self.assertIn(f"PROJECT_TESTS {state}", summary[0])
+        self.assertNotIn("machine checks passed at HEAD", self.last_stdout)
 
     def test_fixture_ignores_inherited_gate_and_runner_variables(self) -> None:
         self.all_reviews(self.head1)
