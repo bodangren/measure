@@ -53,7 +53,7 @@ const nodeIo = {
   gitLines: async (args, cwd) => {
     try {
       const { stdout } = await exec('git', args, { cwd, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 })
-      return stdout.split('\n').filter(line => line.trim() !== '')
+      return args.includes('-z') ? stdout.split('\0').filter(field => field !== '') : stdout.split('\n').filter(line => line.trim() !== '')
     } catch {
       return []
     }
@@ -232,6 +232,46 @@ test('gitStatus returns the porcelain lines of the project', async () => {
   } finally {
     await cleanupRepo(root)
   }
+})
+
+test('gitStatus keeps non-ASCII and line-break names whole', async () => {
+  const root = await makeRepo()
+  try {
+    await mkdir(join(root, 'src'), { recursive: true })
+    await writeFile(join(root, 'src', 'old.js'), 'x\n', 'utf8')
+    await initRepo(root)
+    await git(root, 'mv', 'src/old.js', 'src/new\nname.js')
+    await writeFile(join(root, 'src', 'ข้อมูล.js'), 'x\n', 'utf8')
+    await writeFile(join(root, 'src', 'line\nbreak.js'), 'x\n', 'utf8')
+    const lines = await gitStatus(nodeIo, await realpath(root))
+    assert.ok(lines.includes('R  src/new\nname.js'), JSON.stringify(lines))
+    assert.ok(lines.includes('?? src/ข้อมูล.js'), JSON.stringify(lines))
+    assert.ok(lines.includes('?? src/line\nbreak.js'), JSON.stringify(lines))
+  } finally {
+    await cleanupRepo(root)
+  }
+})
+
+test('makeIo.gitLines splits NUL-separated names with -z', async () => {
+  const io = makeIo({
+    fs: {
+      resolve: async path => ({ targetKey: 'key', displayPath: path }),
+      readText: async () => '',
+      stat: async () => ({ kind: 'file' }),
+    },
+    subprocess: {
+      resolveExecutable: async () => '/usr/bin/git',
+      spawn: () => ({
+        done: Promise.resolve({ exitCode: 0 }),
+        collected: { stdout: { readFrom: () => ({ text: 'one\0src/ข้อมูล.js\0src/line\nbreak.js\0' }) } },
+      }),
+    },
+  })
+  assert.deepEqual(await io.gitLines(['status', '--porcelain', '--untracked-files=all', '-z'], '/project'), [
+    'one',
+    'src/ข้อมูล.js',
+    'src/line\nbreak.js',
+  ])
 })
 
 test('Snapshots reads once, shares the promise, and invalidates per root and all', async () => {

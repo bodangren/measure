@@ -2,6 +2,7 @@
 // the canonical root, the loader that reads the Measure files, the git status,
 // and the per-root cache. Parsing stays in the shared core (src/core/parse.ts).
 import { ALLOW_FILE, dirname, findLink, joinPath, parseAllowList, parsePlan, parseTracks, selectActive } from './core/parse.ts'
+import { statusRecordsOf } from './core/guards.ts'
 
 /** The byte caps and the grace period of the git calls (design §4). */
 const GIT_STDOUT_MAX = 64 * 1024
@@ -60,9 +61,10 @@ export function makeIo(ctx) {
       if (exitCode !== 0) return []
       const output = handle.collected?.stdout?.readFrom?.(0)
       const text = typeof output === 'string' ? output : output?.text ?? ''
+      const separator = args.includes('-z') ? '\0' : '\n'
       return String(text)
-        .split('\n')
-        .filter(line => line.trim() !== '')
+        .split(separator)
+        .filter(line => (separator === '\0' ? line !== '' : line.trim() !== ''))
     } catch {
       return []
     }
@@ -242,10 +244,10 @@ export async function loadSnapshot(io, root, signal) {
   }
 }
 
-/** The `git status --porcelain --untracked-files=all` lines of the project; none when git fails. */
+/** The `git status --porcelain -z` lines of the project; none when git fails. */
 export async function gitStatus(io, root, signal) {
-  const lines = await safeGit(io, ['status', '--porcelain', '--untracked-files=all'], root, signal)
-  return lines.filter(line => line.trim() !== '')
+  const fields = await safeGit(io, ['status', '--porcelain', '--untracked-files=all', '-z'], root, signal)
+  return statusRecordsOf(fields)
 }
 
 /** The text of a file; empty when it does not exist yet (the Phase 3 closeout reads). */

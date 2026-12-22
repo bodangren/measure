@@ -69,7 +69,7 @@ test('guard: changes with no [~] task give a band line, a toast, and a reminder'
   const w = world(on, files())
   await $.session.start(START)
   await submit($)
-  w.git = ' M src/a.ts\n'
+  w.git = ' M src/a.ts\0'
   await finish($, 'abcdef1')
   expect((await stop($)).block).toBeUndefined()
   expect(await bandText($)).toContain('src/a.ts')
@@ -81,10 +81,10 @@ test('guard: changes with no [~] task give a band line, a toast, and a reminder'
 
 test('files that were dirty before the turn, and changes in measure/, are not problems', async ($, on) => {
   const w = world(on, files())
-  w.git = ' M src/old.ts\n'
+  w.git = ' M src/old.ts\0'
   await $.session.start(START)
   await submit($)
-  w.git = ' M src/old.ts\n M measure/tracks.md\n'
+  w.git = ' M src/old.ts\0 M measure/tracks.md\0'
   await finish($, 'abcdef1')
   await stop($)
   expect(w.toasts).toEqual([])
@@ -128,11 +128,23 @@ test('the report line is the export', async () => {
   expect(REPORT_ONLY).toBe(REPORT_ONLY_TEXT)
 })
 
+test('guard: names that are not ASCII or hold a line break stay whole', async ($, on) => {
+  const w = world(on, files())
+  await $.session.start(START)
+  await submit($)
+  w.git = ' M src/ข้อมูล.ts\0 M src/line\nbreak.ts\0'
+  await finish($, 'abcdef1')
+  expect((await stop($)).block).toBeUndefined()
+  const reminder = (await submit($)).additionalContext?.join('\n') ?? ''
+  expect(reminder).toContain('src/ข้อมูล.ts')
+  expect(reminder).toContain('src/line\nbreak.ts')
+})
+
 test('guard: the reminder is report-only', async ($, on) => {
   const w = world(on, files())
   await $.session.start(START)
   await submit($)
-  w.git = ' M src/a.ts\n'
+  w.git = ' M src/a.ts\0'
   await finish($, 'abcdef1')
   expect((await stop($)).block).toBeUndefined()
   const reminder = (await submit($)).additionalContext?.join('\n') ?? ''
@@ -151,10 +163,12 @@ test('strict: the stop block is report-only', { options: { mode: 'strict' } }, a
 })
 
 describe('turn helpers', () => {
-  test('read porcelain lines and the paths that changed in the turn', () => {
-    expect(statusLinesOf(' M a.ts\n?? b.ts\n\n')).toEqual([' M a.ts', '?? b.ts'])
+  test('read NUL-separated porcelain records and the paths that changed in the turn', () => {
+    expect(statusLinesOf(' M a.ts\0?? b.ts\0')).toEqual([' M a.ts', '?? b.ts'])
+    const records = statusLinesOf(' M src/ข้อมูล.ts\0 M src/line\nbreak.ts\0R  src/new\nname.ts\0src/old.ts\0')
+    expect(records).toEqual([' M src/ข้อมูล.ts', ' M src/line\nbreak.ts', 'R  src/new\nname.ts'])
     const start = [' M a.ts']
-    const end = [' M a.ts', 'M  c.ts', 'R  old.ts -> new.ts', '?? measure/x.md', ' M "sp ace.ts"']
+    const end = [' M a.ts', 'M  c.ts', 'R  new.ts', '?? measure/x.md', ' M sp ace.ts']
     expect(changedDuringTurn(start, end)).toEqual(['c.ts', 'new.ts', 'sp ace.ts'])
   })
 

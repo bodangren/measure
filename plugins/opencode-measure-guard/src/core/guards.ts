@@ -489,20 +489,34 @@ export const phaseStartNote = (context: GuardContext, before: string, after: str
 /** The most times strict mode keeps one turn open. */
 export const MAX_BLOCKS = 2
 
-/** The path of a porcelain line: the new path of a rename, quotes removed. */
-const pathOfStatus = (line: string): string => {
-  const path = line.slice(3)
-  const arrow = path.indexOf(' -> ')
-  const target = arrow === -1 ? path : path.slice(arrow + 4)
-  return target.startsWith('"') && target.endsWith('"') ? target.slice(1, -1) : target
-}
+/** The path of a `git status --porcelain -z` record: no quotes and no line split. */
+const pathOfStatus = (line: string): string => line.slice(3)
 
-/** The paths of porcelain lines. */
+/** The paths of the status records from `git status --porcelain -z`. */
 export const pathsOfStatus = (lines: readonly string[]): string[] => lines.map(pathOfStatus)
 
-/** The lines of `git status --porcelain`, without empty lines. */
-export const statusLinesOf = (porcelain: string): string[] =>
-  porcelain.split('\n').filter(line => line.trim() !== '')
+/** The non-empty NUL-separated fields of git output with `-z`. */
+export const nulFieldsOf = (output: string): string[] => output.split('\0').filter(field => field !== '')
+
+/**
+ * The records of `git status --porcelain -z` from its NUL-separated fields.
+ * A rename or copy record is followed by its old path; the record keeps only
+ * its new path.
+ */
+export const statusRecordsOf = (fields: readonly string[]): string[] => {
+  const lines: string[] = []
+  for (let i = 0; i < fields.length; i += 1) {
+    const field = fields[i] ?? ''
+    if (field === '') continue
+    lines.push(field)
+    const xy = field.slice(0, 2)
+    if (xy.includes('R') || xy.includes('C')) i += 1
+  }
+  return lines
+}
+
+/** The records of `git status --porcelain -z`. */
+export const statusLinesOf = (porcelain: string): string[] => statusRecordsOf(porcelain.split('\0'))
 
 
 /**

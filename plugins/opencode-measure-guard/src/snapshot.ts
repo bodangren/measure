@@ -45,18 +45,21 @@ export const isGitRepo = async (root: string): Promise<boolean> => {
   return ran.code === 0 && ran.stdout.trim() === 'true'
 }
 
-/** The `git status --porcelain --untracked-files=all` lines of the project; none when git fails. */
+/** The `git status --porcelain -z` lines of the project; none when git fails. */
 export const gitStatus = async (root: string): Promise<string[]> => {
   if (!(await exists(root))) return []
-  const ran = await git(['status', '--porcelain', '--untracked-files=all'], root)
+  const ran = await git(['status', '--porcelain', '--untracked-files=all', '-z'], root)
   return ran.code === 0 ? statusLinesOf(ran.stdout) : []
 }
 
-/** The non-empty output lines of a git command in `root`; none when git fails. */
+/** The non-empty output fields of a git command in `root`; none when git fails. */
 export const gitLines = async (args: string[], root: string): Promise<string[]> => {
   if (!(await exists(root))) return []
   const ran = await git(args, root)
-  return ran.code === 0 ? ran.stdout.split('\n').filter(line => line.trim() !== '') : []
+  if (ran.code !== 0) return []
+  return args.includes('-z')
+    ? ran.stdout.split('\0').filter(field => field !== '')
+    : ran.stdout.split('\n').filter(line => line.trim() !== '')
 }
 
 /** The allow list file; the empty list when it does not exist or cannot be read. */

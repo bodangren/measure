@@ -79,13 +79,13 @@ export type World = {
   panes: string[]
   /** The mod's $.store, across sessions. */
   store: Record<string, unknown>
-  /** What `git status --porcelain` prints now. */
+  /** What `git status --porcelain -z` prints now: NUL-terminated records. */
   git: string
   /** The toasts the mod showed. */
   toasts: string[]
   /** The Bash commands that fail (non-zero exit) when the mod lets them run. */
   failing: string[]
-  /** What `git diff --cached --name-only` prints: the staged paths. */
+  /** What `git diff --cached --name-only -z` prints: the staged paths. */
   staged: string[]
 }
 
@@ -143,7 +143,13 @@ export const world = (
     value: {
       exitCode: e.argv[0] === 'git' ? 0 : 127,
       stdout:
-        e.argv[0] !== 'git' ? '' : e.argv[1] === 'status' ? w.git : e.argv[1] === 'diff' && e.argv.includes('--cached') ? w.staged.join('\n') : '',
+        e.argv[0] !== 'git'
+          ? ''
+          : e.argv[1] === 'status' && e.argv.includes('-z')
+            ? w.git
+            : e.argv[1] === 'diff' && e.argv.includes('--cached') && e.argv.includes('-z')
+              ? w.staged.map(name => `${name}\0`).join('')
+              : '',
       stderr: '',
       isStdoutTruncated: false,
       isStderrTruncated: false,

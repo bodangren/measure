@@ -47,9 +47,18 @@ test('strict: a commit of measure/ files only passes with no [~] task', STRICT, 
 
 test('strict: git add in the same command counts the changed files', STRICT, async ($, on) => {
   const w = world(on, files('x'))
-  w.git = ' M src/a.ts\n'
+  w.git = ' M src/a.ts\0'
   await $.session.start(START)
   expect(denied(await bash($, 'git add -A && git commit -m "feat(core): Add it"'))).toContain('src/a.ts')
+})
+
+test('strict: staged names that are not ASCII or hold a line break are named whole', STRICT, async ($, on) => {
+  const w = world(on, files('x'))
+  w.staged = ['src/ข้อมูล.ts', 'src/line\nbreak.ts']
+  await $.session.start(START)
+  const reason = denied(await bash($, 'git commit -m "feat(core): Add"')) ?? ''
+  expect(reason).toContain('src/ข้อมูล.ts')
+  expect(reason).toContain('src/line\nbreak.ts')
 })
 
 test('strict: a commit for a [~] task passes and reminds the agent of the note and the SHA', STRICT, async ($, on) => {

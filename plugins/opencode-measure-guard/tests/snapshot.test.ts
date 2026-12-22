@@ -1,5 +1,8 @@
 // S2: the snapshot loader reads a project's Measure files with Node APIs.
 import { describe, expect, test } from 'bun:test'
+import { execFileSync } from 'node:child_process'
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { gitStatus, isGitRepo, loadSnapshot, planPathOf } from '../src/snapshot'
 import { TRACK, tempProject, withMeasure } from './fake'
 
@@ -68,5 +71,19 @@ describe('git', () => {
     expect(lines.some(line => line.endsWith('measure/tracks.md'))).toBe(true)
     expect(await isGitRepo('/')).toBe(false)
     expect(await gitStatus('/')).toEqual([])
+  })
+
+  test('gitStatus keeps non-ASCII and line-break names whole', async () => {
+    const root = await withMeasure(await tempProject())
+    mkdirSync(join(root, 'src'), { recursive: true })
+    writeFileSync(join(root, 'src/ข้อมูล.ts'), 'x')
+    writeFileSync(join(root, 'src/line\nbreak.ts'), 'x')
+    execFileSync('git', ['-C', root, 'add', '-A'])
+    execFileSync('git', ['-C', root, '-c', 'user.email=t@e.com', '-c', 'user.name=T', 'commit', '-q', '-m', 'base'])
+    writeFileSync(join(root, 'src/ข้อมูล.ts'), 'y')
+    writeFileSync(join(root, 'src/line\nbreak.ts'), 'y')
+    const lines = await gitStatus(root)
+    expect(lines).toContain(' M src/ข้อมูล.ts')
+    expect(lines).toContain(' M src/line\nbreak.ts')
   })
 })

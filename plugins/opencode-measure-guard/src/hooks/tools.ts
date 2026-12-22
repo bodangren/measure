@@ -162,6 +162,6 @@ export const commitShaOf = (text: string): string | null => /^\[[^\]\n]* ([0-9a-
  * add` before it), the changed and untracked paths too.
  */
 export const commitFiles = async (root: string, takesChanges: boolean): Promise<string[]> => {
-  const staged = await gitLines(['diff', '--cached', '--name-only'], root)
+  const staged = await gitLines(['diff', '--cached', '--name-only', '-z'], root)
   return takesChanges ? [...new Set([...staged, ...pathsOfStatus(await gitStatus(root))])] : staged
 }

@@ -104,6 +104,21 @@ test('commitShaOf reads the short SHA of a commit line', () => {
   assert.equal(commitShaOf('no commit here'), null)
 })
 
+test('stagedFiles asks git for NUL-separated names', async () => {
+  const calls = []
+  const io = ioOf({ staged: ['src/ข้อมูล.js', 'src/line\nbreak.js'] })
+  io.gitLines = async (args) => {
+    calls.push(args)
+    if (args[0] === 'diff') return ['src/ข้อมูล.js', 'src/line\nbreak.js']
+    if (args[0] === 'status') return [' M src/ข้อมูล.js', ' M src/line\nbreak.js']
+    return []
+  }
+  const deps = depsOf({ io })
+  assert.deepEqual(await stagedFiles(deps, '/repo', true), ['src/ข้อมูล.js', 'src/line\nbreak.js'])
+  assert.ok(calls.some(args => args[0] === 'diff' && args.includes('-z')), JSON.stringify(calls))
+  assert.ok(calls.some(args => args[0] === 'status' && args.includes('-z')), JSON.stringify(calls))
+})
+
 test('stagedFiles adds the tracked changes for -a, and added paths exactly', async () => {
   const deps = depsOf({ io: ioOf({ staged: ['src/app.js'], status: [' M measure/tracks.md', '?? notes.md'] }) })
   assert.deepEqual(await stagedFiles(deps, '/repo', false), ['src/app.js', ...[]])

@@ -59,6 +59,15 @@ describe('commit helpers', () => {
     expect(await commitFiles(root, false)).toEqual(['src/a.ts'])
     expect((await commitFiles(root, true)).sort()).toEqual(['b.txt', 'measure/index.md', 'measure/tracks.md', `measure/tracks/${TRACK}/plan.md`, 'src/a.ts'].sort())
   })
+
+  test('commitFiles keeps non-ASCII and line-break names whole', async () => {
+    const root = await project('~')
+    mkdirSync(join(root, 'src'), { recursive: true })
+    writeFileSync(join(root, 'src/ข้อมูล.ts'), 'x')
+    writeFileSync(join(root, 'src/line\nbreak.ts'), 'x')
+    git(root, 'add', 'src/ข้อมูล.ts', 'src/line\nbreak.ts')
+    expect((await commitFiles(root, false)).sort()).toEqual(['src/ข้อมูล.ts', 'src/line\nbreak.ts'].sort())
+  })
 })
 
 describe('commit guard', () => {

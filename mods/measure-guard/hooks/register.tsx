@@ -29,6 +29,7 @@ import {
   isTestCommand,
   isTestFile,
   needsSetup,
+  nulFieldsOf,
   offKey,
   parseCommitCommand,
   pathsOfStatus,
@@ -152,10 +153,10 @@ const guardContext = async ($: EngineInterface, mode: Mode): Promise<GuardContex
   guardsOff: (await $.state.get(OFF)).value ?? null,
 })
 
-/** The `git status --porcelain` lines of the project; none when git fails. */
+/** The `git status --porcelain -z` lines of the project; none when git fails. */
 const gitStatus = async ($: EngineInterface, root: string): Promise<string[]> => {
   try {
-    const ran = await $.process.run(['git', 'status', '--porcelain', '--untracked-files=all'], { cwd: root })
+    const ran = await $.process.run(['git', 'status', '--porcelain', '--untracked-files=all', '-z'], { cwd: root })
     return ran.exitCode === 0 ? statusLinesOf(ran.stdout) : []
   } catch {
     return []
@@ -183,8 +184,8 @@ const recordRed = async ($: EngineInterface, e: ToolCallInput, isDone: boolean, 
 const commitFiles = async ($: EngineInterface, root: string, takesChanges: boolean): Promise<string[]> => {
   let staged: string[] = []
   try {
-    const ran = await $.process.run(['git', 'diff', '--cached', '--name-only'], { cwd: root })
-    staged = ran.exitCode === 0 ? statusLinesOf(ran.stdout) : []
+    const ran = await $.process.run(['git', 'diff', '--cached', '--name-only', '-z'], { cwd: root })
+    staged = ran.exitCode === 0 ? nulFieldsOf(ran.stdout) : []
   } catch {
     staged = []
   }

@@ -398,7 +398,7 @@ function scanAddedPaths(command, depth) {
 }
 
 export async function stagedFiles(deps, root, takesChanges, added = { all: false, trackedOnly: false, paths: [] }) {
-  const staged = await deps.io.gitLines(['diff', '--cached', '--name-only'], root)
+  const staged = await deps.io.gitLines(['diff', '--cached', '--name-only', '-z'], root)
   const status = await gitStatus(deps.io, root)
   const tracked = () => pathsOfStatus(status.filter(line => !line.startsWith('??')))
   const extras = []
