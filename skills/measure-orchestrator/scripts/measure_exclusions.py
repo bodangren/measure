@@ -50,19 +50,33 @@ SHA = re.compile(r"\b[0-9a-f]{7,40}\b")
 RUN = re.compile(r"\b(?:run(?:_id)?[ :=#]+)(\d{3,})\b", re.I)
 HUNK = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
 LINE = re.compile(r"^([0-9a-f]{40,64}) (\d+) (\d+)(?: (\d+))?$")
+TRACK_ID = r"[A-Za-z0-9][A-Za-z0-9_.-]*"
+SUBJECT_TAG = re.compile(rf"\(track_id: ({TRACK_ID})\)")
+BODY_TAG = re.compile(rf"^track_id: ({TRACK_ID})$")
+
+
+class ScriptError(Exception):
+    """An input or repository error: the script prints it and exits 2."""
+
+
+class DiffError(ScriptError):
+    """The patch text does not parse."""
 
 
 def git(repo, *args, check=True):
     done = subprocess.run(["git", "-C", str(repo), *args], capture_output=True,
                           text=True)
     if check and done.returncode != 0:
-        raise SystemExit(f"git {' '.join(args)}: {done.stderr.strip()}")
+        raise ScriptError(f"git {' '.join(args)}: {done.stderr.strip()}")
     return done.stdout
 
 
 def git_bytes(repo, *args):
     done = subprocess.run(["git", "-C", str(repo), *args], capture_output=True)
-    return done.stdout if done.returncode == 0 else None
+    if done.returncode != 0:
+        raise ScriptError(f"git {' '.join(args)}: "
+                          f"{done.stderr.decode('utf-8', 'replace').strip()}")
+    return done.stdout
 
 
 def model_family(route):
@@ -194,6 +208,28 @@ def track_base(repo, track, head):
     return parent or oldest
 
 
+def track_ids(body):
+    """The track ids a commit names: the subject tag and whole body lines."""
+    lines = body.split("\n")
+    ids = SUBJECT_TAG.findall(lines[0]) if lines else []
+    for line in lines[1:]:
+        found = BODY_TAG.match(line)
+        if found:
+            ids.append(found.group(1))
+    return ids
+
+
+def in_track(repo, ids, track):
+    """Track scope of contracts.md: no id, or an id without a track folder, is ours."""
+    if not ids or track in ids:
+        return True
+    for tid in ids:
+        if not (Path(repo, "measure", "tracks", tid).is_dir()
+                or Path(repo, "measure", "archive", tid).is_dir()):
+            return True
+    return False
+
+
 def product_commits(repo, base, head, track):
     log = git(repo, "log", "--reverse", "--format=%H%x1f%B%x1e", f"{base}..{head}")
     rows = []
@@ -203,9 +239,10 @@ def product_commits(repo, base, head, track):
             continue
         sha, _, body = chunk.partition("\x1f")
         rows.append((sha.strip(), body))
-    rows = [r for r in rows if f"track_id: {track}" in r[1]]
     out = []
     for sha, body in rows:
+        if not in_track(repo, track_ids(body), track):
+            continue
         names = git(repo, "show", "--no-renames", "--name-only", "-z",
                     "--format=", sha).split("\0")
         files = [name for name in names if name]
@@ -322,23 +359,28 @@ def unquote_path(text):
     return out.decode("utf-8", "replace")
 
 
-def parse_blame(text):
+def parse_blame(text, path):
     """(origin commit, origin path, origin line) of each blamed line, in file order."""
     keys = []
     pending = []
-    path = None
-    for line in text.splitlines():
+    origin = None
+    for line in text.split("\n"):
         if line.startswith("\t"):
-            if pending:
-                sha, origin = pending.pop(0)
-                keys.append((sha, path, origin))
+            if not pending:
+                raise ScriptError(f"blame of {path}: a content line without a header")
+            sha, origin_line = pending.pop(0)
+            if origin is None:
+                raise ScriptError(f"blame of {path}: a line without an origin file")
+            keys.append((sha, origin, origin_line))
             continue
         head = LINE.match(line)
         if head:
             pending.append((head.group(1), int(head.group(2))))
             continue
         if line.startswith("filename "):
-            path = unquote_path(line[len("filename "):])
+            origin = unquote_path(line[len("filename "):])
+    if pending:
+        raise ScriptError(f"blame of {path}: {len(pending)} lines without content")
     return keys
 
 
@@ -346,50 +388,226 @@ class Blamer:
     def __init__(self, repo):
         self.repo = repo
         self.cache = {}
+        self.blobs = {}
+
+    def blob(self, rev, path):
+        key = (rev, path)
+        if key not in self.blobs:
+            self.blobs[key] = git_bytes(self.repo, "cat-file", "blob", f"{rev}:{path}")
+        return self.blobs[key]
 
     def keys(self, rev, path):
         key = (rev, path)
         if key not in self.cache:
             text = git(self.repo, "blame", "-w", "-M", "-C", "--porcelain", rev,
-                       "--", path, check=False)
-            self.cache[key] = parse_blame(text)
+                       "--", path)
+            keys = parse_blame(text, f"{rev}:{path}")
+            blob = self.blob(rev, path)
+            want = blob.count(b"\n") + (1 if blob and not blob.endswith(b"\n") else 0)
+            if len(keys) != want:
+                raise ScriptError(f"blame of {rev}:{path} gave {len(keys)} lines,"
+                                  f" expected {want}")
+            self.cache[key] = keys
         return self.cache[key]
 
+    def lines(self, rev, path):
+        """(key, text) of each line of one file, in file order."""
+        keys = self.keys(rev, path)
+        text = self.blob(rev, path).decode("utf-8", "replace")
+        lines = text.split("\n")
+        if lines and lines[-1] == "":
+            lines.pop()
+        if len(lines) != len(keys):
+            raise ScriptError(f"{rev}:{path} has {len(lines)} lines,"
+                              f" expected {len(keys)}")
+        return list(zip(keys, lines))
 
-def removed_lines(text):
-    """(path, old line number) of each removed line of a --no-renames -U0 diff."""
-    out = []
+
+def parse_diff(text):
+    """[(path, [(old line, text)], [(new line, text)])] of a --no-renames -U0 diff."""
+    files = []
+    current = None
     path = None
-    old = 0
     in_hunk = False
-    for line in text.splitlines():
+    old = new = old_left = new_left = 0
+
+    def start_hunk(found):
+        nonlocal old, new, old_left, new_left, in_hunk
+        if current is None:
+            raise DiffError("a hunk without a file header")
+        old = int(found.group(1))
+        old_left = int(found.group(2)) if found.group(2) is not None else 1
+        new = int(found.group(3))
+        new_left = int(found.group(4)) if found.group(4) is not None else 1
+        in_hunk = True
+
+    def finish_hunk():
+        nonlocal in_hunk
+        if in_hunk and (old_left or new_left):
+            raise DiffError(f"hunk of {path!r}: {old_left} old and {new_left} new"
+                            " lines do not match its header")
+        in_hunk = False
+
+    lines = text.split("\n")
+    if lines and lines[-1] == "":
+        lines.pop()
+    for line in lines:
         if line.startswith("diff --git "):
-            in_hunk = False
+            finish_hunk()
+            current = None
+            path = None
+            continue
+        if in_hunk:
+            found = HUNK.match(line)
+            if found:
+                finish_hunk()
+                start_hunk(found)
+                continue
+            if line.startswith("-"):
+                current[1].append((old, line[1:]))
+                old += 1
+                old_left -= 1
+            elif line.startswith("+"):
+                current[2].append((new, line[1:]))
+                new += 1
+                new_left -= 1
+            elif line.startswith(" "):
+                old += 1
+                new += 1
+                old_left -= 1
+                new_left -= 1
+            elif line.startswith("\\"):
+                continue
+            else:
+                raise DiffError(f"unexpected line in a hunk of {path!r}: {line[:60]!r}")
+            if old_left < 0 or new_left < 0:
+                raise DiffError(f"hunk of {path!r} has more lines than its header")
             continue
         if line.startswith("--- "):
-            name = line[4:].strip()
-            path = None if name == "/dev/null" else unquote_path(name)
-            if path and path.startswith("a/"):
-                path = path[2:]
+            name = line[4:]
+            if name.endswith("\t"):
+                name = name[:-1]
+            current = None
+            if name == "/dev/null":
+                path = None
+            else:
+                path = unquote_path(name)
+                if path.startswith("a/"):
+                    path = path[2:]
+                current = [path, [], []]
+                files.append(current)
+            continue
+        if line.startswith("+++ "):
+            name = line[4:]
+            if name.endswith("\t"):
+                name = name[:-1]
+            if current is None and name != "/dev/null":
+                path = unquote_path(name)
+                if path.startswith("b/"):
+                    path = path[2:]
+                current = [path, [], []]
+                files.append(current)
             continue
         found = HUNK.match(line)
         if found:
-            old = int(found.group(1))
-            in_hunk = True
-            continue
-        if not in_hunk:
-            continue
-        if line.startswith("-"):
-            if path is not None:
-                out.append((path, old))
-            old += 1
-        elif line.startswith(" "):
-            old += 1
-    return out
+            if current is None:
+                raise DiffError(f"a hunk without a file header: {line[:60]!r}")
+            start_hunk(found)
+    finish_hunk()
+    return [(p, r, a) for p, r, a in files if r or a]
 
 
 def is_binary(data):
     return data is not None and b"\0" in data[:8000]
+
+
+def count_lines(repo, base, head, product_order, files, base_files, head_files, binary):
+    """(added, removed): product lines per commit. A physical line counts at most once."""
+    product_set = set(product_order)
+    blamer = Blamer(repo)
+    base_lines = []
+    for path in files:
+        if path in base_files and path not in binary:
+            base_lines.extend(blamer.lines(base, path))
+    head_lines = []
+    for path in files:
+        if path in head_files and path not in binary:
+            head_lines.extend(blamer.lines(head, path))
+    base_keys = {key for key, _text in base_lines}
+    head_keys = {key for key, _text in head_lines}
+
+    added = {}
+    removed = {}
+    for path in files:
+        if path not in binary:
+            continue
+        if path in head_files:
+            last = git(repo, "log", "-1", "--format=%H", head, "--", path).strip()
+            if last in product_set:
+                added[last] = added.get(last, 0) + 1
+        elif path in base_files:
+            gone = git(repo, "log", "-1", "--diff-filter=D", "--format=%H", head,
+                       "--", path).strip()
+            if gone in product_set:
+                removed[gone] = removed.get(gone, 0) + 1
+
+    last_remover = {}
+    restored = set()
+    by_commit = {}
+    by_path = {}
+    for sha in product_order:
+        parent = git(repo, "rev-parse", f"{sha}^", check=False).strip()
+        if not parent:
+            continue
+        text = git(repo, "diff", "--no-renames", "-U0", "--no-color", parent, sha)
+        for path, old_lines, new_lines in parse_diff(text):
+            if TESTISH.search(path) or NONPRODUCT.search(path) or path in binary:
+                continue
+            keys = blamer.keys(parent, path) if old_lines else []
+            for old, content in old_lines:
+                if not 0 < old <= len(keys):
+                    raise ScriptError(f"removed line {old} is outside {parent}:{path}")
+                key = keys[old - 1]
+                if key not in base_keys:
+                    continue
+                last_remover[key] = sha
+                by_commit.setdefault((sha, content), []).append(key)
+                by_path.setdefault((path, content), []).append(key)
+            for _new, content in new_lines:
+                for index, label in ((by_commit, (sha, content)),
+                                     (by_path, (path, content))):
+                    bucket = index.get(label) or []
+                    while bucket:
+                        key = bucket.pop()
+                        if key in last_remover and key not in restored:
+                            restored.add(key)
+                            break
+
+    for key, _text in head_lines:
+        if key[0] in product_set:
+            added[key[0]] = added.get(key[0], 0) + 1
+
+    head_total = {}
+    head_from_base = {}
+    for key, content in head_lines:
+        head_total[content] = head_total.get(content, 0) + 1
+        if key in base_keys:
+            head_from_base[content] = head_from_base.get(content, 0) + 1
+    need = {}
+    for key, content in base_lines:
+        if key not in head_keys:
+            need.setdefault(content, []).append(key)
+    for content, keys in need.items():
+        available = max(0, head_total.get(content, 0) - head_from_base.get(content, 0))
+        keys.sort(key=lambda k: (k not in restored, k not in last_remover))
+        for key in keys:
+            if available:
+                available -= 1
+                continue
+            sha = last_remover.get(key)
+            if sha:
+                removed[sha] = removed.get(sha, 0) + 1
+    return added, removed
 
 
 def main(argv=None):
@@ -410,7 +628,14 @@ def main(argv=None):
                     default=os.path.expanduser("~/.local/state/ra-quota/duels/duels.sqlite"))
     ap.add_argument("--strict", action="store_true")
     args = ap.parse_args(argv)
+    try:
+        return share(args)
+    except ScriptError as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 2
 
+
+def share(args):
     repo = Path(args.repo).resolve()
     if not (repo / ".git").exists() and git(repo, "rev-parse", "--git-dir", check=False) == "":
         print(f"not a git repository: {repo}", file=sys.stderr)
@@ -445,7 +670,6 @@ def main(argv=None):
 
     commits = product_commits(repo, base, head, args.track)
     product_order = [sha for sha, _body, _files in commits]
-    product_set = set(product_order)
     files = sorted({name for _sha, _body, names in commits for name in names})
     base_files = set(git(repo, "ls-tree", "-r", "--name-only", "-z", base).split("\0"))
     head_files = set(git(repo, "ls-tree", "-r", "--name-only", "-z", head).split("\0"))
@@ -457,52 +681,8 @@ def main(argv=None):
         elif path in base_files and is_binary(git_bytes(repo, "cat-file", "blob", f"{base}:{path}")):
             binary.add(path)
 
-    blamer = Blamer(repo)
-    base_keys = set()
-    for path in files:
-        if path in base_files and path not in binary:
-            base_keys.update(blamer.keys(base, path))
-    head_keys = set()
-    head_order = []
-    for path in files:
-        if path in head_files and path not in binary:
-            for key in blamer.keys(head, path):
-                head_keys.add(key)
-                head_order.append(key)
-
-    added = {}
-    removed = {}
-    for path in files:
-        if path not in binary:
-            continue
-        if path in head_files:
-            last = git(repo, "log", "-1", "--format=%H", head, "--", path).strip()
-            if last in product_set:
-                added[last] = added.get(last, 0) + 1
-        elif path in base_files:
-            gone = git(repo, "log", "-1", "--diff-filter=D", "--format=%H", head,
-                       "--", path).strip()
-            if gone in product_set:
-                removed[gone] = removed.get(gone, 0) + 1
-
-    for sha in product_order:
-        parent = git(repo, "rev-parse", f"{sha}^", check=False).strip()
-        if not parent:
-            continue
-        for path, old in removed_lines(git(repo, "diff", "--no-renames", "-U0",
-                                           parent, sha)):
-            if TESTISH.search(path) or NONPRODUCT.search(path) or path in binary:
-                continue
-            keys = blamer.keys(parent, path)
-            if not 0 < old <= len(keys):
-                continue
-            if keys[old - 1] in base_keys and keys[old - 1] not in head_keys:
-                removed[sha] = removed.get(sha, 0) + 1
-
-    for key in head_order:
-        if key[0] in product_set:
-            added[key[0]] = added.get(key[0], 0) + 1
-
+    added, removed = count_lines(repo, base, head, product_order, files,
+                                 base_files, head_files, binary)
     total = sum(added.values()) + sum(removed.values())
     reasons = {}
     forced = set()
@@ -534,7 +714,8 @@ def main(argv=None):
             claimed.append(fam)
         if not counted and (added.get(sha, 0) or removed.get(sha, 0)):
             unknown.append(f"UNKNOWN: author of product commit {short} (no Green run found)")
-        for fam in sorted(set(claimed)):
+        if claimed:
+            fam = claimed[0]
             family_added[fam] = family_added.get(fam, 0) + added.get(sha, 0)
             family_removed[fam] = family_removed.get(fam, 0) + removed.get(sha, 0)
 
