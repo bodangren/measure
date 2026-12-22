@@ -51,17 +51,19 @@ labeled_count() { # label folder glob
 }
 
 # True when every file of the source folder that matches the glob is in the
-# target folder and byte equal to its source.
+# target folder and equal to its source after the @HOME@ fill.
 same_files() { # source-folder target-folder glob
-  local src="$1" dst="$2" glob="$3" file name
+  local src="$1" dst="$2" glob="$3" file name src_text dst_text
   while IFS= read -r file; do
     name="$(basename -- "$file")"
     if [[ ! -f "$dst/$name" ]]; then
       printf 'missing in the target: %s\n' "$name" >&2
       return 1
     fi
-    if ! cmp -s -- "$file" "$dst/$name"; then
-      printf 'not byte equal: %s\n' "$name" >&2
+    src_text="$(cat -- "$file")"
+    dst_text="$(cat -- "$dst/$name")"
+    if [[ "$dst_text" != "${src_text//@HOME@/$HOME}" ]]; then
+      printf 'not equal after the @HOME@ fill: %s\n' "$name" >&2
       return 1
     fi
   done < <(find "$src" -maxdepth 1 -type f -name "$glob" | sort)
@@ -163,10 +165,10 @@ check "I4b the installed count of the opencode target equals the source count" \
 check "I4c the installed count of the agents target equals the source count" \
   test "${AGENTS_N:-0}" -eq "${SOURCE_N:-0}"
 
-check "I4d every measure-*.md of the source is byte equal in the opencode target" \
+check "I4d every measure-*.md of the source is equal in the opencode target after the @HOME@ fill" \
   same_files "$FIXTURE/agents" "$OPENCODE_TARGET" 'measure-*.md'
 
-check "I4e every measure-*.md of the source is byte equal in the agents target" \
+check "I4e every measure-*.md of the source is equal in the agents target after the @HOME@ fill" \
   same_files "$FIXTURE/agents" "$AGENTS_TARGET" 'measure-*.md'
 
 check "I5a the decoys are absent in the opencode target" \

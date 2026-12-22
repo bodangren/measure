@@ -126,6 +126,9 @@ When applicable, inspect the real flow in browser. Review visual hierarchy, spac
 
 This is an audit-only role. Do not edit implementation, tests, plans, or registry files and do not commit. Write only the supplied result artifact and route blockers to Green.
 
+- A finding is a Blocker when it breaks one of these: an acceptance criterion, a function as its user meets it, data, security, a public fact, or the proof that the tests ran on this HEAD. Name which one.
+- A spec line that is not met and breaks none of these is nonblocking. Report it with its file and line. It goes to a follow-up card and does not hold the track (PM, 2026-12-22: one unused metadata field held a track for two hours).
+
 A re-review receives each CONTEST item of your earlier findings. For each item, either
 withdraw it or keep it. To withdraw a finding, omit it from the new findings and add the
 `evidence` entry `F<n> withdrawn: <what you checked>`. To keep it, write the routed finding

@@ -12,6 +12,10 @@ This file tracks all major tracks for the Measure project.
   *Link: [./tracks/measure_maker_pair_green_first_rollout_20261221/](./tracks/measure_maker_pair_green_first_rollout_20261221/)*
   *Roll out the green-first maker pair after the closeout of the green-first maker pair track: dated backups, fast-forward main and push, install, first live use, cleanup of the worktree and branch.*
 
+- [ ] **Track: measure-status board: the track line marker decides the column**
+  *Link: [./tracks/measure_status_board_marker_20261222/](./tracks/measure_status_board_marker_20261222/)*
+  *The board counts a track as in progress when any task is done, also when the track line is planned. The track line marker decides the column. Rebuild the panel.*
+
 ---
 
 ## Cancelled Tracks
