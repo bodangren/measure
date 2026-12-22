@@ -35,6 +35,7 @@ class PrereqTest(unittest.TestCase):
         self.tmp = Path(tempfile.mkdtemp(prefix="prereq_"))
         self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
         tools = Path(tempfile.mkdtemp(prefix="prereq_tools_"))
+        self.tools = tools
         self.addCleanup(shutil.rmtree, tools, ignore_errors=True)
         self.scope_tool = tools / "track-scope"
         self.scope_tool.write_text(SCOPE_STUB, encoding="utf-8")
@@ -72,12 +73,28 @@ class PrereqTest(unittest.TestCase):
         for role in ("review-a", "review-b", "review-c"):
             self.result(role, head)
 
-    def run_prereq(self, *extra: str, target: str = "phase-acceptance", phase: str = "Phase 1") -> tuple[int, str, dict]:
-        proc = subprocess.run([sys.executable, str(SCRIPT), "--repo", str(self.tmp), "--track", TRACK, "--phase", phase, "--for", target, *extra],
-                              capture_output=True, text=True, env={**os.environ, "MEASURE_TRACK_SCOPE": str(self.scope_tool)})
+    def run_prereq(self, *extra: str, target: str = "phase-acceptance", phase: str = "Phase 1", env: dict | None = None, runner: str | None = None) -> tuple[int, str, dict]:
+        run_env = {**os.environ, "MEASURE_TRACK_SCOPE": str(self.scope_tool)}
+        if env is not None:
+            run_env.update(env)
+        args = [sys.executable, str(SCRIPT), "--repo", str(self.tmp), "--track", TRACK, "--phase", phase, "--for", target, *extra]
+        if runner:
+            args += ["--runner", runner]
+        proc = subprocess.run(args, capture_output=True, text=True, env=run_env)
         lines = proc.stdout.strip().splitlines()
-        report = json.loads("\n".join(lines[:-1])) if len(lines) > 1 else {}
+        start = next((i for i, line in enumerate(lines) if line.startswith("{")), None)
+        report = json.loads("\n".join(lines[start:-1])) if start is not None and len(lines) > 1 else {}
         return proc.returncode, lines[-1] if lines else "", report
+
+    def gate_runner(self) -> tuple[str, Path]:
+        log = self.tools / "runner.log"
+        runner = self.tools / "heavy-run.sh"
+        runner.write_text(f'#!/bin/bash\necho "$*" >> "{log}"\nif [ "$1" = "-c" ]; then shift; bash -c "$1"; exit $?; fi\nexit 1\n', encoding="utf-8")
+        runner.chmod(0o755)
+        return str(runner), log
+
+    def passing_gates(self) -> dict:
+        return {"PROJECT_LINT": "true", "PROJECT_CHECKS": "true", "PROJECT_TESTS": "true"}
 
     def test_pass_all_bound_to_head(self) -> None:
         self.all_reviews(self.head1)
@@ -532,6 +549,75 @@ class PrereqTest(unittest.TestCase):
         proc = subprocess.run([sys.executable, str(SCRIPT), "--repo", str(self.tmp), "--track", "nope", "--phase", "Phase 1"], capture_output=True, text=True)
         self.assertEqual(proc.returncode, 2)
         self.assertTrue(proc.stdout.startswith("PREREQ FAIL:"))
+
+    def test_machine_check_red_gate_fails_prereq(self) -> None:
+        self.all_reviews(self.head1)
+        runner, log = self.gate_runner()
+        code, line, report = self.run_prereq(env={**self.passing_gates(), "PROJECT_TESTS": "exit 7"}, runner=runner)
+        self.assertEqual(code, 1)
+        self.assertTrue(line.startswith("PREREQ FAIL:"), line)
+        self.assertIn("PROJECT_TESTS", line)
+        self.assertEqual(report["machine_checks"]["gates"]["PROJECT_TESTS"], "fail")
+        self.assertEqual(len(log.read_text().splitlines()), 3)
+
+    def test_machine_checks_green_passes_and_missing_gate_is_reported(self) -> None:
+        self.all_reviews(self.head1)
+        runner, log = self.gate_runner()
+        code, line, report = self.run_prereq(env=self.passing_gates(), runner=runner)
+        self.assertEqual((code, line), (0, "PREREQ PASS"))
+        self.assertEqual(report["machine_checks"]["status"], "pass")
+        self.assertEqual([g for g in report["machine_checks"]["gates"].values()], ["pass", "pass", "pass"])
+        self.assertEqual(len(log.read_text().splitlines()), 3)
+        code, line, report = self.run_prereq(env={"PROJECT_LINT": "true", "PROJECT_CHECKS": "", "PROJECT_TESTS": ""}, runner=runner)
+        self.assertEqual((code, line), (0, "PREREQ PASS"))
+        self.assertEqual(report["machine_checks"]["gates"]["PROJECT_CHECKS"], "not run")
+        self.assertEqual(report["machine_checks"]["gates"]["PROJECT_TESTS"], "not run")
+
+    def test_machine_checks_dirty_tree_outside_measure_fails(self) -> None:
+        self.all_reviews(self.head1)
+        runner, log = self.gate_runner()
+        self.write("src/app.py", "print(99)\n")
+        code, line, report = self.run_prereq(env=self.passing_gates(), runner=runner)
+        self.assertEqual(code, 1)
+        self.assertTrue(line.startswith("PREREQ FAIL:"), line)
+        self.assertIn("dirty", line)
+        self.assertFalse(log.exists())
+
+    def test_machine_checks_foreign_head_fails(self) -> None:
+        self.all_reviews(self.head1)
+        self.write(f"measure/runs/{TRACK}/note.log", "x\n")
+        self.commit("record")
+        runner, log = self.gate_runner()
+        code, line, report = self.run_prereq("--head", self.head1, env=self.passing_gates(), runner=runner)
+        self.assertEqual(code, 1)
+        self.assertTrue(line.startswith("PREREQ FAIL:"), line)
+        self.assertIn("checked-out HEAD", line)
+        self.assertFalse(log.exists())
+
+    def test_no_gates_set_keeps_todays_verdict(self) -> None:
+        self.all_reviews(self.head1)
+        runner, log = self.gate_runner()
+        proc = subprocess.run([sys.executable, str(SCRIPT), "--repo", str(self.tmp), "--track", TRACK, "--phase", "Phase 1", "--for", "phase-acceptance",
+                               "--runner", runner], capture_output=True, text=True,
+                              env={**os.environ, "MEASURE_TRACK_SCOPE": str(self.scope_tool), "PROJECT_LINT": "", "PROJECT_CHECKS": "", "PROJECT_TESTS": ""})
+        self.assertEqual(proc.returncode, 0)
+        self.assertEqual(proc.stdout.strip().splitlines()[-1], "PREREQ PASS")
+        self.assertIn("machine checks not run: no gates set", proc.stdout.splitlines())
+        self.assertFalse(log.exists())
+
+    def test_final_acceptance_of_an_asset_card_runs_no_machine_checks(self) -> None:
+        self.git("checkout", "-q", "--orphan", "card")
+        self.git("rm", "-rqf", ".")
+        self.write("README.md", "root\n")
+        base = self.commit("root")
+        self.write(f"measure/tracks/{TRACK}/plan.md", f"# plan\n\n## Phase 1: Work [phase_base_sha: {base}]\n- [x] Task 1.1: x\n")
+        head = self.commit("plan")
+        self.result("phase-acceptance", head)
+        runner, log = self.gate_runner()
+        code, line, report = self.run_prereq(target="final-acceptance", phase="", env={**self.passing_gates(), "PROJECT_TESTS": "exit 9"}, runner=runner)
+        self.assertEqual((code, line), (0, "PREREQ PASS"))
+        self.assertEqual(report["machine_checks"]["status"], "not run")
+        self.assertFalse(log.exists())
 
 
 if __name__ == "__main__":
