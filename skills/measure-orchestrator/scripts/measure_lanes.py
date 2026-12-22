@@ -416,7 +416,8 @@ def assess(repo: Path, track: str, *, phase: str = "", phase_base: str | None = 
             notes.append(f"{source} lane {value} is ignored: a person can only raise the lane")
 
     code = any(is_code(path, special) for path in files)
-    sample = bool(register(card_key(repo, track), lane, code).get("sample"))
+    # A folder with no commit holds no card to count.
+    sample = bool(head and register(card_key(repo, track), lane, code).get("sample"))
     effective = "full" if sample else lane
 
     card = {"files": files, "known": known, "added": added, "special": special}
