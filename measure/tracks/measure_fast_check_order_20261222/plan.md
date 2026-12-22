@@ -25,8 +25,9 @@ Source: PM order of 2026-12-22 05:20, due today 12:00. Measured over 72 h: check
 
 ## Phase 3: A machine check never costs a model run
 
-- [ ] Task 3.1: A machine check never costs a model run. HELD: branch measure/machine_checks_20261222 (fe0ceb0) is unmerged and held. On rebase, the machine checks must use `project_tests_feedback` for `PROJECT_TESTS`.
+- [x] Task 3.1 (core): the set project gates run before an acceptance; a red check stops it. 5b24bcd
+  - Evidence: 5b24bcd (card measure_machine_checks_core_20261223). The flake rule, close-on-green, receipt reuse, coverage rules, and track base fallbacks moved to measure_machine_checks_followups_20261223.
 
 ## Phase 4: Lanes by risk
 
-- [ ] Task 4.1: Lanes by risk. Lanes light, standard, full in metadata.json; every tenth light or standard card gets the full review set; one Green family per phase while its runs pass; skill plus role files below 25126 words; fix the wrong --for value of the final-acceptance prerequisite sentence in agents/measure-orchestrator.md; name ~/Desktop/advantage-pr/scripts/jobs/cleanup in the closeout cleanup rule.
+Task 4.1 (lanes by risk) moved to card measure_lanes_by_risk_20261223.
