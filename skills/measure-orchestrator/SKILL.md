@@ -149,6 +149,8 @@ Pass a model on every role spawn. Role files do not pin a model. The host's orch
 agent file keeps the role-to-model table, because plans and quotas differ per host.
 
 - Red and Green use different model families.
+- Within one phase, later Green runs keep the family of the first Green run that passed
+  its gate. Pick another family only after that family fails a run or has no route.
 - The spec reviewer uses a family other than the family that wrote spec.md and plan.md.
   Read the `Author model:` line of `measure/tracks/<track>/spec-review.md`. When that line
   is absent or `unknown`, use a family other than the family of the host build agent, and
@@ -210,6 +212,9 @@ Run the prerequisite check before you dispatch a gate that has prerequisite resu
 python3 ~/.agents/skills/measure-orchestrator/scripts/measure_prereq.py --repo . --track TRACK --phase "Phase 2" --for phase-acceptance --json-out measure/runs/TRACK/prereq-SHORTHEAD.json
 ```
 
+- At phase and final acceptance the script runs the set project gates at HEAD. Export
+  `PROJECT_LINT`, `PROJECT_CHECKS`, and `PROJECT_TESTS` in the same shell call;
+  `measure/gates.json` supplies a gate that you do not export.
 - `--for` takes `review-b`, `review-c`, `adversarial`, `phase-acceptance`, or `final-acceptance`. The default is `phase-acceptance`. For `final-acceptance`, omit `--phase`.
 - The script reads `measure/runs/<track>/*.json`. For each required role it checks that a result file exists for the phase, that `status` is `pass` with no blocking finding or violation, and that `audited_head_sha` is HEAD. An older head also binds when the two heads differ only in test files, `measure/` record paths, or `measure/runs/`. A passing result also stands (binding `standing`) when each later product change follows a failed result of the phase. Review B does not stand when the fix changes a sensitive path; pass `--sensitive-fix` when the paths do not show it. `--strict-binding` turns `standing` off.
 - Review A, Review B, and Review C are required. Adversarial testing and UX review are required only when `test-strategy.md` marks them applicable for the phase, or when you pass `--require <role>`. `--sensitive-fix`, or a change of a sensitive path after a head that a result of the phase audited, requires Review B also when the strategy marks it not applicable. A failed result with no audited head also requires it.
@@ -245,8 +250,10 @@ Apply the Round limit in `references/contracts.md`. It counts for the phase.
 A card or a duel closes only after the worktrees, the merged or replaced
 branches, and the scratch files that you or your roles made are gone. Write the
 last commit sha of an unmerged branch on the card before you delete the branch.
-Ask no approval for this cleanup. The deletion of content, data, production
-records, files of Daniel, or things of another project stays a gate of Daniel.
+Ask no approval for this cleanup. Remove worktrees with
+`~/Desktop/advantage-pr/scripts/jobs/cleanup worktrees --repo <repo>` (dry run first),
+then add `--go`. The deletion of content, data, production records, files of Daniel,
+or things of another project stays a gate of Daniel.
 
 Do not archive a track just because a markdown artifact says it passed. Closeout must verify:
 

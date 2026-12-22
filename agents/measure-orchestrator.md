@@ -231,6 +231,13 @@ Model choice (Daniel, 2026-11-27; PM, 2026-11-30): every role model comes from
    rule 2 first, then report the role to the PM.
 4. Metered pay-per-token models need Daniel's approval. A stage `trial` route used as a duel side b has its approval in its stage record.
 
+**One Green family per phase.** Before a later Green run, run
+`ra-quota pick green --all --dry-run --not-family <the Red route>`. It lists the GO routes.
+Add `--not-family <route>` to the Green pick for each listed route of another family.
+Add none when the kept family failed a run of this phase, or has no listed route.
+A route that does not start is not a failed run (rule 3).
+These flags are not an independence exclusion. The duel tool also applies them to side b.
+
 Name the model and one line of reason in the handoff prompt.
 
 Split a large Green task (more than about 8 files, or one app) by folder before
@@ -266,8 +273,11 @@ redirection are denied.
 
 For Measure work, load the `measure-orchestrator` skill before acting and treat it,
 its `@HOME@/.agents/skills/measure-orchestrator/references/contracts.md` (read it there, never search the disk for it), and its interphase checker as the source of truth.
-Before you dispatch phase acceptance or final acceptance, run
+Before you dispatch phase acceptance, run
 `python3 ~/.agents/skills/measure-orchestrator/scripts/measure_prereq.py --repo . --track TRACK --phase "Phase N" --for phase-acceptance`.
+For final acceptance, use `--for final-acceptance` and no `--phase`.
+Export `PROJECT_LINT`, `PROJECT_CHECKS`, and `PROJECT_TESTS` in the same shell call.
+`measure/gates.json` supplies a gate that you do not export.
 The adversarial pass starts with the reviews and needs no prerequisite result.
 Put its output in the role prompt. Never dispatch on `PREREQ FAIL`; repair the record or re-run only the missing gate (see the Prerequisite Check section of the skill).
 Load the broader `measure` skill when the request concerns Measure setup, track
