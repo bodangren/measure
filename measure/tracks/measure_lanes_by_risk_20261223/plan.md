@@ -6,8 +6,12 @@ Status: in_progress, created 2026-12-23.
 
 ## Phase 1: Lanes [phase_base_sha: 38cd3ee]
 
-- [~] Task 1.1: Text parts: one Green family per phase, the final-acceptance `--for` value, the gate export before acceptance, and the cleanup tool.
-- [ ] Task 1.2: The lane function, the `lane` command, and the sample counter, with table-driven tests first.
-- [ ] Task 1.3: Lanes in the prerequisite and the closeout gate, the round 2 carry, rule 3, and the 30 output lines.
-- [ ] Task 1.4: Align the skill, the contracts, and the role files. Skill plus measure-* roles stay under 25126 words.
+- [x] Task 1.1: Text parts: one Green family per phase, the final-acceptance `--for` value, the gate export before acceptance, and the cleanup tool. 4be1c95
+  - Evidence: commit 4be1c95.
+- [x] Task 1.2: The lane function, the `lane` command, and the sample counter, with table-driven tests first. ad82173
+  - Evidence: red 44d53af and 363802d, code 72eda85 and ad82173; tests/spec_review_gate/test_lanes.py, 29 tests pass.
+- [x] Task 1.3: Lanes in the prerequisite and the closeout gate, the round 2 carry, rule 3, and the 30 output lines. 759cf60
+  - Evidence: f1465f7, 0615e65, 759cf60; test_prereq.py 82 tests and test_checker.py 56 tests pass.
+- [x] Task 1.4: Align the skill, the contracts, and the role files. Skill plus measure-* roles stay under 25126 words. 6bd8ffc
+  - Evidence: 5cbb684, af293a6, 6bd8ffc; the word count of the skill, its references, and the measure-* role files is under 25126.
 - [b] Task 1.5: One Review A, then merge and install. deferred:pm
