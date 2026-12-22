@@ -139,6 +139,26 @@ class AssetCardTest(unittest.TestCase):
                 self.assertTrue(line.startswith(CODE), line)
                 self.git("reset", "-q", "--hard", "HEAD~1")
 
+    def test_an_executable_file_is_never_an_asset(self) -> None:
+        self.card("art/hero.png")
+        self.write("scripts/release.txt", "#!/bin/sh\nexit 1\n")
+        (self.repo / "scripts/release.txt").chmod(0o755)
+        self.commit(f"add (track_id: {TRACK})")
+        self.assert_code_card("scripts/release.txt")
+
+    def test_a_removed_executable_file_is_a_code_change(self) -> None:
+        self.write("scripts/release.txt", "#!/bin/sh\n")
+        (self.repo / "scripts/release.txt").chmod(0o755)
+        self.commit("tool")
+        self.card("art/hero.png")
+        (self.repo / "scripts/release.txt").unlink()
+        self.commit(f"remove (track_id: {TRACK})")
+        self.assert_code_card("scripts/release.txt")
+
+    def test_rst_and_adoc_files_are_documents(self) -> None:
+        self.card("docs/guide.rst", "docs/guide.adoc")
+        self.assertTrue(self.card_type().startswith(ASSET))
+
     def test_no_track_base_runs_the_suite(self) -> None:
         self.write("art/hero.png")
         self.commit("art with no card")
