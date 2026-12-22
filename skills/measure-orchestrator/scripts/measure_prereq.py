@@ -650,7 +650,7 @@ def machine_checks(repo: Path, args: argparse.Namespace, head: str, machine: dic
         machine["notes"].append(feedback[0])
         machine["notes"].extend(f"  | {line}" for item in feedback[1:] for line in item.splitlines())
 
-    def full_run(key: str, reuse: bool = True) -> tuple[list[str], str, str | None]:
+    def full_run(key: str, reuse: bool = True, row: str = "") -> tuple[list[str], str, str | None]:
         """One run of a project gate: its feedback, its whole output, and the commit of a reused pass."""
         seen: list[str] = []
         if key != "PROJECT_TESTS":
@@ -658,24 +658,27 @@ def machine_checks(repo: Path, args: argparse.Namespace, head: str, machine: dic
             return feedback, "".join(seen), None
         captured = io.StringIO()
         with contextlib.redirect_stdout(captured):
-            feedback = mic.project_tests_feedback(repo, runner=runner, excludes=excludes, seen=seen, reuse=reuse)
+            feedback = mic.project_tests_feedback(repo, runner=runner, excludes=excludes, seen=seen, reuse=reuse, flake_row=row)
         reused = None
         for line in captured.getvalue().splitlines():
             match = re.fullmatch(r"PROJECT_TESTS: PASS reused from ([0-9a-f]{40,64})", line.strip())
             if match:
                 reused = match.group(1)
             elif line.strip():
-                machine["notes"].append(line.strip())
+                machine["notes"].append(line.rstrip())
         return feedback, "".join(seen), reused
 
-    def alone_twice(key: str) -> bool:
+    def alone_twice(key: str) -> tuple[bool, tuple[str, str] | None]:
+        """Two runs of the single-test command. The repository state is checked after each one."""
         for _attempt in range(2):
             feedback = mic.gate_command(repo, "FLAKE_TEST", args.flake_command, runner=runner)
             if feedback:
                 show(feedback)
                 machine["notes"].append(f"{key}: the single-test command did not exit 0 two times; the gate stays red")
-                return False
-        return True
+            problem = state_change("during a single-test run")
+            if feedback or problem:
+                return False, problem
+        return True, None
 
     failed: list[str] = []
     for key in keys:
@@ -691,10 +694,10 @@ def machine_checks(repo: Path, args: argparse.Namespace, head: str, machine: dic
             if not flake.names_test(output, args.flake_test):
                 machine["notes"].append(f"{key}: the failed output does not name {args.flake_test} as a whole name; the gate stays red")
             else:
-                passed_alone = alone_twice(key)
-                problem = state_change("during the single-test runs")
-                if passed_alone and not problem:
-                    feedback = full_run(key, reuse=False)[0]
+                passed_alone, problem = alone_twice(key)
+                if passed_alone:
+                    row = flake.flake_row(repo, args.track, head, key, args.flake_test, args.flake_command)
+                    feedback = full_run(key, reuse=False, row=row)[0]
                     problem = state_change(f"during the second run of {key}")
                     if feedback:
                         show(feedback)
@@ -712,7 +715,7 @@ def machine_checks(repo: Path, args: argparse.Namespace, head: str, machine: dic
             machine["notes"].append(f"{key}: pass at HEAD {short(head)}")
         if counted:
             machine["notes"].append(f"{key}: {args.flake_test} counted as a flake: it was named in the failed run, its command exited 0 two times, and the second full run exited 0")
-            machine["notes"].extend(flake.record_flake(repo, args.track, head, key, args.flake_test, args.flake_command))
+            machine["notes"].extend(flake.record_flake(repo, key, args.flake_test, row))
         if problem:
             stop_changed(key, problem)
             return

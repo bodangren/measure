@@ -234,7 +234,7 @@ python3 ~/.agents/skills/measure-orchestrator/scripts/measure_prereq.py --repo .
 - In lane full, `test-strategy.md` can mark a review as not applicable to a phase. It cannot remove Review A, or Review B on sensitive or route files. `--require <role>` adds a role.
 - `final-acceptance` checks each phase in the lane of its own files: its phase acceptance, or its reviews. It never passes with no check. It needs the track base: the `phase_base_sha` of the first phase heading, or `--track-base`. Track paths come from advantage-pr `track-scope` (`MEASURE_TRACK_SCOPE`).
 - `--exclude <file>` (repeatable) leaves a test file out of the project gates, with the rules of a role gate. A failing gate prints its last 30 lines.
-- Flake: `--flake-test NAME --flake-command CMD`. The failed output must name NAME, CMD must exit 0 two times, and the gate command must then exit 0. Commit or add the `measure/tech-debt.md` row. Role gates take no flake flags.
+- Flake: `--flake-test NAME --flake-command CMD`. A failure line must hold the whole NAME, CMD must exit 0 two times, and the gate command must then exit 0. Commit or add the `measure/tech-debt.md` row. Role gates take no flake flags.
 - The last line is `PREREQ PASS` or `PREREQ FAIL: <item>. Fix: <fix>`. The exit code is 0, 1, or 2 (usage or repository error).
 - When that line says `no phase acceptance` or `no final acceptance`, do not dispatch that role.
 

@@ -14,9 +14,12 @@ from pathlib import Path
 TECH_DEBT_CAP = 50
 COLUMNS = ["Date", "Track", "Item", "Severity", "Status", "Notes"]
 ANSI_RE = re.compile(r"\x1b\[[0-9;]*m")
-# A name is whole when no word character, and no `.`, `::`, `/`, or `[` that leads to one, extends it.
+# For the registry only: a name is whole when no word character, and no `.`, `::`, `/`, or `[` that leads to one, extends it.
 BEFORE = r"(?<![\w-])(?<![\w-]\.)(?<![\w\]-]::)(?<![\w-]/)"
 AFTER = r"(?![\w\[-])(?!(?:\.|::|/)[\w-])"
+# The marks that the runners print before the name of a failed test.
+MARK = r"(?:FAILED|FAIL:?|ERROR:?|--- FAIL:|not ok \d+ -|\u2716|\u2717|\u2718|\u2715|\u00d7|\u25cf)[ \t]+"
+TIME = r"\(\d+(?:\.\d+)?[ \t]?m?s\)"
 
 
 def whole(name: str) -> str:
@@ -24,14 +27,25 @@ def whole(name: str) -> str:
 
 
 def names_test(output: str, name: str) -> bool:
-    """True when the output holds the name as a whole name."""
-    pattern = whole(name)
-    if re.search(r"\s", name):
-        # A name with spaces can be a part of a longer name. It must follow a mark or two
-        # spaces and end its line (a duration may follow).
-        pattern = (r"(?m)(?:^|[^\w\s-]|[ \t]{2})[ \t]*" + re.escape(name)
-                   + r"(?=[ \t]*(?:\(?\d+(?:\.\d+)?[ \t]?m?s\)?)?[ \t]*\r?$)")
-    return re.search(pattern, ANSI_RE.sub("", output)) is not None
+    """True when a failure line of the output holds the name, and nothing that can be part of a longer name.
+
+    A test name can hold any character, so a line counts only in a known runner form.
+    """
+    node_id = "::" in name  # a pytest or cargo node id
+    text = re.escape(name)
+    ends = [TIME]
+    if node_id:
+        ends += [r"-[ \t].*", r"(?:FAILED|ERROR)(?:[ \t]+\[[ \t]*\d+%\])?"]
+    end = rf"(?:[ \t]+(?:{'|'.join(ends)}))?"
+    forms = [
+        MARK + text + end,
+        rf"(?:FAIL|ERROR): {text} \((?:[A-Za-z_]\w*\.)+[A-Za-z_]\w*\)",  # unittest
+        rf"test {text} \.\.\. FAILED",  # cargo
+    ]
+    if node_id:
+        forms.append(text + end)
+    line_re = re.compile("|".join(forms))
+    return any(line_re.fullmatch(line.strip()) for line in ANSI_RE.sub("", output).splitlines())
 
 
 def cells(line: str) -> list[str]:
@@ -50,16 +64,16 @@ def columns_of(lines: list[str]) -> list[str] | None:
     return columns
 
 
-def record_flake(repo: Path, track: str, head: str, label: str, name: str, command: str) -> list[str]:
-    """Append the row of a counted flake. Return the lines to print."""
-    path = repo / "measure" / "tech-debt.md"
+def registry_lines(repo: Path) -> tuple[bytes, list[str]]:
     try:
-        data = path.read_bytes()
-        text = data.decode("utf-8")
+        data = (repo / "measure" / "tech-debt.md").read_bytes()
+        return data, data.decode("utf-8").splitlines()
     except (OSError, UnicodeDecodeError):
-        data, text = b"", ""
-    lines = text.splitlines()
-    columns = columns_of(lines)
+        return b"", []
+
+
+def flake_row(repo: Path, track: str, head: str, label: str, name: str, command: str) -> str:
+    """The row of a flake, in the columns of the registry."""
     values = {
         "date": datetime.date.today().isoformat(),
         "track": track,
@@ -68,7 +82,15 @@ def record_flake(repo: Path, track: str, head: str, label: str, name: str, comma
         "status": "Open",
         "notes": f"The full run failed at {head[:8]}. `{command}` exited 0 two times. Then the unchanged {label} command exited 0.",
     }
-    row = "| " + " | ".join(re.sub(r"(?<!\\)\|", r"\\|", " ".join(values[c.lower()].split())) for c in columns or COLUMNS) + " |"
+    columns = columns_of(registry_lines(repo)[1]) or COLUMNS
+    return "| " + " | ".join(re.sub(r"(?<!\\)\|", r"\\|", " ".join(values[c.lower()].split())) for c in columns) + " |"
+
+
+def record_flake(repo: Path, label: str, name: str, row: str) -> list[str]:
+    """Append the row of a counted flake. Return the lines to print."""
+    path = repo / "measure" / "tech-debt.md"
+    data, lines = registry_lines(repo)
+    columns = columns_of(lines)
     said: list[str] = []
     if columns:
         status = [column.lower() for column in columns].index("status")
@@ -84,7 +106,10 @@ def record_flake(repo: Path, track: str, head: str, label: str, name: str, comma
         why = f"the file is at its {TECH_DEBT_CAP}-line cap"
     else:
         end = b"\r\n" if b"\r\n" in data else b"\n"
-        with path.open("ab") as registry:
-            registry.write((b"" if data.endswith(b"\n") else end) + row.encode("utf-8") + end)
-        return [*said, f"{label}: added one row to measure/tech-debt.md; commit it"]
+        try:
+            with path.open("ab") as registry:
+                registry.write((b"" if data.endswith(b"\n") else end) + row.encode("utf-8") + end)
+            return [*said, f"{label}: added one row to measure/tech-debt.md; commit it"]
+        except OSError as exc:
+            why = f"it cannot be opened for append: {exc.strerror}"
     return [*said, f"{label}: measure/tech-debt.md not written ({why}); add this row by hand:", f"  {row}"]
