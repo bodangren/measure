@@ -1,0 +1,3 @@
+The measure-guard plugins read the line output of git names.
+
+A name that is not ASCII is quoted, and a line break splits it: read NUL-separated git file names in every adapter. Changed mods/measure-guard (hooks/guards.ts, hooks/register.tsx, tests) and plugins/dsh-measure-guard (commit.js, core/guards.ts, snapshot.js, tests); tests cover a non-ASCII name and a name with a line break. Why: gate review follow-up of review run 15124.
