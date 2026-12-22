@@ -1,0 +1,3 @@
+Task 1.2: One review of the branch.
+
+Review A pass at d21d27b (run 14497, 0 blocking); review-a-d21d27b.json and .log recorded and the merge/rollout noted in the plan (merge 7a12c94). Why: single review of the branch before merge.
