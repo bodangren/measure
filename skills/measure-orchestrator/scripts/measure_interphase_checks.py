@@ -1220,7 +1220,8 @@ def closeout_feedback(repo: Path, track: str, runner: str = "") -> list[str]:
 
 
 # Suffixes of art, text, and document files. A card that changes only these (and
-# measure/) runs no code suite at final acceptance.
+# the records under measure/) runs no code suite at final acceptance.
+RECORD_FOLDERS = ("measure/runs/", "measure/tracks/", "measure/archive/")
 ASSET_SUFFIXES = frozenset(
     ".png .jpg .jpeg .gif .webp .avif .bmp .tif .tiff .ico .svg"
     " .mp3 .wav .ogg .flac .m4a .aac .opus .mp4 .webm .mov .mkv .avi .m4v .ttf .otf .woff .woff2"
@@ -1232,12 +1233,17 @@ CODE_NAMES = re.compile(r"(agents|claude|gemini)\.md|cmakelists\.txt|(requiremen
 
 
 def is_asset_path(path: str) -> bool:
-    if path.startswith("measure/"):
+    if path.startswith(RECORD_FOLDERS):
         return True
     *folders, name = path.lower().split("/")
     if any(folder in CODE_FOLDERS or folder.startswith(".") for folder in folders):
         return False
     return PurePosixPath(name).suffix in ASSET_SUFFIXES and not CODE_NAMES.fullmatch(name)
+
+
+def is_measure_record(path: str) -> bool:
+    """A path under measure/ that is not code: a record folder, or a document."""
+    return path.startswith("measure/") and is_asset_path(path)
 
 
 def card_base(repo: Path, track: str) -> str | None:
@@ -1269,7 +1275,7 @@ def card_base(repo: Path, track: str) -> str | None:
 def asset_card(repo: Path, track: str) -> tuple[int, str]:
     """(file count, "") for an art, text, or document card, else (0, why the code suite runs)."""
     if not clean_outside_measure(repo):
-        return 0, "uncommitted change outside measure/"
+        return 0, "uncommitted change outside the measure/ records"
     base = card_base(repo, track)
     if base is None:
         return 0, "no track base"
@@ -1332,15 +1338,15 @@ def project_tests_records(path: Path | None) -> list[dict[str, str]]:
 
 
 def clean_outside_measure(repo: Path) -> bool:
-    """True when no tracked or untracked change sits outside measure/."""
+    """True when no tracked or untracked change sits outside the measure/ records."""
     result = git(repo, "status", "--porcelain", "-z", "--no-renames", "--untracked-files=all", "--ignore-submodules=none")
-    return result.returncode == 0 and all(entry[3:].startswith("measure/") for entry in result.stdout.split("\0") if entry)
+    return result.returncode == 0 and all(is_measure_record(entry[3:]) for entry in result.stdout.split("\0") if entry)
 
 
 def only_measure_changed(repo: Path, older: str, newer: str) -> bool:
     """Compare the two trees. `git log` hides an edit made in a merge resolution."""
     result = git(repo, "diff", "--name-only", "--no-renames", "--ignore-submodules=none", "-z", older, newer, "--")
-    return result.returncode == 0 and all(path.startswith("measure/") for path in result.stdout.split("\0") if path)
+    return result.returncode == 0 and all(is_measure_record(path) for path in result.stdout.split("\0") if path)
 
 
 def project_tests_feedback(repo: Path, *, runner: str = "", excludes: tuple[str, ...] = ()) -> list[str]:
@@ -1360,7 +1366,7 @@ def project_tests_feedback(repo: Path, *, runner: str = "", excludes: tuple[str,
     if feedback:
         return feedback
     if not (path and head and clean and git_head(repo) == head and clean_outside_measure(repo)):
-        print("INFO: PROJECT_TESTS pass not recorded: HEAD moved or a path outside measure/ is not committed")
+        print("INFO: PROJECT_TESTS pass not recorded: HEAD moved or a path outside the measure/ records is not committed")
         return []
     records = [{"commit": head, "command": final}, *records][:PROJECT_TESTS_RECORD_LIMIT]
     temporary = path.with_name(f"{path.name}.{os.getpid()}")
