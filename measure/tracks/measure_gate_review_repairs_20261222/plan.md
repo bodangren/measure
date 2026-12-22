@@ -1,6 +1,6 @@
 # Plan: Repair the gate review findings
 
-Status: done 2026-12-22, created 2026-12-22. Light card: no spec, no review, no gates.
+Status: in_progress, created 2026-12-22. Light card: no spec, no review, no gates.
 
 Source: review run 15124 of `2a13520` (`measure/runs/measure_gate_run_cuts_20261222/review-a-2a13520.json`) and the PM decisions of 2026-12-22. Each repair is small and has its test first.
 
@@ -22,3 +22,12 @@ Source: review run 15124 of `2a13520` (`measure/runs/measure_gate_run_cuts_20261
   - Evidence: test_the_paths_line_comes_from_the_plan_at_the_head_of_the_range (advantage-pr). The test failed before the change and passes after it.
 - [x] F8: The final-acceptance prerequisite check uses the scope of `track-scope`, fails with no track base, and sees an edit inside a merge. `bf515b0`
   - Evidence: test_final_acceptance_uses_the_paths_of_track_scope, test_final_acceptance_with_no_track_base_fails, test_final_acceptance_sees_an_edit_inside_a_merge. The test failed before the change and passes after it.
+
+Second fix round: review run 15171 of `2de80d2` failed (`measure/runs/measure_gate_review_repairs_20261222/review-a-2de80d2.json`). F3 is withdrawn. F4, F6 and F7 are closed. Each repair closes the class of the finding.
+
+- [~] R2 F1: A change of a sensitive path after an audited head of the phase requires Review B, also when the strategy skipped it.
+- [ ] R2 F2: The round count and card-type use one definition of a record path.
+- [ ] R2 F5: A file with an executable mode at any commit of the range is never an asset.
+- [ ] R2 F8a: The final-acceptance check compares the two endpoint trees only.
+- [ ] R2 F8b: A path name that the parser cannot carry fails the check, and no reader shortens a name.
+- [ ] R2 F12: With `--exclude`, a word that would still pick up an excluded file makes the gate refuse.
