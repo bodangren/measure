@@ -61,7 +61,7 @@ rule() {
   else fail "$1: missing [$2]"; fi
 }
 rule 'the count is per phase' 'The count is per phase.'
-rule 'a failed fix round is defined' 'A failed fix round is a fix commit whose re-review or phase acceptance has a blocking finding.'
+rule 'a failed fix round is defined' 'A failed fix round is a fix commit, also of tests only, whose re-review or phase acceptance has a blocking finding.'
 rule 'one redesign round after two failed fix rounds' 'After two failed fix rounds: one `measure-strategy` redesign step, one Red, one Green, and one re-review by the roles that failed. No further fix round follows.'
 rule 'open findings become cards' 'also an unmet acceptance criterion.'
 rule 'the carried line' '`- Carried <role> at <head>: <card> (no access or data fault)`'

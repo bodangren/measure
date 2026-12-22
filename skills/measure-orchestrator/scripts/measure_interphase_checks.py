@@ -1265,10 +1265,10 @@ def is_measure_record(path: str) -> bool:
 
 def executable_paths(repo: Path, revision: str) -> set[str] | None:
     """The files with an executable mode in one tree; None when git fails."""
-    listed = git(repo, "ls-tree", "-r", "-z", "--full-tree", revision)
-    if listed.returncode != 0:
+    tree = git(repo, "ls-tree", "-r", "-z", "--full-tree", revision)
+    if tree.returncode != 0:
         return None
-    return {entry.split("\t", 1)[1] for entry in listed.stdout.split("\0") if entry.startswith("100755 ")}
+    return {entry.split("\t", 1)[1] for entry in tree.stdout.split("\0") if entry.startswith("100755 ")}
 
 
 def card_base(repo: Path, track: str) -> str | None:
