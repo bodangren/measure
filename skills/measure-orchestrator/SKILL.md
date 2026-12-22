@@ -192,7 +192,7 @@ The checker intentionally fails when required configured gates are missing. Set:
 
 - `RED_TEST_COMMAND` for Mid.
 - `GREEN_TEST_COMMAND` for Jr.
-- `PROJECT_LINT`, `PROJECT_CHECKS`, and `PROJECT_TESTS` for final acceptance.
+- `PROJECT_LINT`, `PROJECT_CHECKS`, and `PROJECT_TESTS` for final acceptance of a code card. An art, text, or document card runs none of them: the changed files decide (`card-type --track TRACK`).
 - `PROJECT_DEV_URL` when UX browser review is applicable.
 - `UX_REQUIRED=auto|always|never`.
 

@@ -13,7 +13,7 @@ import shutil
 import subprocess
 import sys
 from dataclasses import dataclass
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 
 AUDIT_SCHEMA_VERSION = 1
@@ -1219,6 +1219,90 @@ def closeout_feedback(repo: Path, track: str, runner: str = "") -> list[str]:
     return feedback
 
 
+# Suffixes of art, text, and document files. A card that changes only these (and
+# measure/) runs no code suite at final acceptance.
+ASSET_SUFFIXES = frozenset(
+    ".png .jpg .jpeg .gif .webp .avif .bmp .tif .tiff .ico .svg"
+    " .mp3 .wav .ogg .flac .m4a .aac .opus .mp4 .webm .mov .mkv .avi .m4v .ttf .otf .woff .woff2"
+    " .md .txt .pdf .doc .docx .ppt .pptx .xls .xlsx .odt .ods .odp .rtf .epub".split()
+)
+# A file in these folders, or with these names, steers an agent, a test, or a build, whatever its suffix.
+CODE_FOLDERS = frozenset("agents skills commands prompts tests test __tests__ __snapshots__ fixtures testdata requirements".split())
+CODE_NAMES = re.compile(r"(agents|claude|gemini)\.md|cmakelists\.txt|(requirements|constraints).*\.txt")
+
+
+def is_asset_path(path: str) -> bool:
+    if path.startswith("measure/"):
+        return True
+    *folders, name = path.lower().split("/")
+    if any(folder in CODE_FOLDERS or folder.startswith(".") for folder in folders):
+        return False
+    return PurePosixPath(name).suffix in ASSET_SUFFIXES and not CODE_NAMES.fullmatch(name)
+
+
+def card_base(repo: Path, track: str) -> str | None:
+    """The commit before the first work of the track, or None.
+
+    It comes from git, not from the caller: a later base would hide code commits.
+    Each commit that adds to the track folder or names the track, and each
+    phase_base_sha of the plan, can only move the base back.
+    """
+    points: list[str] = []
+    for query in (["--diff-filter=A", "--no-renames", "--", f"measure/tracks/{track}/"], ["--fixed-strings", f"--grep=track_id: {track}"]):
+        log = git(repo, "log", "--format=%H %P", *query)
+        if log.returncode != 0:
+            return None
+        for line in log.stdout.splitlines():
+            parents = line.split()[1:]
+            if not parents:
+                return None
+            points.extend(parents)
+    if not points:
+        return None
+    plan = measure_dir(repo) / "tracks" / track / "plan.md"
+    if plan.is_file():
+        points.extend(re.findall(r"\[phase_base_sha:\s*([0-9a-fA-F]{7,40})\]", plan.read_text(encoding="utf-8", errors="ignore")))
+    base = git(repo, "merge-base", "--octopus", *dict.fromkeys(points))
+    return base.stdout.strip() if base.returncode == 0 and base.stdout.strip() else None
+
+
+def asset_card(repo: Path, track: str) -> tuple[int, str]:
+    """(file count, "") for an art, text, or document card, else (0, why the code suite runs)."""
+    if not clean_outside_measure(repo):
+        return 0, "uncommitted change outside measure/"
+    base = card_base(repo, track)
+    if base is None:
+        return 0, "no track base"
+    commits = git(repo, "rev-list", f"{base}..HEAD")
+    if commits.returncode != 0:
+        return 0, "git cannot list the commits"
+    scope = track_scope(repo, base, track)
+    others = {sha for sha, _ids in scope.skipped} if scope else set()
+    files: set[str] = set()
+    for sha in commits.stdout.split():
+        if sha in others:
+            continue
+        paths = commit_paths(repo, sha)
+        if paths is None:
+            return 0, f"git cannot list commit {sha[:12]}"
+        files.update(paths)
+    code = sorted(path for path in files if not is_asset_path(path))
+    if code:
+        return 0, f"not an asset or document: {code[0]}" + (f" and {len(code) - 1} more" if len(code) > 1 else "")
+    return (len(files), "") if files else (0, "no changed file")
+
+
+def card_line(count: int, reason: str) -> str:
+    if count:
+        return f"CARD: asset or document card (files: {count}). No code suite: check the assets and the evidence."
+    return f"CARD: code card ({reason}). Run the code suite."
+
+
+def cmd_card_type(args: argparse.Namespace) -> int:
+    print(card_line(*asset_card(repo_root(args.repo), args.track)))
+    return 0
+
+
 PROJECT_TESTS_RECORD = "measure-project-tests.json"
 PROJECT_TESTS_RECORD_LIMIT = 20
 
@@ -1494,9 +1578,12 @@ def cmd_role_gate(args: argparse.Namespace) -> int:
             remaining = track_incomplete(plan)
             if remaining:
                 feedback.append(f"track still has {remaining} non-deferred incomplete tasks")
-            feedback.extend(gate_command(repo, "PROJECT_LINT", gate_value(repo, "PROJECT_LINT"), runner=runner, excludes=excludes))
-            feedback.extend(gate_command(repo, "PROJECT_CHECKS", gate_value(repo, "PROJECT_CHECKS"), runner=runner, excludes=excludes))
-            feedback.extend(project_tests_feedback(repo, runner=runner, excludes=excludes))
+            count, reason = asset_card(repo, args.track)
+            print(card_line(count, reason))
+            if not count:
+                feedback.extend(gate_command(repo, "PROJECT_LINT", gate_value(repo, "PROJECT_LINT"), runner=runner, excludes=excludes))
+                feedback.extend(gate_command(repo, "PROJECT_CHECKS", gate_value(repo, "PROJECT_CHECKS"), runner=runner, excludes=excludes))
+                feedback.extend(project_tests_feedback(repo, runner=runner, excludes=excludes))
         if role == "closeout":
             feedback.extend(closeout_feedback(repo, args.track))
         if role == "spec-review":
@@ -1565,6 +1652,11 @@ def build_parser() -> argparse.ArgumentParser:
     closeout.add_argument("--track", required=True)
     closeout.add_argument("--runner", default="", help="heavy-run wrapper path; wins over MEASURE_HEAVY_RUN and PATH")
     closeout.set_defaults(func=cmd_closeout)
+
+    card = sub.add_parser("card-type", help="say whether final acceptance of a track runs the code suite")
+    card.add_argument("--repo", default="")
+    card.add_argument("--track", required=True)
+    card.set_defaults(func=cmd_card_type)
 
     tests = sub.add_parser("project-tests", help="run PROJECT_TESTS or reuse a pass on the same code")
     tests.add_argument("--repo", default="")
