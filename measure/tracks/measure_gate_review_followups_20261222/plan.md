@@ -9,11 +9,12 @@ Source: review run 15124 of `2a13520` and the PM decision of 2026-12-22.
 - [x] F9: Decide if an empty `Paths` line of a plan means the same as no line. `track-scope` treats them as the same.
   - Evidence: decided 2026-12-23: an empty `Paths` line means the same as no line. An empty list names no file, and track-scope already treats them as the same. No code change.
 - [ ] F10: `test_s5b_standalone.sh` fails when the round-limit rule holds only its heading.
-- [ ] F11: The archived plan of the gate run cuts states the correct count of tests that failed before `25ac5be`.
+- [x] F11: The archived plan of the gate run cuts states the correct count of tests that failed before `25ac5be`.
+  - Evidence: on an export of `25ac5be^` under `/var/tmp/f11check` with `test_prereq.py` from `25ac5be`, five of the six new tests failed (11 failure records with subtests; `test_product_commit_with_no_failure_behind_it_needs_the_reviews` passed). The archived plan now states five of six.
 - [ ] A change to code under `measure/` after a review asks for a new review.
 - [ ] N1 (review run 15171, side b): A later tagged commit adds a new product file, and the final-acceptance check covers it.
 - [ ] F13 (review run 15171): A relative `RA_TMP_FALLBACK` is made under the folder of the caller, and the gate runs in `--repo`.
-- [ ] The `measure-guard` plugins read the line output of git names: a name that is not ASCII is quoted, and a line break splits it.
+- [~] The `measure-guard` plugins read the line output of git names: a name that is not ASCII is quoted, and a line break splits it.
 
 Live defects of `472592b` (review run 15200, `measure/runs/measure_gate_review_repairs_20261222/review-a-472592b.json`). No fix round follows.
 
