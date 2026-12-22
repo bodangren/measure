@@ -1016,6 +1016,7 @@ def gate_env() -> dict[str, str]:
 
 
 TAIL_LINES = 30
+TAIL_WIDTH = 4000
 
 
 def gate_command(repo: Path, label: str, command: str, *, expect_failure: bool = False, required: bool = True, runner: str = "", excludes: tuple[str, ...] = ()) -> list[str]:
@@ -1062,8 +1063,8 @@ def gate_command(repo: Path, label: str, command: str, *, expect_failure: bool =
 
 
 def output_tail(output: str) -> str:
-    """The last lines of a failing check, each cut to its last 500 characters."""
-    return "\n".join(line[-500:] for line in output.splitlines()[-TAIL_LINES:])
+    """The last lines of a failing check; a very long line keeps its beginning."""
+    return "\n".join(line if len(line) <= TAIL_WIDTH else f"{line[:TAIL_WIDTH]} [cut]" for line in output.splitlines()[-TAIL_LINES:])
 
 
 def active_registry_contains(repo: Path, track: str) -> bool:
@@ -1197,6 +1198,11 @@ def final_acceptance_feedback(repo: Path, track: str) -> list[str]:
     return last_feedback
 
 
+def export_gates_line(keys=("PROJECT_LINT", "PROJECT_CHECKS", "PROJECT_TESTS")) -> str:
+    """What a light code card exports when no project check is set."""
+    return f"export {' '.join(f'{key}=\"<command>\"' for key in keys)} in the same shell call, or set them in measure/gates.json"
+
+
 def light_closeout_feedback(repo: Path, track: str, runner: str = "") -> list[str]:
     """A light code card closes on green project checks and a passing Review A."""
     import measure_prereq as prereq  # lanes_module() has set the path
@@ -1205,7 +1211,7 @@ def light_closeout_feedback(repo: Path, track: str, runner: str = "") -> list[st
     keys = ("PROJECT_LINT", "PROJECT_CHECKS", "PROJECT_TESTS")
     commands = {key: gate_value(repo, key) for key in keys}
     if not any(commands.values()):
-        feedback.append(f"light code card needs a project check: set {', '.join(keys)} (environment or measure/gates.json)")
+        feedback.append(f"light code card needs a project check: {export_gates_line(keys)}")
     for key in keys[:2]:
         feedback.extend(gate_command(repo, key, commands[key], required=False, runner=runner))
     if commands["PROJECT_TESTS"]:
@@ -1214,11 +1220,24 @@ def light_closeout_feedback(repo: Path, track: str, runner: str = "") -> list[st
     head = git_head(repo)
     plan_text = lanes.track_file(repo, track, "plan.md")
     results = prereq.load_results(repo, track)
-    for heading, _ in lanes.plan_phases(plan_text):
-        prereq.apply_carried(repo, track, lanes.phase_token(heading), head, plan_text, results)
-    check = prereq.check_role(repo, track, "review-a", None, head, results, False, phase_base=lanes.card_base(repo, track))
-    if not check["ok"]:
-        feedback.append(f"{check['problem']}. Fix: {check['fix']}")
+    phases = lanes.plan_phases(plan_text)
+    tokens = [lanes.phase_token(heading) for heading, _ in phases] or [None]
+    for token in filter(None, tokens):
+        prereq.apply_carried(repo, track, token, head, plan_text, results)
+    base = lanes.card_base(repo, track)
+    for index, token in enumerate(tokens):
+        # Each phase has its own range and its own Review A.
+        start, end = base, head
+        if token:
+            start, end, _heading = lanes.phase_range(repo, plan_text, token, head)
+            for entry in prereq.phase_results(results, track, token):
+                sha = prereq.audited_head(repo, entry) if entry["role"] == "review-a" else None
+                if sha and prereq.is_ancestor(repo, end, sha) and prereq.is_ancestor(repo, sha, head):
+                    end = sha
+        check = prereq.check_role(repo, track, "review-a", token, end, results, False, phase_base=start or base,
+                                  only_phase=len(phases) > 1)
+        if not check["ok"]:
+            feedback.append(f"{check['problem']}. Fix: {check['fix']}")
     return feedback
 
 
@@ -1235,8 +1254,15 @@ def closeout_feedback(repo: Path, track: str, runner: str = "") -> list[str]:
     feedback.extend(plan_closeout_feedback(archive / "plan.md"))
     feedback.extend(metadata_closeout_feedback(archive / "metadata.json"))
     feedback.extend(registry_description_feedback(repo, track))
-    answer = lanes_module().assess(repo, track)
-    if answer["lane"] != "light" or answer["sample"]:
+    lanes = lanes_module()
+    answer = lanes.assess(repo, track)
+    if answer["sample"]:
+        # The sample is a measurement: it is named here and it blocks nothing.
+        print(f"INFO: lane sample, run also and record with lane-sample: {', '.join(answer['sample_also']) or 'nothing more'}")
+    if not answer["code"]:
+        missing = lanes.missing_deliverables(repo, track, answer["files"], lanes.card_base(repo, track))
+        feedback.extend(f"not delivered: {path} (named on a `- Paths:` line of the plan)" for path in missing)
+    if answer["card_lane"] != "light":
         feedback.extend(final_acceptance_feedback(repo, track))
     else:
         print("INFO: light lane, no final acceptance")
@@ -1527,8 +1553,9 @@ def lanes_module():
 
 def cmd_lane(args: argparse.Namespace) -> int:
     lanes = lanes_module()
-    answer = lanes.assess(repo_root(args.repo), args.track, phase=args.phase, requested=args.lane or None)
-    del answer["card"]
+    import measure_prereq as prereq  # lanes_module() has set the path
+
+    answer = prereq.lane_answer(repo_root(args.repo), args.track, phase=args.phase, requested=args.lane or None)
     if args.json:
         print(json.dumps(answer, indent=2, sort_keys=True))
     else:

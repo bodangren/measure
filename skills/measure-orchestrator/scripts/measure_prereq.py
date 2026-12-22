@@ -35,6 +35,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # also with `python3 -I`
@@ -74,9 +75,11 @@ FOR_ROLES = {
     "final-acceptance": (),
 }
 HARD_FIELDS = ("test_strategy_violations", "live_contract_violations", "prod_wiring_violations", "route_parity_violations")
-TEST_SUFFIXES = (".test.ts", ".test.tsx", ".spec.ts", ".spec.tsx", ".test.js", ".test.jsx", ".spec.js", ".spec.jsx", "_test.go", ".bats")
 SHA_RE = re.compile(r"^[0-9a-f]{7,40}$")
-CARRIED_RE = re.compile(rf"- Carried ({'|'.join((*ROLES, 'phase-acceptance'))}) at ([0-9a-f]{{7,40}}): `?([A-Za-z0-9_.-]+)`? \(no access, data, or user-step fault\)")
+CARRIED_RE = re.compile(rf"- Carried ({'|'.join((*ROLES, 'phase-acceptance'))}) at ([0-9a-f]{{7,40}}): `?([A-Za-z0-9_.-]+)`? \((no access, data, or user-step fault|no access or data fault)\)")
+# The statement before lanes (2026-12-23). A card that was in work then keeps its lines.
+OLD_FAULT_LINE = "no access or data fault"
+LANE_RULES_DATE = "2026-12-25"  # the day after lanes go live
 # Failed product states before findings move to a card: the first review and the second round.
 ROUND_LIMIT_STATES = 2
 
@@ -117,24 +120,14 @@ def tree_paths(repo: Path, older: str, newer: str) -> list[str] | None:
 
 
 def product_paths(repo: Path, track: str, older: str, newer: str, strict: bool = False) -> list[str] | None:
-    """The paths beyond tests and measure/ that differ between two trees; None when git fails."""
+    """The paths beyond measure/ records that differ between two trees; None when git fails."""
     changed = tree_paths(repo, older, newer)
     return None if changed is None else sorted(path for path in changed if not allowed_path(path, track, strict))
 
 
-def is_test_path(path: str) -> bool:
-    if path.endswith(TEST_SUFFIXES):
-        return True
-    name = path.rsplit("/", 1)[-1]
-    if name.startswith("test_") and name.endswith(".py") or name.endswith("_test.py"):
-        return True
-    return "/__tests__/" in path or "/tests/" in path or path.startswith("tests/")
-
-
 def allowed_path(path: str, track: str, strict: bool) -> bool:
-    if is_test_path(path) or path.startswith("measure/runs/"):
-        return True
-    return not strict and path.startswith("measure/")
+    """A record that never breaks a binding: a run artifact, or (not strict) a measure/ record."""
+    return path.startswith("measure/runs/") or (not strict and is_measure_record(path))
 
 
 def short(sha: str | None) -> str:
@@ -216,12 +209,19 @@ def load_results(repo: Path, track: str) -> list[dict]:
     return results
 
 
-def card_changes(repo: Path, track: str, older: str, newer: str, phase_base: str | None, strict: bool = False) -> list[str] | None:
+def card_changes(repo: Path, track: str, older: str, newer: str, phase_base: str | None, strict: bool = False,
+                 new_tests: bool = True) -> list[str] | None:
     """The product paths between two heads that change what a result at `older` read, or add to the card.
 
-    Another card's commit on another file does not count. With no scope answer, each path counts.
+    A test file counts like other files. With `new_tests` False, a test file that did not
+    exist at `older` does not count: the adversarial pass of lane full adds it, and phase
+    acceptance reads it. Another card's commit on another file does not count. With no
+    scope answer, each path counts.
     """
     changed = product_paths(repo, track, older, newer, strict)
+    if changed and not new_tests:
+        changed = [path for path in changed
+                   if not (lanes.TEST_RE.search(path) and git(repo, "cat-file", "-e", f"{older}:{path}").returncode != 0)]
     if not changed or strict or phase_base is None or not is_ancestor(repo, phase_base, older):
         return changed
     read = scope_paths(repo, track, phase_base, older)
@@ -232,7 +232,7 @@ def card_changes(repo: Path, track: str, older: str, newer: str, phase_base: str
     return [path for path in changed if path in read or path in since or "\n" in path or "\r" in path]
 
 
-def bind(repo: Path, track: str, audited: object, head: str, strict: bool, phase_base: str | None = None) -> dict:
+def bind(repo: Path, track: str, audited: object, head: str, strict: bool, phase_base: str | None = None, new_tests: bool = True) -> dict:
     """How a result's audited head relates to the head under check."""
     sha = resolve(repo, audited) if isinstance(audited, str) else None
     if sha is None:
@@ -241,11 +241,11 @@ def bind(repo: Path, track: str, audited: object, head: str, strict: bool, phase
         return {"kind": "exact", "audited": sha}
     if not is_ancestor(repo, sha, head):
         return {"kind": "not-ancestor", "audited": sha, "detail": f"{short(sha)} is not an ancestor of {short(head)}"}
-    bad = card_changes(repo, track, sha, head, phase_base, strict)
+    bad = card_changes(repo, track, sha, head, phase_base, strict, new_tests)
     if bad is None:
         return {"kind": "diff", "audited": sha, "paths": [], "detail": f"git cannot compare {short(sha)} and {short(head)}"}
     if bad:
-        return {"kind": "diff", "audited": sha, "paths": bad, "detail": f"{short(sha)} to {short(head)} changes {len(bad)} path(s) beyond tests and measure/ records: {', '.join(bad[:5])}"}
+        return {"kind": "diff", "audited": sha, "paths": bad, "detail": f"{short(sha)} to {short(head)} changes {len(bad)} path(s) beyond measure/ records: {', '.join(bad[:5])}"}
     return {"kind": "ancestor-ok", "audited": sha, "detail": f"{short(sha)} to {short(head)} changes no file that the result read and adds no other change of the card"}
 
 
@@ -256,7 +256,8 @@ def distance(repo: Path, audited: object, head: str) -> int:
     return int(proc.stdout.strip()) if proc.returncode == 0 and proc.stdout.strip().isdigit() else 10**9
 
 
-def phase_results(results: list[dict], track: str, token: str | None) -> list[dict]:
+def phase_results(results: list[dict], track: str, token: str | None, only: bool = False) -> list[dict]:
+    """The results of a phase. With `only` False, a result that names no phase also counts."""
     mine = []
     for entry in results:
         payload = entry["payload"]
@@ -264,8 +265,10 @@ def phase_results(results: list[dict], track: str, token: str | None) -> list[di
             continue
         if isinstance(payload.get("track"), str) and payload["track"] != track:
             continue
-        if isinstance(payload.get("phase"), str) and token is not None and phase_token(payload["phase"]) not in (None, token):
-            continue
+        if token is not None:
+            named = phase_token(str(payload.get("phase") or ""))
+            if named != token and (only or named is not None):
+                continue
         mine.append(entry)
     return mine
 
@@ -322,6 +325,24 @@ def sensitive_after_result(repo: Path, track: str, head: str, phase: list[dict],
     return False
 
 
+def committed_day(repo: Path, plan_text: str, track: str, line: str) -> str:
+    """The day of the commit that wrote a plan line; an uncommitted line is new."""
+    for folder in ("tracks", "archive"):
+        rel = f"measure/{folder}/{track}/plan.md"
+        blame = git(repo, "blame", "--line-porcelain", "--", rel)
+        if blame.returncode != 0:
+            continue
+        stamp, sha = 0, ""
+        for text in blame.stdout.splitlines():
+            if re.match(r"^[0-9a-f]{40} ", text):
+                sha = text.split()[0]
+            elif text.startswith("committer-time "):
+                stamp = int(text.split()[1])
+            elif text.startswith("\t") and text.strip() == line:
+                return "9999-99-99" if not sha.strip("0") else time.strftime("%Y-%m-%d", time.gmtime(stamp))
+    return "9999-99-99"
+
+
 def apply_carried(repo: Path, track: str, token: str, head: str, plan_text: str, results: list[dict]) -> tuple[list[dict], list[tuple[str, str]]]:
     """Accept the carried lines of one phase and mark the failed results that they cover."""
     lines: list[str] = []
@@ -342,8 +363,12 @@ def apply_carried(repo: Path, track: str, token: str, head: str, plan_text: str,
         if not match:
             refused.append((f"carried line refused: {line}", "write `- Carried <role> at <head>: <card> (no access, data, or user-step fault)`"))
             continue
-        role, named, card = match.groups()
+        role, named, card, statement = match.groups()
         named = resolve(repo, named)
+        if statement == OLD_FAULT_LINE and named and committed_day(repo, plan_text, track, line) >= LANE_RULES_DATE:
+            refused.append((f"carried line refused: {line}: a new line needs the user-step statement",
+                            "write `(no access, data, or user-step fault)`"))
+            continue
         failed = [] if named is None or not is_ancestor(repo, named, head) else [
             e for e in phase
             if e["role"] == role and failed_result(e) and audited_head(repo, e) and paths_outside_records(repo, audited_head(repo, e), named) == []
@@ -365,32 +390,34 @@ def apply_carried(repo: Path, track: str, token: str, head: str, plan_text: str,
     return carried, refused
 
 
-def fixes_only(repo: Path, track: str, passed: str, head: str, phase: list[dict], phase_base: str | None = None) -> bool:
+def fixes_only(repo: Path, track: str, passed: str, head: str, phase: list[dict], phase_base: str | None = None, new_tests: bool = True) -> bool:
     """True when each product change from a passed head to HEAD follows a failed result."""
     audited = [(audited_head(repo, e), failed_result(e)) for e in phase]
     points = {sha for sha, _ in audited if sha and is_ancestor(repo, passed, sha) and is_ancestor(repo, sha, head)} | {passed}
     chain = [*sorted(points - {head}, key=lambda sha: distance(repo, passed, sha)), head]
     failures = [sha for sha, failed in audited if sha and failed]
     return all(
-        card_changes(repo, track, older, newer, phase_base) == []
+        card_changes(repo, track, older, newer, phase_base, new_tests=new_tests) == []
         or any(card_changes(repo, track, failure, older, phase_base) == [] for failure in failures)
         for older, newer in zip(chain, chain[1:])
     )
 
 
-def check_role(repo: Path, track: str, role: str, token: str | None, head: str, results: list[dict], strict: bool, sensitive_fix: bool = False, phase_base: str | None = None) -> dict:
+def check_role(repo: Path, track: str, role: str, token: str | None, head: str, results: list[dict], strict: bool, sensitive_fix: bool = False,
+               phase_base: str | None = None, new_tests: bool = True, only_phase: bool = False) -> dict:
+    """One required result. `only_phase` refuses a result that does not name the phase."""
     phase = phase_results(results, track, token)
-    mine = [entry for entry in phase if entry["role"] == role]
+    mine = [entry for entry in phase_results(results, track, token, only_phase) if entry["role"] == role]
     mine.sort(key=lambda item: item["mtime"], reverse=True)
     info: dict = {"role": role, "ok": False, "file": None, "bound": None, "problem": None, "fix": None}
     label = ROLE_LABEL[role]
     if not mine:
-        info["problem"] = f"{role}: no result file in measure/runs/{track}/ for this phase"
+        info["problem"] = f"{role}: no result file in measure/runs/{track}/ for {'phase ' + token if token else 'this card'}"
         info["fix"] = f"run {label} on HEAD {short(head)}"
         return info
     bound = []
     for entry in mine:
-        entry["bind"] = bind(repo, track, entry["payload"].get("audited_head_sha") or entry["payload"].get("audited_head"), head, strict, phase_base)
+        entry["bind"] = bind(repo, track, entry["payload"].get("audited_head_sha") or entry["payload"].get("audited_head"), head, strict, phase_base, new_tests)
         if entry["bind"]["kind"] in ("exact", "ancestor-ok"):
             bound.append(entry)
     if not bound:
@@ -400,7 +427,7 @@ def check_role(repo: Path, track: str, role: str, token: str | None, head: str, 
         if older and not strict:
             last = min(older, key=lambda item: distance(repo, item["bind"]["audited"], head))
             passed, fix = last["bind"]["audited"], last["bind"]["paths"]
-            if (last.get("carried") or audit_pass(last["payload"])[0]) and fixes_only(repo, track, passed, head, phase, phase_base):
+            if (last.get("carried") or audit_pass(last["payload"])[0]) and fixes_only(repo, track, passed, head, phase, phase_base, new_tests):
                 if role == "review-b":
                     sensitive = [path for path in fix if sensitive_path(path)] or (fix if sensitive_fix else [])
                 if not sensitive:
@@ -432,119 +459,142 @@ def check_role(repo: Path, track: str, role: str, token: str | None, head: str, 
     return info
 
 
-def check_final(repo: Path, track: str, head: str, plan_text: str, results: list[dict], track_base: str | None) -> list[dict]:
-    checks: list[dict] = []
-    phases = plan_phases(plan_text)
-    if not phases:
-        return [{"role": "phase-acceptance", "ok": False, "problem": "plan.md lists no phase heading", "fix": "fix the plan"}]
-    named = track_base or phases[0][1]
-    base = resolve(repo, named) if named else None
-    if base is None:
-        return [{"role": "phase-acceptance", "ok": False, "problem": "no track base",
-                 "fix": "put [phase_base_sha: <sha>] on the first phase heading, or pass --track-base"}]
-    for heading, _ in phases:
-        token = phase_token(heading)
-        mine = [
-            e for e in results
-            if e["role"] == "phase-acceptance" and e["payload"] is not None and audit_pass(e["payload"])[0]
-            and phase_token(str(e["payload"].get("phase") or heading)) == token
-            and e["payload"].get("track", track) == track
-        ]
-        mine.sort(key=lambda item: item["mtime"], reverse=True)
-        info = {"role": "phase-acceptance", "phase": heading, "ok": False, "file": None, "bound": None, "problem": None, "fix": None}
-        if not mine:
-            info["problem"] = f"phase-acceptance: no passing result for {heading}"
-            info["fix"] = f"run Phase acceptance for {heading}"
-            checks.append(info)
-            continue
-        chosen = mine[0]
-        info["file"] = chosen["file"]
-        audited = resolve(repo, str(chosen["payload"].get("audited_head_sha") or ""))
-        if audited is None or not is_ancestor(repo, audited, head):
-            info["problem"] = f"phase-acceptance: {chosen['file']} audited head is missing or not an ancestor of HEAD {short(head)}"
-            info["fix"] = f"run Phase acceptance for {heading} on HEAD"
-            checks.append(info)
-            continue
-        later = tree_paths(repo, audited, head)
-        broken = [p for p in later or () if "\n" in p or "\r" in p]
-        if broken:
-            # `track-scope` gives the track paths as lines, so such a name cannot be compared.
-            info["problem"] = f"phase-acceptance: {chosen['file']}: a later path name holds a line break: {broken[0]!r}"
-            info["fix"] = f"rename the file, then run Phase acceptance for {heading} on HEAD"
-            checks.append(info)
-            continue
-        track_paths = scope_paths(repo, track, base, audited) if is_ancestor(repo, base, audited) else None
-        if later is None or track_paths is None:
-            why = f"no track base: {short(base)} is not an ancestor of {short(audited)}" if not is_ancestor(repo, base, audited) else "track-scope gave no answer" if track_paths is None else "git cannot list the later changes"
-            info["problem"] = f"phase-acceptance: {chosen['file']}: {why}"
-            info["fix"] = "set MEASURE_TRACK_SCOPE to the track-scope tool, or correct the track base"
-            checks.append(info)
-            continue
-        evidence = lambda p: p == f"measure/tracks/{track}/plan.md" or p.startswith(f"measure/runs/{track}/") or ("evidence" in p.rsplit("/", 1)[-1] and p.startswith(f"measure/tracks/{track}/"))
-        uncovered = sorted(p for p in later if not evidence(p) and (p in track_paths or p.startswith(f"measure/tracks/{track}/")))
-        info["bound"] = {"kind": "covered" if not uncovered else "diff", "audited": audited, "paths": uncovered}
-        if uncovered:
-            info["problem"] = f"phase-acceptance: {chosen['file']} audited {short(audited)}; later commits change track paths: {', '.join(uncovered[:5])}"
-            info["fix"] = f"run Phase acceptance for {heading} on HEAD {short(head)}"
-        else:
-            info["ok"] = True
-        checks.append(info)
-    return checks
+def check_acceptance(repo: Path, track: str, heading: str, head: str, base: str, results: list[dict], until: str) -> dict:
+    """A phase acceptance at final acceptance: it covers each later change of its files up to HEAD.
+
+    `until` is the start of the next phase (else HEAD): a new file of the card before it
+    belongs to this phase, so the accepted revision must hold it.
+    """
+    token = phase_token(heading)
+    mine = [
+        e for e in phase_results(results, track, token)
+        if e["role"] == "phase-acceptance" and audit_pass(e["payload"])[0]
+    ]
+    mine.sort(key=lambda item: item["mtime"], reverse=True)
+    info = {"role": "phase-acceptance", "phase": heading, "ok": False, "file": None, "bound": None, "problem": None, "fix": None}
+
+    def fail(problem: str, fix: str) -> dict:
+        info.update(problem=problem, fix=fix)
+        return info
+
+    if not mine:
+        return fail(f"phase-acceptance: no passing result for {heading}", f"run Phase acceptance for {heading}")
+    chosen = mine[0]
+    info["file"] = chosen["file"]
+    audited = resolve(repo, str(chosen["payload"].get("audited_head_sha") or ""))
+    if audited is None or not is_ancestor(repo, audited, head):
+        return fail(f"phase-acceptance: {chosen['file']} audited head is missing or not an ancestor of HEAD {short(head)}",
+                    f"run Phase acceptance for {heading} on HEAD")
+    later = tree_paths(repo, audited, head)
+    broken = [p for p in later or () if "\n" in p or "\r" in p]
+    if broken:
+        # `track-scope` gives the track paths as lines, so such a name cannot be compared.
+        return fail(f"phase-acceptance: {chosen['file']}: a later path name holds a line break: {broken[0]!r}",
+                    f"rename the file, then run Phase acceptance for {heading} on HEAD")
+    track_paths = scope_paths(repo, track, base, audited) if is_ancestor(repo, base, audited) else None
+    added = set() if audited == until or not is_ancestor(repo, audited, until) else scope_paths(repo, track, audited, until)
+    if later is None or track_paths is None or added is None:
+        why = f"no track base: {short(base)} is not an ancestor of {short(audited)}" if not is_ancestor(repo, base, audited) else "track-scope gave no answer" if track_paths is None or added is None else "git cannot list the later changes"
+        return fail(f"phase-acceptance: {chosen['file']}: {why}",
+                    "set MEASURE_TRACK_SCOPE to the track-scope tool, or correct the track base")
+    evidence = lambda p: p == f"measure/tracks/{track}/plan.md" or p.startswith(f"measure/runs/{track}/") or ("evidence" in p.rsplit("/", 1)[-1] and p.startswith(f"measure/tracks/{track}/"))
+    uncovered = sorted(p for p in later if not evidence(p) and (
+        p in track_paths or p.startswith(f"measure/tracks/{track}/") or (p in added and not is_measure_record(p))))
+    info["bound"] = {"kind": "covered" if not uncovered else "diff", "audited": audited, "paths": uncovered}
+    if uncovered:
+        return fail(f"phase-acceptance: {chosen['file']} audited {short(audited)}; later commits change track paths: {', '.join(uncovered[:5])}",
+                    f"run Phase acceptance for {heading} on HEAD {short(head)}")
+    info["ok"] = True
+    return info
 
 
-def required_roles(repo: Path, args: argparse.Namespace, token: str, head: str, phase_base: str | None, want: dict, lane: str, results: list[dict]) -> list[str]:
-    """The reviews that a phase needs: the lane set, the strategy in lane full, and each failed role."""
+def required_roles(repo: Path, track: str, want: dict, head: str, results: list[dict], require=(), sensitive_fix: bool = False) -> list[str]:
+    """The reviews of one phase: the lane set, the strategy in lane full, and each failed role."""
+    token = want["token"]
     wanted = set(want["reviews"])
-    if lane == "full" and wanted:
-        applic = strategy_applicability(repo / "measure" / "tracks" / args.track / "test-strategy.md", token)
+    if want["lane"] == "full" and wanted:
+        applic = strategy_applicability(repo / "measure" / "tracks" / track / "test-strategy.md", token)
         for role, applies in applic.items():
             if applies:
                 wanted.add(role)
             elif role not in want["fixed"]:
                 wanted.discard(role)
-    mine = phase_results(results, args.track, token)
-    wanted |= set(args.require) | {entry["role"] for entry in mine if failed_result(entry)}
-    if "review-b" not in wanted and (args.sensitive_fix or sensitive_after_result(repo, args.track, head, mine, phase_base)):
+    mine = phase_results(results, track, token)
+    wanted |= set(require) | {entry["role"] for entry in mine if failed_result(entry)}
+    if "review-b" not in wanted and (sensitive_fix or sensitive_after_result(repo, track, head, mine, want["base"])):
         wanted.add("review-b")
     return [role for role in ROLES if role in wanted]
 
 
-def check_lane_final(repo: Path, args: argparse.Namespace, head: str, plan_text: str, results: list[dict], answer: dict) -> list[dict]:
-    """Final acceptance in lane light and standard: the lane reviews of each phase."""
+def lane_answer(repo: Path, track: str, *, phase: str = "", phase_base: str | None = None, requested: str | None = None,
+                head: str | None = None, results: list[dict] | None = None, require=(), sensitive_fix: bool = False) -> dict:
+    """The lane answer with the exact review list of each phase: `lane` prints what prereq requires."""
+    repo = Path(repo).resolve()
+    answer = lanes.assess(repo, track, phase=phase, phase_base=phase_base, requested=requested, head=head)
+    head = resolve(repo, head or "HEAD")
+    results = load_results(repo, track) if results is None else results
+    for item in answer["phases"]:
+        if head:
+            item["reviews"] = required_roles(repo, track, item, head if phase else item["end"], results, require, sensitive_fix)
+    answer["reviews"] = [role for role in ROLES if any(role in item["reviews"] for item in answer["phases"])]
+    answer["phase_acceptance"] = any(item["phase_acceptance"] for item in answer["phases"])
+    return answer
+
+
+def check_final(repo: Path, args: argparse.Namespace, head: str, plan_text: str, results: list[dict], answer: dict) -> list[dict]:
+    """Final acceptance: each phase in the lane of its own files. Zero checks never pass."""
+    fault = lambda problem, fix: [{"role": "final-acceptance", "ok": False, "problem": problem, "fix": fix}]
     phases = plan_phases(plan_text)
-    named = args.track_base or (phases[0][1] if phases else None)
+    if not phases:
+        return fault("plan.md lists no phase heading", "fix the plan")
+    checks: list[dict] = []
+    if not answer["code"]:
+        # No code, no review: the files that the plan names and the result on the card are the proof.
+        missing = lanes.missing_deliverables(repo, args.track, answer["files"], lanes.card_base(repo, args.track))
+        done = re.search(r"(?m)^\s*- \[x\] ", plan_text)
+        problem = f"deliverable: not delivered: {', '.join(missing)}" if missing else None if done else "deliverable: plan.md has no done task with a result"
+        checks.append({"role": "deliverable", "ok": problem is None, "problem": problem,
+                       "fix": "deliver each file of the `- Paths:` line and record the result on the task"})
+        if answer["card_lane"] == "light":
+            return checks
+    named = args.track_base or phases[0][1]
     base = resolve(repo, named) if named else None
     if base is None:
-        return [{"role": "review-a", "ok": False, "problem": "no track base",
-                 "fix": "put [phase_base_sha: <sha>] on the first phase heading, or pass --track-base"}]
-    checks: list[dict] = []
-    for heading, _ in phases:
-        token = phase_token(heading)
-        start, end, _heading = lanes.phase_range(repo, plan_text, token, head)
-        start = start or base
+        return checks + fault("no track base", "put [phase_base_sha: <sha>] on the first phase heading, or pass --track-base")
+    for index, item in enumerate(answer["phases"]):
+        heading, token = item["heading"], item["token"]
+        start, until = item["base"] or base, item["end"]
         # A result after the start of the next phase still belongs to this phase.
+        end = until
         for entry in phase_results(results, args.track, token):
             sha = audited_head(repo, entry) if entry["role"] in (*ROLES, "phase-acceptance") else None
             if sha and is_ancestor(repo, end, sha) and is_ancestor(repo, sha, head):
                 end = sha
-        want = lanes.phase_needs(repo, args.track, answer["lane"], answer["card"], start, end, lanes.GOES_LIVE in heading)
-        roles = required_roles(repo, args, token, end, start, want, answer["lane"], results)
-        mine = [check_role(repo, args.track, role, token, end, results, args.strict_binding, args.sensitive_fix, start) for role in roles]
-        accepted = check_role(repo, args.track, "phase-acceptance", token, end, results, args.strict_binding, phase_base=start)
-        if want["phase_acceptance"]:
-            mine.append(accepted)
-        elif accepted["ok"] and not all(check["ok"] for check in mine):
-            mine = [accepted]  # a card already in work holds a phase acceptance
+        if item["phase_acceptance"]:
+            checks.append(check_acceptance(repo, args.track, heading, head, base, results, until))
+            continue
+        roles = item["reviews"]
+        only = len(phases) > 1
+        mine = [check_role(repo, args.track, role, token, end, results, args.strict_binding, args.sensitive_fix, start,
+                           item["lane"] != "full", only) for role in roles]
+        if roles and not all(check["ok"] for check in mine):
+            # A card already in work holds a phase acceptance.
+            accepted = check_acceptance(repo, args.track, heading, head, base, results, until)
+            if accepted["ok"]:
+                mine = [accepted]
         checks.extend({**check, "phase": heading} for check in mine)
-    return checks
+    return checks or fault("final acceptance has no check: no phase of the card needs one", "record the result of the card in plan.md, or correct the track base")
 
 
-def machine_checks(repo: Path, args: argparse.Namespace, head: str, machine: dict, problems: list[tuple[str, str]]) -> None:
+def machine_checks(repo: Path, args: argparse.Namespace, head: str, machine: dict, problems: list[tuple[str, str]], light: bool = False) -> None:
     """Run the set project gates at the checked-out HEAD, after the record checks pass."""
     keys = ("PROJECT_LINT", "PROJECT_CHECKS", "PROJECT_TESTS")
     commands = {key: mic.gate_value(repo, key) for key in keys}
     if not any(commands.values()):
         machine["notes"].append("machine checks not run: no gates set")
+        if light and not mic.asset_card(repo, args.track)[0]:
+            machine["status"] = "fail"
+            problems.append((f"machine-check: light code needs a project check and none is set", mic.export_gates_line(keys)))
         return
     chosen = mic.git_head(repo)
     if head != chosen:
@@ -702,28 +752,28 @@ def run(args: argparse.Namespace) -> tuple[dict, bool]:
                 phase_base = resolve(repo, str(payload["phase_base_sha"]))
                 break
         warnings.append("phase_base_sha is not on the plan.md phase heading" + (" (taken from a result file)" if phase_base else "; pass --phase-base"))
-    answer = lanes.assess(repo, args.track, phase="" if final else args.phase, phase_base=None if final else phase_base,
-                          requested=args.lane or None, head=head)
-    lane = "full" if answer["sample"] else answer["lane"]
+    answer = lane_answer(repo, args.track, phase="" if final else args.phase, phase_base=None if final else phase_base,
+                         requested=args.lane or None, head=head, results=results, require=args.require, sensitive_fix=args.sensitive_fix)
+    lane = answer["lane"]
 
     if not final:
         if token is None:
             raise RepoError("--phase must name a phase, for example 'Phase 6'")
         if phase_base is not None and not is_ancestor(repo, phase_base, head):
             problems.append((f"phase_base_sha {short(phase_base)} is not an ancestor of HEAD {short(head)}", "correct the phase_base_sha on the phase heading"))
-        for role in required_roles(repo, args, token, head, phase_base, answer, lane, results) if FOR_ROLES[args.target] else ():
-            checks.append(check_role(repo, args.track, role, token, head, results, args.strict_binding, args.sensitive_fix, phase_base))
-    elif lane == "full":
-        checks.extend(check_final(repo, args.track, head, plan_text, results, args.track_base or None))
+        for role in answer["reviews"] if FOR_ROLES[args.target] else ():
+            checks.append(check_role(repo, args.track, role, token, head, results, args.strict_binding, args.sensitive_fix, phase_base,
+                                     lane != "full", len(plan_phases(plan_text)) > 1))
     else:
-        checks.extend(check_lane_final(repo, args, head, plan_text, results, {**answer, "lane": lane}))
+        checks.extend(check_final(repo, args, head, plan_text, results, answer))
 
     for check in checks:
         if not check["ok"]:
             problems.append((check["problem"], check["fix"]))
     machine: dict = {"status": "not run", "gates": {}, "notes": []}
     if args.target in ("phase-acceptance", "final-acceptance") and not problems:
-        machine_checks(repo, args, head, machine, problems)
+        light = answer["lane"] == "light" and answer["code"]
+        machine_checks(repo, args, head, machine, problems, light)
     dirty = git(repo, "status", "--porcelain", "--untracked-files=no").stdout.strip()
     report = {
         "schema_version": 1,
@@ -737,7 +787,7 @@ def run(args: argparse.Namespace) -> tuple[dict, bool]:
         "tracked_tree_dirty": bool(dirty),
         "checks": checks,
         "carried": carried,
-        "lane": {key: value for key, value in answer.items() if key != "card"},
+        "lane": answer,
         "warnings": warnings,
         "machine_checks": machine,
         "problems": [{"item": item, "fix": fix} for item, fix in problems],
