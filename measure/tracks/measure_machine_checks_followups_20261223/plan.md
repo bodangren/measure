@@ -1,13 +1,13 @@
 # Plan: Follow-ups of the machine checks
 
-Status: planned, created 2026-12-23. Light card: no spec, no review, no gates.
+Status: in_progress, created 2026-12-23. Light card: no spec, no review, no gates.
 
 Source: PM item of 2026-12-23. Follow-up findings moved from measure_machine_checks_core_20261223 and the review of the held branch measure/machine_checks_20261222.
 
 ## Phase 1: Follow-ups
 
-- [b] Flake rule: F4 (data fault in unmerged code) deletes an open tech-debt registry row when a row has escaped pipes or the word `unresolved` (review-a-fe0ceb0). deferred:pm
-  - Passed Review A (run 15418, fix round after run 15409) at 2066774 on branch `measure/flake_rule_20261223`. It waits for the lanes merge, because its branch contains the lanes commits.
+- [~] Flake rule: F4 (data fault in unmerged code) deletes an open tech-debt registry row when a row has escaped pipes or the word `unresolved` (review-a-fe0ceb0).
+  - passed Review A at 2066774; merges after the lanes branch, which it contains
 - [ ] Machine-check receipt reuse: F5 reuses a cached pass for an old gate command over a new red gate at the same head; F6 `--head` writes a passing receipt for a commit other than the checkout (review-a-fe0ceb0).
 - [ ] Final-acceptance coverage (T6.9): F7 an evidence sentence with `acceptance` and `superseded by` waives the required acceptance result; F9 a tagged merge of main attributes another track's code to the current track; F10 `history_files` reports files that did not change after the role baseline; F12 a later receipt whose baseline is not an ancestor of its audited head covers an unaudited change (review-a-fe0ceb0).
 - [ ] Track base fallbacks: F8 and P1 the fallback matches the track id as a substring, so it misses the prefix-tag form and can pass unearned; P2 a body mention of the track id picks a foreign commit as the oldest track commit; N1 plan wording says oldest track commit where the code uses its parent (review-a-fe0ceb0, review-a-duel-fe0ceb0).
