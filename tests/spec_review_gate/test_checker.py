@@ -839,6 +839,43 @@ class CloseoutFinalAcceptanceTest(unittest.TestCase):
         feedback, _ = self.closeout()
         self.assertEqual(self.acceptance_items(feedback), [], feedback)
 
+    def plan(self, body: str) -> None:
+        (self.archive / "plan.md").write_text(f"# Plan\n\n{body}", encoding="utf-8")
+
+    def test_a_no_code_card_delivers_the_file_it_names(self) -> None:
+        self.card("docs/guide.md")
+        self.plan("## Phase 1: Words [checkpoint: abc1234]\n\n- [x] Task 1.1: Write abc1234\n  - Paths: `docs/absent.md`\n")
+        feedback, _ = self.closeout()
+        self.assertTrue(any("not delivered: docs/absent.md" in item for item in feedback), feedback)
+        self.plan("## Phase 1: Words [checkpoint: abc1234]\n\n- [x] Task 1.1: Write abc1234\n  - Paths: `docs/*.md`\n")
+        feedback, _ = self.closeout()
+        self.assertFalse(any("not delivered" in item for item in feedback), feedback)
+
+    def test_light_code_needs_a_review_a_for_each_phase(self) -> None:
+        head = self.card("tests/test_words.py")
+        self.plan("## Phase 1: One [checkpoint: abc1234]\n\n- [x] Task 1.1: a abc1234\n\n"
+                  "## Phase 2: Two [checkpoint: abc1234]\n\n- [x] Task 2.1: b abc1234\n")
+        self.gates = {"PROJECT_TESTS": "true"}
+        self.run_dir.mkdir(parents=True, exist_ok=True)
+        payload = dict(self.PASSING_AUDIT, role="review-a", track=self.track, audited_head_sha=head, phase="P2")
+        (self.run_dir / "review-a-p2.json").write_text(json.dumps(payload), encoding="utf-8")
+        feedback, _ = self.closeout()
+        missing = [item for item in feedback if "review-a: no result file" in item]
+        self.assertEqual(len(missing), 1, feedback)
+        self.assertIn("phase 1", missing[0])
+        (self.run_dir / "review-a-p1.json").write_text(json.dumps(dict(payload, phase="Phase 1: One")), encoding="utf-8")
+        self.assertEqual(self.acceptance_items(self.closeout()[0]), [])
+
+    def test_the_sample_is_a_reminder_at_closeout(self) -> None:
+        head = self.card("tests/test_words.py")
+        Path(self.tmp, "lanes.json").write_text(json.dumps({"version": 1, "cards": {
+            f"x::{n}": {"lane": "standard", "ordinal": n, "sample": False, "first_seen": "2026-12-23"} for n in range(1, 10)}}))
+        self.gates = {"PROJECT_TESTS": "true", "MEASURE_LANE_TODAY": "2026-12-24"}
+        self.review_a(head)
+        feedback, output = self.closeout()
+        self.assertEqual(self.acceptance_items(feedback), [], feedback)
+        self.assertIn("INFO: lane sample", output)
+
     def test_a_metadata_lane_cannot_lower_a_code_card(self) -> None:
         self.card("src/words.py")
         self.write_metadata({"status": "done", "completed": "2026-11-11", "description": "Demo.", "lane": "light"})

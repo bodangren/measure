@@ -70,6 +70,91 @@ CONTENT_CASES = (
     ("delete in a test", "tests/test_db.py", "cur.execute('DELETE FROM users')", "light"),
 )
 
+# (case, path, content, expected lane): layouts and code of real web apps
+WEB_CASES = (
+    # sign-in that no path word names
+    ("Next.js middleware", "src/middleware.ts", "export function middleware(req) { return NextResponse.next() }", "full"),
+    ("Next.js proxy", "src/proxy.ts", "export function proxy(req) { return NextResponse.next() }", "full"),
+    ("root middleware", "middleware.ts", "export default clerkMiddleware()", "full"),
+    ("Express middleware folder", "server/middlewares/check.js", "module.exports = (req, res, next) => next()", "full"),
+    ("Django middleware", "shop/middleware.py", "class Check: pass", "full"),
+    ("Auth.js set-up", "src/lib/next.ts", "import NextAuth from 'next-auth'\nexport const h = NextAuth(config)", "full"),
+    ("Supabase sign-in", "src/lib/api.ts", "await supabase.auth.signInWithPassword({ email, password })", "full"),
+    ("Firebase sign-in", "src/lib/api.ts", "import { getAuth } from 'firebase/auth'", "full"),
+    ("password hashing", "server/users.js", "const bcrypt = require('bcrypt')", "full"),
+    ("changed server session check", "app/dashboard/page.tsx", "const s = await getServerSession(options)", "full"),
+    ("changed Convex identity check", "convex/words.ts", "const me = await ctx.auth.getUserIdentity()", "full"),
+    ("changed role check", "src/lib/menu.ts", "if (user.role === 'teacher') show()", "full"),
+    ("changed 403 answer", "src/server/words.ts", "return res.status(403).end()", "full"),
+    ("admin page", "app/admin/page.tsx", "export default function Page() { return <main/> }", "full"),
+    # payments
+    ("Stripe webhook, app router", "app/api/webhooks/route.ts", "const event = stripe.webhooks.constructEvent(body, sig, key)", "full"),
+    ("payment webhook, pages router", "pages/api/webhook.ts", "export default function handler(req, res) {}", "full"),
+    ("Stripe client under another name", "src/lib/money.ts", "import Stripe from 'stripe'\nconst s = new Stripe(key)", "full"),
+    ("PayPal SDK", "src/lib/buy.ts", "import { PayPalButtons } from '@paypal/react-paypal-js'", "full"),
+    # data deletion
+    ("Prisma delete", "src/db/customer.ts", "await prisma.customer.delete({ where: { id } })", "full"),
+    ("Prisma delete under db", "src/db/customer.ts", "await db.customer.delete({\n  where: { id },\n})", "full"),
+    ("Prisma deleteMany", "src/db/customer.ts", "await this.prisma.order.deleteMany()", "full"),
+    ("Drizzle delete", "src/db/words.ts", "await db.delete(words).where(eq(words.id, id))", "full"),
+    ("Drizzle delete in a transaction", "src/db/words.ts", "await tx.delete(words)", "full"),
+    ("Convex delete", "convex/words.ts", "await ctx.db.delete(args.id)", "full"),
+    ("Convex file delete", "convex/files.ts", "await ctx.storage.delete(args.fileId)", "full"),
+    ("Supabase delete", "src/lib/words.ts", "await supabase.from('words').delete().eq('id', id)", "full"),
+    ("Firestore delete", "src/lib/words.ts", "await deleteDoc(doc(store, 'words', id))", "full"),
+    ("Mongoose delete", "server/words.js", "await Word.findByIdAndDelete(id)", "full"),
+    ("repository delete", "src/words.service.ts", "await this.wordRepository.delete(id)", "full"),
+    ("Sequelize delete", "server/words.js", "await Word.destroy({ where: { id } })", "full"),
+    ("Django delete", "shop/words.py", "Word.objects.filter(pk=pk).delete()", "full"),
+    ("SQLAlchemy delete", "shop/words.py", "session.delete(word)", "full"),
+    ("SQL in a string", "scripts/tidy.ts", "await sql`DELETE FROM words WHERE id = ${id}`", "full"),
+    ("SQL file", "db/tidy.sql", "DELETE FROM words;", "full"),
+    ("delete handler by name", "app/api/words/delete/route.ts", "export async function POST() {}", "full"),
+    # more shapes of deletion
+    ("Firestore admin delete", "src/lib/words.ts", "await db.collection('words').doc(id).delete()", "full"),
+    ("document reference delete", "src/lib/words.ts", "await snapshot.ref.delete()", "full"),
+    ("chained delete over lines", "src/db/words.ts", "await db\n  .delete(words)\n  .where(eq(words.id, id))", "full"),
+    ("database from a helper", "src/db/words.ts", "await getDb().delete(words)", "full"),
+    ("TypeORM manager", "src/words.service.ts", "await this.entityManager.delete(Word, id)", "full"),
+    ("Knex delete", "server/words.js", "await knex('words').where({ id }).delete()", "full"),
+    ("SQLAlchemy filtered delete", "shop/words.py", "Word.query.filter_by(id=pk).delete()", "full"),
+    ("Django instance delete", "shop/views.py", "word.delete()", "full"),
+    ("delete route handler", "app/api/words/[id]/route.ts", "export async function DELETE() {}", "full"),
+    ("Express delete route", "server/words.js", "router.delete('/words/:id', remove)", "full"),
+    ("stored object delete", "src/lib/files.ts", "await s3.send(new DeleteObjectCommand(input))", "full"),
+    ("SQL delete with using", "scripts/tidy.py", "cur.execute('DELETE FROM public.words USING lists')", "full"),
+    ("SQL delete of a template table", "scripts/tidy.ts", "await query(`DELETE FROM ${table} WHERE id = $1`)", "full"),
+    # permissions and sessions
+    ("Firebase rules", "firestore.rules", "allow read, write: if request.auth != null;", "full"),
+    ("Firebase database rules", "database.rules.json", "{}", "full"),
+    ("SQL policy", "scripts/setup.ts", "await sql`CREATE POLICY own ON words USING (true)`", "full"),
+    ("SQL grant", "scripts/setup.py", "cur.execute('GRANT SELECT ON words TO reader')", "full"),
+    ("changed Supabase user check", "src/lib/words.ts", "const { data } = await supabase.auth.getUser()", "full"),
+    ("Supabase server client", "src/lib/server.ts", "import { createServerClient } from '@supabase/ssr'", "full"),
+    ("Firebase token check", "server/check.ts", "await admin.auth().verifyIdToken(token)", "full"),
+    ("FastAPI user", "api/words.py", "def words(user=Depends(get_current_user)):", "full"),
+    ("refund code path", "src/lib/refunds.ts", "export const x = 1", "full"),
+    # data model
+    ("Drizzle table", "src/db/tables.ts", "export const words = pgTable('words', {})", "full"),
+    ("Convex tables", "convex/model.ts", "export default defineSchema({ words: defineTable({}) })", "full"),
+    ("SQL table change in a script", "scripts/tidy.py", "cur.execute('ALTER TABLE words ADD kind text')", "full"),
+    # not Full: look-alikes and ordinary code
+    ("Map delete", "src/lib/cache.ts", "const seen = new Map()\nseen.delete(key)", "standard"),
+    ("Set delete on this", "src/game/Board.ts", "this.selected.delete(tile.id)", "standard"),
+    ("URL parameter delete", "src/lib/url.ts", "params.delete('page')", "standard"),
+    ("Phaser destroy", "src/game/scene.ts", "this.sprite.destroy()", "standard"),
+    ("plain game logic", "src/game/score.ts", "export const score = (n: number) => n * 10", "standard"),
+    ("plain component", "src/components/Card.tsx", "export const Card = () => <div>Sign here</div>", "standard"),
+    ("plain page", "app/(public)/catalog/page.tsx", "export default function Page() { return <ul/> }", "standard"),
+    ("plain API route", "app/api/words/route.ts", "export async function GET() { return Response.json([]) }", "standard"),
+    ("Set delete over lines", "src/lib/cache.ts", "selected\n  .delete(id)", "standard"),
+    ("WeakMap delete", "src/lib/cache.ts", "this.cache.delete(element)", "standard"),
+    ("headers delete", "src/lib/http.ts", "headers.delete('x-id')", "standard"),
+    ("form delete button", "src/components/Row.tsx", "<button onClick={onRemove}>Delete</button>", "standard"),
+    ("grant in prose", "src/lib/copy.ts", "export const t = 'We grant access on request'", "standard"),
+    ("accessibility helper", "src/lib/accessibility.ts", "export const label = 'x'", "standard"),
+)
+
 # (case, changed, plan paths, open tasks, files known, expected lane)
 STATE_CASES = (
     ("no files and no paths", [], [], True, True, "standard"),
@@ -85,19 +170,29 @@ STATE_CASES = (
 )
 
 # (case, lane, changed, dev URL, expected reviews)
+FULL = ["review-a", "review-b", "review-c", "adversarial-testing"]
 REVIEW_CASES = (
     ("light tests", "light", ["tests/test_a.py"], True, ["review-a"]),
     ("light document", "light", ["README.md"], True, []),
     ("standard code", "standard", ["src/app.py"], True, ["review-a"]),
     ("standard student data", "standard", ["src/lib/studentList.ts"], True, ["review-a", "review-b"]),
-    ("standard route", "standard", ["app/api/words/route.ts"], True, ["review-a", "review-b", "review-c"]),
+    ("standard API route", "standard", ["app/api/words/route.ts"], True, ["review-a", "review-b", "review-c"]),
+    ("standard pages API route", "standard", ["pages/api/words.ts"], True, ["review-a", "review-b", "review-c"]),
     ("standard contract file", "standard", ["api-spec/openapi.yaml"], True, ["review-a", "review-c"]),
     ("standard screen with a dev URL", "standard", ["src/Card.tsx"], True, ["review-a", "ux-browser-review"]),
     ("standard screen with no dev URL", "standard", ["src/Card.tsx"], False, ["review-a", "review-c"]),
-    ("standard screen and route", "standard", ["src/Card.tsx", "app/api/w/route.ts"], True, ["review-a", "review-b", "ux-browser-review"]),
+    ("app router page", "standard", ["app/(public)/catalog/page.tsx"], True, ["review-a", "review-b", "ux-browser-review"]),
+    ("app router page under src", "standard", ["src/app/page.jsx"], False, ["review-a", "review-b", "review-c"]),
+    ("app router markdown page", "standard", ["app/about/page.mdx"], True, ["review-a", "review-b", "ux-browser-review"]),
+    ("pages router page", "standard", ["pages/catalog/index.tsx"], True, ["review-a", "review-b", "ux-browser-review"]),
+    ("pages router script page", "standard", ["src/pages/catalog.js"], True, ["review-a", "review-b", "ux-browser-review"]),
+    ("a screen and a separate contract", "standard", ["src/Card.tsx", "contracts/openapi.yaml"], True,
+     ["review-a", "review-c", "ux-browser-review"]),
+    ("a screen and a separate route", "standard", ["src/Card.tsx", "app/api/w/route.ts"], True,
+     ["review-a", "review-b", "review-c", "ux-browser-review"]),
     ("standard document phase", "standard", ["README.md"], True, []),
-    ("full code", "full", ["src/auth/a.py"], True, ["review-a", "review-b", "review-c"]),
-    ("full screen", "full", ["src/Card.tsx"], True, ["review-a", "review-b", "review-c", "ux-browser-review"]),
+    ("full code", "full", ["src/auth/a.py"], True, FULL),
+    ("full screen", "full", ["src/Card.tsx"], True, [*FULL, "ux-browser-review"]),
     ("full document phase", "full", ["README.md"], True, []),
     ("standard with no file in scope", "standard", [], True, ["review-a"]),
     ("full with records only in scope", "full", [f"measure/tracks/{TRACK}/plan.md"], True, ["review-a"]),
@@ -113,7 +208,19 @@ class LaneTableTest(unittest.TestCase):
     def test_lane_of_added_lines(self) -> None:
         for case, path, text, expected in CONTENT_CASES:
             with self.subTest(case):
-                self.assertEqual(lanes.classify([path], added={path: text})["lane"], expected)
+                self.assertEqual(lanes.classify([path], body={path: text}, changed={path: text})["lane"], expected)
+
+    def test_lane_of_real_web_layouts(self) -> None:
+        for case, path, text, expected in WEB_CASES:
+            with self.subTest(case=case, path=path):
+                got = lanes.classify([path], body={path: text}, changed={path: text})
+                self.assertEqual(got["lane"], expected, got["reasons"])
+
+    def test_an_unchanged_permission_check_asks_review_b_and_a_changed_one_is_full(self) -> None:
+        path, body = "src/lib/words.ts", "const session = await auth()\nreturn words\n"
+        self.assertEqual(lanes.classify([path], body={path: body}, changed={path: "return words"})["lane"], "standard")
+        self.assertEqual(lanes.requirements("standard", [path], body={path: body})["reviews"], ["review-a", "review-b"])
+        self.assertEqual(lanes.classify([path], body={path: body}, changed={path: "const session = await auth()"})["lane"], "full")
 
     def test_lane_of_card_state(self) -> None:
         for case, files, paths, open_tasks, known, expected in STATE_CASES:
@@ -183,9 +290,15 @@ class SampleCounterTest(unittest.TestCase):
         self.assertFalse(self.register(50, "standard", code=False))
         self.assertTrue(self.register(50))
 
-    def test_the_rule_stops_after_twenty_flagged_cards(self) -> None:
-        flagged = sum(self.register(n) for n in range(1, 251))
-        self.assertEqual(flagged, 20)
+    def test_the_rule_stops_after_twenty_recorded_checks(self) -> None:
+        unrecorded = sum(self.register(n) for n in range(1, 251))
+        self.assertEqual(unrecorded, 25, "a flag that nobody records does not count")
+        recorded = 0
+        for n in range(251, 600):
+            if self.register(n):
+                lanes.record_finding(f"repo::card{n}", "nothing", False)
+                recorded += 1
+        self.assertEqual(recorded, 20)
 
     def test_the_rule_stops_after_january_2027(self) -> None:
         for n in range(1, 10):
@@ -200,8 +313,11 @@ class SampleCounterTest(unittest.TestCase):
 
     def test_a_finding_is_recorded(self) -> None:
         self.register(1)
-        self.assertTrue(lanes.record_finding("repo::card1", "Review B found nothing", False))
-        card = json.loads(self.state.read_text())["cards"]["repo::card1"]
+        self.assertFalse(lanes.record_finding("repo::card1", "not a sampled card", False))
+        for n in range(2, 11):
+            self.register(n)
+        self.assertTrue(lanes.record_finding("repo::card10", "Review B found nothing", False))
+        card = json.loads(self.state.read_text())["cards"]["repo::card10"]
         self.assertEqual(card["findings"], [{"date": "2026-12-24", "found": "Review B found nothing", "serious": False}])
         self.assertFalse(lanes.record_finding("repo::unknown", "x", True))
 
@@ -303,12 +419,31 @@ class LaneCommandTest(unittest.TestCase):
         self.commit("marker")
         self.assertTrue(self.lane("--phase", "Phase 1")["phase_acceptance"])
 
+    def test_the_strategy_and_a_failed_result_change_the_printed_list(self) -> None:
+        self.write("src/auth/token.py", "x = 1\n")
+        self.write(f"measure/tracks/{TRACK}/test-strategy.md",
+                   "| Phase | Review A | Review C | Adversarial |\n|---|---|---|---|\n| Phase 1 | yes | n/a | n/a |\n")
+        head = self.commit("work")
+        self.assertEqual(self.lane("--phase", "Phase 1")["reviews"], ["review-a", "review-b"])
+        self.write(f"measure/runs/{TRACK}/ux.json", json.dumps(
+            {"role": "ux-browser-review", "track": TRACK, "phase": "P1", "audited_head_sha": head, "status": "fail"}))
+        self.assertEqual(self.lane("--phase", "Phase 1")["reviews"], ["review-a", "review-b", "ux-browser-review"])
+
+    def test_content_of_the_base_and_the_head_counts(self) -> None:
+        self.write("src/words.ts", "await ctx.db.delete(id)\n")
+        self.commit("old code")
+        self.base = self.git("rev-parse", "HEAD")
+        self.plan()
+        self.write("src/words.ts", "export const words = []\n")
+        self.commit("remove the deletion (track_id: demo_card_20261223)")
+        self.assertEqual(self.lane("--phase", "Phase 1")["lane"], "full")
+
     def test_paths_of_the_plan_stand_before_any_code(self) -> None:
         self.plan(extra="- Paths: src/payments\n\n")
         self.commit("paths")
         self.assertEqual(self.lane()["lane"], "full")
 
-    def test_the_sample_flag_asks_for_the_full_set(self) -> None:
+    def test_the_sample_is_listed_and_requires_nothing(self) -> None:
         state = self.tmp / "lanes.json"
         state.write_text(json.dumps({"version": 1, "cards": {
             f"x::{n}": {"lane": "standard", "ordinal": n, "sample": False, "first_seen": "2026-12-23"} for n in range(1, 10)}}))
@@ -316,8 +451,8 @@ class LaneCommandTest(unittest.TestCase):
         self.commit("work")
         got = self.lane("--phase", "Phase 1", env={"MEASURE_LANE_TODAY": "2026-12-24"})
         self.assertEqual((got["lane"], got["sample"]), ("standard", True))
-        self.assertEqual(got["reviews"], ["review-a", "review-b", "review-c"])
-        self.assertTrue(got["phase_acceptance"])
+        self.assertEqual((got["reviews"], got["phase_acceptance"]), (["review-a"], False))
+        self.assertEqual(got["sample_also"], ["review-b", "review-c", "adversarial-testing", "phase acceptance"])
 
     def test_the_text_form_prints_lane_reason_and_reviews(self) -> None:
         self.write("src/auth/token.py", "x = 1\n")
@@ -330,7 +465,7 @@ class LaneCommandTest(unittest.TestCase):
         self.assertEqual(lines[0], "LANE: full")
         self.assertIn("SAMPLE: no", lines)
         self.assertTrue(any(line.startswith("REASON: src/auth/token.py") for line in lines), lines)
-        self.assertIn("REVIEWS: review-a, review-b, review-c", lines)
+        self.assertIn("REVIEWS: review-a, review-b, review-c, adversarial-testing", lines)
         self.assertIn("ACCEPTANCE: phase, final", lines)
 
 
