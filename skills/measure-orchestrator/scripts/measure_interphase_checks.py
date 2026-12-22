@@ -1219,6 +1219,75 @@ def closeout_feedback(repo: Path, track: str, runner: str = "") -> list[str]:
     return feedback
 
 
+PROJECT_TESTS_RECORD = "measure-project-tests.json"
+PROJECT_TESTS_RECORD_LIMIT = 20
+
+
+def project_tests_record_path(repo: Path) -> Path | None:
+    """The pass records sit in the git common folder, which all worktrees share."""
+    result = git(repo, "rev-parse", "--git-common-dir")
+    return repo / result.stdout.strip() / PROJECT_TESTS_RECORD if result.returncode == 0 else None
+
+
+def project_tests_records(path: Path | None) -> list[dict[str, str]]:
+    if path is None:
+        return []
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    if not isinstance(payload, list):
+        return []
+    return [
+        item
+        for item in payload
+        if isinstance(item, dict)
+        and isinstance(item.get("command"), str)
+        and re.fullmatch(r"[0-9a-f]{40,64}", str(item.get("commit")))
+    ]
+
+
+def clean_outside_measure(repo: Path) -> bool:
+    """True when no tracked or untracked change sits outside measure/."""
+    result = git(repo, "status", "--porcelain", "-z", "--no-renames", "--untracked-files=all", "--ignore-submodules=none")
+    return result.returncode == 0 and all(entry[3:].startswith("measure/") for entry in result.stdout.split("\0") if entry)
+
+
+def only_measure_changed(repo: Path, older: str, newer: str) -> bool:
+    """Compare the two trees. `git log` hides an edit made in a merge resolution."""
+    result = git(repo, "diff", "--name-only", "--no-renames", "--ignore-submodules=none", "-z", older, newer, "--")
+    return result.returncode == 0 and all(path.startswith("measure/") for path in result.stdout.split("\0") if path)
+
+
+def project_tests_feedback(repo: Path, *, runner: str = "", excludes: tuple[str, ...] = ()) -> list[str]:
+    """Run PROJECT_TESTS, or reuse a pass of the same command on the same code."""
+    command = gate_value(repo, "PROJECT_TESTS")
+    final, unappliable = apply_exclusions(command, list(excludes), repo) if command and excludes else (command, [])
+    path = project_tests_record_path(repo)
+    head = git_head(repo)
+    clean = clean_outside_measure(repo)
+    records = project_tests_records(path)
+    if final and not unappliable and head and clean:
+        for item in records:
+            if item["command"] == final and only_measure_changed(repo, item["commit"], head):
+                print(f"PROJECT_TESTS: PASS reused from {item['commit']}")
+                return []
+    feedback = gate_command(repo, "PROJECT_TESTS", command, runner=runner, excludes=excludes)
+    if feedback:
+        return feedback
+    if not (path and head and clean and git_head(repo) == head and clean_outside_measure(repo)):
+        print("INFO: PROJECT_TESTS pass not recorded: HEAD moved or a path outside measure/ is not committed")
+        return []
+    records = [{"commit": head, "command": final}, *records][:PROJECT_TESTS_RECORD_LIMIT]
+    temporary = path.with_name(f"{path.name}.{os.getpid()}")
+    try:
+        temporary.write_text(json.dumps(records, indent=2) + "\n", encoding="utf-8")
+        os.replace(temporary, path)
+    except OSError as exc:
+        print(f"INFO: PROJECT_TESTS pass not recorded: {exc}")
+    return []
+
+
 def normalize_role(role: str) -> str:
     normalized = ROLE_ALIASES.get(role)
     if not normalized:
@@ -1290,6 +1359,22 @@ def cmd_closeout(args: argparse.Namespace) -> int:
             print(f"FAIL: {item}")
         return 1
     print("PASS: closeout checks passed")
+    return 0
+
+
+def cmd_project_tests(args: argparse.Namespace) -> int:
+    repo = repo_root(args.repo)
+    runner = resolve_runner(args.runner)
+    for item in args.exclude:
+        print(f"INFO: excluded {item}")
+    if not runner:
+        print("INFO: no heavy-run wrapper found; running gate commands directly")
+    feedback = project_tests_feedback(repo, runner=runner, excludes=tuple(args.exclude))
+    if feedback:
+        for item in feedback:
+            print(f"FAIL: {item}")
+        return 1
+    print("PASS: project tests gate passed")
     return 0
 
 
@@ -1397,7 +1482,7 @@ def cmd_role_gate(args: argparse.Namespace) -> int:
             elif incomplete:
                 feedback.append(f"current phase still has {incomplete} non-deferred incomplete tasks")
         if role == "adversarial-testing":
-            feedback.extend(gate_command(repo, "PROJECT_TESTS", gate_value(repo, "PROJECT_TESTS"), runner=runner, excludes=excludes))
+            feedback.extend(project_tests_feedback(repo, runner=runner, excludes=excludes))
         if role == "ux-browser-review":
             paths, scope, errors = track_ux_paths(repo, args.baseline, args.track, role)
             if scope is not None:
@@ -1411,7 +1496,7 @@ def cmd_role_gate(args: argparse.Namespace) -> int:
                 feedback.append(f"track still has {remaining} non-deferred incomplete tasks")
             feedback.extend(gate_command(repo, "PROJECT_LINT", gate_value(repo, "PROJECT_LINT"), runner=runner, excludes=excludes))
             feedback.extend(gate_command(repo, "PROJECT_CHECKS", gate_value(repo, "PROJECT_CHECKS"), runner=runner, excludes=excludes))
-            feedback.extend(gate_command(repo, "PROJECT_TESTS", gate_value(repo, "PROJECT_TESTS"), runner=runner, excludes=excludes))
+            feedback.extend(project_tests_feedback(repo, runner=runner, excludes=excludes))
         if role == "closeout":
             feedback.extend(closeout_feedback(repo, args.track))
         if role == "spec-review":
@@ -1480,6 +1565,12 @@ def build_parser() -> argparse.ArgumentParser:
     closeout.add_argument("--track", required=True)
     closeout.add_argument("--runner", default="", help="heavy-run wrapper path; wins over MEASURE_HEAVY_RUN and PATH")
     closeout.set_defaults(func=cmd_closeout)
+
+    tests = sub.add_parser("project-tests", help="run PROJECT_TESTS or reuse a pass on the same code")
+    tests.add_argument("--repo", default="")
+    tests.add_argument("--runner", default="", help="heavy-run wrapper path; wins over MEASURE_HEAVY_RUN and PATH")
+    tests.add_argument("--exclude", action="append", default=[], help="repo-relative test file to leave out; repeatable")
+    tests.set_defaults(func=cmd_project_tests)
 
     role = sub.add_parser("role-gate", help="run the gate for one role handoff")
     role.add_argument("--repo", default="")
