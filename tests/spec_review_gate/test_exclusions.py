@@ -351,6 +351,38 @@ class ExclusionsTest(unittest.TestCase):
             module.parse_diff("diff --git a/x b/x\n--- a/x\n+++ b/x\n"
                               "@@ -1,3 +1,1 @@\n-old\n+new\n")
 
+    def test_two_plan_line_claims_give_both_families_the_lines(self) -> None:
+        self.write("src/app.py", "print(1)\nline one\nline two\n")
+        sha = self.commit(f"product (track_id: {TRACK})")
+        self.plan_line(f"- [x] run 101 and run 102 wrote commit {sha[:8]}.")
+        self.commit(f"plan (track_id: {TRACK})")
+        out = self.run_script("phase-acceptance", "--lane", "full")
+        self.assertIn("minimax: 2 of 2 lines (100.0%)", out.stdout)
+        self.assertIn("hy: 2 of 2 lines (100.0%)", out.stdout)
+
+    def test_a_plan_line_claim_beats_a_log_mention(self) -> None:
+        self.write("src/app.py", "print(1)\nline one\nline two\n")
+        sha = self.commit(f"product (track_id: {TRACK})")
+        self.plan_line(f"- [x] run 101 wrote commit {sha[:8]}.")
+        self.write(f"measure/runs/{TRACK}/jr-green-{sha[:8]}.log",
+                   f"run_id: 102\ncommit {sha[:8]}\n")
+        self.commit(f"plan and log (track_id: {TRACK})")
+        out = self.run_script("phase-acceptance", "--lane", "full")
+        self.assertIn("minimax: 2 of 2 lines (100.0%)", out.stdout)
+        self.assertIn("hy: 0 of 2 lines (0.0%)", out.stdout)
+
+    def test_a_log_only_tie_counts_both_families(self) -> None:
+        self.write("src/app.py", "print(1)\nline one\nline two\n")
+        sha = self.commit(f"product (track_id: {TRACK})")
+        self.write(f"measure/runs/{TRACK}/jr-green-a-{sha[:8]}.log",
+                   f"run_id: 101\ncommit {sha[:8]}\n")
+        self.write(f"measure/runs/{TRACK}/jr-green-b-{sha[:8]}.log",
+                   f"run_id: 102\ncommit {sha[:8]}\n")
+        self.commit(f"logs (track_id: {TRACK})")
+        out = self.run_script("phase-acceptance", "--lane", "full")
+        self.assertIn("minimax: 2 of 2 lines (100.0%)", out.stdout)
+        self.assertIn("hy: 2 of 2 lines (100.0%)", out.stdout)
+
     def test_unshipped_duel_side_does_not_count(self) -> None:
         self.write("src/app.py", "print(5)\n")
         self.commit(f"green run 102 (track_id: {TRACK})")

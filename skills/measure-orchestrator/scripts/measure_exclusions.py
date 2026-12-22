@@ -300,6 +300,15 @@ def runs_of_commit(sha, body, records, ledger):
     return found
 
 
+def source_level(source):
+    """Claim strength: the commit's own words, then the plan, then a run log."""
+    if source in ("commit message", "commit trailer"):
+        return 0
+    if source == "plan line":
+        return 1
+    return 2
+
+
 def result_files(repo, track, role_prefix, number):
     runs = Path(repo, "measure", "runs", track)
     out = []
@@ -695,7 +704,7 @@ def share(args):
     for sha, body, _files in commits:
         short = sha[:8]
         counted = False
-        claimed = []
+        claims = []
         for run_id, source in runs_of_commit(sha, body, records, ledger):
             run = ledger.run(run_id)
             if run is None or run["role"] not in AUTHOR_ROLES:
@@ -705,19 +714,24 @@ def share(args):
             counted = True
             why = f"{run['role']} run {run_id} wrote commit {short} ({source})"
             fam = families.of(run["route"])
+            claims.append((source_level(source), fam))
             if fam is None:
                 if run["route"] not in extra_routes:
                     extra_routes.append(run["route"])
                 unknown.append(f"UNKNOWN: family of {run['route']} ({why})")
                 continue
             reasons.setdefault(fam, []).append(why)
-            claimed.append(fam)
         if not counted and (added.get(sha, 0) or removed.get(sha, 0)):
             unknown.append(f"UNKNOWN: author of product commit {short} (no Green run found)")
-        if claimed:
-            fam = claimed[0]
-            family_added[fam] = family_added.get(fam, 0) + added.get(sha, 0)
-            family_removed[fam] = family_removed.get(fam, 0) + removed.get(sha, 0)
+        if claims:
+            best = min(level for level, _fam in claims)
+            winners = []
+            for level, fam in claims:
+                if level == best and fam is not None and fam not in winners:
+                    winners.append(fam)
+            for fam in winners:
+                family_added[fam] = family_added.get(fam, 0) + added.get(sha, 0)
+                family_removed[fam] = family_removed.get(fam, 0) + removed.get(sha, 0)
 
     def identity(route, why):
         fam = families.of(route)
