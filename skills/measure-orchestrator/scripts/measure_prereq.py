@@ -133,26 +133,32 @@ def is_ancestor(repo: Path, older: str, newer: str) -> bool:
     return git(repo, "merge-base", "--is-ancestor", older, newer).returncode == 0
 
 
-def tree_paths(repo: Path, older: str, newer: str) -> list[str] | None:
-    """The paths that differ between two trees; None when git fails.
+def tree_changes(repo: Path, older: str, newer: str) -> list[tuple[bool, str]] | None:
+    """(a side has an executable or link mode, path) for each path that differs between two trees; None when git fails.
 
     A tree diff sees an edit made inside a merge, which `git log --name-only` hides.
     """
-    proc = git(repo, "diff", "--name-only", "--no-renames", "--ignore-submodules=none", "-z", older, newer, "--")
-    if proc.returncode != 0:
-        return None
-    return [path for path in proc.stdout.split("\0") if path]
+    return mic.raw_changes(repo, "diff", "--ignore-submodules=none", older, newer, "--")
+
+
+def tree_paths(repo: Path, older: str, newer: str) -> list[str] | None:
+    """The paths that differ between two trees; None when git fails."""
+    changed = tree_changes(repo, older, newer)
+    return None if changed is None else [path for _special, path in changed]
 
 
 def product_paths(repo: Path, track: str, older: str, newer: str, strict: bool = False) -> list[str] | None:
     """The paths beyond measure/ records that differ between two trees; None when git fails."""
-    changed = tree_paths(repo, older, newer)
-    return None if changed is None else sorted(path for path in changed if not allowed_path(path, track, strict))
+    changed = tree_changes(repo, older, newer)
+    return None if changed is None else sorted(path for special, path in changed if not allowed_path(path, strict, special))
 
 
-def allowed_path(path: str, track: str, strict: bool) -> bool:
-    """A record that never breaks a binding: a run artifact, or (not strict) a measure/ record."""
-    return path.startswith("measure/runs/") or (not strict and is_measure_record(path))
+def allowed_path(path: str, strict: bool, special: bool) -> bool:
+    """A record that never breaks a binding: a run artifact, or (not strict) a measure/ record.
+
+    A file with an executable or link mode is code, as for `card-type`: it is no record.
+    """
+    return path.startswith("measure/runs/") or (not strict and not special and is_measure_record(path))
 
 
 def short(sha: str | None) -> str:
@@ -312,8 +318,8 @@ def audited_head(repo: Path, entry: dict) -> str | None:
 
 def paths_outside_records(repo: Path, older: str, newer: str) -> list[str] | None:
     """The paths that differ between two trees and are no measure/ record, also tests; None when git fails."""
-    changed = tree_paths(repo, older, newer)
-    return None if changed is None else [path for path in changed if not is_measure_record(path)]
+    changed = tree_changes(repo, older, newer)
+    return None if changed is None else [path for special, path in changed if special or not is_measure_record(path)]
 
 
 def failed_states(repo: Path, track: str, upto: str, phase: list[dict]) -> int:
@@ -331,6 +337,20 @@ def failed_states(repo: Path, track: str, upto: str, phase: list[dict]) -> int:
     return len(states)
 
 
+def changed_since_fork(repo: Path, other: str, head: str, paths: list[str]) -> list[str]:
+    """The paths that HEAD changed since it forked from the head of a result on another branch.
+
+    A change that only the other branch holds is no work of HEAD. A rewritten commit stays
+    visible: HEAD holds its change since the fork. With no fork point, each path counts.
+    """
+    forks = git(repo, "merge-base", "--all", other, head)
+    own = [tree_paths(repo, fork, head) for fork in forks.stdout.split()] if forks.returncode == 0 else []
+    if not own or None in own:
+        return paths
+    held = {path for changed in own for path in changed}
+    return [path for path in paths if path in held]
+
+
 def sensitive_after_result(repo: Path, track: str, head: str, phase: list[dict], phase_base: str | None = None) -> bool:
     """True when a sensitive path changed after a head that a result of the phase audited.
 
@@ -345,6 +365,8 @@ def sensitive_after_result(repo: Path, track: str, head: str, phase: list[dict],
                 return True
             continue
         changed = card_changes(repo, track, sha, head, phase_base)
+        if changed and not is_ancestor(repo, sha, head):
+            changed = changed_since_fork(repo, sha, head, changed)
         if changed is None or any(sensitive_path(path) for path in changed):
             return True
     return False
@@ -511,6 +533,7 @@ def check_acceptance(repo: Path, track: str, heading: str, head: str, base: str,
         return fail(f"phase-acceptance: {chosen['file']} audited head is missing or not an ancestor of HEAD {short(head)}",
                     f"run Phase acceptance for {heading} on HEAD")
     later = tree_paths(repo, audited, head)
+    code = paths_outside_records(repo, audited, head)
     broken = [p for p in later or () if "\n" in p or "\r" in p]
     if broken:
         # `track-scope` gives the track paths as lines, so such a name cannot be compared.
@@ -518,13 +541,13 @@ def check_acceptance(repo: Path, track: str, heading: str, head: str, base: str,
                     f"rename the file, then run Phase acceptance for {heading} on HEAD")
     track_paths = scope_paths(repo, track, base, audited) if is_ancestor(repo, base, audited) else None
     added = set() if audited == until or not is_ancestor(repo, audited, until) else scope_paths(repo, track, audited, until)
-    if later is None or track_paths is None or added is None:
+    if later is None or code is None or track_paths is None or added is None:
         why = f"no track base: {short(base)} is not an ancestor of {short(audited)}" if not is_ancestor(repo, base, audited) else "track-scope gave no answer" if track_paths is None or added is None else "git cannot list the later changes"
         return fail(f"phase-acceptance: {chosen['file']}: {why}",
                     "set MEASURE_TRACK_SCOPE to the track-scope tool, or correct the track base")
     evidence = lambda p: p == f"measure/tracks/{track}/plan.md" or p.startswith(f"measure/runs/{track}/") or ("evidence" in p.rsplit("/", 1)[-1] and p.startswith(f"measure/tracks/{track}/"))
     uncovered = sorted(p for p in later if not evidence(p) and (
-        p in track_paths or p.startswith(f"measure/tracks/{track}/") or (p in added and not is_measure_record(p))))
+        p in track_paths or p.startswith(f"measure/tracks/{track}/") or (p in added and p in code)))
     info["bound"] = {"kind": "covered" if not uncovered else "diff", "audited": audited, "paths": uncovered}
     if uncovered:
         return fail(f"phase-acceptance: {chosen['file']} audited {short(audited)}; later commits change track paths: {', '.join(uncovered[:5])}",
@@ -741,7 +764,8 @@ def close_refusals(repo: Path, track: str, entry: dict, head: str, base: str | N
         problems.append((f"{where} holds a failure that is no machine check: {'; '.join(other) or 'no blocking finding names the check'}", again))
     audited = audited_head(repo, entry)
     changed = tree_paths(repo, audited, head) if audited and is_ancestor(repo, audited, head) else None
-    if changed is None:
+    code = None if changed is None else paths_outside_records(repo, audited, head)
+    if changed is None or code is None:
         problems.append((f"{where}: its audited head is missing or not an ancestor of HEAD {short(head)}", again))
         return problems, data, []
     # The card rule: a commit that only another card's tag names counts only on a file that this card read.
@@ -752,7 +776,7 @@ def close_refusals(repo: Path, track: str, entry: dict, head: str, base: str | N
     read = scope_paths(repo, track, base, audited) if base and is_ancestor(repo, base, audited) else None
     card = changed if read is None else [path for path in changed if path in own or path in read]
     spec = f"measure/tracks/{track}/spec.md"  # it holds the criteria that passed
-    outside = [path for path in card if path not in files and not is_measure_record(path)]
+    outside = [path for path in card if path not in files and path in code]
     proof = {path for path in card if not is_measure_record(path) and is_test_file(path)}
     proof |= {path for path in changed if path == spec or path == "measure/gates.json"
               or not is_measure_record(path) and (lanes.LINT_RE.search(path) or GATE_SETTING_RE.search(path))}

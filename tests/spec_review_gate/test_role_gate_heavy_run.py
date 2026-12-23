@@ -316,8 +316,8 @@ class RoleGateHeavyRunTest(unittest.TestCase):
         )
 
     def test_a_glob_through_a_symbolic_link_is_refused(self) -> None:
-        (Path(self.tmp) / "link").symlink_to("tests")
-        for word in ("link/*.test.js", "li*/g_b.test.js"):
+        (self.repo / "link").symlink_to("tests")
+        for word in ("link/*.test.js", "li*/g_b.test.js", "link/**/*.test.js"):
             with self.subTest(word=word):
                 self.assert_exclude_refused("would still pick up the file", f"echo tests/g_a.test.js tests/g_b.test.js {word}")
 

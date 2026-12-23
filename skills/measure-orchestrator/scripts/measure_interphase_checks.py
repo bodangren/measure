@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import fnmatch
+import glob
 import json
 import os
 import re
@@ -932,6 +933,20 @@ def names_file(repo: Path, word: str, exclude: str) -> bool:
     return (repo / os.path.expanduser(TEST_ID_RE.sub("", word))).resolve() == (repo / exclude).resolve()
 
 
+def selected_values(word: str) -> list[tuple[str, bool]]:
+    """(value, it can name a folder) for each value that a word can select by.
+
+    A quoted word can hold a command or a folder name with a space, and `--name=value` selects by
+    its value. A `:` or `,` list selects each file, but `test:unit` names no folder.
+    """
+    values = []
+    for part in (word, *word.split()):
+        for value in (part, part.partition("=")[2]):
+            values.append((value, True))
+            values += [(item, False) for item in re.split("[:,]", value) if item != value]
+    return values
+
+
 def picks_up(repo: Path, word: str, exclude: str) -> bool:
     """True when a word would select the excluded file: the file, a folder that holds it, or a glob.
 
@@ -939,19 +954,25 @@ def picks_up(repo: Path, word: str, exclude: str) -> bool:
     """
     file = (repo / exclude).resolve()
     folders = [exclude, *(str(parent) for parent in PurePosixPath(exclude).parents if str(parent) != ".")]
-    for part in word.split():
-        for value in (part, part.partition("=")[2]):
-            value = re.sub(r"(^|/)\.\.\.$", r"\1.", TEST_ID_RE.sub("", value))  # "./..." of Go is a folder
-            if not value:
-                continue
-            if any(char in value for char in "*?[{"):
-                pattern = os.path.normpath(re.sub(r"\{[^{}]*\}", "*", value).replace("[^", "[!"))
-                if os.path.isabs(pattern):
-                    pattern = os.path.relpath(pattern, repo)
-                # fnmatch lets "*" cross "/", so it selects no less than the shell or the runner.
-                if any(fnmatch.fnmatch(name, glob) for name in folders for glob in (pattern, pattern.replace("**/", ""))):
-                    return True
-            elif file.is_relative_to((repo / os.path.expanduser(value)).resolve()):
+    for value, folder in selected_values(word):
+        value = re.sub(r"(^|/)\.\.\.$", r"\1.", TEST_ID_RE.sub("", value))  # "./..." of Go is a folder
+        if not value:
+            continue
+        if any(char in value for char in "*?[{"):
+            pattern = os.path.normpath(re.sub(r"\{[^{}]*\}", "*", value).replace("[^", "[!"))
+            if os.path.isabs(pattern):
+                pattern = os.path.relpath(pattern, repo)
+            masks = (pattern, pattern.replace("**/", ""))
+            # fnmatch lets "*" cross "/", so it selects no less than the shell or the runner.
+            if any(fnmatch.fnmatch(name, mask) for name in folders for mask in masks):
+                return True
+            # A match through a symbolic link has another name, so the files on disk count too.
+            # "**" stands for one folder at most here: a full walk follows links through large trees.
+            if any(file.is_relative_to((repo / found).resolve()) for mask in masks for found in glob.glob(mask, root_dir=repo)):
+                return True
+        else:
+            named = (repo / os.path.expanduser(value)).resolve()
+            if file == named or (folder and file.is_relative_to(named)):
                 return True
     return False
 
