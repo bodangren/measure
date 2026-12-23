@@ -348,6 +348,33 @@ class CloseOnGreenTest(unittest.TestCase):
         ):
             self.assertIn(line, (base.ROOT / "agents" / name).read_text(encoding="utf-8"), name)
 
+    def test_a_close_that_leaves_a_test_file_out_refuses(self) -> None:
+        both = "true tests/test_a.py tests/test_b.py --ignore=tests/old"
+        # Each gate names the files, so --exclude can cut the file out of each one and the gates stay green.
+        self.write("measure/gates.json", json.dumps({key: both for key in ("PROJECT_LINT", "PROJECT_CHECKS", "PROJECT_TESTS")}))
+        for name in ("tests/test_a.py", "tests/test_b.py"):
+            self.write(name, "\n")
+        self.head1 = self.commit("committed gate")
+        self.reviews(self.head1)
+        self.failed(self.head1)
+        self.repair()
+        env = {"PROJECT_DEV_URL": ""}  # no gate command in the environment
+        code, line, _ = self.run_prereq("--close-on-green", "--exclude", "tests/test_b.py", env=env)
+        self.assertEqual(code, 1, line)
+        self.assertIn("--exclude tests/test_b.py", line)
+        self.assertEqual(self.written(), [])
+        for label, extra, expected in (
+            ("cut by hand", {"PROJECT_TESTS": "true tests/test_a.py --ignore=tests/old"}, "leaves out tests/test_b.py"),
+            ("folder dropped", {"PROJECT_TESTS": "true"}, "leaves out tests/test_a.py"),
+            ("new option", {"PROJECT_TESTS": f"{both} --deselect tests/test_b.py"}, "--deselect tests/test_b.py"),
+            ("option in another gate", {"PROJECT_CHECKS": f"{both} --exclude=tests/test_b.py"}, "--exclude=tests/test_b.py"),
+            ("runner variable", {"PYTEST_ADDOPTS": "--ignore=tests/test_b.py"}, "PYTEST_ADDOPTS"),
+        ):
+            with self.subTest(label=label):
+                self.assert_refused(expected, env={**env, **extra})
+        code, line, _ = self.close(env={**env, "PROJECT_TESTS": both})  # the committed command, its own option included
+        self.assertEqual(code, 0, line)
+
     def test_acceptor_text_names_the_fields(self) -> None:
         for name in ("measure-phase-acceptance.md", "measure-final-acceptance.md"):
             text = (base.ROOT / "agents" / name).read_text(encoding="utf-8")
