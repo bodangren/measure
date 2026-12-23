@@ -73,10 +73,12 @@ STRIPE_NAMES = (
     "|webhookEndpoints|webhooks|oauth|rawRequest|elements|paymentRequest|redirectToCheckout|initEmbeddedCheckout|initCheckout"
     "|confirmPayment|confirmSetup|confirmCardPayment|confirmCardSetup|createPaymentMethod|createToken|createSource"
     "|createConfirmationToken|handleNextAction|handleCardAction|retrievePaymentIntent|retrieveSetupIntent|verifyIdentity"
+    "|apps|applePayDomains|climate|countrySpecs|exchangeRates|fileLinks|files|forwarding|paymentMethodConfigurations"
+    "|paymentMethodDomains|reporting|sigma|testHelpers"
 )
 PAYMENT_RE = re.compile(
     r"""['"](@(stripe|paypal|paddle|lemonsqueezy)/|(stripe|razorpay|braintree|omise|omise-node|xendit-node)['"/])"""
-    rf"|\bnew Stripe\s*\(|\bstripe\.([A-Z]\w*|({STRIPE_NAMES})\b)(\.\w+)*\s*\(|^\s*import stripe\b"
+    rf"|\bnew Stripe\s*\(|\bstripe\.([A-Z]\w*|({STRIPE_NAMES})\w*)(\.\w+)*\s*\(|^\s*import stripe\b"  # a name is a prefix
     r"|\b(checkout\.session|payment_intent|customer\.subscription)\b",
     re.MULTILINE,
 )
@@ -110,6 +112,10 @@ DELETE_RE = re.compile(
 DELETE_WORDS = ("del", "drop", "truncate", "destroy", "remove", "flush")
 # A name that the file declares as a Map or a Set: a delete on it drops one entry in memory.
 MAP_SET_RE = re.compile(r"\b(\w+)\s*\??\s*(?::\s*(?:Readonly)?(?:Weak)?(?:Map|Set)\s*<|(?::[^=\n]*)?=\s*new\s+(?:Weak)?(?:Map|Set)\b)")
+# A delete with no argument on a cache drops copies, not data. The name must say cache, and the
+# file must show one: each value given to it builds a cache, or an import from a `cache` module.
+CACHE_NAME_RE = re.compile(r"cache|\w*[a-z0-9]Cache|\w+_cache|\w*_CACHE")
+CACHE_VALUE_RE = re.compile(r"\s*(await\s+)?(new\s+\w*Cache\b|(create|make)\w*Cache\s*[(<])")
 # Database permissions in SQL.
 GRANT_RE = re.compile(
     r"\b(create|alter|drop)\s+policy\b|\benable\s+row\s+level\s+security\b"
@@ -131,6 +137,10 @@ ACCESS_RE = re.compile(
     r"|\bstatus\s*[(:]\s*(401|403)\b|@login_required|\bpermission_classes\b|\b(unauthorized|forbidden)\s*\("
     r"|\brestrictTo(Roles?)?\s*\("
 )
+# The speaker of a line of text is no signed-in person: `line.role === 'student'` in a file that
+# holds `lines`. Another name (`message`, `user`) or another role (`admin`) stays a check.
+SPEAKER_RE = re.compile(
+    r"""\b(line|turn|utterance|\w*[a-z](?:Line|Turn|Utterance))\??\.role\s*(?:===?|!==?)\s*['"](?:student|teacher|parent)['"]""")
 # The files whose content the rules read; a file with no suffix is a script.
 PROGRAM_SUFFIXES = frozenset(
     ("", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".mts", ".cts", ".py", ".rb", ".go", ".rs", ".php",
@@ -196,6 +206,9 @@ RECORD_WORD_RE = re.compile(
 )
 
 
+DELETE_NAME_RE = re.compile(r"\b(delete|deletes|deletion|purge|wipe|erase)\b")
+
+
 def words(path: str) -> str:
     return " ".join(word.lower() for word in re.findall(r"[A-Z]+(?![a-z])|[A-Z]?[a-z]+|[0-9]+", path))
 
@@ -203,6 +216,9 @@ def words(path: str) -> str:
 def full_path(path: str) -> bool:
     if GATEWAY_RE.search(path):
         return True
+    # A unit can start a sign-in program: its name counts for sign-in and migration words.
+    if path.endswith(".service") and not path.startswith("measure/"):
+        return bool(RECORD_WORD_RE.search(words(path)))
     if RECORD_FILE_RE.search(path):
         return False
     if path.startswith("measure/"):
@@ -232,8 +248,18 @@ def content(path: str, held: dict[str, str]) -> str:
     return short_lines(held.get(path, ""))
 
 
+def is_cache(name: str, text: str) -> bool:
+    if not CACHE_NAME_RE.fullmatch(name):
+        return False
+    given = re.findall(rf"\b{name}\b\s*(?::[^=\n]*)?(?:\?\?|\|\||&&)?=(?![=>])(.*)", text)
+    if given:
+        return all(CACHE_VALUE_RE.match(value) for value in given)
+    return bool(re.search(rf"""^\s*(import\b.*\b{name}\b.*\bfrom\s+['"]([^'"\n]*/)?caches?['"]"""
+                          rf"""|from\s+([\w.]*\.)?caches?\s+import\b.*\b{name}\b)""", text, re.MULTILINE))
+
+
 def deletes_data(text: str) -> bool:
-    """A deletion shape, other than a delete on a Map or a Set of the file."""
+    """A deletion shape, other than a delete on a Map, a Set, or a cache of the file."""
     lowered = text.lower()
     if not any(word in lowered for word in DELETE_WORDS):
         return False  # each shape holds one of these words: most files need no pattern
@@ -243,6 +269,10 @@ def deletes_data(text: str) -> bool:
         if receiver:
             memory = set(MAP_SET_RE.findall(text)) if memory is None else memory
             if receiver.group(1) in memory:
+                continue
+        elif re.fullmatch(r"\.\s*delete\s*\(\s*\)", match.group(0)):
+            owner = re.search(r"(\w+)\s*\??$", text[max(0, match.start() - 80):match.start()])
+            if owner and is_cache(owner.group(1), text):
                 continue
         return True
     return False
@@ -260,8 +290,11 @@ def content_reason(text: str) -> str | None:
 
 
 @functools.lru_cache(maxsize=None)
-def checks_access(text: str) -> bool:
-    return bool(ACCESS_RE.search(text))
+def checks_access(text: str, whole: str = "") -> bool:
+    """An access check in `text`. `whole` is the file that shows the list of a speaker."""
+    def speaker(match: re.Match) -> str:
+        return " " if re.search(rf"\b{match.group(1)}s\b", whole or text) else match.group(0)
+    return bool(ACCESS_RE.search(SPEAKER_RE.sub(speaker, text)))
 
 
 @functools.lru_cache(maxsize=None)
@@ -273,10 +306,14 @@ def full_reason(path: str, body: dict[str, str], changed: dict[str, str]) -> str
     """Why one product file makes lane full, or None."""
     if full_path(path):
         return "sign-in, access, payment, deletion, or migration path"
-    reason = content_reason(content(path, body))
+    whole = content(path, body)
+    reason = content_reason(whole)
     if reason:
         return reason
-    return "a changed line checks access" if checks_access(content(path, changed)) else None
+    # Outside measure/ the deletion word of such a name already makes the file full.
+    if path.startswith("measure/") and DELETE_NAME_RE.search(words(path)) and "rmtree(" in whole:
+        return "code that deletes files"
+    return "a changed line checks access" if checks_access(content(path, changed), whole) else None
 
 
 def sensitive_file(path: str, body: dict[str, str], changed: dict[str, str]) -> bool:
