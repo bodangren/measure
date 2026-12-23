@@ -68,6 +68,49 @@ CONTENT_CASES = (
     ("ordinary code", "src/words.ts", "const total = words.length", "standard"),
     ("prose in an instruction file", "skills/x/SKILL.md", "Never run DROP TABLE.", "standard"),
     ("delete in a test", "tests/test_db.py", "cur.execute('DELETE FROM users')", "light"),
+    ("delete statement in a script under measure", "measure/scripts/tidy.py", "cur.execute('DELETE FROM users')", "full"),
+)
+
+# Trial cases: (case, path, content, expected lane)
+TRIAL_CASES = (
+    ("Express role guard", "app/api/words/route.ts", "router.get(restrictTo(Role.OWNER), listWords)", "full"),
+    ("a drag limit, not a role guard", "src/lib/drag.ts", "const modifiers = [restrictToVerticalAxis]", "standard"),
+    ("a drawn stripe shape", "assets/banner.ts", ".paint(stripe.intersect(band), gold)", "standard"),
+    ("Stripe coupons", "src/lib/money.ts", "await stripe.coupons.create(input)", "full"),
+    ("Stripe promotion codes", "src/lib/money.ts", "await stripe.promotionCodes.create(input)", "full"),
+    ("Stripe payment links", "src/lib/money.ts", "await stripe.paymentLinks.create(input)", "full"),
+    ("Stripe tokens", "src/lib/money.ts", "await stripe.tokens.create(card)", "full"),
+    ("Stripe disputes", "src/lib/money.ts", "await stripe.disputes.close(id)", "full"),
+    ("Stripe.js confirm", "src/lib/pay.ts", "await stripe.confirmPayment({ elements })", "full"),
+    ("Python Stripe class", "shop/money.py", "stripe.Customer.create(email=email)", "full"),
+    ("a Map named session", "src/state.ts", "private session = new Map<string, State>()\nthis.session.delete(key)", "standard"),
+    ("a Set named session", "src/state.ts", "private readonly session = new Set<string>()\nthis.session.delete(key)", "standard"),
+    ("a typed Map named session", "src/state.ts", "constructor(private readonly session: Map<string, S>) {}\nthis.session.delete(k)", "standard"),
+    ("a session delete signs out", "server/out.js", "await session.delete(sessionId)", "full"),
+    ("a session destroy signs out", "server/out.js", "req.session.destroy(() => res.end())", "full"),
+    ("a session cookie delete signs out", "app/api/exit/route.ts", "cookies().delete('session')", "full"),
+    ("a built bundle", "public/build/app.js", "x=getSession();" + "a" * 6000, "standard"),
+    ("a short line beside a long one", "public/build/app.js", "a" * 6000 + "\nawait supabase.auth.signOut()", "full"),
+)
+
+# Trial cases: (case, path, the path words make it full)
+TRIAL_PATHS = (
+    ("a role report table", "measure/reports/totals_per_role.csv", False),
+    ("a session table outside records", "data/sessions.jsonl", False),
+    ("a session job unit", "ops/units/prune-sessions.service", False),
+    ("a login timer", "ops/units/login-check.timer", False),
+    ("a session log", "logs/session.log", False),
+    ("a policy backup", "backups/access-policy.md.bak-20260101-0900", False),
+    ("a script backup", "scripts/session-monitor.bak-2", False),
+    ("a folder placeholder", "screens/admin/.gitkeep", False),
+    ("a bakery is no backup", "src/admin/app.bakery.ts", True),
+    ("session code", "src/lib/session.ts", True),
+    ("role accounting in the records", "measure/evidence/count_by_role.py", False),
+    ("an agent session probe in the records", "measure/qa/session_probe.py", False),
+    ("a migration script in the records", "measure/tracks/x/migrate_users.py", True),
+    ("a sign-in script in the records", "measure/qa/login-check/run.mjs", True),
+    ("a migration SQL file in the records", "measure/qa/migrations/0001_add.sql", True),
+    ("a JSON record", "measure/owner-deletion-note.json", False),
 )
 
 # (case, path, content, expected lane): layouts and code of real web apps
@@ -219,6 +262,24 @@ class LaneTableTest(unittest.TestCase):
             with self.subTest(case=case, path=path):
                 got = lanes.classify([path], body={path: text}, changed={path: text})
                 self.assertEqual(got["lane"], expected, got["reasons"])
+
+    def test_lane_of_the_trial_cases(self) -> None:
+        for case, path, text, expected in TRIAL_CASES:
+            with self.subTest(case):
+                got = lanes.classify([path], body={path: text}, changed={path: text})
+                self.assertEqual(got["lane"], expected, got["reasons"])
+
+    def test_path_words_of_the_trial_cases(self) -> None:
+        for case, path, expected in TRIAL_PATHS:
+            with self.subTest(case):
+                self.assertEqual(lanes.full_path(path), expected)
+
+    def test_the_rules_file_does_not_read_its_own_patterns(self) -> None:
+        path = "skills/measure-orchestrator/scripts/measure_lanes.py"
+        text = (ROOT / path).read_text(encoding="utf-8")
+        got = lanes.classify([path], body={path: text}, changed={path: text})
+        self.assertEqual(got["lane"], "standard", got["reasons"])
+        self.assertNotIn("review-b", lanes.requirements("standard", [path], body={path: text})["reviews"])
 
     def test_an_unchanged_permission_check_asks_review_b_and_a_changed_one_is_full(self) -> None:
         path, body = "src/lib/words.ts", "const session = await auth()\nreturn words\n"
@@ -376,11 +437,24 @@ class LaneCommandTest(unittest.TestCase):
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         return json.loads(done.stdout)
 
-    def test_committed_and_uncommitted_files_count(self) -> None:
+    def test_committed_files_count_and_uncommitted_ones_only_under_the_paths_line(self) -> None:
         self.write("src/app.py", "print(1)\n")
         self.commit("work")
-        self.assertEqual(self.lane()["lane"], "standard")
         self.write("src/auth/token.py", "x = 1\n")
+        self.write("src/app.py", "db.words.delete_many({})\n")
+        self.assertEqual(self.lane()["lane"], "standard", "neither change is committed")
+        self.plan(extra="- Paths: src/auth\n\n")
+        got = self.lane()
+        self.assertEqual(got["lane"], "full", "the Paths line names the new file")
+        self.assertIn("src/auth/token.py", got["files"])
+        self.plan(extra="- Paths: src/app.py\n\n")
+        got = self.lane()
+        self.assertEqual((got["lane"], got["reasons"]), ("full", ["src/app.py: code that deletes data"]))
+
+    def test_an_uncommitted_new_file_under_the_paths_line_is_read(self) -> None:
+        self.plan(extra="- Paths: src\n\n")
+        self.commit("paths")
+        self.write("src/words.py", "db.words.delete_many({})\n")
         self.assertEqual(self.lane()["lane"], "full")
 
     def test_added_lines_of_the_range_count(self) -> None:
@@ -471,6 +545,137 @@ class LaneCommandTest(unittest.TestCase):
         self.assertTrue(any(line.startswith("REASON: src/auth/token.py") for line in lines), lines)
         self.assertIn("REVIEWS: review-a, review-b, review-c, adversarial-testing", lines)
         self.assertIn("ACCEPTANCE: phase, final", lines)
+
+
+OTHER = "other_card_20261223"
+
+
+class BuiltInScopeTest(LaneCommandTest):
+    """The same command with the built-in reading of the track: no MEASURE_TRACK_SCOPE."""
+
+    def lane(self, *extra: str, env: dict | None = None) -> dict:
+        run_env = {key: value for key, value in os.environ.items() if not key.startswith(("PROJECT_", "MEASURE_"))}
+        run_env.update(MEASURE_LANE_STATE=str(self.tmp / "lanes.json"), **(env or {}))
+        done = subprocess.run([sys.executable, str(CHECKER), "lane", "--repo", str(self.repo), "--track", TRACK, "--json", *extra],
+                              capture_output=True, text=True, env=run_env)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        return json.loads(done.stdout)
+
+    # The stub of the parent class stands in for a tool; these two read it.
+    test_the_files_of_another_card_do_not_count = None
+    test_no_scope_answer_is_never_light = None
+
+    def other_card(self) -> None:
+        self.write(f"measure/tracks/{OTHER}/plan.md", "# plan\n")
+        self.commit("their plan")
+        self.write("src/app.py", "print(1)\n")
+        self.commit("work")
+
+    def sign_in_commit(self, message: str, name: str = "token") -> None:
+        self.write(f"src/auth/{name}.py", "x = 1\n")
+        self.write(f"measure/tracks/{TRACK}/plan.md",
+                   f"# plan\n\nnote {name}\n## Phase 1: Work [phase_base_sha: {self.base}]\n- [ ] Task 1.1: x\n")
+        self.commit(message)
+
+    def test_a_commit_tagged_for_another_card_does_not_count(self) -> None:
+        for number, message in enumerate((
+            f"their fix (track_id: {OTHER})",
+            "other_card: their fix",
+            f"their fix\n\ntrack_id: {OTHER}",
+        )):
+            with self.subTest(message):
+                if not number:
+                    self.other_card()
+                self.sign_in_commit(message, f"t{number}")
+                got = self.lane()
+                self.assertEqual(got["lane"], "standard", got["reasons"])
+                self.assertEqual(self.lane("--phase", "Phase 1")["lane"], "standard")
+
+    def test_a_commit_that_also_names_this_card_counts(self) -> None:
+        self.other_card()
+        self.sign_in_commit(f"shared fix (track_id: {OTHER}) (track_id: {TRACK})")
+        self.assertEqual(self.lane()["lane"], "full")
+
+    def test_a_commit_tagged_for_an_unknown_card_counts(self) -> None:
+        self.other_card()
+        self.sign_in_commit("their fix (track_id: nobody_knows_20261223)")
+        self.assertEqual(self.lane()["lane"], "full")
+
+    def test_untagged_commits_count_until_a_paths_line_keeps_them_out(self) -> None:
+        self.write("src/app.py", "print(1)\n")
+        self.commit(f"work (track_id: {TRACK})")
+        self.sign_in_commit("untagged")
+        self.assertEqual(self.lane()["lane"], "full")
+        self.plan(extra="- Paths: src/app.py\n\n")
+        self.commit("paths")
+        self.write("src/billing/x.py", "x = 1\n")
+        self.git("add", "src/billing")
+        self.git("commit", "-q", "-m", "untagged and outside the paths")
+        self.assertNotIn("src/billing/x.py", self.lane()["files"])
+
+    def test_an_unknown_track_gives_no_answer(self) -> None:
+        self.assertIsNone(lanes.scope_paths(self.repo, "nobody_knows_20261223", self.base, "HEAD"))
+
+
+class GitReadTest(LaneCommandTest):
+    """The number of git processes does not grow with the commits or the files."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.git("branch", "-M", "main")
+        for number in range(8):
+            self.write(f"src/f{number}.py", f"print({number})\n")
+            self.commit(f"work {number}")
+        self.git("checkout", "-q", "-b", "side", "HEAD~2")
+        self.write("src/side é.py", "print('side')\n")
+        self.commit("side work")
+        self.git("checkout", "-q", "main")
+        self.git("merge", "-q", "--no-ff", "side", "-m", "merge side")
+        self.head = self.git("rev-parse", "HEAD")
+
+    def counted(self, call) -> tuple[object, int]:
+        real, seen = subprocess.run, []
+        with mock.patch.object(lanes.subprocess, "run", side_effect=lambda *a, **k: seen.append(a[0]) or real(*a, **k)):
+            with mock.patch.dict(os.environ, {"MEASURE_TRACK_SCOPE": ""}):
+                got = call()
+        return got, len(seen)
+
+    def test_the_paths_of_the_track(self) -> None:
+        expected = {f"src/f{number}.py" for number in range(8)} | {"src/side é.py", f"measure/tracks/{TRACK}/plan.md"}
+        got, count = self.counted(lambda: lanes.scope_paths(self.repo, TRACK, self.base, self.head))
+        self.assertEqual(got, expected)
+        self.assertLessEqual(count, 6)
+
+    def test_the_same_paths_as_track_scope(self) -> None:
+        tool = Path.home() / lanes.TRACK_SCOPE
+        if not tool.is_file():
+            self.skipTest("track-scope is not on this machine")
+        for extra in ("", "- Paths: src/f1.py, src/side é.py\n\n"):
+            with self.subTest(extra):
+                self.plan(extra=extra or "note\n\n")
+                self.commit(f"plan (track_id: {TRACK})")
+                head = self.git("rev-parse", "HEAD")
+                done = subprocess.run([str(tool), TRACK, f"{self.base}..{head}"], cwd=self.repo, capture_output=True, text=True, check=True)
+                named = {line[5:] for line in done.stdout.split("\n") if line.startswith("PATH ")}
+                self.assertEqual(self.counted(lambda: lanes.scope_paths(self.repo, TRACK, self.base, head))[0], named)
+
+    def test_what_the_files_hold(self) -> None:
+        self.write("src/f0.py", "print(0)\ndb.words.delete_many({})\n")
+        self.commit("more")
+        head = self.git("rev-parse", "HEAD")
+        files = [f"src/f{number}.py" for number in range(8)] + ["src/side é.py", "src/gone.py"]
+        (body, changed), count = self.counted(lambda: lanes.texts(self.repo, self.base, head, files))
+        self.assertEqual(changed["src/f0.py"], "print(0)\ndb.words.delete_many({})")
+        self.assertEqual(changed["src/side é.py"], "print('side')")
+        self.assertIn("print(3)", body["src/f3.py"])
+        self.assertEqual(body["src/gone.py"].strip(), "")
+        self.assertLessEqual(count, 6)
+
+
+# The parent tests run once, in the parent class.
+for name in [name for name in dir(LaneCommandTest) if name.startswith("test_")]:
+    if name not in GitReadTest.__dict__:
+        setattr(GitReadTest, name, None)
 
 
 if __name__ == "__main__":

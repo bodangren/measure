@@ -15,3 +15,11 @@ Status: in_progress, created 2026-12-23.
 - [x] Task 1.4: Align the skill, the contracts, and the role files. Skill plus measure-* roles stay under 25126 words. 6bd8ffc
   - Evidence: 5cbb684, af293a6, 6bd8ffc; the word count of the skill, its references, and the measure-* role files is under 25126.
 - [b] Task 1.5: One Review A, then merge and install. deferred:pm
+
+## Phase 2: Fix round after the lane trial [phase_base_sha: 98847e8]
+
+- [~] Task 2.1: Failing tests from the trial cases.
+- [ ] Task 2.2: Batched git reads, committed files plus the Paths files, and no commit of another card.
+- [ ] Task 2.3: restrictTo guards, narrower path words and Stripe match, sign-out deletes, and no self-read of the rules file.
+- [ ] Task 2.4: Prove the same files as `track-scope` on the trial cards, then measure each card from its own worktree.
+- [b] Task 2.5: Short Review A of 98847e8..HEAD, then merge and install. deferred:pm
