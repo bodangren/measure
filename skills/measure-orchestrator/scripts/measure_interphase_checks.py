@@ -1012,7 +1012,8 @@ TAIL_LINES = 30
 TAIL_WIDTH = 4000
 
 
-def gate_command(repo: Path, label: str, command: str, *, expect_failure: bool = False, required: bool = True, runner: str = "", excludes: tuple[str, ...] = ()) -> list[str]:
+def gate_command(repo: Path, label: str, command: str, *, expect_failure: bool = False, required: bool = True, runner: str = "", excludes: tuple[str, ...] = (), seen: list[str] | None = None) -> list[str]:
+    """Run one gate command. `seen` receives its whole output."""
     if not command:
         return [f"{label} is required but unset"] if required else []
     if excludes:
@@ -1048,6 +1049,8 @@ def gate_command(repo: Path, label: str, command: str, *, expect_failure: bool =
             timeout=timeout,
             check=False,
         )
+    if seen is not None:
+        seen.append(result.stdout)
     passed = result.returncode != 0 if expect_failure else result.returncode == 0
     if passed:
         return []
@@ -1433,26 +1436,36 @@ def only_measure_changed(repo: Path, older: str, newer: str) -> bool:
     return changes is not None and all(is_measure_record(path) and not special for special, path in changes)
 
 
-def project_tests_feedback(repo: Path, *, runner: str = "", excludes: tuple[str, ...] = ()) -> list[str]:
-    """Run PROJECT_TESTS, or reuse a pass of the same command through the same runner on the same code."""
+def project_tests_feedback(repo: Path, *, runner: str = "", excludes: tuple[str, ...] = (), seen: list[str] | None = None,
+                           reuse: bool = True, flake_row: str = "") -> list[str]:
+    """Run PROJECT_TESTS, or reuse a pass of the same command through the same runner on the same code.
+
+    `flake_row` marks the pass record of a second run after a flake. A reuse of that record says when the registry lacks the row.
+    """
     command = gate_value(repo, "PROJECT_TESTS")
     final, unappliable, _why = apply_exclusions(command, list(excludes), repo) if command and excludes else (command, [], "")
     path = project_tests_record_path(repo)
     head = git_head(repo)
     clean = clean_outside_measure(repo)
     records = project_tests_records(path)
-    if final and not unappliable and head and clean:
+    if reuse and final and not unappliable and head and clean:
         for item in records:
             if item["command"] == final and item["runner"] == runner and only_measure_changed(repo, item["commit"], head):
                 print(f"PROJECT_TESTS: PASS reused from {item['commit']}")
+                row = item.get("flake_row")
+                registry = measure_dir(repo) / "tech-debt.md"
+                if row and (not registry.is_file() or row not in registry.read_text(encoding="utf-8", errors="ignore").splitlines()):
+                    print("PROJECT_TESTS: the reused pass counted a flake, and measure/tech-debt.md lacks its row; add this row by hand:")
+                    print(f"  {row}")
                 return []
-    feedback = gate_command(repo, "PROJECT_TESTS", command, runner=runner, excludes=excludes)
+    feedback = gate_command(repo, "PROJECT_TESTS", command, runner=runner, excludes=excludes, seen=seen)
     if feedback:
         return feedback
     if not (path and head and clean and git_head(repo) == head and clean_outside_measure(repo)):
         print("INFO: PROJECT_TESTS pass not recorded: HEAD moved or a path outside the measure/ records is not committed")
         return []
-    records = [{"commit": head, "command": final, "runner": runner}, *records][:PROJECT_TESTS_RECORD_LIMIT]
+    record = {"commit": head, "command": final, "runner": runner, **({"flake_row": flake_row} if flake_row else {})}
+    records = [record, *records][:PROJECT_TESTS_RECORD_LIMIT]
     temporary = path.with_name(f"{path.name}.{os.getpid()}")
     try:
         temporary.write_text(json.dumps(records, indent=2) + "\n", encoding="utf-8")
