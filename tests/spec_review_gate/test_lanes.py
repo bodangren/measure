@@ -65,15 +65,18 @@ FOLLOWUP_CASES = (
     ("Stripe app secrets", "src/lib/money.ts", "await stripe.apps.secrets.create(input)", "full"),
     ("Stripe method domains", "src/lib/money.ts", "await stripe.paymentMethodDomains.create(input)", "full"),
     ("a drawn stripe union", "assets/banner.ts", ".paint(stripe.union(band), gold)", "standard"),
-    # a program under measure/ that deletes files
-    ("a delete script under measure", "measure/scripts/delete_rows.py", "shutil.rmtree(folder)", "full"),
-    # open limit: the call through another name is not read, as before this card
+    # open: a text match cannot tell a call from a comment or a string, so no rmtree shape is read
+    ("a delete script under measure", "measure/scripts/delete_rows.py", "shutil.rmtree(folder)", "standard"),
     ("a purge script with an aliased import", "measure/scripts/purge_rows.py",
      "from shutil import rmtree as remove_tree\nremove_tree(folder)", "standard"),
     ("a read-only purge preview with such a variable", "measure/scripts/purge_preview.py",
      "rmtree_candidates = expired_paths()\nprint(rmtree_candidates)", "standard"),
     ("a read-only purge preview with such a comment", "measure/scripts/purge_preview.py",
      "# Read only. Do not use shutil.rmtree here.\nprint(expired_paths())", "standard"),
+    ("a read-only purge preview with a call in a comment", "measure/scripts/purge_preview.py",
+     "# Read only. Do not call shutil.rmtree(root) here.\nprint(expired_paths())", "standard"),
+    ("a read-only purge preview that prints the command", "measure/scripts/purge_preview.py",
+     "print('to apply: shutil.rmtree(root)')", "standard"),
     ("temporary files of a probe under measure", "measure/runs/x/probe.py", "shutil.rmtree(tmp)", "light"),
     ("temporary files of a helper under measure", "measure/scripts/probe.py", "shutil.rmtree(tmp)", "standard"),
     ("temporary files of a build script", "scripts/build.py", "shutil.rmtree(tmp)", "standard"),
