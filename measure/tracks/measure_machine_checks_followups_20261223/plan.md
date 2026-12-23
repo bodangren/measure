@@ -33,7 +33,17 @@ Source: PM item of 2026-12-23. Follow-up findings moved from measure_machine_che
 - [ ] Close-on-green limit, gate scripts: a script name that a variable or a glob builds is not seen.
 - [ ] Close-on-green limit, closeout: closeout accepts any passing final-acceptance record and does not check the commit that it covers.
 - [ ] Close-on-green limit, findings: a blocking finding that only names a listed gate counts as a machine check.
-- [~] Installed role edits: fold the live edits of `measure-jr-green.md` and `measure-ux-browser-review.md` into source and keep the skill plus the `measure-*` roles under the word limit. Until then, later source changes to these two files do not reach the installed copies.
+- [x] Installed role edits: fold the live edits of `measure-jr-green.md` and `measure-ux-browser-review.md` into source and keep the skill plus the `measure-*` roles under the word limit. Until then, later source changes to these two files do not reach the installed copies. c3ec19c
+  - Evidence: Review A (run 15875) and Review B (run 15876) passed at 9220918; merged in c3ec19c; live 2026-12-23 19:56:41 +07, and `bin/install-measure-skill --check` prints "No differences".
+  - 33 test files that read a changed file pass on c3ec19c, with the registry test. The skill plus the `measure-*` roles hold 25108 words.
+- [ ] Role edits, review A F1 (run 15875, Major): restore the quota stop values in the quota line of `agents/measure-orchestrator.md`. The word cut removed them, and no source file states them. Keep the word limit.
+- [ ] Role edits, review A F6 (run 15875): `agents/measure-ux-browser-review.md` says "Daniel's link" and gives no link. Give the link or remove the words.
+- [ ] Role edits, review B F1 (run 15876), also review A F3: no file states the typical size of the exclusion list.
+- [ ] Role edits, review A F2: `references/dsh.md` no longer says that `subagent_fork` is untested.
+- [ ] Role edits, review A F4: the orchestrator prompt no longer says that the PM report counts accepted tasks by `--tag`.
+- [ ] Role edits, review A F5: no text states the naming scheme of the anti-pattern catalog entries.
+- [ ] Role edits, review A F7: "Each one is nonblocking, unless it stops a user" can disagree with the Blocker rule of the UX role. Say when a listed fault blocks.
+- [ ] Role edits, review B handoff: "Change the sister pages also" in `agents/measure-jr-green.md` can make the Green scope larger than the changed page. Decide on the sentence.
 - [ ] Lane files: an untagged commit after the last commit or record of a card counts for no card.
 - [ ] Lane files: there is no walk of the side line without a main or master ref, or after a squash, rebase, or fast-forward.
 - [ ] `measure_exclusions.py` does not check the form of `--track`, as the prerequisite script does (review B N1).
