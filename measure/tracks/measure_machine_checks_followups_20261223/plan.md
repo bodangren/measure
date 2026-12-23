@@ -6,6 +6,7 @@ Source: PM item of 2026-12-23. Follow-up findings moved from measure_machine_che
 
 ## Phase 1: Follow-ups
 
+- [~] Triage the open items: LIVE with a reproducer, OBSOLETE or fixed with evidence, or not worth a fix with the reason. Items that also sit on another follow-up card are named there once.
 - [x] Flake rule: F4 (data fault in unmerged code) deletes an open tech-debt registry row when a row has escaped pipes or the word `unresolved` (review-a-fe0ceb0). d850718
   - Evidence: Review A passed at 2066774; merged in d850718; installed live 2026-12-23 09:27:57 +07, and `bin/install-measure-skill --check` prints "No differences".
   - 38 test files that read a changed file pass, with test_flake_rule.py (10 tests). The merge trimmed three words of the new skill line to keep the word limit.
