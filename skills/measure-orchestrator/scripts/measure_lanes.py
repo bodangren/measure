@@ -10,8 +10,7 @@ another card, plus the uncommitted files that the `- Paths:` line of the plan
 names. A commit that the plan records also counts, and so does a commit on the
 line from the code of the card to a later commit of the card or of its record:
 a plan cannot name each file before the work. So does each commit on the side
-line of the branch of the card, after a merge. The last two rules skip a commit
-that another card records as its own. `track-scope` has none of these
+line of the branch of the card, after a merge. `track-scope` has none of these
 rules, and reads no `{a,b}` list, lead-in words, or pattern on a `- Paths:`
 line. A side line never lowers a lane. A person can only raise the lane. When
 the script does not know, the lane is standard; in doubt between two lanes it
@@ -582,8 +581,6 @@ def scope_paths(repo: Path, track: str, base: str, head: str, own_only: bool = F
     held = {sha for sha, own, _ in kept if own and sha not in theirs}  # a side line that holds one belongs to the card
     subjects = {sha: subject for sha, subject, _ in commits}
     aside = side_lines(repo, dict(parents), subjects, held, cardmerges, tagged) if entries and sides else set()
-    swept = [sha for sha, own, _ in kept if not own and sha not in theirs and (sha in spanned or sha in aside)]
-    theirs |= recorded_by_another(repo, track, tracks, swept, plan)
     for sha, own, elsewhere in kept:
         touches = any(path.startswith(folders) or any(names_path(e, path) for e in entries) for path in changed[sha])
         # With no Paths line, an untagged commit cannot be told from the work of the track.
@@ -629,28 +626,6 @@ def side_lines(repo: Path, parents: dict[str, list[str]], subjects: dict[str, st
                 side.add(sha)
                 waiting.extend(lines.get(sha, []))
     return side
-
-
-def recorded_by_another(repo: Path, track: str, cards: set[str], shas: list[str], plan: str) -> set[str]:
-    """The commits of `shas` that another card records as its own, in its plan at HEAD.
-
-    That card existed before the commit, and `plan`, the plan of this card, does not
-    mention the commit: a follow-up card that names a commit of this card takes nothing.
-    """
-    shas = [sha for sha in shas if sha[:7] not in plan.lower()]
-    if not shas:
-        return set()
-    folders = ("tracks", "archive")
-    plans = blobs(repo, [f"HEAD:measure/{folder}/{card}/plan.md" for card in cards - {track} for folder in folders])
-    claims: dict[str, set[str]] = {}
-    for name, text in plans.items():
-        for prefix in recorded_shas(text):
-            claims.setdefault(prefix, set()).add(name.split("/")[2])
-    lengths = {len(prefix) for prefix in claims}
-    asked = {sha: [f"{sha}^:measure/{folder}/{card}/plan.md"
-                   for length in lengths for card in claims.get(sha[:length], ()) for folder in folders] for sha in shas}
-    existed = blobs(repo, [name for names in asked.values() for name in names])
-    return {sha for sha, names in asked.items() if any(name in existed for name in names)}
 
 
 def of_another_card(path: str, track: str) -> bool:
