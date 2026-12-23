@@ -1,0 +1,3 @@
+Close-on-green: F11 - an acceptance that failed only a machine check was rejected because it demanded status: pass before checking criteria_all_pass and machine_check_only (review-a-fe0ceb0).
+
+Merge of branch measure/close_on_green_20261223: red test c1f1b96f, fix 7514f495, merged 7bf6277; Review A (run 15551) and Review B (run 15552) passed at 7514f49; installed live 2026-12-23 11:50:52 +07; CI run 51250455425 on 7bf6277 passed; 47 test files pass on the merge, with test_close_on_green.py (28 tests); a machine-only failure ends PREREQ PASS (no phase acceptance: closed on green, ...) and a test-file repair ends PREREQ FAIL: close-on-green.
