@@ -48,10 +48,10 @@ Phase 2 holds F13, 15211 (b), and the follow-up items of these reviews.
 
 - [x] The tracks registry test accepts two `[~]` tracks and refuses three. — d354dae
   - Evidence: red `edf3a4b`: the two-active fixture and the real registry failed with `expected at most 1`. Three active tracks are refused.
-- [x] `--exclude` does not detect a folder inside a colon or comma list, such as `--files=tests:other`. — 0692ebc
-  - Evidence: fixed. Red `1ef2a0f`: 6 list words passed the gate. A bare `tests:other` and `--files tests:other` still pass (`spec.md`).
-- [x] B1 (run 15784): `--exclude` reads a `**` in a glob through a symbolic link only one folder deep. — 0692ebc
-  - Evidence: fixed for a link in the literal first folders, at any depth. Red `1ef2a0f`: `link/**/*.test.js` passed the gate two folders below the link.
+- [x] `--exclude` does not detect a folder inside a colon or comma list, such as `--files=tests:other`.
+  - Evidence: closed, no code change. `0692ebc` added a rule, and Review A (run 16025, F1) showed that it refused a Node test name filter. The gate cannot tell which option takes paths, so `49620c6` went back to the installed rule. The follow-up card holds it (`spec.md`).
+- [x] B1 (run 15784): `--exclude` reads a `**` in a glob through a symbolic link only one folder deep. — 49620c6
+  - Evidence: fixed for a link before the first glob character, at any depth. Red `1ef2a0f`: `link/**/*.test.js` passed the gate two folders below the link. A `*` stays in one name (red `99b7c7b`).
 - [x] F13 (review run 15171): A relative `RA_TMP_FALLBACK` is made under the folder of the caller, and the gate runs in `--repo`. — 0692ebc
   - Evidence: fixed. The path is absolute from the folder of the caller. Red `1ef2a0f`: the command got `rel-tmp`.
 - [x] Review 15211 (b): A name that is not UTF-8 and is already in scope gives a traceback and no verdict. — 0692ebc
@@ -62,6 +62,8 @@ Phase 2 holds F13, 15211 (b), and the follow-up items of these reviews.
   - Evidence: closed, no code change. At HEAD the document is plain and cannot run. A fix needs a history walk for each saved result and asks for a new review of a state that does not ship (`spec.md`).
 - [x] B2 (run 15784): A `..` in a glob word of a gate command makes the `--exclude` check list folders outside the repository. No verdict changes.
   - Evidence: closed, no code change. The check lists names only and runs nothing. Skipping `..` globs would accept `../<repo>/tests/*.js`, which is refused today (`spec.md`).
+- [x] Review A (run 16025) fix round: F1 and F3. — 49620c6
+  - Evidence: F1: a list in a Node test name filter passes again. F3: `bridge/jump/../*.test.js` through a link is refused; the installed code passed it. F2 keeps the installed rule. Red `99b7c7b`: 4 of 25 tests failed. F4, F5, and Review B (run 16027) N1 to N4 are on the card `measure_gate_list_followups_20261223`.
 
 ## Phase 3: Closeout
 
