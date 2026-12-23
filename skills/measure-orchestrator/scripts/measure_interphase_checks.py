@@ -1324,21 +1324,17 @@ def card_base(repo: Path, track: str) -> str | None:
     """The commit before the first work of the track, or None.
 
     It comes from git, not from the caller: a later base would hide code commits.
-    Each commit that adds to the track folder or names the track, and each
-    phase_base_sha of the plan, can only move the base back.
+    Each commit that adds to the track folder or tags the track (the card-commit
+    rule of the lane code), and each phase_base_sha of the plan, can only move the
+    base back.
     """
-    points: list[str] = []
-    for query in (["--diff-filter=A", "--no-renames", "--", f"measure/tracks/{track}/"], ["--fixed-strings", f"--grep=track_id: {track}"]):
-        log = git(repo, "log", "--format=%H %P", *query)
-        if log.returncode != 0:
-            return None
-        for line in log.stdout.splitlines():
-            parents = line.split()[1:]
-            if not parents:
-                return None
-            points.extend(parents)
-    if not points:
+    found = lanes_module().card_commits(repo, track)
+    if found is None:
         return None
+    commits = found[0] + found[1]
+    if not commits or not all(commits):
+        return None
+    points = [sha for parents in commits for sha in parents]
     plan = measure_dir(repo) / "tracks" / track / "plan.md"
     if not plan.is_file():
         plan = measure_dir(repo) / "archive" / track / "plan.md"

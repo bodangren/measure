@@ -569,31 +569,28 @@ def lane_answer(repo: Path, track: str, *, phase: str = "", phase_base: str | No
 def track_base(repo: Path, track: str, head: str, named: str | None = None) -> str | None:
     """`named` (--track-base), else the phase_base_sha of the first phase heading, else the fallback.
 
-    The fallback is the oldest of the phase-acceptance baselines and the parents of the card commits.
-    A card commit tags the card, or adds to its folder. A base that is too new passes work that
-    nobody read, so no tagged commit, or a card commit with no parent, gives None.
+    The fallback is the oldest of the phase-acceptance baselines and the parents of the card commits
+    (`card_commits`). A commit that only adds to the card folder can move it back, never set it.
+    A base that is too new passes work that nobody read: no baseline and no tagged commit, or a
+    card commit with no parent, gives None.
     """
     phases = plan_phases(lanes.track_file(repo, track, "plan.md"))
     named = named or (phases[0][1] if phases else None)
     if named:
         return resolve(repo, named)
-    # The text filter only narrows the log: each tag of the card holds the id without its date.
-    log = lanes.git(repo, "log", "--no-show-signature", "--no-color", "--fixed-strings", f"--grep={lanes.DATE_SUFFIX_RE.sub('', track)}",
-                    "--format=%P%x00%s%x00%B%x00", head)
-    added = lanes.git(repo, "log", "--no-show-signature", "--format=%P", "--diff-filter=A", "--no-renames", head,
-                      "--", f"measure/tracks/{track}/")
-    if log is None or added is None:
+    found = lanes.card_commits(repo, track, head)
+    if found is None:
         return None
-    fields = log.split("\0")
-    tagged = [fields[i].split() for i in range(0, len(fields) - 2, 3)
-              if lanes.subject_names_card(fields[i + 1], track) or track in mic.commit_track_ids(fields[i + 2])]
-    parents = tagged + [line.split() for line in added.splitlines()]
-    if not tagged or not all(parents):
+    tagged, added = found
+    baselines = []
+    for entry in load_results(repo, track):
+        if entry["role"] == "phase-acceptance" and entry["payload"] is not None:
+            # A close record names the head before the repair as its baseline, not the base of a phase.
+            keys = ("phase_base_sha",) if entry["payload"].get("closed_on_green") else ("baseline_sha", "phase_base_sha")
+            baselines += filter(None, (resolve(repo, entry["payload"].get(key)) for key in keys))
+    if not (tagged or baselines) or not all(tagged + added):
         return None
-    points = [sha for each in parents for sha in each]
-    points += filter(None, (resolve(repo, entry["payload"].get(key)) for entry in load_results(repo, track)
-                            if entry["role"] == "phase-acceptance" and entry["payload"] is not None
-                            for key in ("baseline_sha", "phase_base_sha")))
+    points = [sha for parents in tagged + added for sha in parents] + baselines
     base = lanes.git(repo, "merge-base", "--octopus", head, *dict.fromkeys(points))
     return base.strip() if base else None
 
