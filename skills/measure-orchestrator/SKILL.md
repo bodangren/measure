@@ -236,7 +236,7 @@ python3 ~/.agents/skills/measure-orchestrator/scripts/measure_prereq.py --repo .
 - `--exclude <file>` (repeatable) leaves a test file out of the project gates, with the rules of a role gate. A failing gate prints its last 30 lines.
 - Flake: `--flake-test NAME --flake-command CMD`. A failure line must hold the whole NAME, CMD must pass twice, and the gate must then exit 0. Commit or add the `measure/tech-debt.md` row. Role gates take no flake flags.
 - The last line is `PREREQ PASS` or `PREREQ FAIL: <item>. Fix: <fix>`. The exit code is 0, 1, or 2 (usage or repository error).
-- After the repair of a gate-only acceptance failure, add `--close-on-green`.
+- After the repair of a gate-only acceptance failure, add `--close-on-green` and no `--exclude`.
 - When that line says `no phase acceptance` or `no final acceptance`, do not dispatch that role.
 
 On `PREREQ FAIL`, the orchestrator repairs the record and runs the script again:

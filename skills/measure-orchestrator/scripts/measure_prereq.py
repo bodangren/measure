@@ -24,7 +24,8 @@ only a project gate. Its result holds `status: fail`, `criteria_all_pass: true`,
 `machine_check_only: {"checks": [gate keys], "files": [paths]}`; each blocking finding names
 a listed gate. After the repair and green gates, the script writes the passing result.
 The results at the nearest audited head must agree; file time chooses nothing. A repair that
-changes a test, a gate setting, or the spec takes a normal acceptance.
+changes a test, a gate setting, or the spec takes a normal acceptance. So does a close run
+that leaves a test file out: `--exclude`, or a gate command that drops one.
 
 After round 2, a line under the phase heading in plan.md moves a failed result to a
 card: `- Carried <role> at <head>: <card> (no access, data, or user-step fault)`.
@@ -88,6 +89,9 @@ FOR_ROLES = {
 GATE_KEYS = ("PROJECT_LINT", "PROJECT_CHECKS", "PROJECT_TESTS")
 TRACK_ID_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]*")
 TEST_FOLDERS = frozenset(("tests", "test", "__tests__", "__snapshots__", "fixtures", "testdata"))
+# An option of a runner that leaves files out, with its value.
+LEFT_OUT_RE = re.compile(r"(?<![\w-])--(?:exclude|ignore|ignore-glob|deselect|testPathIgnorePatterns|test-skip-pattern)(?![\w-])[= ]?[^\s;&|\"']*")
+RUNNER_OPTION_VARS = ("PYTEST_ADDOPTS", "NODE_OPTIONS")
 # The package, build, test, and lint settings that lanes.LINT_RE does not name.
 GATE_SETTING_RE = re.compile(
     r"(^|/)(package\.json|(gnu)?makefile|justfile|taskfile\.ya?ml|pyproject\.toml|setup\.cfg|tox\.ini|noxfile\.py"
@@ -668,6 +672,26 @@ def gate_run_paths(repo: Path, commands: list[str], paths: list[str]) -> set[str
     return found
 
 
+def left_out(repo: Path, excludes: list[str], commands: dict) -> list[str]:
+    """Each way the script sees that this run leaves a test file out of a gate.
+
+    The committed command of measure/gates.json is the standing gate. A command that only the
+    environment gives has no standing form, so each such option in it counts.
+    """
+    found = [f"--exclude {item}" for item in excludes]
+    committed = mic.load_gates(repo)
+    for key, command in commands.items():
+        standing = committed.get(key, "")
+        kept = set(command.split())
+        for word in standing.split():
+            name = word.strip("\"'")
+            if word not in kept and (name.rstrip("/") in TEST_FOLDERS or is_test_file(name)):
+                found.append(f"{key} leaves out {name}")
+        allowed = LEFT_OUT_RE.findall(standing)
+        found += [f"{key} holds {option}" for option in LEFT_OUT_RE.findall(command) if option not in allowed]
+    return found + [f"{key} holds {option}" for key in RUNNER_OPTION_VARS for option in LEFT_OUT_RE.findall(os.environ.get(key, ""))]
+
+
 def close_refusals(repo: Path, track: str, entry: dict, head: str, base: str | None, commands: list[str]) -> tuple[list[tuple[str, str]], tuple, list[str]]:
     """Why one failed result cannot close, its gates and named files, and the repaired files."""
     payload, where = entry["payload"], f"close-on-green: {entry['file']}"
@@ -982,6 +1006,9 @@ def run(args: argparse.Namespace) -> tuple[dict, bool]:
 
     if args.close_on_green:
         mine, unread = acceptances(repo, args.track, args.target, scope, results), unread_results(results, args.target)
+        dropped = left_out(repo, args.exclude, commands)
+        if dropped:
+            problems.append((f"close-on-green: this run leaves a test file out: {'; '.join(dropped[:8])}", "run the gates whole, or run the acceptance again"))
         if not answer[f"{gate}_acceptance"]:
             problems.append((f"close-on-green: lane {lane} needs no {gate} acceptance: nothing to close", "run the check without --close-on-green"))
         elif unread:
@@ -1018,7 +1045,6 @@ def run(args: argparse.Namespace) -> tuple[dict, bool]:
             problems.append((f"close-on-green: {', '.join(unproved)} did not run green at HEAD {short(head)}", "set the gate, then rerun prereq"))
         else:
             ran = [f"{key}: {command}" for key, command in commands.items() if command]
-            ran += [f"excluded: {item}" for item in args.exclude]
             closed, why = write_closed(repo, args.track, args.target, head, failed, repaired, ran)
             if why:
                 problems.append((f"close-on-green: {why}", "remove what stands there, then rerun prereq"))
