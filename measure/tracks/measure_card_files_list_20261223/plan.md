@@ -12,4 +12,5 @@ Source: PM fault report of 2026-12-23. This card goes before the follow-ups of t
   - 47 test files that read a changed file pass on 0326f95, with the registry test, and CI passed.
   - No card of the last 7 days had a lower lane or review list under the earlier scripts.
   - The second fix is not used: duel/d-15584-b, last commit 3be6e75. The branch is deleted.
+- [~] Check that the longer file lists hold only the card's own files.
 - [ ] Final acceptance, then close.
