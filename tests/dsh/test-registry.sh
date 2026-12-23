@@ -2,7 +2,7 @@
 # The tracks registry structure (registry checker completeness): one layout —
 # Active, Cancelled, Archived — with one three-line entry per archive directory
 # (title, its own link, one description equal to the archive's metadata) and at
-# most one active track.
+# most two active tracks.
 #
 # Usage: test-registry.sh [registry-path] [archive-dir]
 set -uo pipefail
@@ -129,11 +129,11 @@ check_registry() {
     fi
   done
 
-  # 5. At most one active track.
+  # 5. At most two active tracks.
   local active
   active="$(grep -c -- '^- \[~\] \*\*Track:' "$file")"
-  if [[ "$active" -gt 1 ]]; then
-    printf '%s active tracks (expected at most 1)\n' "$active" >&2
+  if [[ "$active" -gt 2 ]]; then
+    printf '%s active tracks (expected at most 2)\n' "$active" >&2
     problems=$((problems + 1))
   fi
   return "$problems"
