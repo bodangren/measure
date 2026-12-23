@@ -550,8 +550,10 @@ def card_base(repo: Path, track: str, fallback: bool = True) -> str | None:
     It comes from git, not from the caller: a later base would hide code commits. With `fallback`,
     a card with no exact commit and no baseline takes its first phase_base_sha when history gives none.
     """
-    exact, base, _holds = history_base(repo, track)
-    if base or exact or not fallback:
+    exact, base, holds = history_base(repo, track)
+    if not fallback:
+        return base if holds else None
+    if base or exact:
         return base
     for _heading, named in plan_phases(track_file(repo, track, "plan.md")):
         return commit_of(repo, named)
@@ -802,7 +804,14 @@ def assess(repo: Path, track: str, *, phase: str = "", phase_base: str | None = 
     head = commit_of(repo, head or "HEAD") or ""
     plan_text = track_file(repo, track, "plan.md")
     base = card_base(repo, track) if head else None
-    read = functools.cache(functools.partial(facts, repo, track))  # phases often share a range
+    # A card commit with no parent is outside each range: a range from the card base is then not known.
+    holds = history_base(repo, track)[2] if head else True
+
+    @functools.cache  # phases often share a range
+    def read(start: str | None, end: str) -> dict:
+        part = facts(repo, track, start, end)
+        return part if holds or start != base else {**part, "known": False}
+
     whole = read(base, head) if head else {"files": set(), "known": False, "body": {}, "changed": {}}
     special = special_paths(repo, base, head) if head else set()
     paths = plan_path_entries(plan_text)
