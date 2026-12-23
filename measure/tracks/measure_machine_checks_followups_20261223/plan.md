@@ -65,9 +65,9 @@ Items 30, 31, 35, 39, 40, and 41 also sit on measure_card_files_list_20261223, w
 - [x] Flake rule: F4 (data fault in unmerged code) deletes an open tech-debt registry row when a row has escaped pipes or the word `unresolved` (review-a-fe0ceb0). d850718
   - Evidence: Review A passed at 2066774; merged in d850718; installed live 2026-12-23 09:27:57 +07, and `bin/install-measure-skill --check` prints "No differences".
   - 38 test files that read a changed file pass, with test_flake_rule.py (10 tests). The merge trimmed three words of the new skill line to keep the word limit.
-- [x] Machine-check receipt reuse: F5 reuses a cached pass for an old gate command over a new red gate at the same head; F6 `--head` writes a passing receipt for a commit other than the checkout (review-a-fe0ceb0). OBSOLETE <FIXSHA>
+- [x] Machine-check receipt reuse: F5 reuses a cached pass for an old gate command over a new red gate at the same head; F6 `--head` writes a passing receipt for a commit other than the checkout (review-a-fe0ceb0). OBSOLETE (no code change)
   - Evidence: a new red gate at the same head reruns and fails; a `--head` that is not the checkout is refused and writes no record (probes of 2026-12-24).
-- [x] Final-acceptance coverage (T6.9): F7 an evidence sentence with `acceptance` and `superseded by` waives the required acceptance result; F9 a tagged merge of main attributes another track's code to the current track; F10 `history_files` reports files that did not change after the role baseline; F12 a later receipt whose baseline is not an ancestor of its audited head covers an unaudited change (review-a-fe0ceb0). OBSOLETE <FIXSHA>
+- [x] Final-acceptance coverage (T6.9): F7 an evidence sentence with `acceptance` and `superseded by` waives the required acceptance result; F9 a tagged merge of main attributes another track's code to the current track; F10 `history_files` reports files that did not change after the role baseline; F12 a later receipt whose baseline is not an ancestor of its audited head covers an unaudited change (review-a-fe0ceb0). OBSOLETE (no code change)
   - Evidence: a tagged merge of main fails the final acceptance and names the merged file; `history_files` returns only the changed file; a receipt whose baseline is not an ancestor fails (probes of 2026-12-24). The F7 waiver lives only on the unmerged branch fad3b69.
 - [x] Track base fallbacks: F8 and P1 the fallback matches the track id as a substring, so it misses the prefix-tag form and can pass unearned; P2 a body mention of the track id picks a foreign commit as the oldest track commit; N1 plan wording says oldest track commit where the code uses its parent (review-a-fe0ceb0, review-a-duel-fe0ceb0). 0326f95
   - Evidence: Review A passed at 9ed0ebe (run 15589) and Review B passed at e59b55d (run 15635); merged in 0326f95; live 2026-12-23 14:17:02 +07.
@@ -77,24 +77,24 @@ Items 30, 31, 35, 39, 40, and 41 also sit on measure_card_files_list_20261223, w
   - 47 test files pass on the merge, with the registry test; test_close_on_green.py has 28 tests.
   - `bin/install-measure-skill --check` lists only the two live edits of measure-jr-green.md and measure-ux-browser-review.md; both files are byte-identical before and after the install.
   - Installed script on a fixture: a machine-only failure ends `PREREQ PASS (no phase acceptance: closed on green, ...)`; a test file in the repair ends `PREREQ FAIL: close-on-green: ... the repair changes a test or a gate setting, or the spec: tests/test_app.py. Fix: run the acceptance again`.
-- [x] Plan record: F13 the historical six-failure Red SHA in `measure_fast_check_order_20261222/plan.md` is 2a90cc6, not 6e34a26 (review-a-fe0ceb0). OBSOLETE <FIXSHA>
+- [x] Plan record: F13 the historical six-failure Red SHA in `measure_fast_check_order_20261222/plan.md` is 2a90cc6, not 6e34a26 (review-a-fe0ceb0). OBSOLETE (no code change)
   - Evidence: neither 2a90cc6 nor 6e34a26 is in measure_fast_check_order_20261222/plan.md.
-- [x] F8 (review run 15284, `review-a-10a084e.json`): The prerequisite check discards the failure details from the gate helpers. Show the command, exit code, and final output for a failed machine gate. OBSOLETE <FIXSHA>
+- [x] F8 (review run 15284, `review-a-10a084e.json`): The prerequisite check discards the failure details from the gate helpers. Show the command, exit code, and final output for a failed machine gate. OBSOLETE (no code change)
   - Evidence: `gate_command` returns the command, the exit code, and the last 30 lines; test_prereq.py test_a_failing_check_prints_its_last_thirty_lines passes.
-- [x] F10 (review run 15291, `review-a-9efba21.json`): The prerequisite check records a gate state before its state check. A gate that changes tracked source reports pass plus a dirty-tree failure. Report the gate as invalid when its state check fails. <FIXSHA>
-  - Evidence: test_prereq.py test_a_gate_that_changes_the_tree_is_no_pass passed at <FIXSHA>; it failed at <FIXSHA>^ with `PROJECT_LINT: pass` while the run failed on the dirty tree.
-- [x] F11 (review run 15299, `review-a-e4984b4.json`): `agents/measure-phase-acceptance.md` says reuse comes from an earlier commit. A second run at the same HEAD also reports reuse and names that commit. Use "the commit where the gate ran". <FIXSHA>
-- [x] Flake rule F4 (review run 15409, `review-a-9ef049e.json`): A test name in any registry cell counts as an existing flake row. Match the Item cell only. <FIXSHA>
-  - Evidence: test_flake_rule.py test_a_name_in_another_cell_is_no_open_row passed at <FIXSHA>; it failed at <FIXSHA>^ with "already has an open row".
+- [x] F10 (review run 15291, `review-a-9efba21.json`): The prerequisite check records a gate state before its state check. A gate that changes tracked source reports pass plus a dirty-tree failure. Report the gate as invalid when its state check fails. 6ba161f
+  - Evidence: test_prereq.py test_a_gate_that_changes_the_tree_is_no_pass passed at 6ba161f; the same test fails with that fix reverted, with `PROJECT_LINT: pass` while the run failed on the dirty tree.
+- [x] F11 (review run 15299, `review-a-e4984b4.json`): `agents/measure-phase-acceptance.md` says reuse comes from an earlier commit. A second run at the same HEAD also reports reuse and names that commit. Use "the commit where the gate ran". 6ba161f
+- [x] Flake rule F4 (review run 15409, `review-a-9ef049e.json`): A test name in any registry cell counts as an existing flake row. Match the Item cell only. 6ba161f
+  - Evidence: test_flake_rule.py test_a_name_in_another_cell_is_no_open_row passed at 6ba161f; the same test fails with that fix reverted, with "already has an open row".
 - [ ] Flake rule reach: The adversarial role gate and the final-acceptance lint and checks reruns have no flake rule.
-- [x] Flake rule reuse read: The reuse path reads `measure/tech-debt.md` without an `OSError` guard (`measure_interphase_checks.py:1464` at 2066774). An unreadable registry stops the second run with no `PREREQ` line. It fails closed. <FIXSHA>
-  - Evidence: test_project_tests_reuse.py test_a_reuse_with_an_unreadable_registry_still_prints_its_row passed at <FIXSHA>; it failed at <FIXSHA>^ with a traceback.
-- [x] Close-on-green N1 (review B at 7514f49): `gate_run_paths` reads a shell script with no `OSError` guard. An unreadable script ends with a traceback and no `PREREQ` line. It fails closed. <FIXSHA>
-  - Evidence: test_close_on_green.py test_an_unreadable_gate_script_refuses passed at <FIXSHA>; it failed at <FIXSHA>^ with no message. The run refuses; it never passes.
-- [x] Close-on-green N2 (review B at 7514f49): `load_results` calls `path.stat()` with no `OSError` guard. A dangling link at a result name ends with a traceback. It fails closed. <FIXSHA>
-  - Evidence: test_prereq.py test_a_dangling_result_link_gives_a_verdict_line passed at <FIXSHA>; it failed at <FIXSHA>^ with `FileNotFoundError`.
-- [x] Close-on-green N3 (review B at 7514f49): a second `--close-on-green` run at one head reads its own close record as a failed acceptance. Skip a record that holds `closed_on_green`. <FIXSHA>
-  - Evidence: test_close_on_green.py test_a_second_close_run_at_one_head_passes passed at <FIXSHA>; it failed at <FIXSHA>^ with "has status 'pass', not 'fail'".
+- [x] Flake rule reuse read: The reuse path reads `measure/tech-debt.md` without an `OSError` guard (`measure_interphase_checks.py:1464` at 2066774). An unreadable registry stops the second run with no `PREREQ` line. It fails closed. 6ba161f
+  - Evidence: test_project_tests_reuse.py test_a_reuse_with_an_unreadable_registry_still_prints_its_row passed at 6ba161f; the same test fails with that fix reverted, with a traceback.
+- [x] Close-on-green N1 (review B at 7514f49): `gate_run_paths` reads a shell script with no `OSError` guard. An unreadable script ends with a traceback and no `PREREQ` line. It fails closed. 6ba161f
+  - Evidence: test_close_on_green.py test_an_unreadable_gate_script_refuses passed at 6ba161f; the same test fails with that fix reverted, with no message. The run refuses; it never passes.
+- [x] Close-on-green N2 (review B at 7514f49): `load_results` calls `path.stat()` with no `OSError` guard. A dangling link at a result name ends with a traceback. It fails closed.
+  - Evidence: test_prereq.py test_a_dangling_result_link_is_named_and_never_stops_the_verdict passed at 4646330; before the fix the same case ended with `FileNotFoundError` and no PREREQ line.
+- [x] Close-on-green N3 (review B at 7514f49): a second `--close-on-green` run at one head reads its own close record as a failed acceptance. Skip a record that holds `closed_on_green`. 6ba161f
+  - Evidence: test_close_on_green.py test_a_second_close_run_at_one_head_passes passed at 6ba161f; the same test fails with that fix reverted, with "has status 'pass', not 'fail'".
 - [ ] Close-on-green limit, exclusions: an exclusion inside a wrapper script, through another variable, or cut by hand from a gate that only the environment gives is not seen.
 - [ ] Close-on-green limit, gate scripts: a script name that a variable or a glob builds is not seen.
 - [ ] Close-on-green limit, closeout: closeout accepts any passing final-acceptance record and does not check the commit that it covers.
@@ -103,30 +103,30 @@ Items 30, 31, 35, 39, 40, and 41 also sit on measure_card_files_list_20261223, w
 - [x] Installed role edits: fold the live edits of `measure-jr-green.md` and `measure-ux-browser-review.md` into source and keep the skill plus the `measure-*` roles under the word limit. Until then, later source changes to these two files do not reach the installed copies. c3ec19c
   - Evidence: Review A (run 15875) and Review B (run 15876) passed at 9220918; merged in c3ec19c; live 2026-12-23 19:56:41 +07, and `bin/install-measure-skill --check` prints "No differences".
   - 33 test files that read a changed file pass on c3ec19c, with the registry test. The skill plus the `measure-*` roles hold 25108 words.
-- [x] Role edits, review A F1 (run 15875, Major): restore the quota stop values in the quota line of `agents/measure-orchestrator.md`. The word cut removed them, and no source file states them. Keep the word limit. <FIXSHA>
-  - Evidence: test_role_facts.py test_the_orchestrator_states_the_quota_stops passed at <FIXSHA>. The line reads "Claude and Codex stop at 95 %, Daniel 2026-11-29; Ark by its daily budget". Other words of the same file paid 5 words, so the count stays at 25125.
-- [x] Role edits, review A F6 (run 15875): `agents/measure-ux-browser-review.md` says "Daniel's link" and gives no link. Give the link or remove the words. <FIXSHA>
-  - Evidence: test_role_facts.py test_the_ux_role_names_no_link_it_does_not_give passed at <FIXSHA>.
+- [x] Role edits, review A F1 (run 15875, Major): restore the quota stop values in the quota line of `agents/measure-orchestrator.md`. The word cut removed them, and no source file states them. Keep the word limit. 6ba161f
+  - Evidence: test_role_facts.py test_the_orchestrator_states_the_quota_stops passed at 6ba161f. The line reads "Claude and Codex stop at 95 %, Daniel 2026-11-29; Ark by its daily budget". Other words of the same file paid 5 words, so the count stays at 25125.
+- [x] Role edits, review A F6 (run 15875): `agents/measure-ux-browser-review.md` says "Daniel's link" and gives no link. Give the link or remove the words. 6ba161f
+  - Evidence: test_role_facts.py test_the_ux_role_names_no_link_it_does_not_give passed at 6ba161f.
 - [ ] Role edits, review B F1 (run 15876), also review A F3: no file states the typical size of the exclusion list.
 - [ ] Role edits, review A F2: `references/dsh.md` no longer says that `subagent_fork` is untested.
 - [ ] Role edits, review A F4: the orchestrator prompt no longer says that the PM report counts accepted tasks by `--tag`.
 - [ ] Role edits, review A F5: no text states the naming scheme of the anti-pattern catalog entries.
-- [x] Role edits, review A F7: "Each one is nonblocking, unless it stops a user" can disagree with the Blocker rule of the UX role. Say when a listed fault blocks. <FIXSHA>
-  - Evidence: the line now reads "unless the Blocker rule below names it". test_role_facts.py test_a_listed_ux_fault_defers_to_the_blocker_rule passed at <FIXSHA>.
-- [x] Role edits, review B handoff: "Change the sister pages also" in `agents/measure-jr-green.md` can make the Green scope larger than the changed page. Decide on the sentence. <FIXSHA>
-  - Evidence: the line now reads "Change sister pages only when the task names them". test_role_facts.py test_the_green_scope_does_not_reach_past_the_task passed at <FIXSHA>.
+- [x] Role edits, review A F7: "Each one is nonblocking, unless it stops a user" can disagree with the Blocker rule of the UX role. Say when a listed fault blocks. 6ba161f
+  - Evidence: the line now reads "unless the Blocker rule below names it". test_role_facts.py test_a_listed_ux_fault_defers_to_the_blocker_rule passed at 6ba161f.
+- [x] Role edits, review B handoff: "Change the sister pages also" in `agents/measure-jr-green.md` can make the Green scope larger than the changed page. Decide on the sentence. 6ba161f
+  - Evidence: the line now reads "Change sister pages only when the task names them". test_role_facts.py test_the_green_scope_does_not_reach_past_the_task passed at 6ba161f.
 - [ ] Before closeout: the copied review B result of the role-edit fold under `measure/runs/` (git-ignored) holds names that must not be published; remove them before any force-add.
 - [ ] Lane files: an untagged commit after the last commit or record of a card counts for no card.
 - [ ] Lane files: there is no walk of the side line without a main or master ref, or after a squash, rebase, or fast-forward.
-- [x] `measure_exclusions.py` does not check the form of `--track`, as the prerequisite script does (review B N1). <FIXSHA>
-  - Evidence: test_exclusions.py test_a_track_that_is_not_an_id_is_a_usage_error passed at <FIXSHA>; it failed at <FIXSHA>^ with "no base commit" for `../etc`.
-- [x] Review B at e59b55d, N2: the exclusions script stops with `ERROR:` when a commit that mentions the card shares no history with the base. Report no base commit. OBSOLETE <FIXSHA>
+- [x] `measure_exclusions.py` does not check the form of `--track`, as the prerequisite script does (review B N1). 6ba161f
+  - Evidence: test_exclusions.py test_a_track_that_is_not_an_id_is_a_usage_error passed at 6ba161f; the same test fails with that fix reverted, with "no base commit" for `../etc`.
+- [x] Review B at e59b55d, N2: the exclusions script stops with `ERROR:` when a commit that mentions the card shares no history with the base. Report no base commit. OBSOLETE (no code change)
   - Evidence: the script prints `no base commit for track <id>` and exits 2; no `ERROR:` line.
 - [ ] Review B at e59b55d, N4: the `history_base` docstring says an exact base takes a commit with no parent; the track base refuses it. Correct the docstring.
 - [ ] Review B at e59b55d, N5: a first work commit with no card id, before the commit that adds the card folder, stays outside each range.
-- [x] N1 of the earlier fallback review: the plan of measure_fast_check_order_20261222 says oldest track commit, and the code uses its parent. OBSOLETE <FIXSHA>
+- [x] N1 of the earlier fallback review: the plan of measure_fast_check_order_20261222 says oldest track commit, and the code uses its parent. OBSOLETE (no code change)
   - Evidence: the fast-check plan no longer holds the words `oldest track commit`.
-- [x] Tests and reviewers must never write the live lane state file (it happened twice). Each run sets `MEASURE_LANE_STATE`. OBSOLETE <FIXSHA>
+- [x] Tests and reviewers must never write the live lane state file (it happened twice). Each run sets `MEASURE_LANE_STATE`. OBSOLETE (no code change)
   - Evidence: each test that runs the scripts sets MEASURE_LANE_STATE; the live file kept its mtime of 01:07 through these runs.
 - [ ] The hourly install job installs local `main`, so a merge with no test result and no push can go live (2026-12-23 14:17). Test a merge in a worktree before `main` moves, or install pushed commits only.
 - [ ] Lane files: the span rule takes commits that other cards record, so a list can be wide and a passed result can go stale. Fix it with no rule that lets the text of another card remove a file (review A at e30309d).
@@ -138,10 +138,10 @@ Items 30, 31, 35, 39, 40, and 41 also sit on measure_card_files_list_20261223, w
 Fix commit 6ba161f; Review A run 16160 and Review B run 16161 both failed. One fix round follows on the same branch.
 
 - [ ] Review A F1 and F2, Review B F1 and F4: the stale-final-acceptance check read every second path and refused many past closeouts. The check is removed. Item 19 stays open with its reason.
-- [x] Review A F3 (also Review B N5, review A at 6b239ec): a side file in the runs folder must not refuse the gate. A list of findings, a truncated file of another phase, and a dangling link are named as a warning, and the readable result at HEAD decides. Only a role with no readable result refuses. <FIXSHA>
+- [x] Review A F3 (also Review B N5, review A at 6b239ec): a side file in the runs folder must not refuse the gate. A list of findings, a truncated file of another phase, and a dangling link are named as a warning, and the readable result at HEAD decides. Only a role with no readable result refuses. 4646330
   - Evidence: test_prereq.py test_a_side_file_in_the_runs_folder_does_not_refuse (3 forms) and test_an_unreadable_result_with_no_readable_pass_refuses; test_prereq.py runs 98 tests, OK.
-- [x] Review A N1, Review B F3: the plan named 5e13647 as the fix commit, and 5e13647 holds only plan.md and spec.md. It now names the fix commit, and each test claim is one that ran there. <FIXSHA>
-- [x] Review A N2 and Review B N10: the counts line said 21, 14 and 8; it now says 12 fixed, 18 kept open and 11 obsolete, which its own lists hold. <FIXSHA>
+- [x] Review A N1, Review B F3: the plan named 5e13647 as the fix commit, and 5e13647 holds only plan.md and spec.md. It now names the fix commit, and each test claim is one that ran there. 4646330
+- [x] Review A N2 and Review B N10: the counts line said 21, 14 and 8; it now says 12 fixed, 18 kept open and 11 obsolete, which its own lists hold. 4646330
 - [ ] Review A N3: `stale_acceptance` returned no fault when git could not compare. The function is removed with item 19, so the item is obsolete. OBSOLETE
 - [ ] Review A N4: the stale test cases passed by the number and order of the paths, so they did not show F1. The test file is removed with item 19. OBSOLETE
 - [ ] Review A N5: spec criterion 5 was not met. It holds after this round, with the count lines in this report.
@@ -149,7 +149,7 @@ Fix commit 6ba161f; Review A run 16160 and Review B run 16161 both failed. One f
 - [ ] Review B N2: an older failing record could replace the stale reason, and the loop kept the last message. The stale reason is removed. OBSOLETE
 - [ ] Review B N3: `stale_acceptance` returned a pass when the read, `rev-parse HEAD`, or the diff failed. The function is removed. OBSOLETE
 - [ ] Review B N4: `stale_acceptance` read only `audited_head_sha`; `measure_prereq.py` also accepts `audited_head`. The function is removed. OBSOLETE
-- [ ] Review B N6: `unread_results` held a dead first set, because `canon_role` got a path. The dead set is removed this round. <FIXSHA>
+- [ ] Review B N6: `unread_results` held a dead first set, because `canon_role` got a path. The dead set is removed this round. 4646330
 - [ ] Review B N7: `measure_flake.py` no longer prints "needs its own fix card" for a row with a wrong cell count. The line is advisory and no gate state changes. A fix needs a cell-count rule for three row forms.
 - [ ] Review B N8: `load_results` raises `UnicodeDecodeError` for a result that is not UTF-8. The base code did the same. The catch is `ValueError` wide.
 - [ ] Review B N9: the stale and gate-script messages printed file names raw, so a name with a line break can add an output line. The stale message is gone. The gate-script message stays and names a repository path.
