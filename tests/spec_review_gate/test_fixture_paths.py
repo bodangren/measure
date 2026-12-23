@@ -20,6 +20,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[2]
 CHECKER = ROOT / "skills" / "measure-orchestrator" / "scripts" / "measure_interphase_checks.py"
@@ -61,6 +62,11 @@ OLD_RULES_NON_TEST = [
 ]
 ALL_EXAMPLE_PATHS = TEST_OWNED + STILL_NON_TEST + OLD_RULES_TEST_OWNED + OLD_RULES_NON_TEST
 EXPECTED_LISTED = sorted(STILL_NON_TEST + OLD_RULES_NON_TEST)
+
+# The module and CommonJS forms of a JavaScript and a TypeScript file.
+MODULE_EXTENSIONS = ("mjs", "cjs", "mts", "cts")
+MODULE_TESTS = [f"scripts/look.{kind}.{ext}" for kind in ("test", "spec") for ext in MODULE_EXTENSIONS]
+MODULE_PLAIN = [f"scripts/look.{ext}" for ext in MODULE_EXTENSIONS] + ["scripts/latest.mjs", "scripts/test.cjs"]
 
 
 def clean_env(extra: dict[str, str] | None = None) -> dict[str, str]:
@@ -115,6 +121,19 @@ class FixturePathsUnitTest(unittest.TestCase):
         paths = OLD_RULES_TEST_OWNED + OLD_RULES_NON_TEST
         listed = self.module.non_test_paths(paths)
         self.assertEqual(listed, sorted(OLD_RULES_NON_TEST))
+
+    def test_module_test_files_are_test_owned_and_plain_ones_are_not(self) -> None:
+        """A .test. or .spec. file with a module extension is a test file."""
+        self.assertEqual(self.module.non_test_paths(MODULE_TESTS + MODULE_PLAIN), sorted(MODULE_PLAIN))
+
+    def test_module_test_files_are_no_ux_file(self) -> None:
+        """The default UX exclusions hold the same test forms, also when a project lists module files."""
+        include = {"UX_INCLUDE_SUFFIXES": ",".join(f".{ext}" for ext in MODULE_EXTENSIONS), "UX_INCLUDE_PREFIXES": "app/"}
+        tests = [path.replace("scripts/", "app/") for path in MODULE_TESTS]
+        plain = [path.replace("scripts/", "app/") for path in MODULE_PLAIN]
+        with mock.patch.dict(os.environ, include):
+            os.environ.pop("UX_EXCLUDE_SUFFIXES", None)
+            self.assertEqual(self.module.ux_relevant(tests + plain), plain)
 
 
 class FixturePathsGateTest(unittest.TestCase):
@@ -222,6 +241,24 @@ class FixturePathsGateTest(unittest.TestCase):
         self.assertEqual(code, 1, out)
         self.assertIn(NON_TEST_MSG, out)
         self.assertIn("FAIL: - harness/fixtures/case.json", out)
+
+    def test_case_c_a_module_test_file_alone_passes(self) -> None:
+        """Case C: a Red commit that adds only a .test.mjs file passes."""
+        self.change("scripts/look.test.mjs", f"test(look): pin the look rules (track_id: {TRACK})")
+        code, out = self.gate()
+        self.assertEqual(code, 0, out)
+        self.assertIn(PASS_LINE, out)
+        self.assertNotIn(NON_TEST_MSG, out)
+
+    def test_case_d_a_plain_module_file_fails(self) -> None:
+        """Case D: a .mjs file that is no test stays non-test."""
+        self.change("scripts/look.test.mjs", f"test(look): pin the look rules (track_id: {TRACK})")
+        self.change("scripts/look.mjs", f"test(look): add the look (track_id: {TRACK})")
+        code, out = self.gate()
+        self.assertEqual(code, 1, out)
+        self.assertIn(NON_TEST_MSG, out)
+        self.assertIn("FAIL: - scripts/look.mjs", out)
+        self.assertNotIn("FAIL: - scripts/look.test.mjs", out)
 
 
 if __name__ == "__main__":

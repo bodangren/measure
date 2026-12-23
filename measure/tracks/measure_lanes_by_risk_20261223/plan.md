@@ -29,4 +29,5 @@ Status: in_progress, created 2026-12-23.
   - The five commits of this phase were rewritten from head 9b444ca before any push, to give the test cases neutral names.
   - Known limit for the follow-up card at install: a pure access rule in a logic file needs a person to raise the lane.
   - Known limit for the same card: a bare `.role` compare with a student value reads as an access check, also on a text record.
+- [~] Task 2.7: The gate counts `.test.` and `.spec.` files with the extensions mjs, cjs, mts, and cts as test files (PM fault report).
 - [b] Task 2.5: Short Review A of 98847e8..HEAD, then merge and install. deferred:pm
