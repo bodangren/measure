@@ -42,3 +42,4 @@ Source: PM item of 2026-12-23. Follow-up findings moved from measure_machine_che
 - [ ] Review B at e59b55d, N5: a first work commit with no card id, before the commit that adds the card folder, stays outside each range.
 - [ ] N1 of the earlier fallback review: the plan of measure_fast_check_order_20261222 says oldest track commit, and the code uses its parent.
 - [ ] Tests and reviewers must never write the live lane state file (it happened twice). Each run sets `MEASURE_LANE_STATE`.
+- [ ] The hourly install job installs local `main`, so a merge with no test result and no push can go live (2026-12-23 14:17). Test a merge in a worktree before `main` moves, or install pushed commits only.
