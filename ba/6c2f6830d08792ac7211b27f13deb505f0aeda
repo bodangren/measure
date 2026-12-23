@@ -1,0 +1,3 @@
+Task 2.1: Failing tests from the trial cases.
+
+Red commits ba6c2f6 and 5a5a3da add the failing lane tests from the trial cases (committed files, other cards out, batched reads); tests/spec_review_gate/test_lanes.py extended by 209 lines. Why: fix round after the lane trial (measure_lanes_by_risk_20261223).
