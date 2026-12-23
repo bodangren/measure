@@ -115,7 +115,9 @@ MAP_SET_RE = re.compile(r"\b(\w+)\s*\??\s*(?::\s*(?:Readonly)?(?:Weak)?(?:Map|Se
 # A delete with no argument on a cache drops copies, not data. The name must say cache, and the
 # file must show one: each value given to it builds a cache, or an import from a `cache` module.
 CACHE_NAME_RE = re.compile(r"cache|\w*[a-z0-9]Cache|\w+_cache|\w*_CACHE")
-CACHE_VALUE_RE = re.compile(r"\s*(await\s+)?(new\s+\w*Cache\b|(create|make)\w*Cache\s*[(<])")
+CACHE_VALUE_RE = re.compile(r"\s*(await\s+)?(new\s+\w*Cache\b|(create|make)\w*Cache\s*[(<])(?!.*\)\s*\.)")  # no call on the new object
+# The name before `.delete()`: alone, or on this object. `row.cache` is another thing.
+OWNER_RE = re.compile(r"(?:(?<![\w.?])|(?<=\bthis\.)|(?<=\bself\.))(\w+)\s*\??$")
 # Database permissions in SQL.
 GRANT_RE = re.compile(
     r"\b(create|alter|drop)\s+policy\b|\benable\s+row\s+level\s+security\b"
@@ -140,7 +142,7 @@ ACCESS_RE = re.compile(
 # The speaker of a line of text is no signed-in person: `line.role === 'student'` in a file that
 # holds `lines`. Another name (`message`, `user`) or another role (`admin`) stays a check.
 SPEAKER_RE = re.compile(
-    r"""\b(line|turn|utterance|\w*[a-z](?:Line|Turn|Utterance))\??\.role\s*(?:===?|!==?)\s*['"](?:student|teacher|parent)['"]""")
+    r"""(?<![\w.])(line|turn|utterance|\w*[a-z](?:Line|Turn|Utterance))\??\.role\s*(?:===?|!==?)\s*['"](?:student|teacher|parent)['"]""")
 # The files whose content the rules read; a file with no suffix is a script.
 PROGRAM_SUFFIXES = frozenset(
     ("", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".mts", ".cts", ".py", ".rb", ".go", ".rs", ".php",
@@ -271,7 +273,7 @@ def deletes_data(text: str) -> bool:
             if receiver.group(1) in memory:
                 continue
         elif re.fullmatch(r"\.\s*delete\s*\(\s*\)", match.group(0)):
-            owner = re.search(r"(\w+)\s*\??$", text[max(0, match.start() - 80):match.start()])
+            owner = OWNER_RE.search(text, max(0, match.start() - 80), match.start())
             if owner and is_cache(owner.group(1), text):
                 continue
         return True
@@ -299,7 +301,7 @@ def checks_access(text: str, whole: str = "") -> bool:
 
 @functools.lru_cache(maxsize=None)
 def asks_review_b(text: str) -> bool:
-    return bool(checks_access(text) or STUDENT_CODE_RE.search(text))
+    return bool(ACCESS_RE.search(text) or STUDENT_CODE_RE.search(text))  # a speaker role still asks Review B
 
 
 def full_reason(path: str, body: dict[str, str], changed: dict[str, str]) -> str | None:
