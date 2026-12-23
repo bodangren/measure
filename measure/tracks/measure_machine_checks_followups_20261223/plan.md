@@ -30,11 +30,11 @@ Each item was read in the code of main 016763f. A LIVE item has a reproducer. A 
 | 12 | Flake rule reach | LIVE, keep open | The adversarial gate and the lint and checks reruns have no flake rule. It is a feature. A flaky gate stays red, so it fails closed. |
 | 13 | Flake reuse read, no `OSError` guard | LIVE | An unreadable `measure/tech-debt.md` raises `PermissionError` out of the reuse path. No PREREQ line follows. |
 | 14 | Close-on-green N1, no `OSError` guard on a script | LIVE | An unreadable `ci/inner.sh` raises `PermissionError` out of `gate_run_paths`. |
-| 15 | Close-on-green N2, `load_results` `path.stat()` | LIVE | A dangling result link ends with `FileNotFoundError` and no PREREQ line. |
+| 15 | Close-on-green N2, `load_results` `path.stat()` | LIVE, fixed | A dangling result link ended with `FileNotFoundError` and no PREREQ line. It is now named as a warning. |
 | 16 | Close-on-green N3, a second close run reads its own record | LIVE | A second `--close-on-green` run at one head fails: "has status 'pass', not 'fail'". |
 | 17 | Close-on-green limit, exclusions in a wrapper | LIVE, keep open | The rule cannot read a wrapper, a variable, or a hand cut. A fix needs shell parsing. |
 | 18 | Close-on-green limit, a built gate script name | LIVE, keep open | Same class as 17. A fix needs shell parsing. |
-| 19 | Close-on-green limit, closeout takes any passing record | LIVE | `final_acceptance_feedback` returns no fault after late code. A card can close on an older acceptance. |
+| 19 | Close-on-green limit, closeout takes any passing record | LIVE, kept open | `final_acceptance_feedback` returns no fault after late code. A check was tried and removed on 2026-12-24; see the item below. |
 | 20 | Close-on-green limit, a finding that names a gate | LIVE, keep open | The test reads a word of the finding. A fix needs to tell a gate failure from a real fault. |
 | 21 | Role edits A F1, the quota stop values | LIVE | The line lost "Claude and Codex stop at 95 %, Ark by its daily budget". No other file states them. |
 | 22 | Role edits A F6, "Daniel's link" | LIVE | The words stay, and no link follows. |
