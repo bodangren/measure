@@ -1,0 +1,3 @@
+F10: test_s5b_standalone.sh fails when the round-limit rule holds only its heading.
+
+The extract now drops the heading: with a heading-only file the old test gave 3 passes and the new test gives 2 failures; 4 of 4 checks pass on the real file (test_s5b_standalone.sh changed). Merged in d2338005, installed 2026-12-23 18:37. Why: gate review follow-up, triage 2026-12-23.
