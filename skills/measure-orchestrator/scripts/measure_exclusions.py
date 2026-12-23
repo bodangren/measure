@@ -204,6 +204,17 @@ def phase_base(repo, track, phase):
     return None
 
 
+def script_base(repo, track, head, named):
+    """The track base of this script, never newer than its older rule, which read each mention of the card."""
+    base = track_base(repo, track, head, named)
+    if base and not named:
+        rows = git(repo, "log", "--format=%H %P", "--fixed-strings", f"--grep=track_id: {track}", head).splitlines()
+        if rows:
+            points = [sha for row in rows for sha in (row.split()[1:] or row.split())]
+            base = git(repo, "merge-base", "--octopus", base, *points).strip()
+    return base
+
+
 def track_ids(body):
     """The track ids a commit names: the subject tag and whole body lines."""
     lines = body.split("\n")
@@ -665,10 +676,10 @@ def share(args):
         lane_source = "sample" if answer["sample"] else "files"
 
     if args.role == "final-acceptance":
-        base = track_base(repo, args.track, head, args.track_base)
+        base = script_base(repo, args.track, head, args.track_base)
     else:
         base = (phase_base(repo, args.track, args.phase) if args.phase else None) \
-            or track_base(repo, args.track, head, args.track_base)
+            or script_base(repo, args.track, head, args.track_base)
     if not base:
         print(f"no base commit for track {args.track}", file=sys.stderr)
         return 2

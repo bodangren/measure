@@ -566,33 +566,29 @@ def lane_answer(repo: Path, track: str, *, phase: str = "", phase_base: str | No
     return answer
 
 
-def track_base(repo: Path, track: str, head: str, named: str | None = None) -> str | None:
-    """`named` (--track-base), else the phase_base_sha of the first phase heading, else the fallback.
-
-    The fallback is the oldest of the phase-acceptance baselines and the parents of the card commits
-    (`card_commits`). A commit that only adds to the card folder can move it back, never set it.
-    A base that is too new passes work that nobody read: no baseline and no tagged commit, or a
-    card commit with no parent, gives None.
-    """
-    phases = plan_phases(lanes.track_file(repo, track, "plan.md"))
-    named = named or (phases[0][1] if phases else None)
-    if named:
-        return resolve(repo, named)
-    found = lanes.card_commits(repo, track, head)
-    if found is None:
-        return None
-    tagged, added = found
-    baselines = []
+def acceptance_baselines(repo: Path, track: str) -> list[str]:
+    """The base commits that the phase-acceptance results of the track name."""
+    baselines: list[str] = []
     for entry in load_results(repo, track):
         if entry["role"] == "phase-acceptance" and entry["payload"] is not None:
             # A close record names the head before the repair as its baseline, not the base of a phase.
             keys = ("phase_base_sha",) if entry["payload"].get("closed_on_green") else ("baseline_sha", "phase_base_sha")
             baselines += filter(None, (resolve(repo, entry["payload"].get(key)) for key in keys))
-    if not (tagged or baselines) or not all(tagged + added):
-        return None
-    points = [sha for parents in tagged + added for sha in parents] + baselines
-    base = lanes.git(repo, "merge-base", "--octopus", head, *dict.fromkeys(points))
-    return base.strip() if base else None
+    return baselines
+
+
+def track_base(repo: Path, track: str, head: str, named: str | None = None) -> str | None:
+    """`named` (--track-base), else the phase_base_sha of the first phase heading, else the history base.
+
+    The history base counts only with an exact card commit or a baseline (`history_base`), and only
+    when it holds the changes of each commit: else None.
+    """
+    phases = plan_phases(lanes.track_file(repo, track, "plan.md"))
+    named = named or (phases[0][1] if phases else None)
+    if named:
+        return resolve(repo, named)
+    exact, base, holds = lanes.history_base(repo, track, head)
+    return base if exact and holds else None
 
 
 def check_final(repo: Path, args: argparse.Namespace, head: str, plan_text: str, results: list[dict], answer: dict) -> list[dict]:
