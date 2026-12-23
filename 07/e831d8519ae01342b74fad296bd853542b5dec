@@ -1,0 +1,3 @@
+Card files list: Reproduce, fix with a test, and list the cards of the last 7 days that got a lower lane (PM fault report 2026-12-23).
+
+Fix the prerequisite files list that left out product files of a card: the files of a card hold the side line of its branch and each commit that its plan records (red f7925a28, fix 1f42240e, merge 07e831d). Review A passed at 1f42240 (run 15639); merged in 07e831d; live 2026-12-23 14:17:02 +07; list sent to the PM; 47 test files that read a changed file pass on 0326f95 with the registry test; CI passed; no card of the last 7 days had a lower lane or review list under the earlier scripts.
