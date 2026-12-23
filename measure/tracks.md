@@ -4,7 +4,7 @@ This file tracks all major tracks for the Measure project.
 
 ## Active Tracks
 
-- [ ] **Track: Lanes by risk** — *created 2026-12-23*
+- [~] **Track: Lanes by risk** — *created 2026-12-23*
   *Link: [./tracks/measure_lanes_by_risk_20261223/](./tracks/measure_lanes_by_risk_20261223/)*
   *A script gives each card a light, standard, or full lane from the files it changes, and the lane sets the reviews and acceptances (PM decision, 2026-12-23).*
 
