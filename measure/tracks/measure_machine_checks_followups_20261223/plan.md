@@ -11,7 +11,9 @@ Source: PM item of 2026-12-23. Follow-up findings moved from measure_machine_che
   - 38 test files that read a changed file pass, with test_flake_rule.py (10 tests). The merge trimmed three words of the new skill line to keep the word limit.
 - [ ] Machine-check receipt reuse: F5 reuses a cached pass for an old gate command over a new red gate at the same head; F6 `--head` writes a passing receipt for a commit other than the checkout (review-a-fe0ceb0).
 - [ ] Final-acceptance coverage (T6.9): F7 an evidence sentence with `acceptance` and `superseded by` waives the required acceptance result; F9 a tagged merge of main attributes another track's code to the current track; F10 `history_files` reports files that did not change after the role baseline; F12 a later receipt whose baseline is not an ancestor of its audited head covers an unaudited change (review-a-fe0ceb0).
-- [~] Track base fallbacks: F8 and P1 the fallback matches the track id as a substring, so it misses the prefix-tag form and can pass unearned; P2 a body mention of the track id picks a foreign commit as the oldest track commit; N1 plan wording says oldest track commit where the code uses its parent (review-a-fe0ceb0, review-a-duel-fe0ceb0).
+- [x] Track base fallbacks: F8 and P1 the fallback matches the track id as a substring, so it misses the prefix-tag form and can pass unearned; P2 a body mention of the track id picks a foreign commit as the oldest track commit; N1 plan wording says oldest track commit where the code uses its parent (review-a-fe0ceb0, review-a-duel-fe0ceb0). 0326f95
+  - Evidence: Review A passed at 9ed0ebe (run 15589) and Review B passed at e59b55d (run 15635); merged in 0326f95; live 2026-12-23 14:17:02 +07.
+  - 47 test files that read a changed file pass on 0326f95, with the registry test, and CI passed. The N1 plan wording is a separate open item below.
 - [x] Close-on-green: F11 rejects an acceptance that failed only a machine check because it demands `status: pass` before checking `criteria_all_pass` and `machine_check_only` (review-a-fe0ceb0). 7bf6277
   - Evidence: the second round of Review A (run 15551) and Review B (run 15552) passed at 7514f49; merged in 7bf6277; installed live 2026-12-23 11:50:52 +07; CI run 51250455425 on 7bf6277 passed.
   - 47 test files pass on the merge, with the registry test; test_close_on_green.py has 28 tests.
@@ -32,3 +34,11 @@ Source: PM item of 2026-12-23. Follow-up findings moved from measure_machine_che
 - [ ] Close-on-green limit, closeout: closeout accepts any passing final-acceptance record and does not check the commit that it covers.
 - [ ] Close-on-green limit, findings: a blocking finding that only names a listed gate counts as a machine check.
 - [ ] Installed role edits: fold the live edits of `measure-jr-green.md` and `measure-ux-browser-review.md` into source and keep the skill plus the `measure-*` roles under the word limit. Until then, later source changes to these two files do not reach the installed copies.
+- [ ] Lane files: an untagged commit after the last commit or record of a card counts for no card.
+- [ ] Lane files: there is no walk of the side line without a main or master ref, or after a squash, rebase, or fast-forward.
+- [ ] `measure_exclusions.py` does not check the form of `--track`, as the prerequisite script does (review B N1).
+- [ ] Review B at e59b55d, N2: the exclusions script stops with `ERROR:` when a commit that mentions the card shares no history with the base. Report no base commit.
+- [ ] Review B at e59b55d, N4: the `history_base` docstring says an exact base takes a commit with no parent; the track base refuses it. Correct the docstring.
+- [ ] Review B at e59b55d, N5: a first work commit with no card id, before the commit that adds the card folder, stays outside each range.
+- [ ] N1 of the earlier fallback review: the plan of measure_fast_check_order_20261222 says oldest track commit, and the code uses its parent.
+- [ ] Tests and reviewers must never write the live lane state file (it happened twice). Each run sets `MEASURE_LANE_STATE`.
