@@ -1,0 +1,3 @@
+The tracks registry test accepts two [~] tracks and refuses three.
+
+Red edf3a4b: the two-active fixture and the real registry failed with 'expected at most 1'; three active tracks are refused. test-registry.sh now accepts two active tracks, as the board rule does. Merged a15539c, installed 2026-12-23 23:39. Why: gate review follow-up, Phase 2 open item.
