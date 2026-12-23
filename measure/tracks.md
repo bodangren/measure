@@ -4,7 +4,7 @@ This file tracks all major tracks for the Measure project.
 
 ## Active Tracks
 
-- [~] **Track: Lanes by risk** — *created 2026-12-23*
+- [ ] **Track: Lanes by risk** — *created 2026-12-23*
   *Link: [./tracks/measure_lanes_by_risk_20261223/](./tracks/measure_lanes_by_risk_20261223/)*
   *A script gives each card a light, standard, or full lane from the files it changes, and the lane sets the reviews and acceptances (PM decision, 2026-12-23).*
 
@@ -16,9 +16,13 @@ This file tracks all major tracks for the Measure project.
   *Link: [./tracks/measure_fast_check_order_20261222/](./tracks/measure_fast_check_order_20261222/)*
   *Make the parallel check order and the two-patch round limit the rule in the orchestrator skill, its contracts, and the orchestrator prompt (PM order, 2026-12-22). HELD: branch measure/machine_checks_20261222 (fe0ceb0) is unmerged and held. All open items moved to other cards. Closeout follows the lanes install.*
 
-- [ ] **Track: Follow-ups of the machine checks** — *created 2026-12-23*
+- [~] **Track: Follow-ups of the machine checks** — *created 2026-12-23*
   *Link: [./tracks/measure_machine_checks_followups_20261223/](./tracks/measure_machine_checks_followups_20261223/)*
   *Follow-up findings of the machine-check work: the grouped review findings of the held branch plus F8, F10, and F11 of the core reviews (PM item, 2026-12-23).*
+
+- [ ] **Track: Follow-ups of the lanes** — *created 2026-12-23*
+  *Link: [./tracks/measure_lanes_followups_20261223/](./tracks/measure_lanes_followups_20261223/)*
+  *Open weak points of the lane rules and the lane gates after the lanes merge: narrow missed matches, one wrong Full, and two gate gaps (PM item, 2026-12-23).*
 
 ---
 

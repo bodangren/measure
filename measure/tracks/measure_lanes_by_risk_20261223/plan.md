@@ -14,7 +14,8 @@ Status: in_progress, created 2026-12-23.
   - Evidence: f1465f7, 0615e65, 759cf60; test_prereq.py 82 tests and test_checker.py 56 tests pass.
 - [x] Task 1.4: Align the skill, the contracts, and the role files. Skill plus measure-* roles stay under 25126 words. 471b30a
   - Evidence: 5cbb684, af293a6, 6bd8ffc; the word count of the skill, its references, and the measure-* role files is under 25126.
-- [ ] Task 1.5: One Review A per round, then merge and install. No PM wait.
+- [x] Task 1.5: One Review A per round, then merge and install. No PM wait. c5488c1
+  - Evidence: merged in c5488c1; `main` 7f5b240 on the remote; installed live 2026-12-23 08:49:49 +07.
 
 ## Phase 2: Fix round after the lane trial [phase_base_sha: 98847e8]
 
@@ -29,7 +30,16 @@ Status: in_progress, created 2026-12-23.
   - The five commits of this phase were rewritten from head 9b444ca before any push, to give the test cases neutral names.
   - Known limit for the follow-up card at install: a pure access rule in a logic file needs a person to raise the lane.
   - Known limit for the same card: a bare `.role` compare with a student value reads as an access check, also on a text record.
-- [ ] Task 2.5: Short Review A of 98847e8..HEAD, then merge and install. One Review A per round; no PM wait.
-- [~] Task 2.6: Fix the false Full matches and the slow lane that the trial on real cards found, one short review, then install.
+- [x] Task 2.5: Short Review A of 98847e8..HEAD, then merge and install. One Review A per round; no PM wait. c5488c1
+  - Evidence: Review A passed at e1bc1f1 (run 15473) and at 3f0303a (run 15476); merged in c5488c1.
+- [x] Task 2.6: Fix the false Full matches and the slow lane that the trial on real cards found, one short review, then install. c5488c1
+  - Evidence: live 2026-12-23 08:49:49 +07; `bin/install-measure-skill --check` prints "No differences" at main 7f5b240; 24 backups with the suffix .bak-20261223-lanes.
+  - Proof with the installed `lane` command on the 71 trial cards: 0 errors, 16 Full, 55 Standard, slowest 25.6 s at a load of 16 to 19.
+  - Two cards read Standard only from a checkout without their branch; on the branch both read Full.
 - [x] Task 2.7: The gate counts `.test.` and `.spec.` files with the extensions mjs, cjs, mts, and cts as test files (PM fault report). f143951
   - Evidence: red 6d9ce24, code f143951; 22 test files that read the gate script, and the prerequisite and exclusion tests, pass.
+
+## Phase 3: Closeout
+
+- [ ] Task 3.1: Final acceptance, then close.
+- [ ] Task 3.2: Proof for the PM: runs per accepted phase and card, by lane, for the first ten cards after live, against 45 to 111.
