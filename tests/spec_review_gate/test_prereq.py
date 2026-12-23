@@ -378,6 +378,65 @@ class PrereqTest(unittest.TestCase):
             self.assertIn("no track base", line)
         self.assertEqual(self.final("--track-base", self.base)[:2], (0, "PREREQ PASS"))
 
+    def history(self, *steps: tuple[str, str], root: str = "root") -> list[str]:
+        """A new history: a root commit, then one commit for each (message, file). The plan names no base."""
+        self.git("checkout", "-q", "--orphan", f"order-{len(self.git('for-each-ref').splitlines())}")
+        self.git("rm", "-rqf", "--ignore-unmatch", ".")
+        shutil.rmtree(self.tmp / "measure", ignore_errors=True)
+        self.write("README.md", "root\n")
+        shas = [self.commit(root)]
+        for message, path in steps:
+            if path.endswith("plan.md"):
+                self.write(path, "# plan\n\n## Phase 1: Work\n- [x] Task 1.1: x\n")
+                self.write(f"measure/tracks/{TRACK}/metadata.json", '{"lane": "full"}')
+            else:
+                self.write(path, f"{message}\n")
+            shas.append(self.commit(message))
+        return shas
+
+    def edit_after_acceptance(self, baseline: str, *extra: str) -> tuple[int, str]:
+        """Accept HEAD, then edit src/mine.py. Final acceptance sees the edit only when the track base is older than the file."""
+        self.result("phase-acceptance", self.git("rev-parse", "HEAD"), baseline_sha=baseline)
+        self.write("src/mine.py", "later\n")
+        self.commit("later edit (other)")
+        return self.final(*extra)[:2]
+
+    PLAN = (f"records", f"measure/tracks/{TRACK}/plan.md")
+
+    def test_track_base_is_before_the_oldest_card_commit_also_with_a_short_tag(self) -> None:
+        shas = self.history(("demo_track: add mine", "src/mine.py"), self.PLAN, (f"more (track_id: {TRACK})", "src/more.py"))
+        code, line = self.edit_after_acceptance(shas[-1])
+        self.assertEqual(code, 1, line)
+        self.assertIn("src/mine.py", line)
+
+    def test_track_base_is_an_acceptance_baseline_older_than_the_card_commits(self) -> None:
+        shas = self.history(("add mine", "src/mine.py"), self.PLAN, ("demo_track: more", "src/more.py"))
+        code, line = self.edit_after_acceptance(shas[0])
+        self.assertEqual(code, 1, line)
+        self.assertIn("src/mine.py", line)
+
+    def test_no_card_commit_with_a_parent_is_no_track_base(self) -> None:
+        for label, message, root in (
+            ("longer id", f"x (track_id: {TRACK}_more)", "root"),
+            ("longer short tag", "demo_track_more: x", "root"),
+            ("body mention", f"x\n\nsee track_id: {TRACK} for the details", "root"),
+            ("card commit with no parent", "x", "demo_track: start"),
+        ):
+            with self.subTest(label=label):
+                shas = self.history(self.PLAN, (message, "src/mine.py"), root=root)
+                code, line = self.edit_after_acceptance(shas[-1])
+                self.assertEqual(code, 1, line)
+                self.assertIn("no track base", line)
+
+    def test_a_named_track_base_comes_before_the_fallback(self) -> None:
+        shas = self.history(("demo_track: add mine", "src/mine.py"), self.PLAN)
+        self.write(self.PLAN[1], f"# plan\n\n## Phase 1: Work [phase_base_sha: {shas[1]}]\n- [x] Task 1.1: x\n")
+        self.commit("phase base")
+        self.assertEqual(self.edit_after_acceptance(shas[0]), (0, "PREREQ PASS"))
+        code, line, _ = self.final("--track-base", shas[0])
+        self.assertEqual(code, 1, line)
+        self.assertIn("src/mine.py", line)
+
     def test_final_acceptance_sees_an_edit_inside_a_merge(self) -> None:
         self.write("src/own.py", "1\n")
         head = self.commit("own work")

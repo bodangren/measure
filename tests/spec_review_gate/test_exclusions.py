@@ -230,6 +230,18 @@ class ExclusionsTest(unittest.TestCase):
         self.assertIn("LANE: full (files)", full.stdout)
         self.assertIn("--not-family minimax", full.stdout)
 
+    def test_final_acceptance_base_is_the_track_base_of_the_prerequisite_check(self) -> None:
+        self.git("checkout", "-q", "--orphan", "short-tag")
+        shutil.rmtree(self.repo / "measure")
+        root = self.commit("root")
+        self.write("src/app.py", "print(1)\ngreen line\n")
+        self.commit("demo_track: green run 101")
+        self.write(f"measure/tracks/{TRACK}/plan.md", "# plan\n\n## Phase 1: Work\n")
+        head = self.commit(f"plan (track_id: {TRACK})")
+        self.assertIn("--not-family minimax", self.run_script("final-acceptance", "--lane", "full").stdout)
+        self.assertIn("--not-family minimax", self.run_script("final-acceptance", "--lane", "full", "--track-base", root).stdout)
+        self.assertNotIn("--not-family minimax", self.run_script("final-acceptance", "--lane", "full", "--track-base", head).stdout)
+
     def test_binary_product_file_counts_one_line(self) -> None:
         self.write_bytes("bin/data.bin", b"\x00\x01binary\n")
         self.commit(f"green run 101 (track_id: {TRACK})")

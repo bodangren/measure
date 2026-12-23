@@ -375,6 +375,14 @@ class CloseOnGreenTest(unittest.TestCase):
         code, line, _ = self.close(env={**env, "PROJECT_TESTS": both})  # the committed command, its own option included
         self.assertEqual(code, 0, line)
 
+    def test_a_close_with_no_track_base_refuses(self) -> None:
+        self.write(f"measure/tracks/{TRACK}/plan.md", "# plan\n\n## Phase 1: Work\n- [x] Task 1.1: x\n")
+        self.head1 = self.commit("plan with no base")
+        self.reviews(self.head1)
+        self.failed(self.head1)
+        self.repair()
+        self.assert_refused("no track base")
+
     def test_acceptor_text_names_the_fields(self) -> None:
         for name in ("measure-phase-acceptance.md", "measure-final-acceptance.md"):
             text = (base.ROOT / "agents" / name).read_text(encoding="utf-8")
