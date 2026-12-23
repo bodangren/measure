@@ -1,0 +1,3 @@
+Tasks 2.2 and 2.4: Batched git reads + measurement from worktrees.
+
+2.2: committed files plus the Paths files, and no commit of another card - commits 5aaadd8, 0a04446, 041f3ef; 52 lane tests, 82 prerequisite tests, 56 checker tests pass. 2.4: proof that the lane reads the same track files as the scope tool on all 71 trial cards; 71 of 71 lanes in under 30 s, slowest 16.2 s; 17 of 18 Full lanes rest on a real file; the five commits of the phase were rewritten from head 9b444ca before any push to give the test cases neutral names. Why: fix round after the lane trial.
