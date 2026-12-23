@@ -17,15 +17,13 @@
 
 ## A1 — Substring-as-structured-signal in supervisor (retired)
 
-**Retired 2026-10-05.** This entry checked `measure/automation-supervisor.py`, which was removed
-(track `skill_distribution_repair_20261005`). The number stays reserved, so A2–A10 keep their numbers.
+**Retired 2026-10-05.** The number stays reserved, so A2–A10 keep their numbers.
 
 ---
 
 ## A2 — Consent-blind publish gate
 
 **Class:** orchestrator missing requirement
-**Caught:** 2026-06-24 review
 **Detection:**
 ```bash
 for t in tests/*p4.sh tests/*_closeout.sh tests/cs_p*.sh; do
@@ -52,7 +50,6 @@ require either (a) explicit anonymization marker on the artifact, or (b) a non-e
 ## A3 — Digit-only as a "labeled count"
 
 **Class:** test fragility / vacuous assertion
-**Caught:** 2026-06-24 review
 **Detection:**
 ```bash
 rg -nE "rg -q '\[0-9\]\+'" tests/*.sh
@@ -72,7 +69,6 @@ and parse the integer.
 ## A4 — Vacuous-pass on nothing-done
 
 **Class:** test fragility / vacuous assertion
-**Caught:** 2026-06-24 review
 **Detection:**
 ```bash
 for t in tests/mr_p1.sh tests/mr_p2.sh tests/mr_p3.sh tests/mr_p4.sh; do
@@ -101,7 +97,6 @@ done
 ## A5 — False-claim text vs test reality
 
 **Class:** plan truthfulness
-**Caught:** 2026-06-24 review
 **Detection:**
 ```bash
 rg -nE "PASS=[0-9]+.*FAIL=0|all checks pass" measure/tracks/*/plan.md
@@ -122,7 +117,6 @@ plan text unless the test actually exits 0.
 ## A6 — Registry-note overstatement
 
 **Class:** marketing copy outrunning implementation
-**Caught:** 2026-06-24 review
 **Detection:**
 ```bash
 rg -nE "API-key encryption (was )?resolved|encryption.*resolved|completely fixed|fully solved|all (checks |tests )?pass" measure/tracks.md
@@ -142,7 +136,6 @@ state is "resolved" while the adversarial test for that state is still failing.
 ## A7 — Over-broad filter swallowing real hits
 
 **Class:** test filter too coarse
-**Caught:** 2026-06-24 review
 **Detection:**
 ```bash
 rg -nE 'rg -v "[^"]*(never|do not|do NOT|don.t|cannot say|forbidden|prohibited)[^"]*"' tests/*.sh
@@ -161,15 +154,13 @@ gets silently dropped.
 
 ## A8 — `[ ]` (space) marker ambiguity (legacy) (retired)
 
-**Retired 2026-10-05.** This entry checked `measure/automation-supervisor.py`, which was removed
-(track `skill_distribution_repair_20261005`). The number stays reserved, so A2–A10 keep their numbers.
+**Retired 2026-10-05.** The number stays reserved, so A2–A10 keep their numbers.
 
 ---
 
 ## A9 — Pre-existing test references archived track paths
 
 **Class:** test not updated on archive move
-**Caught:** Multiple occurrences after archive moves
 **Detection:**
 ```bash
 rg -nE 'measure/tracks/([a-z_0-9-]+)/plan\.md' tests/*.sh
@@ -189,7 +180,6 @@ to `measure/archive/<id>/plan.md` on closeout. The test fails forever.
 ## A10 — Generated-facts drift after structural change
 
 **Class:** CI gate that fights developers
-**Caught:** Every `measure/doctor.sh` Check 5 failure
 **Detection:**
 ```bash
 ls -la .git/hooks/pre-commit 2>/dev/null
@@ -208,7 +198,6 @@ result.
 ## A11 — Doc-to-code drift after closeout
 
 **Class:** documentation truthfulness
-**Caught:** 2026-10-30, track `spec_review_gate_20261030` (adapted from the EGM drift report)
 **Detection:**
 ```bash
 for doc in measure/product.md measure/tech-stack.md; do
@@ -239,7 +228,7 @@ done
 ```
 This recipe finds only path claims and missing documents. A claim that contains a `..` segment is skipped, so the recipe never reads outside the repository. The candidates are reports, not confirmed drift: the audit confirms them. The doc drift detector of `measure-orchestrator-audit` also checks symbols, commands, fields, counts, and behavior.
 
-**Symptoms:** A document that agents read names a file, a field, a command, a count, or a behavior that the code no longer has. Example: `product.md` says "13 role definitions" after a 14th role file was added.
+**Symptoms:** A document that agents read names a file, a field, a command, a count, or a behavior that the code no longer has.
 
 **Fix:** Update the document, or open a track that changes the code. The user picks one.
 

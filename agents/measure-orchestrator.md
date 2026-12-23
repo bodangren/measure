@@ -279,6 +279,8 @@ its `@HOME@/.agents/skills/measure-orchestrator/references/contracts.md` (read i
 Before you dispatch phase acceptance, run
 `python3 ~/.agents/skills/measure-orchestrator/scripts/measure_prereq.py --repo . --track TRACK --phase "Phase N" --for phase-acceptance`.
 For final acceptance, use `--for final-acceptance` and no `--phase`.
+Export `PROJECT_LINT`, `PROJECT_CHECKS`, and `PROJECT_TESTS` in the same shell call.
+`measure/gates.json` supplies a gate that you do not export.
 The adversarial pass starts with the reviews and needs no prerequisite result.
 Put its output in the role prompt. Never dispatch on `PREREQ FAIL`; repair the record or re-run only the missing gate (see the Prerequisite Check section of the skill).
 Load the broader `measure` skill when the request concerns Measure setup, track

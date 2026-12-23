@@ -121,7 +121,7 @@ Run tests with no shell redirection (`>`, `>>`, or `tee`), also through a wrappe
 
 Require `track_base_sha`, `role_base_sha`, and `audited_head_sha`. The orchestrator gives you the output of `measure_prereq.py --for final-acceptance` in the brief. When its last line starts with `PREREQ PASS`, the results that the lane of the card requires for each phase, their bindings, and the later commits are checked; do not repeat these checks by hand. Raise no finding about a review or a phase acceptance that the lane does not require. When the brief holds no `PREREQ PASS` output, or its `head` differs from the current HEAD, stop with `status: blocked` and put `no prereq output for this HEAD` in `handoff`. Copy the `head` value and the bindings of that output, with the plan and evidence files that it covers, in the `evidence` list of the result JSON. To read a later change yourself, use `git -c core.quotepath=off diff --no-renames -z --name-only <audited HEAD> HEAD`. Read all Measure routing artifacts, spec, plan, strategy, anti-patterns, memory, debt, exact track diff, and prior results.
 
-Before any gate, run `python3 @HOME@/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py card-type --repo . --track <track_id>`. `CARD: asset or document card` means: run no code suite (no `PROJECT_LINT`, `PROJECT_CHECKS`, `PROJECT_TESTS`, or `measure/doctor.sh`, here or in Closeout readiness). Check the assets and the evidence instead: each delivered file exists, opens or renders, and matches the criteria. Unset gates and tests that did not run are not findings, and `test_meaning` rates the evidence. `CARD: code card` means the full check.
+Before any gate, run `python3 @HOME@/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py card-type --repo . --track <track_id>`. The changed files decide its answer, and the role gate runs the same code. `CARD: asset or document card` means: run no code suite (no `PROJECT_LINT`, `PROJECT_CHECKS`, `PROJECT_TESTS`, or `measure/doctor.sh`, here or in Closeout readiness). Check the assets and the evidence instead: each delivered file exists, opens or renders, and matches the criteria. Unset gates and tests that did not run are not findings, and `test_meaning` rates the evidence. `CARD: code card` means the full check.
 
 Verify every non-deferred task and acceptance criterion, changed callers/contracts, test quality, plan truthfulness, and, for a code card, the full configured gates: run `PROJECT_LINT` and `PROJECT_CHECKS`. For `PROJECT_TESTS`, run `python3 @HOME@/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py project-tests --repo .` with the `--runner` and `--exclude` values of the brief; export `PROJECT_TESTS` in the same shell call when only the brief holds it. A `PASS reused from <sha>` line is proof for this HEAD. For a code card, unset gates fail final acceptance.
 
@@ -153,7 +153,8 @@ Confirm the closeout standard is met:
 - `bash measure/doctor.sh` exits 0 when the repo has that file; a repo without it uses its configured project gates instead (PM 2026-11-25)
 - configured project gates pass
 
-Then write the audit result JSON.
+Then write the audit result JSON. The orchestrator will route to `measure-closeout` for
+the archive move.
 
 Write the block exactly. It opens with the whole line `MEASURE_AGENT_RESULT`, holds one line per field of the Agent Result Block template (`@HOME@/.config/opencode/agents/measure-agent-result-block.md`; read it there, never search the disk for it), and closes with the whole line `END_MEASURE_AGENT_RESULT`.
 

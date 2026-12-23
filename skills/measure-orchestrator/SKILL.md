@@ -32,7 +32,8 @@ Every project that uses the orchestrator should have a `measure/anti-patterns.md
 catalogs orchestrator anti-patterns caught in that project or in the framework. The
 catalog uses an A1–AN naming scheme; the orchestrator's auditors and reviewers consult
 it before passing phase acceptance. A starter catalog with 11 entries (A1–A11) lives at
-`references/anti-pattern-catalog.md` in this skill. The `measure-orchestrator-audit`
+`references/anti-pattern-catalog.md` in this skill; projects extend it with project-
+specific entries as they catch new classes of failure. The `measure-orchestrator-audit`
 subagent appends new entries to project `measure/anti-patterns.md` when it catches a
 new class of failure that the framework doesn't yet cover.
 
@@ -41,7 +42,7 @@ new class of failure that the framework doesn't yet cover.
 Every plan uses these three markers:
 
 - `[x]` — complete
-- `[~]` — in-progress (live implementation)
+- `[~]` — in-progress (live implementation; AI or human is working on it)
 - `[b]` — blocked / human-gated (with trailing `deferred:<owner>` field)
 
 The legacy `[ ]` (space) marker is **deprecated**. Some plans still use it for
@@ -218,7 +219,7 @@ Leave test files out with `--exclude <file>`, once per file. The gate cuts the f
 
 ## Prerequisite Check
 
-Run the prerequisite check before you dispatch a gate that has prerequisite results, and to accept a phase that needs no phase acceptance. A binding failure is a record fault, not a product defect.
+Run the prerequisite check before you dispatch a gate that has prerequisite results, and to accept a phase that needs no phase acceptance. A binding failure is a record fault, not a product defect. Never spend a model run to find it.
 
 ```bash
 python3 ~/.agents/skills/measure-orchestrator/scripts/measure_prereq.py --repo . --track TRACK --phase "Phase 2" --for phase-acceptance --json-out measure/runs/TRACK/prereq-SHORTHEAD.json
