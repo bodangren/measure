@@ -18,7 +18,7 @@ No change of this card narrows a match, so this card does not lower the number o
 
 - A Stripe service name matches by prefix.
 - A `.service` unit with a sign-in or migration word in its path reads full.
-- A program under `measure/` with a deletion word in its path, which names `rmtree`, reads full.
+- A program under `measure/` with a deletion word in its path, which calls `rmtree(`, reads full. A call through another name is not read.
 - With more than one phase, a phase acceptance that names no phase serves no phase. A pass of this kind moves no phase end.
 
 ## Not in this card
