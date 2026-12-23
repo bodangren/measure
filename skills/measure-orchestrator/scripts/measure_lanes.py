@@ -7,8 +7,12 @@ The lane comes from the files that a phase or a card changes and what those file
 hold at the base and at the end of the range. The files are the committed paths of
 the track by the advantage-pr `track-scope` rule, without the commits tagged for
 another card, plus the uncommitted files that the `- Paths:` line of the plan
-names. A person can only raise the lane. When the script does not know, the lane
-is standard; in doubt between two lanes it takes the higher one.
+names. A commit that the plan records also counts, and so does a commit on the
+line from the code of the card to a later commit of the card or of its record:
+a plan cannot name each file before the work. `track-scope` has neither rule,
+and reads no `{a,b}` list, lead-in words, or pattern on a `- Paths:` line. A person can
+only raise the lane. When the script does not know, the lane is standard; in
+doubt between two lanes it takes the higher one.
 """
 
 from __future__ import annotations
@@ -161,6 +165,14 @@ TRACK_SCOPE = "Desktop/advantage-pr/scripts/jobs/track-scope"
 DATE_SUFFIX_RE = re.compile(r"_\d{8}$")
 LEADING_TAG_RE = re.compile(r"^([A-Za-z0-9_.-]+):(\s|$)")
 ID_TAG_RE = re.compile(r"\(track_id:\s*([^)]+)\)")
+# Words that lead in to a path on a `Paths` line, as `only under rule 3: src/a.py`.
+LEAD_IN_RE = re.compile(r"^[^/:{}]*\s[^/:{}]*:\s+")
+# A plan records a commit as `Commits <sha>, <sha>` or as the sha that ends a done task. Two
+# patterns: one line can hold both forms.
+RECORDED_RES = (
+    re.compile(r"\bcommits?\s+((?:`?\b[0-9a-f]{7,40}\b`?[\s,]*(?:and\s+)?)+)", re.IGNORECASE),
+    re.compile(r"^[ \t]*- \[x\] .*\b([0-9a-f]{7,40})\b`?\)?\.?$", re.IGNORECASE | re.MULTILINE),
+)
 
 # The tenth-card full check is a measurement. It ends after this count or this date.
 SAMPLE_EVERY = 10
@@ -413,11 +425,13 @@ def scope_paths(repo: Path, track: str, base: str, head: str, own_only: bool = F
     tracks = {entry.name for folder in ("tracks", "archive") for entry in (Path(repo) / "measure" / folder).glob("*") if entry.is_dir()}
     if track not in tracks:
         return None
-    log = git(repo, "log", "--no-show-signature", "--no-color", "--format=%H%x00%s%x00%B%x00", f"{base}..{head}")
+    log = git(repo, "log", "--no-show-signature", "--no-color", "--topo-order",
+              "--format=%H%x00%P%x00%s%x00%B%x00", f"{base}..{head}")
     if log is None:
         return None
     fields = log.split("\0")
-    commits = [(fields[i].strip(), fields[i + 1].strip(), fields[i + 2]) for i in range(0, len(fields) - 2, 3)]
+    commits = [(fields[i].strip(), fields[i + 2].strip(), fields[i + 3]) for i in range(0, len(fields) - 3, 4)]
+    parents = [(fields[i].strip(), fields[i + 1].split()[:1]) for i in range(0, len(fields) - 3, 4)]
     listed = git(repo, "diff-tree", "--stdin", "-r", "--root", "--cc", "--no-renames", "--name-only", "-z",
                  stdin="".join(f"{sha}\n" for sha, _, _ in commits)) if commits else ""
     if listed is None:
@@ -432,16 +446,20 @@ def scope_paths(repo: Path, track: str, base: str, head: str, own_only: bool = F
 
     prefix = DATE_SUFFIX_RE.sub("", track)
     others = {name for other in tracks if other != track for name in (other, DATE_SUFFIX_RE.sub("", other))}
-    entries: list[str] = []
+    plan = ""
     for folder in ("tracks", "archive"):
-        plan = git(repo, "show", f"{head}:measure/{folder}/{track}/plan.md")
-        if plan is not None:
-            entries = plan_path_entries(plan)
+        found = git(repo, "show", f"{head}:measure/{folder}/{track}/plan.md")
+        if found is not None:
+            plan = found
             break
+    entries, recorded = plan_path_entries(plan), recorded_shas(plan)
     folders = tuple(f"measure/{folder}/{track}/" for folder in ("tracks", "archive", "runs"))
 
     cards, searched = tracks, False
     paths: set[str] = set()
+    kept: list[tuple[str, bool, bool]] = []  # (sha, a commit of the card by name or record, of another card)
+    ends: set[str] = set()
+    anchors: set[str] = set()
     for sha, subject, message in commits:
         tag = LEADING_TAG_RE.match(subject)
         tag = tag.group(1) if tag else None
@@ -456,11 +474,48 @@ def scope_paths(repo: Path, track: str, base: str, head: str, own_only: bool = F
                 cards, searched = cards | cards_of_any_ref(repo), True
             if elsewhere or (marked and cards.issuperset(marked)):
                 continue
-        touches = any(path.startswith(folders) or any(path == e or path.startswith(e + "/") for e in entries) for path in changed[sha])
+        own = named or (not elsewhere and sha.startswith(recorded))
+        # A commit that writes the record of this card, and of no other, can end a line of its work.
+        if own or (not elsewhere and any(path.startswith(folders) for path in changed[sha])
+                   and not any(of_another_card(path, track) for path in changed[sha])):
+            ends.add(sha)
+        if own:
+            # A record alone is no work: a planning commit must not open a span over the work of other cards.
+            if any(not path.startswith("measure/") for path in changed[sha]):
+                anchors.add(sha)
+        kept.append((sha, own, elsewhere))
+
+    spanned = between(parents, anchors, ends) if entries else set()
+    for sha, own, elsewhere in kept:
+        touches = any(path.startswith(folders) or any(names_path(e, path) for e in entries) for path in changed[sha])
+        theirs = elsewhere or any(of_another_card(path, track) for path in changed[sha])
         # With no Paths line, an untagged commit cannot be told from the work of the track.
-        if touches or named or not (elsewhere or entries):
+        if touches or own or (sha in spanned and not theirs) or not (elsewhere or entries):
             paths.update(changed[sha])
     return paths
+
+
+def of_another_card(path: str, track: str) -> bool:
+    """A record file in the folder of another card."""
+    parts = path.split("/")
+    return len(parts) > 3 and parts[0] == "measure" and parts[1] in ("tracks", "archive", "runs") and parts[2] != track
+
+
+def between(parents: list[tuple[str, list[str]]], starts: set[str], ends: set[str]) -> set[str]:
+    """The commits on a line from a start to a later end. `parents` lists each child before its parents.
+
+    The caller gives the first parent only: a line then stays on one branch, so a later
+    record on the main branch does not reach the work of others after a merge.
+    """
+    after: set[str] = set()
+    for sha, older in reversed(parents):
+        if sha in starts or after.intersection(older):
+            after.add(sha)
+    before = set(ends)
+    for sha, older in parents:
+        if sha in before:
+            before.update(older)
+    return after & before
 
 
 def track_file(repo: Path, track: str, name: str) -> str:
@@ -477,14 +532,32 @@ def names_path(entry: str, path: str) -> bool:
     return path == entry or path.startswith(entry + "/") or (any(mark in entry for mark in "*?[") and fnmatch.fnmatch(path, entry))
 
 
+def braces(text: str) -> list[str]:
+    """Each name of a `dir/{a,b}` list."""
+    found = re.search(r"\{([^{}]*,[^{}]*)\}", text)
+    if not found:
+        return [text]
+    return [name for choice in found.group(1).split(",")
+            for name in braces(text[:found.start()] + choice.strip() + text[found.end():])]
+
+
 def plan_path_entries(plan_text: str) -> list[str]:
-    """The paths that the `- Paths:` line of a plan names, as `track-scope` reads it."""
+    """The paths that the `- Paths:` line of a plan names."""
     out = []
     for line in plan_text.splitlines():
         match = re.match(r"(- )?Paths:(.*)", line.strip())
         if match:
-            out.extend(part for part in (p.strip().strip("`").rstrip("/") for p in match.group(2).split(",")) if part)
+            # A comma inside braces separates the names of one list, not two entries.
+            for part in re.split(r"[,;](?![^{}]*\})", match.group(2)):
+                part = LEAD_IN_RE.sub("", part.strip())
+                out.extend(filter(None, (name.strip().strip("`").rstrip("/") for name in braces(part))))
     return out
+
+
+def recorded_shas(plan_text: str) -> tuple[str, ...]:
+    """The commit shas that a plan records as work of its card."""
+    return tuple(sha.lower() for pattern in RECORDED_RES for found in pattern.finditer(plan_text)
+                 for sha in re.findall(r"\b[0-9a-f]{7,40}\b", found.group(1), re.IGNORECASE))
 
 
 def has_open_task(plan_text: str) -> bool:
