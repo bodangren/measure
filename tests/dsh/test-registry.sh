@@ -217,11 +217,15 @@ fi
 echo "[PASS] a duplicate entry is rejected"
 
 fixture '## Active Tracks' '- [~] **Track: Demo**' '  *Link: [./tracks/demo_track/](./tracks/demo_track/)*' '  *Description.*' '- [~] **Track: Extra**' '  *Link: [./tracks/extra_track/](./tracks/extra_track/)*' '  *Description.*' '## Archived Tracks' '- [x] **Track: Demo**' '  *Link: [./archive/demo_track/](./archive/demo_track/)*' '  *Real description.*' '- [x] **Track: Extra**' '  *Link: [./archive/extra_track/](./archive/extra_track/)*' '  *Extra description.*'
+OUT="$(check_registry "$TMP/tracks.md" "$TMP/archive" 2>&1)" || fail "two-active fixture was rejected: $OUT"
+echo "[PASS] two active tracks are accepted"
+
+fixture '## Active Tracks' '- [~] **Track: Demo**' '  *Link: [./tracks/demo_track/](./tracks/demo_track/)*' '  *Description.*' '- [~] **Track: Extra**' '  *Link: [./tracks/extra_track/](./tracks/extra_track/)*' '  *Description.*' '- [~] **Track: Third**' '  *Link: [./tracks/third_track/](./tracks/third_track/)*' '  *Description.*' '## Archived Tracks' '- [x] **Track: Demo**' '  *Link: [./archive/demo_track/](./archive/demo_track/)*' '  *Real description.*' '- [x] **Track: Extra**' '  *Link: [./archive/extra_track/](./archive/extra_track/)*' '  *Extra description.*'
 if OUT="$(check_registry "$TMP/tracks.md" "$TMP/archive" 2>&1)"; then
-  fail "two-active fixture was accepted"
+  fail "three-active fixture was accepted"
 fi
-[[ "$OUT" == *'active tracks'* ]] || fail "two-active message absent: $OUT"
-echo "[PASS] two active tracks are rejected"
+[[ "$OUT" == *'active tracks'* ]] || fail "three-active message absent: $OUT"
+echo "[PASS] three active tracks are rejected"
 
 # Empty-description fallback: when metadata.description is empty, the expected
 # description is the label-stripped bold title.
