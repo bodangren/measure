@@ -38,6 +38,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # also with `python3 -I`
 import measure_lanes  # noqa: E402 - the one copy of the lane rules
+from measure_prereq import track_base  # noqa: E402 - the one track base order
 
 FOR_ROLES = ("phase-acceptance", "final-acceptance", "review-a", "review-b",
              "review-c", "adversarial")
@@ -201,16 +202,6 @@ def phase_base(repo, track, phase):
             if phase_number(str(data.get("phase", ""))) == number and data.get("phase_base_sha"):
                 return data["phase_base_sha"]
     return None
-
-
-def track_base(repo, track, head):
-    out = git(repo, "log", "--format=%H", f"--grep=track_id: {track}", head,
-              check=False).split()
-    if not out:
-        return None
-    oldest = out[-1]
-    parent = git(repo, "rev-parse", f"{oldest}^", check=False).strip()
-    return parent or oldest
 
 
 def track_ids(body):
@@ -630,6 +621,7 @@ def main(argv=None):
     ap.add_argument("--track", required=True)
     ap.add_argument("--phase")
     ap.add_argument("--head", default="HEAD")
+    ap.add_argument("--track-base")
     ap.add_argument("--for", dest="role", required=True, choices=FOR_ROLES)
     ap.add_argument("--lane", choices=("light", "standard", "full"))
     ap.add_argument("--routes-config",
@@ -673,10 +665,10 @@ def share(args):
         lane_source = "sample" if answer["sample"] else "files"
 
     if args.role == "final-acceptance":
-        base = track_base(repo, args.track, head)
+        base = track_base(repo, args.track, head, args.track_base)
     else:
         base = (phase_base(repo, args.track, args.phase) if args.phase else None) \
-            or track_base(repo, args.track, head)
+            or track_base(repo, args.track, head, args.track_base)
     if not base:
         print(f"no base commit for track {args.track}", file=sys.stderr)
         return 2

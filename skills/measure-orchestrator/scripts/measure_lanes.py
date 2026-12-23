@@ -392,6 +392,13 @@ def cards_of_any_ref(repo: Path) -> set[str]:
     return {parts[2] for path in out.split("\0") if len(parts := path.strip("\n").split("/")) > 3}
 
 
+def subject_names_card(subject: str, track: str) -> bool:
+    """The subject tags the card: `<id without date>: ...`, or `(track_id: <id>)` with or without the date."""
+    prefix = DATE_SUFFIX_RE.sub("", track)
+    tag = LEADING_TAG_RE.match(subject)
+    return bool(tag and tag.group(1) == prefix) or any(item.strip() in (track, prefix) for item in ID_TAG_RE.findall(subject))
+
+
 def scope_paths(repo: Path, track: str, base: str, head: str, own_only: bool = False) -> set[str] | None:
     """The paths of the track in base..head by the `track-scope` rule; None with no answer.
 
@@ -446,7 +453,7 @@ def scope_paths(repo: Path, track: str, base: str, head: str, own_only: bool = F
         tag = LEADING_TAG_RE.match(subject)
         tag = tag.group(1) if tag else None
         ids = [found.strip() for found in ID_TAG_RE.findall(subject)]
-        named = tag == prefix or any(item in (track, prefix) for item in ids)
+        named = subject_names_card(subject, track)
         elsewhere = not named and (tag in others or any(item in others for item in ids))
         if own_only and not named:
             marked = mic.commit_track_ids(message)  # also a `track_id:` line of the message body

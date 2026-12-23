@@ -566,6 +566,38 @@ def lane_answer(repo: Path, track: str, *, phase: str = "", phase_base: str | No
     return answer
 
 
+def track_base(repo: Path, track: str, head: str, named: str | None = None) -> str | None:
+    """`named` (--track-base), else the phase_base_sha of the first phase heading, else the fallback.
+
+    The fallback is the oldest of the phase-acceptance baselines and the parents of the card commits.
+    A card commit tags the card, or adds to its folder. A base that is too new passes work that
+    nobody read, so no tagged commit, or a card commit with no parent, gives None.
+    """
+    phases = plan_phases(lanes.track_file(repo, track, "plan.md"))
+    named = named or (phases[0][1] if phases else None)
+    if named:
+        return resolve(repo, named)
+    # The text filter only narrows the log: each tag of the card holds the id without its date.
+    log = lanes.git(repo, "log", "--no-show-signature", "--no-color", "--fixed-strings", f"--grep={lanes.DATE_SUFFIX_RE.sub('', track)}",
+                    "--format=%P%x00%s%x00%B%x00", head)
+    added = lanes.git(repo, "log", "--no-show-signature", "--format=%P", "--diff-filter=A", "--no-renames", head,
+                      "--", f"measure/tracks/{track}/")
+    if log is None or added is None:
+        return None
+    fields = log.split("\0")
+    tagged = [fields[i].split() for i in range(0, len(fields) - 2, 3)
+              if lanes.subject_names_card(fields[i + 1], track) or track in mic.commit_track_ids(fields[i + 2])]
+    parents = tagged + [line.split() for line in added.splitlines()]
+    if not tagged or not all(parents):
+        return None
+    points = [sha for each in parents for sha in each]
+    points += filter(None, (resolve(repo, entry["payload"].get(key)) for entry in load_results(repo, track)
+                            if entry["role"] == "phase-acceptance" and entry["payload"] is not None
+                            for key in ("baseline_sha", "phase_base_sha")))
+    base = lanes.git(repo, "merge-base", "--octopus", head, *dict.fromkeys(points))
+    return base.strip() if base else None
+
+
 def check_final(repo: Path, args: argparse.Namespace, head: str, plan_text: str, results: list[dict], answer: dict) -> list[dict]:
     """Final acceptance: each phase in the lane of its own files. Zero checks never pass."""
     fault = lambda problem, fix: [{"role": "final-acceptance", "ok": False, "problem": problem, "fix": fix}]
@@ -582,8 +614,7 @@ def check_final(repo: Path, args: argparse.Namespace, head: str, plan_text: str,
                        "fix": "deliver each file of the `- Paths:` line and record the result on the task"})
         if answer["card_lane"] == "light":
             return checks
-    named = args.track_base or phases[0][1]
-    base = resolve(repo, named) if named else None
+    base = track_base(repo, args.track, head, args.track_base)
     if base is None:
         return checks + fault("no track base", "put [phase_base_sha: <sha>] on the first phase heading, or pass --track-base")
     for index, item in enumerate(answer["phases"]):
@@ -985,8 +1016,7 @@ def run(args: argparse.Namespace) -> tuple[dict, bool]:
     if args.close_on_green and gate is None:
         raise RepoError("--close-on-green goes with --for phase-acceptance or final-acceptance")
     scope = None if final else token
-    phases = plan_phases(plan_text)
-    base = resolve(repo, args.track_base or (phases[0][1] if phases else None)) or phase_base or lanes.card_base(repo, args.track)
+    base = track_base(repo, args.track, head, args.track_base)
     closed = closed_result(repo, args.track, args.target, scope, args.phase, head, base, results) if gate else None
     failed: list[dict] = []
     repaired: list[str] = []
@@ -1007,6 +1037,8 @@ def run(args: argparse.Namespace) -> tuple[dict, bool]:
     if args.close_on_green:
         mine, unread = acceptances(repo, args.track, args.target, scope, results), unread_results(results, args.target)
         dropped = left_out(repo, args.exclude, commands)
+        if base is None:
+            problems.append(("close-on-green: no track base", "put [phase_base_sha: <sha>] on the first phase heading, or pass --track-base"))
         if dropped:
             problems.append((f"close-on-green: this run leaves a test file out: {'; '.join(dropped[:8])}", "run the gates whole, or run the acceptance again"))
         if not answer[f"{gate}_acceptance"]:
