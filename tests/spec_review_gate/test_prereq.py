@@ -702,6 +702,14 @@ class PrereqTest(unittest.TestCase):
         self.assertEqual(proc.returncode, 2)
         self.assertTrue(proc.stdout.startswith("PREREQ FAIL:"))
 
+    def test_a_name_that_is_not_utf8_gives_a_verdict_line(self) -> None:
+        self.all_reviews(self.head1)
+        (self.tmp / os.fsdecode(b"src/bad\xff.py")).write_text("x\n", encoding="utf-8")
+        self.commit("a name that is not UTF-8")
+        code, line, _report = self.run_prereq()
+        self.assertEqual(code, 2, line)
+        self.assertTrue(line.startswith("PREREQ FAIL: ") and "not UTF-8" in line and "src/bad" in line, line)
+
     def test_machine_check_red_gate_fails_prereq(self) -> None:
         self.all_reviews(self.head1)
         runner, log = self.gate_runner()

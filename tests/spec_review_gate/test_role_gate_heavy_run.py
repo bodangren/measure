@@ -247,6 +247,13 @@ class RoleGateHeavyRunTest(unittest.TestCase):
         self.assert_gate_pass(green=green)
         self.assertEqual(seen.read_text(encoding="utf-8"), f"/var/tmp/ra-tmp-{os.getuid()}")
 
+    def test_a_relative_tmpdir_fallback_is_under_the_folder_of_the_caller(self) -> None:
+        """The gate command runs in --repo, so it gets the absolute path of the folder."""
+        seen = Path(self.tmp) / "seen.txt"
+        self.assert_gate_pass(green=f'printf %s "$TMPDIR" > "{seen}"', env={"RA_TMP_FALLBACK": "rel-tmp"})
+        self.assertEqual(seen.read_text(encoding="utf-8"), os.path.join(os.path.realpath(self.tmp), "rel-tmp"))
+        self.assertFalse((self.repo / "rel-tmp").exists())
+
     # ------------------------------------------------------------------ excludes
     def test_one_exclude_leaves_the_file_out(self) -> None:
         """Case 7: one --exclude file is missing from the command the wrapper runs."""
@@ -320,6 +327,31 @@ class RoleGateHeavyRunTest(unittest.TestCase):
         for word in ("link/*.test.js", "li*/g_b.test.js", "link/**/*.test.js"):
             with self.subTest(word=word):
                 self.assert_exclude_refused("would still pick up the file", f"echo tests/g_a.test.js tests/g_b.test.js {word}")
+
+    def test_a_folder_inside_a_list_is_refused(self) -> None:
+        self.write("other/o.test.js", "pass\n")
+        for word in (
+            "--files=tests:other", "--files=other:tests", "--files=other,tests", "other,tests", "tests/:other", "'run --files=tests:other'",
+        ):
+            with self.subTest(word=word):
+                self.assert_exclude_refused("would still pick up the file", f"echo tests/g_a.test.js tests/g_b.test.js {word}")
+
+    def test_a_url_names_no_folder(self) -> None:
+        """A `://` value is no list of folders: its `//` part is not the root folder."""
+        for rel in ("tests/g_a.test.js", "tests/g_b.test.js"):
+            self.write(rel, "pass\n")
+        script, log = self.make_wrapper("exclude_url.sh")
+        words = "DB=sqlite:// --url=http://localhost:1"
+        self.assert_gate_pass(green=f"echo {words} tests/g_a.test.js tests/g_b.test.js", runner=str(script), excludes=["tests/g_b.test.js"])
+        self.assertIn(f"-c echo {words} tests/g_a.test.js\n", log.read_text(encoding="utf-8"))
+
+    def test_a_deep_file_through_a_symbolic_link_is_refused(self) -> None:
+        (self.repo / "link").symlink_to("tests")
+        deep = "tests/unit/a/b/d.test.js"
+        self.write(deep, "pass\n")
+        for word in ("link/**/*.test.js", "link/unit/**/d.test.js"):
+            with self.subTest(word=word):
+                self.assert_exclude_refused("would still pick up the file", f"echo tests/g_a.test.js {deep} {word}", exclude=deep)
 
     def test_a_script_name_with_a_colon_names_no_folder(self) -> None:
         """`test:unit` is a script name: it does not select the folder `test`."""
