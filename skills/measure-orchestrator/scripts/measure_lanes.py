@@ -418,11 +418,32 @@ def subject_names_card(subject: str, track: str) -> bool:
     return bool(tag and tag.group(1) == prefix) or any(item.strip() in (track, prefix) for item in ID_TAG_RE.findall(subject))
 
 
+def older_name_window(repo: Path, track: str, head: str, added: str) -> set[str]:
+    """The commits before the folder of the card at which an older card of the same short name existed.
+
+    A tag without the date on one of them names that card. `added` holds the commits
+    that add to the folder of this card, the newest first.
+    """
+    prefix = DATE_SUFFIX_RE.sub("", track)
+    shared = {entry.name for folder in ("tracks", "archive") for entry in (Path(repo) / "measure" / folder).glob(f"{prefix}*")
+              if entry.is_dir() and entry.name != track and DATE_SUFFIX_RE.sub("", entry.name) == prefix}
+    mine = added.strip().splitlines()
+    found: set[str] = set()
+    for name in shared if mine else ():
+        theirs = (git(repo, "log", "--no-show-signature", "--format=%H %P", "--diff-filter=A", "--no-renames", head,
+                      "--", f"measure/tracks/{name}/") or "").strip().splitlines()
+        before = mine[-1].split()[1:]
+        if before and theirs:
+            found.update((git(repo, "rev-list", *before, "--not", *theirs[-1].split()[1:], "--") or "").split())
+    return found
+
+
 def history_base(repo: Path, track: str, head: str = "HEAD") -> tuple[bool, str | None, bool]:
     """(exact, base, holds) of a card from its history: the one rule of `card_base` and of the track base.
 
     `exact`: a commit tags the card, or a phase acceptance names a baseline. A tag is one of the subject
-    forms, or a body line whose whole text is `track_id: <id>`. With `exact`, the base is the oldest of
+    forms, or a body line whose whole text is `track_id: <id>`. A form without the date does not tag
+    the card on a commit of `older_name_window`. With `exact`, the base is the oldest of
     the baselines, the parents of each commit that tags the card, holds its id, or adds to its folder,
     and the phase_base_sha values of the plan. Without it, the base reads folder adds, `track_id: <id>`
     text, and the plan, as before: a mention moves an exact base back and never makes one.
@@ -440,10 +461,11 @@ def history_base(repo: Path, track: str, head: str = "HEAD") -> tuple[bool, str 
         return False, None, False
     fields = log.split("\0")
     tagged, mentions, written = [], [], []
+    older = older_name_window(repo, track, head, added)
     for index in range(0, len(fields) - 3, 4):
         sha, parents, subject, message = fields[index].strip(), fields[index + 1].split(), fields[index + 2], fields[index + 3]
         entry = (sha, parents)
-        if subject_names_card(subject, track) or track in mic.commit_track_ids(message):
+        if track in mic.commit_track_ids(message) or (subject_names_card(subject, track) and (track in message or sha not in older)):
             tagged.append(entry)
         if track in message:
             mentions.append(entry)

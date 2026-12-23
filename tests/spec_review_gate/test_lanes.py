@@ -976,6 +976,55 @@ class BuiltInScopeTest(LaneCommandTest):
         self.assertEqual(got["lane"], "full", got["reasons"])
         self.assertTrue(got["final_acceptance"])
 
+    def test_another_card_that_quotes_a_commit_of_this_card_removes_nothing(self) -> None:
+        self.other_card()
+        self.record()
+        self.work("src/app.py", f"first (track_id: {TRACK})")
+        mine = self.work("src/auth/token.py")
+        self.work("src/app2.py", f"last (track_id: {TRACK})")
+        self.write(f"measure/tracks/{OTHER}/plan.md", f"# plan\n\n- [x] Task 9: closed after the merge of {mine}.\n")
+        self.git("add", "measure")
+        self.git("commit", "-q", "-m", "their closeout")
+        got = self.lane()
+        self.assertIn("src/auth/token.py", got["files"])
+        self.assertEqual((got["lane"], got["card_lane"]), ("full", "full"), got["reasons"])
+
+    def shared_name(self) -> str:
+        """An older card of the same short name and its sign-in work, then this card. Returns the commit before its folder."""
+        self.git("checkout", "-q", "--orphan", "shared")
+        self.git("rm", "-rqf", "--ignore-unmatch", ".")
+        shutil.rmtree(self.repo / "measure", ignore_errors=True)
+        self.write("README.md", "root\n")
+        self.commit("root")
+        self.write("measure/tracks/demo_card_20261001/plan.md", "# plan\n")
+        self.commit("their plan")
+        self.write("src/auth/old.py", "x = 1\n")
+        self.commit("demo_card: their sign-in")
+        self.base = self.work("docs/note.md")
+        self.base = self.git("rev-parse", "HEAD")
+        self.plan()
+        self.commit("plan")
+        return self.base
+
+    def test_a_short_tag_of_an_older_card_of_the_same_name_does_not_move_the_base(self) -> None:
+        before = self.shared_name()
+        self.work("src/app.py", "demo_card: our work")
+        self.assertEqual(lanes.card_base(self.repo, TRACK), before)
+        got = self.lane()
+        self.assertNotIn("src/auth/old.py", got["files"])
+        self.assertIn("src/app.py", got["files"])
+        self.assertEqual(got["card_lane"], "standard", got["reasons"])
+
+    def test_a_short_tag_on_a_branch_from_before_the_folder_counts_with_a_shared_name(self) -> None:
+        before = self.shared_name()
+        self.git("checkout", "-q", "-b", "early", before)
+        self.work("src/auth/token.py", "demo_card: our early sign-in")
+        self.git("checkout", "-q", "shared")
+        self.git("merge", "-q", "--no-ff", "early", "-m", f"merge (track_id: {TRACK})")
+        got = self.lane()
+        self.assertIn("src/auth/token.py", got["files"])
+        self.assertEqual(got["card_lane"], "full", got["reasons"])
+
     def test_an_unknown_track_gives_no_answer(self) -> None:
         self.assertIsNone(lanes.scope_paths(self.repo, "nobody_knows_20261223", self.base, "HEAD"))
 
