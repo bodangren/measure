@@ -17,6 +17,7 @@ import contextlib
 import datetime
 import fcntl
 import fnmatch
+import functools
 import json
 import os
 import re
@@ -99,6 +100,8 @@ DELETE_RE = re.compile(
     r"|\bcookies(\s*\(\s*\))?\s*\.\s*delete\s*\(\s*[\"'`][\w.-]*(session|token|auth)",
     re.IGNORECASE | re.MULTILINE,
 )
+# A word of each shape of DELETE_RE.
+DELETE_WORDS = ("del", "drop", "truncate", "destroy", "remove", "flush")
 # A name that the file declares as a Map or a Set: a delete on it drops one entry in memory.
 MAP_SET_RE = re.compile(r"\b(\w+)\s*\??\s*(?::\s*(?:Readonly)?(?:Weak)?(?:Map|Set)\s*<|(?::[^=\n]*)?=\s*new\s+(?:Weak)?(?:Map|Set)\b)")
 # Database permissions in SQL.
@@ -197,16 +200,24 @@ def program(path: str) -> bool:
     return PurePosixPath(path).suffix.lower() in PROGRAM_SUFFIXES
 
 
+@functools.lru_cache(maxsize=None)
+def short_lines(text: str) -> str:
+    """The text without the lines of built or minified code."""
+    return text if len(text) <= LONG_LINE else "\n".join(line for line in text.split("\n") if len(line) <= LONG_LINE)
+
+
 def content(path: str, held: dict[str, str]) -> str:
     """What the content rules read of one file."""
     if not program(path) or path == RULES_FILE or path.endswith("/" + RULES_FILE):
         return ""
-    text = held.get(path, "")
-    return text if len(text) <= LONG_LINE else "\n".join(line for line in text.split("\n") if len(line) <= LONG_LINE)
+    return short_lines(held.get(path, ""))
 
 
 def deletes_data(text: str) -> bool:
     """A deletion shape, other than a delete on a Map or a Set of the file."""
+    lowered = text.lower()
+    if not any(word in lowered for word in DELETE_WORDS):
+        return False  # each shape holds one of these words: most files need no pattern
     memory: set[str] | None = None
     for match in DELETE_RE.finditer(text):
         receiver = re.match(r"(\w+)\s*\.\s*delete\s*\($", match.group(0))
@@ -218,23 +229,40 @@ def deletes_data(text: str) -> bool:
     return False
 
 
-def full_reason(path: str, body: dict[str, str], changed: dict[str, str]) -> str | None:
-    """Why one product file makes lane full, or None."""
-    if full_path(path):
-        return "sign-in, access, payment, deletion, or migration path"
-    text = content(path, body)
+@functools.lru_cache(maxsize=None)
+def content_reason(text: str) -> str | None:
+    """What a text holds that makes its file full. A card asks for one file many times."""
     for found, reason in ((SIGNIN_RE.search, "sign-in code"), (PAYMENT_RE.search, "payment code"),
                           (deletes_data, "code that deletes data"), (MODEL_RE.search, "code that changes the data model"),
                           (GRANT_RE.search, "database permissions")):
         if found(text):
             return reason
-    return "a changed line checks access" if ACCESS_RE.search(content(path, changed)) else None
+    return None
+
+
+@functools.lru_cache(maxsize=None)
+def checks_access(text: str) -> bool:
+    return bool(ACCESS_RE.search(text))
+
+
+@functools.lru_cache(maxsize=None)
+def asks_review_b(text: str) -> bool:
+    return bool(checks_access(text) or STUDENT_CODE_RE.search(text))
+
+
+def full_reason(path: str, body: dict[str, str], changed: dict[str, str]) -> str | None:
+    """Why one product file makes lane full, or None."""
+    if full_path(path):
+        return "sign-in, access, payment, deletion, or migration path"
+    reason = content_reason(content(path, body))
+    if reason:
+        return reason
+    return "a changed line checks access" if checks_access(content(path, changed)) else None
 
 
 def sensitive_file(path: str, body: dict[str, str], changed: dict[str, str]) -> bool:
     """A file that asks for Review B: a full file, student data, or an access check."""
-    text = content(path, body)
-    return bool(sensitive_path(path) or full_reason(path, body, changed) or ACCESS_RE.search(text) or STUDENT_CODE_RE.search(text))
+    return bool(sensitive_path(path) or full_reason(path, body, changed) or asks_review_b(content(path, body)))
 
 
 def phase_token(text: str) -> str | None:
@@ -716,7 +744,8 @@ def assess(repo: Path, track: str, *, phase: str = "", phase_base: str | None = 
     head = commit_of(repo, head or "HEAD") or ""
     plan_text = track_file(repo, track, "plan.md")
     base = card_base(repo, track) if head else None
-    whole = facts(repo, track, base, head) if head else {"files": set(), "known": False, "body": {}, "changed": {}}
+    read = functools.cache(functools.partial(facts, repo, track))  # phases often share a range
+    whole = read(base, head) if head else {"files": set(), "known": False, "body": {}, "changed": {}}
     special = special_paths(repo, base, head) if head else set()
     paths = plan_path_entries(plan_text)
     open_tasks = has_open_task(plan_text)
@@ -737,7 +766,7 @@ def assess(repo: Path, track: str, *, phase: str = "", phase_base: str | None = 
 
     phases, notes = [], []
     for index, (start, end, heading) in enumerate(ranges):
-        part = facts(repo, track, start, end) if head else whole
+        part = read(start, end) if head else whole
         found = classify(part["files"], special=special, body=part["body"], changed=part["changed"],
                          plan_paths=() if has_code else paths, open_tasks=open_tasks, known=part["known"])
         if not found["code"] and not card["code"] and card["lane"] == "light":
@@ -766,7 +795,7 @@ def assess(repo: Path, track: str, *, phase: str = "", phase_base: str | None = 
     lane = phases[0]["lane"] if phase else card_lane
     also: list[str] = []
     if sample:
-        part = facts(repo, track, phases[0]["base"], head) if phase else whole
+        part = read(phases[0]["base"], head) if phase else whole
         full = requirements("full", sorted(part["files"]), special=special, body=part["body"], changed=part["changed"], dev_url=dev_url)
         have = {role for item in phases for role in item["reviews"]}
         also = [role for role in full["reviews"] if role not in have]
