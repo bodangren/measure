@@ -9,29 +9,27 @@ Source: PM order of 2026-12-23. Findings of review `review-a-e1bc1f1.json` (run 
 ## Phase 1: Follow-ups [phase_base_sha: 2140271]
 
 Red tests: commit 66fa8fd. Lane rules: commit 88c5afa. Gate: commit 4ac9238.
-Three tighter cases after a self check: red commit 2dc6ad1, code commit 0683c04.
+Fix round after Review A (run 16227): red commit cb0e732, code commit d1980d5.
 
-- [x] 98847e8 N2: a `.delete()` with no argument on a cache is no deletion of data. 88c5afa
-  - Evidence: the name says cache, and the file builds a cache or imports it from a `cache` module.
-  - Still full: a name with no such proof, a row or a model named cache, a table named cache, `row.cache`, and each other delete in the file.
-- [x] Wrong Full, speaker role: a `student`, `teacher`, or `parent` role on a `line`, `turn`, or `utterance` is no access check. 88c5afa
-  - Evidence: the file must hold the list (`lines`, `turns`, `utterances`). Review B still reads the file.
-  - Still full: `admin` and other staff roles, `user.role`, a bare `role`, a 403 answer, and `request.line.role`.
-  - Known limit: the rule reads names in the file, not scopes. A second binding of the same name can read lower.
-- [ ] Wrong Full, other text records (`message`, `entry`, `item`): open.
-  - Reason: a socket message or a request body can carry the role of the sender. A narrow rule would miss that permission check.
+- [ ] 98847e8 N2: a `.delete()` with no argument, such as `cache.delete()`, reads Full: open.
+  - Reason: a name does not show what an object holds. A stored row or document named `cache` read standard with the narrow rule.
+  - The narrow rule is not in the code. The tests keep those cases as full.
+- [ ] Wrong Full: a `role` field of a text record reads as an access check: open.
+  - Reason: a variable that holds a signed-in person can have any name. A membership record in `line` read standard with the narrow rule.
+  - The narrow rule is not in the code. The tests keep those cases as full.
 - [ ] 98847e8 N3: a phase gate still reads the files of later phases: open.
   - Reason: no data says which phase a commit after the next phase base belongs to, and phases can run at the same time.
   - A range that ends at the next base drops a late fix of this phase. The plan records are written by hand and are not complete.
   - A fix needs a commit convention that names the phase. That is a larger change.
 
-- [x] 98847e8 N4: with more than one phase, a phase acceptance that names no phase serves no phase. 4ac9238
-  - Evidence: two tests in `test_prereq.py`. A card with one phase keeps such a result.
+- [x] 98847e8 N4: with more than one phase, a phase acceptance that names no phase serves no phase. d1980d5
+  - Evidence: commit 4ac9238 and four tests in `test_prereq.py`. A card with one phase keeps such a result.
+  - Such a pass also moves no phase end, so it makes no named review stale. A failed one still moves it.
 
-- [x] e1bc1f1 N1: a `.service` unit with a sign-in or migration word in its path reads full. 88c5afa
+- [x] e1bc1f1 N1: a `.service` unit with a sign-in or migration word in its path reads full, also under `measure/`. d1980d5
   - Still open inside this item: a unit whose path holds no such word reads standard. The rules do not read unit content.
 - [x] e1bc1f1 N2: Stripe service names match by prefix, and the missing services are in the list. 88c5afa
-- [x] e1bc1f1 N3: a program under `measure/` with a deletion word in its path, which calls `rmtree`, reads full. 88c5afa
+- [x] e1bc1f1 N3: a program under `measure/` with a deletion word in its path, which names `rmtree`, reads full. d1980d5
   - Not in the general deletion pattern: each temporary folder cleanup would read full.
 - [ ] e1bc1f1 N4: the content rules do not read a line over 5000 characters: open.
   - Reason: a read of long lines makes each committed built file read full. A rule that tells source from built output is not small.

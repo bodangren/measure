@@ -14,13 +14,12 @@ Lower the number of model runs for each accepted card. A card must not read a hi
 
 ## Changes
 
-- A `.delete()` with no argument on a cache is no deletion of data. The name says cache, and the file shows a cache.
-- A speaker role on a line of text is no access check. The name is `line`, `turn`, or `utterance`, and the file holds that list. Review B still reads the file.
 - A Stripe service name matches by prefix.
 - A `.service` unit with a sign-in or migration word in its path reads full.
-- A program under `measure/` with a deletion word in its path, which calls `rmtree`, reads full.
-- With more than one phase, a phase acceptance that names no phase serves no phase.
+- A program under `measure/` with a deletion word in its path, which names `rmtree`, reads full.
+- With more than one phase, a phase acceptance that names no phase serves no phase. A pass of this kind moves no phase end.
 
 ## Not in this card
 
 - A new convention that ties a commit to a phase.
+- A rule that leaves out a delete or a role compare because of a name. Such a rule misses stored data and permission checks.
