@@ -19,4 +19,4 @@ Source: PM fault report of 2026-12-23. This card goes before the follow-ups of t
   - 47 test files that read a changed file pass on 47abbef, with the registry test. No card of the last 7 days got a different lane or review list.
   - The installed `lane` command on the large card: 657 files, 573 outside measure/, lane full.
   - The span rule and the limits of the name rule are items on measure_machine_checks_followups_20261223.
-- [b] Final acceptance, then close. deferred:measure — held until 4 January: final acceptance runs the full suites on this machine; CI runs them on each push
+- [ ] Not before 4 January: Final acceptance, then close. Held: full suites; CI runs them on each push.

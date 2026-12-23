@@ -34,4 +34,4 @@ Task 4.1 (lanes by risk) moved to card measure_lanes_by_risk_20261223.
 
 ## Phase 5: Closeout
 
-- [b] Task 5.1: One final acceptance and then closeout, after the lanes branch is installed. No phase or final acceptance has run on this card. deferred:measure — held until 4 January: final acceptance runs the full suites on this machine; CI runs them on each push
+- [ ] Not before 4 January: Task 5.1: One final acceptance and then closeout, after the lanes branch is installed. No phase or final acceptance has run on this card. Held: full suites; CI runs them on each push.

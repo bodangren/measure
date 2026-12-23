@@ -51,4 +51,4 @@ Open follow-up items of these reviews and of the triage. F13 and 15211 (b) above
 - [ ] B2 (run 15784): A `..` in a glob word of a gate command makes the `--exclude` check list folders outside the repository. No verdict changes.
 - [ ] B3 (run 15784): The `mods/measure-guard` tests need their own harness. They did not run in the review.
 - [ ] `--exclude` does not detect a folder inside a colon or comma list, such as `--files=tests:other`.
-- [b] deferred:measure — final acceptance held until 4 January: it runs the full suites on this machine
+- [ ] Not before 4 January: final acceptance. Held: full suites; CI runs them on each push.
