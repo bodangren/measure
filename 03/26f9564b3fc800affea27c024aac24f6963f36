@@ -1,0 +1,3 @@
+Track base fallbacks: F8, P1, P2 and N1.
+
+F8/P1 the fallback matched the track id as a substring, missing the prefix-tag form; P2 a body mention of the track id picked a foreign commit as the oldest track commit; N1 plan wording says oldest track commit where the code uses its parent (review-a-fe0ceb0, review-a-duel-fe0ceb0). Merge branch measure/track_base_fallbacks_20261223: one track base order from the card-commit rule and no base newer than before; Review A passed at 9ed0ebe (run 15589), Review B passed at e59b55d (run 15635); merged in 0326f95; live 2026-12-23 14:17:02 +07; 47 test files that read a changed file pass on 0326f95 with the registry test; CI passed.
