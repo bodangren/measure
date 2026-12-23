@@ -598,14 +598,15 @@ class CardBaseTest(unittest.TestCase):
         "short tag": "demo_card: add sign-in",
     }
 
-    def history(self, message: str, root: str = "root", tagged: bool = True, heading: bool = False) -> tuple[str, str]:
+    def history(self, message: str, root: str = "root", tagged: bool = True, heading: bool = False,
+                path: str = "src/auth/token.py") -> tuple[str, str]:
         """(root, sign-in commit) of a new history: root, sign-in, plan.md, and a tagged commit."""
         self.git("checkout", "-q", "--orphan", f"review-{len(self.git('for-each-ref').splitlines())}")
         self.git("rm", "-rqf", "--ignore-unmatch", ".")
         shutil.rmtree(self.repo / "measure", ignore_errors=True)
         self.write("README.md", "root\n")
         first = self.commit(root)
-        self.write("src/auth/token.py", "x = 1\n")
+        self.write(path, "x = 1\n")
         sign_in = self.commit(message)
         named = f"[phase_base_sha: {sign_in}]" if heading else ""
         self.write(f"measure/tracks/{TRACK}/plan.md", f"# plan\n\n## Phase 1: Work {named}\n- [ ] Task 1.1: x\n")
@@ -667,6 +668,12 @@ class CardBaseTest(unittest.TestCase):
         self.assertEqual(lanes.card_base(self.repo, TRACK), root)
         self.assertEqual(self.lane()["card_lane"], "full")
         self.assertIsNone(prereq.track_base(self.repo, TRACK, "HEAD"))
+
+    def test_a_range_that_lacks_a_card_commit_is_never_light_and_is_no_asset_card_base(self) -> None:
+        self.history("add a note", root="demo_card: start", path="docs/a.md")
+        got = self.lane()
+        self.assertEqual((got["card_lane"], got["phases"][-1]["lane"]), ("standard", "standard"))
+        self.assertIsNone(lanes.mic.card_base(self.repo, TRACK))
 
     def test_a_baseline_from_an_unrelated_history_is_no_baseline(self) -> None:
         unrelated, _ = self.history("x", tagged=False)
