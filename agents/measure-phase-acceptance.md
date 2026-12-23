@@ -125,6 +125,8 @@ Verify every current-phase task and applicable acceptance criterion against impl
 
 A finding that a `Carried` line of `plan.md` moves to a card does not fail acceptance, also an unmet criterion, unless it is an access, data, or user-step fault. Report it as nonblocking.
 
+Close-on-green (no rerun): if every criterion passes and only a project gate fails, write `status: "fail"`, `criteria_all_pass: true`, and `machine_check_only: {"checks": ["PROJECT_TESTS"], "files": ["repair path"]}`. Each blocking finding names its gate.
+
 ## Specific things to verify
 
 Always verify A5 against current-phase plan claims. Verify A3, A4, A6, and A7 only when the exact phase diff changed their corresponding framework surface: contract tests, filters, or the tracks registry. Product-only phases must not fail because of unrelated framework state; `measure-orchestrator-audit` owns scheduled and framework-wide auditing.
@@ -146,7 +148,7 @@ finding with a "we'll fix it later" note.
 Write the block exactly. It opens with the whole line `MEASURE_AGENT_RESULT`, holds one line per field of the Agent Result Block template (`@HOME@/.config/opencode/agents/measure-agent-result-block.md`; read it there, never search the disk for it), and closes with the whole line `END_MEASURE_AGENT_RESULT`.
 
 - A finding is a Blocker when it breaks one of these: an acceptance criterion, a function as its user meets it, data, security, a public fact, or the proof that the tests ran on this HEAD. Name which one.
-- A spec line that is not met and breaks none of these is nonblocking. Report it with its file and line. It goes to a follow-up card and does not hold the track (PM, 2026-12-22: one unused metadata field held a track for two hours).
+- A spec line that is not met and breaks none of these is nonblocking. Report it with its file and line. It goes to a follow-up card and does not hold the track (PM, 2026-12-22).
 
 A re-review receives each CONTEST item of your earlier findings. For each item, either
 withdraw it or keep it. To withdraw a finding, omit it from the new findings and add the

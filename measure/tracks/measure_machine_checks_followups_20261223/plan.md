@@ -1,6 +1,6 @@
 # Plan: Follow-ups of the machine checks
 
-Status: planned, created 2026-12-23. Light card: no spec, no review, no gates.
+Status: in progress, created 2026-12-23. The lane command gives standard for a code change: Review A, Review B, and final acceptance.
 
 Source: PM item of 2026-12-23. Follow-up findings moved from measure_machine_checks_core_20261223 and the review of the held branch measure/machine_checks_20261222.
 

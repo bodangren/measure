@@ -81,7 +81,7 @@ Write each finding in one line: `F<n> [Blocker|Major|Nit] <scope>: <description>
 
 - Put each Blocker finding in `blocking_findings`. Put each Major finding and each Nit finding in `nonblocking_findings`.
 - A finding is a Blocker when it breaks one of these: an acceptance criterion, a function as its user meets it, data, security, a public fact, or the proof that the tests ran on this HEAD. Name which one.
-- A spec line that is not met and breaks none of these is nonblocking. Report it with its file and line. It goes to a follow-up card and does not hold the track (PM, 2026-12-22: one unused metadata field held a track for two hours).
+- A spec line that is not met and breaks none of these is nonblocking. Report it with its file and line. It goes to a follow-up card and does not hold the track (PM, 2026-12-22).
 - Write `status: "pass"` only when `blocking_findings` is empty.
 - Write `status: "fail"` only with `retry_recommendation: "escalate_human"`.
 - Use `retry_recommendation: "none"` on pass and `"infrastructure_retry"` on inconclusive.

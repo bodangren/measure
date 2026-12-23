@@ -9,7 +9,7 @@ Usage:
   measure_prereq.py --repo . --track TRACK --phase "Phase 6" [--head SHA]
                     [--for phase-acceptance|review-a|review-b|review-c|adversarial|final-acceptance]
                     [--strict-binding] [--sensitive-fix] [--json-out PATH]
-                    [--flake-test NAME --flake-command CMD]
+                    [--flake-test NAME --flake-command CMD] [--close-on-green]
 
 The lane of the card (measure_lanes.py) sets the required reviews and acceptances.
 
@@ -18,6 +18,14 @@ change of the card, except a fix of a failed result (binding `standing`). Review
 does not stand when the fix changes a sensitive path.
 
 A failed project gate passes only under the flake rule: `--flake-test` and `--flake-command`.
+
+`--close-on-green` closes a phase or final acceptance that passed every criterion and failed
+only a project gate. Its result holds `status: fail`, `criteria_all_pass: true`, and
+`machine_check_only: {"checks": [gate keys], "files": [paths]}`; each blocking finding names
+a listed gate. After the repair and green gates, the script writes the passing result.
+The results at the nearest audited head must agree; file time chooses nothing. A repair that
+changes a test, a gate setting, or the spec takes a normal acceptance. So does a close run
+that leaves a test file out: `--exclude`, or a gate command that drops one.
 
 After round 2, a line under the phase heading in plan.md moves a failed result to a
 card: `- Carried <role> at <head>: <card> (no access, data, or user-step fault)`.
@@ -78,6 +86,19 @@ FOR_ROLES = {
     "phase-acceptance": ROLES,
     "final-acceptance": (),
 }
+GATE_KEYS = ("PROJECT_LINT", "PROJECT_CHECKS", "PROJECT_TESTS")
+TRACK_ID_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]*")
+TEST_FOLDERS = frozenset(("tests", "test", "__tests__", "__snapshots__", "fixtures", "testdata"))
+# An option of a runner that leaves files out, with its value.
+LEFT_OUT_RE = re.compile(r"(?<![\w-])--(?:exclude|ignore|ignore-glob|deselect|testPathIgnorePatterns|test-skip-pattern)(?![\w-])[= ]?[^\s;&|\"']*")
+RUNNER_OPTION_VARS = ("PYTEST_ADDOPTS", "NODE_OPTIONS")
+# The package, build, test, and lint settings that lanes.LINT_RE does not name.
+GATE_SETTING_RE = re.compile(
+    r"(^|/)(package\.json|(gnu)?makefile|justfile|taskfile\.ya?ml|pyproject\.toml|setup\.cfg|tox\.ini|noxfile\.py"
+    r"|pytest\.ini|conftest\.py|cargo\.toml|deno\.jsonc?|turbo\.json|nx\.json|composer\.json|[jt]sconfig[^/]*\.json"
+    r"|(jest|vitest|vite|playwright|cypress|karma|babel|webpack)\.(config|workspace)[^/]*"
+    r"|\.(mocharc|babelrc|coveragerc|pylintrc|rspec)[^/]*|pylintrc|\.?mypy\.ini|clippy\.toml|\.golangci\.ya?ml"
+    r"|phpunit\.xml(\.dist)?)$", re.IGNORECASE)
 HARD_FIELDS = ("test_strategy_violations", "live_contract_violations", "prod_wiring_violations", "route_parity_violations")
 SHA_RE = re.compile(r"^[0-9a-f]{7,40}$")
 CARRIED_RE = re.compile(rf"- Carried ({'|'.join((*ROLES, 'phase-acceptance'))}) at ([0-9a-f]{{7,40}}): `?([A-Za-z0-9_.-]+)`? \((no access, data, or user-step fault|no access or data fault)\)")
@@ -463,27 +484,27 @@ def check_role(repo: Path, track: str, role: str, token: str | None, head: str, 
     return info
 
 
-def check_acceptance(repo: Path, track: str, heading: str, head: str, base: str, results: list[dict], until: str) -> dict:
+def check_acceptance(repo: Path, track: str, heading: str, head: str, base: str, results: list[dict], until: str,
+                     chosen: dict | None = None) -> dict:
     """A phase acceptance at final acceptance: it covers each later change of its files up to HEAD.
 
     `until` is the start of the next phase (else HEAD): a new file of the card before it
-    belongs to this phase, so the accepted revision must hold it.
+    belongs to this phase, so the accepted revision must hold it. `chosen` asks about one result.
     """
-    token = phase_token(heading)
-    mine = [
-        e for e in phase_results(results, track, token)
-        if e["role"] == "phase-acceptance" and audit_pass(e["payload"])[0]
-    ]
-    mine.sort(key=lambda item: item["mtime"], reverse=True)
     info = {"role": "phase-acceptance", "phase": heading, "ok": False, "file": None, "bound": None, "problem": None, "fix": None}
 
     def fail(problem: str, fix: str) -> dict:
         info.update(problem=problem, fix=fix)
         return info
 
-    if not mine:
-        return fail(f"phase-acceptance: no passing result for {heading}", f"run Phase acceptance for {heading}")
-    chosen = mine[0]
+    if chosen is None:
+        mine = [
+            e for e in phase_results(results, track, phase_token(heading))
+            if e["role"] == "phase-acceptance" and audit_pass(e["payload"])[0]
+        ]
+        if not mine:
+            return fail(f"phase-acceptance: no passing result for {heading}", f"run Phase acceptance for {heading}")
+        chosen = max(mine, key=lambda item: item["mtime"])
     info["file"] = chosen["file"]
     audited = resolve(repo, str(chosen["payload"].get("audited_head_sha") or ""))
     if audited is None or not is_ancestor(repo, audited, head):
@@ -590,9 +611,181 @@ def check_final(repo: Path, args: argparse.Namespace, head: str, plan_text: str,
     return checks or fault("final acceptance has no check: no phase of the card needs one", "record the result of the card in plan.md, or correct the track base")
 
 
+def acceptances(repo: Path, track: str, role: str, token: str | None, results: list[dict]) -> list[dict]:
+    """The results of one acceptance at its nearest audited heads, in name order.
+
+    A head is nearest when no head of another result follows it. File time chooses
+    nothing. A result with no audited head is always among them.
+    """
+    mine = sorted((e for e in phase_results(results, track, token, token is not None) if e["role"] == role), key=lambda e: e["file"])
+    heads = {audited_head(repo, e) for e in mine} - {None}
+    older = {one for one in heads if any(one != other and is_ancestor(repo, one, other) for other in heads)}
+    return [e for e in mine if audited_head(repo, e) not in older]
+
+
+def unread_results(results: list[dict], role: str) -> list[str]:
+    return [e["file"] for e in results if e["role"] == role and e["payload"] is None]
+
+
+def closed_result(repo: Path, track: str, role: str, token: str | None, heading: str, head: str, base: str | None,
+                  results: list[dict]) -> str | None:
+    """The file of a close-on-green result that covers HEAD as a phase acceptance does, or None."""
+    mine = acceptances(repo, track, role, token, results)
+    closed = [e for e in mine if e["payload"].get("closed_on_green")]
+    if not closed or base is None or unread_results(results, role) or not all(audit_pass(e["payload"])[0] for e in mine):
+        return None
+    covered = all(check_acceptance(repo, track, heading, head, base, results, head, e)["ok"] for e in closed)
+    return closed[0]["file"] if covered else None
+
+
+def is_test_file(path: str) -> bool:
+    folders = set(path.split("/")[:-1])
+    return bool(lanes.TEST_RE.search(path) or path.endswith(mic.TEST_SUFFIXES) or mic.is_tests_fixture(path) or folders & TEST_FOLDERS)
+
+
+def gate_run_paths(repo: Path, commands: list[str], paths: list[str]) -> set[str]:
+    """The paths that a gate runs: named by a gate command, a package script, or a shell script that these name.
+
+    A name that only a variable or a glob builds is not seen.
+    """
+    texts = [("", command) for command in commands]
+    for package in git(repo, "ls-files", "-z", "--", "package.json", "*/package.json").stdout.split("\0"):
+        try:
+            scripts = json.loads((repo / package).read_text(encoding="utf-8"))["scripts"] if package else {}
+            texts += [(os.path.dirname(package), str(script)) for script in scripts.values()]
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            continue  # no scripts to follow; a changed package.json is a gate setting by its name
+    wanted, found, read = set(paths), set(), set()
+    while texts:
+        folder, text = texts.pop()
+        text = re.sub(r"\$\{?\w+\}?/", "", text)  # "$ROOT/x.sh" names x.sh
+        words = set(re.findall(r"[\w./-]+", text))
+        words |= {module.replace(".", "/") + ".py" for module in re.findall(r"-m\s+([\w.]+)", text)}
+        for base in {"", folder, *re.findall(r"\bcd\s+([\w./-]+)", text)}:
+            for word in words:
+                path = os.path.normpath(os.path.join(base, word))
+                if path in wanted:
+                    found.add(path)
+                if path.endswith((".sh", ".bash")) and path not in read and not path.startswith(("..", "/")) and (repo / path).is_file():
+                    read.add(path)
+                    texts.append((os.path.dirname(path), (repo / path).read_text(encoding="utf-8", errors="ignore")))
+    return found
+
+
+def left_out(repo: Path, excludes: list[str], commands: dict) -> list[str]:
+    """Each way the script sees that this run leaves a test file out of a gate.
+
+    The committed command of measure/gates.json is the standing gate. A command that only the
+    environment gives has no standing form, so each such option in it counts.
+    """
+    found = [f"--exclude {item}" for item in excludes]
+    committed = mic.load_gates(repo)
+    for key, command in commands.items():
+        standing = committed.get(key, "")
+        kept = set(command.split())
+        for word in standing.split():
+            name = word.strip("\"'")
+            if word not in kept and (name.rstrip("/") in TEST_FOLDERS or is_test_file(name)):
+                found.append(f"{key} leaves out {name}")
+        allowed = LEFT_OUT_RE.findall(standing)
+        found += [f"{key} holds {option}" for option in LEFT_OUT_RE.findall(command) if option not in allowed]
+    return found + [f"{key} holds {option}" for key in RUNNER_OPTION_VARS for option in LEFT_OUT_RE.findall(os.environ.get(key, ""))]
+
+
+def close_refusals(repo: Path, track: str, entry: dict, head: str, base: str | None, commands: list[str]) -> tuple[list[tuple[str, str]], tuple, list[str]]:
+    """Why one failed result cannot close, its gates and named files, and the repaired files."""
+    payload, where = entry["payload"], f"close-on-green: {entry['file']}"
+    again = "repair the finding, then run the acceptance again"
+    field = payload.get("machine_check_only")
+    field = field if isinstance(field, dict) else {}
+    named = [field.get(key) for key in ("checks", "files")]
+    valid = all(isinstance(value, list) and value and all(isinstance(item, str) for item in value) for value in named)
+    checks, files = named if valid and set(named[0]) <= set(GATE_KEYS) else ([], [])
+    data = (tuple(sorted(checks)), tuple(sorted(files)))
+    problems: list[tuple[str, str]] = []
+    if payload.get("status") != "fail":
+        problems.append((f"{where} has status {payload.get('status')!r}, not 'fail'", again))
+    if payload.get("criteria_all_pass") is not True:
+        problems.append((f"{where} does not state criteria_all_pass: true", again))
+    if not checks:
+        problems.append((f"{where} has no machine_check_only with checks ({', '.join(GATE_KEYS)}) and files", again))
+        return problems, data, []
+    findings = payload.get("blocking_findings") or []
+    other = [str(item) for item in findings if not any(re.search(rf"\b{key}\b", str(item)) for key in checks)]
+    other += [f"{key} is not empty" for key in HARD_FIELDS if payload.get(key)]
+    if other or not findings:
+        problems.append((f"{where} holds a failure that is no machine check: {'; '.join(other) or 'no blocking finding names the check'}", again))
+    audited = audited_head(repo, entry)
+    changed = tree_paths(repo, audited, head) if audited and is_ancestor(repo, audited, head) else None
+    if changed is None:
+        problems.append((f"{where}: its audited head is missing or not an ancestor of HEAD {short(head)}", again))
+        return problems, data, []
+    # The card rule: a commit that only another card's tag names counts only on a file that this card read.
+    own, scope = set(changed), mic.track_scope(repo, audited, track)
+    if scope:
+        own, errors = mic.scoped_files(repo, scope, "close-on-green")
+        problems.extend((error, again) for error in errors)
+    read = scope_paths(repo, track, base, audited) if base and is_ancestor(repo, base, audited) else None
+    card = changed if read is None else [path for path in changed if path in own or path in read]
+    spec = f"measure/tracks/{track}/spec.md"  # it holds the criteria that passed
+    outside = [path for path in card if path not in files and not is_measure_record(path)]
+    proof = {path for path in card if not is_measure_record(path) and is_test_file(path)}
+    proof |= {path for path in changed if path == spec or path == "measure/gates.json"
+              or not is_measure_record(path) and (lanes.LINT_RE.search(path) or GATE_SETTING_RE.search(path))}
+    proof |= {path for path in gate_run_paths(repo, commands, changed) if not is_measure_record(path)}
+    repaired = [path for path in changed if path in files and path in own]
+    if proof:
+        problems.append((f"{where}: the repair changes a test or a gate setting, or the spec: {', '.join(sorted(proof)[:8])}", "run the acceptance again"))
+    if outside:
+        problems.append((f"{where} does not name changed files: {', '.join(outside[:8])}", "repair only the named files"))
+    if not repaired:
+        problems.append((f"{where}: no named file changed since {short(audited)}", "commit the repair"))
+    return problems, data, repaired
+
+
+def write_closed(repo: Path, track: str, role: str, head: str, failed: list[dict], repaired: list[str], commands: list[str]) -> tuple[str | None, str]:
+    """Create the passing result of a closed acceptance. It replaces no file and follows no link."""
+    first, audited = failed[0]["payload"], audited_head(repo, failed[0])
+    notes = [item for e in failed for item in e["payload"].get("nonblocking_findings") or [] if isinstance(item, str) and item.strip()]
+    payload = {
+        **{key: first[key] for key in ("phase", "phase_base_sha") if key in first},
+        "schema_version": 1,
+        "role": role,
+        "track": track,
+        "status": "pass",
+        "summary": f"Closed on green at {short(head)}: the repair passes the gates.",
+        "baseline_sha": audited,
+        "audited_head_sha": head,
+        "criteria_all_pass": True,
+        "closed_on_green": ", ".join(e["file"] for e in failed),
+        "blocking_findings": [],
+        "nonblocking_findings": list(dict.fromkeys(notes)),
+        "evidence": [f"criteria passed at {audited}", f"gates green at {head}"],
+        "commands": commands,
+        "changed_files": repaired,
+        **{key: [] for key in HARD_FIELDS},
+        "retry_recommendation": "none",
+        "confidence": "high",
+    }
+    path = repo / "measure" / "runs" / track / f"{role}-close-{head[:8]}.json"
+    name = str(path.relative_to(repo))
+    if path.parent.resolve() != path.parent:
+        return None, f"the folder of {name} is a link"
+    try:
+        handle = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o644)
+    except OSError as exc:
+        return None, f"cannot create {name}: {exc.strerror}"
+    with os.fdopen(handle, "w", encoding="utf-8") as out:
+        out.write(json.dumps(payload, indent=2, sort_keys=True) + "\n")
+    if mic.git_head(repo) != head or not mic.clean_outside_measure(repo):
+        path.unlink()
+        return None, f"the tree changed while {name} was written"
+    return name, ""
+
+
 def machine_checks(repo: Path, args: argparse.Namespace, head: str, machine: dict, problems: list[tuple[str, str]], light: bool = False) -> None:
     """Run the set project gates at the checked-out HEAD, after the record checks pass."""
-    keys = ("PROJECT_LINT", "PROJECT_CHECKS", "PROJECT_TESTS")
+    keys = GATE_KEYS
     commands = {key: mic.gate_value(repo, key) for key in keys}
     if not any(commands.values()):
         machine["notes"].append("machine checks not run: no gates set")
@@ -748,6 +941,8 @@ def run(args: argparse.Namespace) -> tuple[dict, bool]:
     repo = Path(args.repo).resolve()
     if git(repo, "rev-parse", "--git-dir").returncode != 0:
         raise RepoError(f"{repo} is not a git repository")
+    if not TRACK_ID_RE.fullmatch(args.track):
+        raise RepoError(f"--track {args.track!r} is not a track id")
     track_dir = repo / "measure" / "tracks" / args.track
     plan_path = track_dir / "plan.md"
     if not plan_path.exists():
@@ -786,17 +981,56 @@ def run(args: argparse.Namespace) -> tuple[dict, bool]:
     answer = lane_answer(repo, args.track, phase="" if final else args.phase, phase_base=None if final else phase_base,
                          requested=args.lane or None, head=head, results=results, require=args.require, sensitive_fix=args.sensitive_fix)
     lane = answer["lane"]
+    gate = {"phase-acceptance": "phase", "final-acceptance": "final"}.get(args.target)
+    if args.close_on_green and gate is None:
+        raise RepoError("--close-on-green goes with --for phase-acceptance or final-acceptance")
+    scope = None if final else token
+    phases = plan_phases(plan_text)
+    base = resolve(repo, args.track_base or (phases[0][1] if phases else None)) or phase_base or lanes.card_base(repo, args.track)
+    closed = closed_result(repo, args.track, args.target, scope, args.phase, head, base, results) if gate else None
+    failed: list[dict] = []
+    repaired: list[str] = []
+    named_gates: tuple = ()
+    commands = {key: mic.gate_value(repo, key) for key in GATE_KEYS} if args.close_on_green else {}
 
     if not final:
         if token is None:
             raise RepoError("--phase must name a phase, for example 'Phase 6'")
         if phase_base is not None and not is_ancestor(repo, phase_base, head):
             problems.append((f"phase_base_sha {short(phase_base)} is not an ancestor of HEAD {short(head)}", "correct the phase_base_sha on the phase heading"))
-        for role in answer["reviews"] if FOR_ROLES[args.target] else ():
+        for role in answer["reviews"] if FOR_ROLES[args.target] and not args.close_on_green else ():
             checks.append(check_role(repo, args.track, role, token, head, results, args.strict_binding, args.sensitive_fix, phase_base,
                                      lane != "full", len(plan_phases(plan_text)) > 1))
-    else:
+    elif not (args.close_on_green or closed):
         checks.extend(check_final(repo, args, head, plan_text, results, answer))
+
+    if args.close_on_green:
+        mine, unread = acceptances(repo, args.track, args.target, scope, results), unread_results(results, args.target)
+        dropped = left_out(repo, args.exclude, commands)
+        if dropped:
+            problems.append((f"close-on-green: this run leaves a test file out: {'; '.join(dropped[:8])}", "run the gates whole, or run the acceptance again"))
+        if not answer[f"{gate}_acceptance"]:
+            problems.append((f"close-on-green: lane {lane} needs no {gate} acceptance: nothing to close", "run the check without --close-on-green"))
+        elif unread:
+            problems.append((f"close-on-green: cannot read {', '.join(unread)}", "ask the role that wrote it to correct it"))
+        elif not mine:
+            problems.append((f"close-on-green: no {args.target} result to close", "run the acceptance"))
+        else:
+            runner = mic.resolve_runner(args.runner)
+            ran = [command for command in commands.values() if command]
+            if runner and Path(runner).resolve().is_relative_to(repo):
+                ran.append(str(Path(runner).resolve().relative_to(repo)))
+            data = set()
+            for entry in mine:
+                refused, names, files = close_refusals(repo, args.track, entry, head, base, ran)
+                problems.extend(refused)
+                data.add(names)
+                repaired = sorted({*repaired, *files})
+            if len(data) > 1:
+                problems.append((f"close-on-green: the results at the nearest head disagree: {', '.join(e['file'] for e in mine)}", "run the acceptance again"))
+            failed, named_gates = mine, min(data)[0]
+            if any(sensitive_path(path) for path in repaired):
+                checks.append(check_role(repo, args.track, "review-b", scope, head, results, False, True, phase_base))
 
     for check in checks:
         if not check["ok"]:
@@ -805,6 +1039,15 @@ def run(args: argparse.Namespace) -> tuple[dict, bool]:
     if args.target in ("phase-acceptance", "final-acceptance") and not problems:
         light = answer["lane"] == "light" and answer["code"]
         machine_checks(repo, args, head, machine, problems, light)
+    if args.close_on_green and failed and not problems:
+        unproved = [key for key in named_gates if not machine["gates"].get(key, "").startswith("pass")]
+        if unproved:
+            problems.append((f"close-on-green: {', '.join(unproved)} did not run green at HEAD {short(head)}", "set the gate, then rerun prereq"))
+        else:
+            ran = [f"{key}: {command}" for key, command in commands.items() if command]
+            closed, why = write_closed(repo, args.track, args.target, head, failed, repaired, ran)
+            if why:
+                problems.append((f"close-on-green: {why}", "remove what stands there, then rerun prereq"))
     dirty = git(repo, "status", "--porcelain", "--untracked-files=no").stdout.strip()
     report = {
         "schema_version": 1,
@@ -821,6 +1064,7 @@ def run(args: argparse.Namespace) -> tuple[dict, bool]:
         "lane": answer,
         "warnings": warnings,
         "machine_checks": machine,
+        "closed_on_green": closed,
         "problems": [{"item": item, "fix": fix} for item, fix in problems],
         "verdict": "PASS" if not problems else "FAIL",
     }
@@ -843,6 +1087,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--json-out", default="")
     parser.add_argument("--runner", default="", help="heavy-run wrapper path; wins over MEASURE_HEAVY_RUN and PATH")
     parser.add_argument("--exclude", action="append", default=[], help="repo-relative test file to leave out; repeatable")
+    parser.add_argument("--close-on-green", action="store_true", help="close an acceptance that failed only a project gate, after its repair")
     parser.add_argument("--flake-test", default="", help="a failed test that may be a flake, as the failed output prints it")
     parser.add_argument("--flake-command", default="", help="the command that runs that test alone")
     return parser
@@ -867,6 +1112,8 @@ def main() -> int:
         gate = {"phase-acceptance": "phase", "final-acceptance": "final"}.get(args.target)
         if gate and not report["lane"][f"{gate}_acceptance"]:
             line += f" (no {gate} acceptance: lane {report['lane']['lane']})"
+        elif gate and report["closed_on_green"]:
+            line += f" (no {gate} acceptance: closed on green, {report['closed_on_green']})"
         print(line)
         return 0
     detail = " | ".join(f"{p['item']}. Fix: {p['fix']}" for p in report["problems"])
