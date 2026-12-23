@@ -20,10 +20,6 @@ This file tracks all major tracks for the Measure project.
   *Link: [./tracks/measure_machine_checks_followups_20261223/](./tracks/measure_machine_checks_followups_20261223/)*
   *Follow-up findings of the machine-check work: the grouped review findings of the held branch plus F8, F10, and F11 of the core reviews (PM item, 2026-12-23).*
 
-- [ ] **Track: The prerequisite files list leaves out product files of a card, so a lane can read too low** — *created 2026-12-23*
-  *Link: [./tracks/measure_card_files_list_20261223/](./tracks/measure_card_files_list_20261223/)*
-  *The prerequisite check can leave product files of a card out of its files list, so the lane command can give the card a lower lane than its change needs (PM fault report, 2026-12-23).*
-
 - [~] **Track: Follow-ups of the lanes** — *created 2026-12-23*
   *Link: [./tracks/measure_lanes_followups_20261223/](./tracks/measure_lanes_followups_20261223/)*
   *Open weak points of the lane rules and the lane gates after the lanes merge: narrow missed matches, one wrong Full, and two gate gaps (PM item, 2026-12-23).*
@@ -53,6 +49,10 @@ Cancelled on 2026-10-05. Each `metadata.json` has the reason in `cancel_reason`.
 ---
 
 ## Archived Tracks
+
+- [x] **Track: The prerequisite files list leaves out product files of a card, so a lane can read too low** — completed 2026-12-24
+  *Link: [./archive/measure_card_files_list_20261223/](./archive/measure_card_files_list_20261223/)*
+  *The prerequisite check can leave product files of a card out of its files list, so the lane command can give the card a lower lane than its change needs (PM fault report, 2026-12-23).*
 
 - [x] **Track: Machine checks core for the prerequisite check** — completed 2026-12-23
   *Link: [./archive/measure_machine_checks_core_20261223/](./archive/measure_machine_checks_core_20261223/)*

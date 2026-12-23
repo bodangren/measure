@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "role": "closeout",
+  "status": "pass",
+  "track_id": "measure_card_files_list_20261223",
+  "track_title": "The prerequisite files list leaves out product files of a card, so a lane can read too low",
+  "lane": "standard",
+  "run_id": 16277,
+  "role_base_sha": "2140271e9fd51c2121be44f0c0dc0f968a399a3c",
+  "audited_head_sha": "2140271e9fd51c2121be44f0c0dc0f968a399a3c",
+  "commits": [
+    "07e831d",
+    "e76dac5",
+    "2140271"
+  ],
+  "audits": [
+    {
+      "role": "review-a",
+      "head": "8035cdf",
+      "status": "fail",
+      "run_id": 15623
+    },
+    {
+      "role": "review-a",
+      "head": "1f42240",
+      "status": "pass",
+      "run_id": 15639
+    },
+    {
+      "role": "review-a",
+      "head": "e30309d",
+      "status": "fail",
+      "run_id": 15703
+    },
+    {
+      "role": "review-a",
+      "head": "47abbef",
+      "status": "pass",
+      "run_id": 15731
+    },
+    {
+      "role": "final-acceptance",
+      "head": "2140271",
+      "status": "pass",
+      "run_id": 16274
+    }
+  ],
+  "commands": [
+    "gh run view 51448758377: success on 2140271e9fd51c2121be44f0c0dc0f968a399a3c (owner order of 2026-12-24: CI counts for the full suites; no local full suite ran)",
+    "bash tests/dsh/test-registry.sh",
+    "measure_interphase_checks.py closeout --track measure_card_files_list_20261223"
+  ],
+  "fixed_path_references": [
+    "measure/tracks.md: the active registry link, moved to the archived section. No test or script names the track path (A9 does not apply)."
+  ],
+  "retained_evidence": "measure/runs/measure_card_files_list_20261223/ stays on the local computer. measure/runs/ is ignored by git, so no result file and no probe script is added to the repository.",
+  "artifact_cleanup": "No run artifact deleted. No worktree removed, as ordered.",
+  "closeout_note": "Open limits stay on the follow-ups cards. No new lesson and no new tech-debt row."
+}
