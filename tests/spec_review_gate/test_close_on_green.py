@@ -11,6 +11,7 @@ import os
 import subprocess
 import sys
 import unittest
+from pathlib import Path
 
 import test_prereq as base  # a module import, so its cases do not run again here
 
@@ -73,6 +74,8 @@ class CloseOnGreenTest(unittest.TestCase):
         payload = json.loads((self.tmp / report["closed_on_green"]).read_text(encoding="utf-8"))
         self.assertEqual((payload["role"], payload["status"], payload["audited_head_sha"]), ("phase-acceptance", "pass", head))
         self.assertEqual(payload["baseline_sha"], self.head1)
+        self.assertEqual(payload["changed_files"], ["src/app.py"])
+        self.assertEqual(payload["commands"], ["PROJECT_LINT: true", "PROJECT_CHECKS: true", "PROJECT_TESTS: true"])
         self.commit("records")
         for target in ("phase-acceptance", "final-acceptance"):
             code, line, _ = self.run_prereq(target=target, env=self.passing_gates(),
@@ -161,12 +164,6 @@ class CloseOnGreenTest(unittest.TestCase):
                 self.failed(self.head1, **changes)
                 self.assert_refused(expected)
 
-    def test_the_latest_acceptance_decides(self) -> None:
-        self.failed(self.head1)
-        self.result("phase-acceptance", self.head1, status="inconclusive", name="phase-acceptance-late")
-        self.repair()
-        self.assert_refused("phase-acceptance-late")
-
     def test_no_repair_refuses(self) -> None:
         self.failed(self.head1)
         self.commit("records only")
@@ -196,6 +193,160 @@ class CloseOnGreenTest(unittest.TestCase):
         self.failed(head)
         self.repair()
         self.assert_refused("nothing to close")
+
+    def same_time(self, *names: str) -> None:
+        for name in names:
+            os.utime(self.tmp / "measure" / "runs" / TRACK / f"{name}-{self.head1[:8]}.json", (1_700_000_000, 1_700_000_000))
+
+    def test_results_that_disagree_at_the_nearest_head_refuse_in_each_time_order(self) -> None:
+        other = {"checks": ["PROJECT_TESTS"], "files": ["src/app.py", "src/other.py"]}
+        for label, changes, expected in (
+            ("a criterion failed", {"criteria_all_pass": False}, "criteria_all_pass"),
+            ("not a fail", {"status": "inconclusive"}, "inconclusive"),
+            ("other data", {"machine_check_only": other}, "disagree"),
+        ):
+            for late in ("phase-acceptance", "phase-acceptance-b"):
+                with self.subTest(label=label, late=late):
+                    self.git("reset", "-q", "--hard", self.head1)
+                    self.git("clean", "-qfd")
+                    self.reviews(self.head1)
+                    self.failed(self.head1)
+                    values = {**FAILED, "status": "fail", **changes}
+                    self.result("phase-acceptance", self.head1, name="phase-acceptance-b", **values)
+                    self.same_time("phase-acceptance", "phase-acceptance-b")
+                    os.utime(self.tmp / "measure" / "runs" / TRACK / f"{late}-{self.head1[:8]}.json", (1_800_000_000, 1_800_000_000))
+                    self.repair()
+                    self.assert_refused(expected)
+
+    def test_results_that_agree_close_and_an_older_head_does_not_count(self) -> None:
+        self.failed(self.head1, criteria_all_pass=False)
+        self.write("src/app.py", "print(1.5)\n")
+        head = self.commit("second attempt")
+        self.failed(head)
+        self.result("phase-acceptance", head, name="phase-acceptance-b", status="fail", **FAILED)
+        self.reviews(head)
+        self.repair()
+        code, line, _ = self.close()
+        self.assertEqual(code, 0, line)
+
+    def test_an_unreadable_acceptance_result_refuses(self) -> None:
+        self.failed(self.head1)
+        self.write(f"measure/runs/{TRACK}/phase-acceptance-cut.json", "{")
+        self.repair()
+        self.assert_refused("phase-acceptance-cut")
+
+    def test_a_repair_of_a_test_or_a_gate_setting_refuses(self) -> None:
+        self.write("ci/run.sh", "bash ci/inner.sh\n")
+        self.write("ci/inner.sh", "exit 1\n")
+        self.write("package.json", '{"scripts": {"lint": "node tools/lint.mjs"}}')
+        self.head1 = self.commit("gate scripts")
+        gates = {**self.passing_gates(), "PROJECT_CHECKS": "true ci/run.sh && true -m tools.gate"}
+        for path in ("tests/test_gate.py", "app/tests/helper.js", "src/words.test.ts", "src/__snapshots__/words.snap",
+                     "measure/gates.json", "package.json", "ci/run.sh", "ci/inner.sh", "tools/lint.mjs", "tools/gate.py",
+                     "eslint.config.js", "tsconfig.json", "pytest.ini", "conftest.py", "Makefile", ".prettierrc"):
+            with self.subTest(path=path):
+                self.git("reset", "-q", "--hard", self.head1)
+                self.git("clean", "-qfd")
+                self.reviews(self.head1)
+                self.failed(self.head1, machine_check_only={"checks": ["PROJECT_TESTS"], "files": ["src/app.py", path]})
+                self.write(path, "{}\n")
+                self.repair()
+                self.assert_refused("a test or a gate setting", env=gates)
+
+    def other_card(self, *paths: str, tag: str = " (other) (track_id: other_20261220)") -> None:
+        for path in paths:
+            self.write(path, "print(9)\n")
+        self.commit("other work" + tag)
+
+    def two_cards(self) -> None:
+        self.write("measure/tracks/other_20261220/plan.md", "# plan\n")
+        self.write("src/lib.py", "x = 1\n")
+        self.head1 = self.commit("this card adds lib")
+        self.reviews(self.head1)
+
+    def test_another_cards_commit_does_not_refuse(self) -> None:
+        self.two_cards()
+        self.failed(self.head1)
+        self.other_card("src/theirs.py", "tests/test_theirs.py")
+        self.repair()
+        code, line, _ = self.close()
+        self.assertEqual(code, 0, line)
+
+    def test_another_cards_commit_on_a_file_of_this_card_refuses(self) -> None:
+        self.two_cards()
+        self.failed(self.head1)
+        self.other_card("src/lib.py")
+        self.repair()
+        self.assert_refused("src/lib.py")
+
+    def test_another_cards_commit_is_no_repair(self) -> None:
+        self.two_cards()
+        self.failed(self.head1)
+        self.other_card("src/app.py")
+        self.assert_refused("no named file changed")
+
+    def test_a_later_spec_change_asks_again(self) -> None:
+        self.failed(self.head1, role="final-acceptance")
+        self.repair()
+        self.assertEqual(self.close(target="final-acceptance")[0], 0)
+        self.write(f"measure/tracks/{TRACK}/spec.md", "new criterion\n")
+        self.commit("new criterion")
+        code, line, report = self.run_prereq(target="final-acceptance", phase="", env=self.passing_gates())
+        self.assertEqual(code, 1, line)
+        self.assertNotIn("closed on green", line)
+        self.assertIsNone(report["closed_on_green"])
+
+    def close_path(self, head: str) -> Path:
+        return self.tmp / "measure" / "runs" / TRACK / f"phase-acceptance-close-{head[:8]}.json"
+
+    def test_the_close_never_replaces_a_file_or_follows_a_link(self) -> None:
+        other = '{"role": "review-c", "status": "pass"}'
+        for kind in ("file", "link", "dangling link", "linked folder"):
+            with self.subTest(kind=kind):
+                self.git("reset", "-q", "--hard", self.head1)
+                self.git("clean", "-qfdx")
+                self.reviews(self.head1)
+                self.failed(self.head1)
+                head = self.repair()
+                target = self.tools / f"{kind}.json"
+                target.write_text(other, encoding="utf-8")
+                if kind == "file":
+                    self.close_path(head).write_text(other, encoding="utf-8")
+                    kept = self.close_path(head)
+                elif kind == "linked folder":
+                    folder = self.close_path(head).parent
+                    moved = self.tools / "run_folder"
+                    folder.rename(moved)
+                    folder.symlink_to(moved, target_is_directory=True)
+                    kept = target
+                else:
+                    if kind == "dangling link":
+                        target.unlink()
+                    self.close_path(head).symlink_to(target)
+                    kept = target
+                code, line, _ = self.close()
+                self.assertEqual(code, 1, line)
+                if kind == "dangling link":
+                    self.assertFalse(target.exists())
+                else:
+                    self.assertEqual(kept.read_text(encoding="utf-8"), other)
+                if kind == "linked folder":
+                    self.assertEqual(list(moved.glob("*-close-*.json")), [])
+                    folder.unlink()
+
+    def test_a_track_that_is_no_plain_id_refuses(self) -> None:
+        for track in ("../../../escape", "a/b", "..", "/tmp/x"):
+            with self.subTest(track=track):
+                code, line, _ = self.run_prereq("--track", track, "--close-on-green")
+                self.assertEqual(code, 2, line)
+                self.assertIn("not a track id", line)
+
+    def test_the_gate_export_and_closeout_routing_lines_stand(self) -> None:
+        for name, line in (
+            ("measure-orchestrator.md", "Export `PROJECT_LINT`, `PROJECT_CHECKS`, and `PROJECT_TESTS` in the same shell call.\n"),
+            ("measure-final-acceptance.md", "The orchestrator will route to `measure-closeout` for\nthe archive move."),
+        ):
+            self.assertIn(line, (base.ROOT / "agents" / name).read_text(encoding="utf-8"), name)
 
     def test_acceptor_text_names_the_fields(self) -> None:
         for name in ("measure-phase-acceptance.md", "measure-final-acceptance.md"):
