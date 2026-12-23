@@ -1,0 +1,3 @@
+Flake rule: F4 - a data fault in unmerged code deletes an open tech-debt registry row when a row has escaped pipes or the word unresolved (review-a-fe0ceb0).
+
+Merge of branch measure/flake_rule_20261223: new skills/measure-orchestrator/scripts/measure_flake.py and tests/spec_review_gate/test_flake_rule.py (10 tests); Review A passed at 2066774; merged in d850718; installed live 2026-12-23 09:27:57 +07 and bin/install-measure-skill --check prints 'No differences'; 38 test files that read a changed file pass; the merge trimmed three words of the new skill line to keep the word limit.
