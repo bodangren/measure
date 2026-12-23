@@ -10,7 +10,8 @@ another card, plus the uncommitted files that the `- Paths:` line of the plan
 names. A commit that the plan records also counts, and so does a commit on the
 line from the code of the card to a later commit of the card or of its record:
 a plan cannot name each file before the work. So does each commit on the side
-line of the branch of the card, after a merge. `track-scope` has none of these
+line of the branch of the card, after a merge. The last two rules skip a commit
+that another card records as its own. `track-scope` has none of these
 rules, and reads no `{a,b}` list, lead-in words, or pattern on a `- Paths:`
 line. A side line never lowers a lane. A person can only raise the lane. When
 the script does not know, the lane is standard; in doubt between two lanes it
@@ -418,11 +419,32 @@ def subject_names_card(subject: str, track: str) -> bool:
     return bool(tag and tag.group(1) == prefix) or any(item.strip() in (track, prefix) for item in ID_TAG_RE.findall(subject))
 
 
+def older_name_window(repo: Path, track: str, head: str, added: str) -> set[str]:
+    """The commits before the folder of the card at which an older card of the same short name existed.
+
+    A tag without the date on one of them names that card. `added` holds the commits
+    that add to the folder of this card, the newest first.
+    """
+    prefix = DATE_SUFFIX_RE.sub("", track)
+    shared = {entry.name for folder in ("tracks", "archive") for entry in (Path(repo) / "measure" / folder).glob(f"{prefix}*")
+              if entry.is_dir() and entry.name != track and DATE_SUFFIX_RE.sub("", entry.name) == prefix}
+    mine = added.strip().splitlines()
+    found: set[str] = set()
+    for name in shared if mine else ():
+        theirs = (git(repo, "log", "--no-show-signature", "--format=%H %P", "--diff-filter=A", "--no-renames", head,
+                      "--", f"measure/tracks/{name}/") or "").strip().splitlines()
+        before = mine[-1].split()[1:]
+        if before and theirs:
+            found.update((git(repo, "rev-list", *before, "--not", *theirs[-1].split()[1:], "--") or "").split())
+    return found
+
+
 def history_base(repo: Path, track: str, head: str = "HEAD") -> tuple[bool, str | None, bool]:
     """(exact, base, holds) of a card from its history: the one rule of `card_base` and of the track base.
 
     `exact`: a commit tags the card, or a phase acceptance names a baseline. A tag is one of the subject
-    forms, or a body line whose whole text is `track_id: <id>`. With `exact`, the base is the oldest of
+    forms, or a body line whose whole text is `track_id: <id>`. A form without the date does not tag
+    the card on a commit of `older_name_window`. With `exact`, the base is the oldest of
     the baselines, the parents of each commit that tags the card, holds its id, or adds to its folder,
     and the phase_base_sha values of the plan. Without it, the base reads folder adds, `track_id: <id>`
     text, and the plan, as before: a mention moves an exact base back and never makes one.
@@ -440,10 +462,11 @@ def history_base(repo: Path, track: str, head: str = "HEAD") -> tuple[bool, str 
         return False, None, False
     fields = log.split("\0")
     tagged, mentions, written = [], [], []
+    older = older_name_window(repo, track, head, added)
     for index in range(0, len(fields) - 3, 4):
         sha, parents, subject, message = fields[index].strip(), fields[index + 1].split(), fields[index + 2], fields[index + 3]
         entry = (sha, parents)
-        if subject_names_card(subject, track) or track in mic.commit_track_ids(message):
+        if track in mic.commit_track_ids(message) or (subject_names_card(subject, track) and (track in message or sha not in older)):
             tagged.append(entry)
         if track in message:
             mentions.append(entry)
@@ -559,6 +582,8 @@ def scope_paths(repo: Path, track: str, base: str, head: str, own_only: bool = F
     held = {sha for sha, own, _ in kept if own and sha not in theirs}  # a side line that holds one belongs to the card
     subjects = {sha: subject for sha, subject, _ in commits}
     aside = side_lines(repo, dict(parents), subjects, held, cardmerges, tagged) if entries and sides else set()
+    swept = [sha for sha, own, _ in kept if not own and sha not in theirs and (sha in spanned or sha in aside)]
+    theirs |= recorded_by_another(repo, track, tracks, swept, plan)
     for sha, own, elsewhere in kept:
         touches = any(path.startswith(folders) or any(names_path(e, path) for e in entries) for path in changed[sha])
         # With no Paths line, an untagged commit cannot be told from the work of the track.
@@ -604,6 +629,28 @@ def side_lines(repo: Path, parents: dict[str, list[str]], subjects: dict[str, st
                 side.add(sha)
                 waiting.extend(lines.get(sha, []))
     return side
+
+
+def recorded_by_another(repo: Path, track: str, cards: set[str], shas: list[str], plan: str) -> set[str]:
+    """The commits of `shas` that another card records as its own, in its plan at HEAD.
+
+    That card existed before the commit, and `plan`, the plan of this card, does not
+    mention the commit: a follow-up card that names a commit of this card takes nothing.
+    """
+    shas = [sha for sha in shas if sha[:7] not in plan.lower()]
+    if not shas:
+        return set()
+    folders = ("tracks", "archive")
+    plans = blobs(repo, [f"HEAD:measure/{folder}/{card}/plan.md" for card in cards - {track} for folder in folders])
+    claims: dict[str, set[str]] = {}
+    for name, text in plans.items():
+        for prefix in recorded_shas(text):
+            claims.setdefault(prefix, set()).add(name.split("/")[2])
+    lengths = {len(prefix) for prefix in claims}
+    asked = {sha: [f"{sha}^:measure/{folder}/{card}/plan.md"
+                   for length in lengths for card in claims.get(sha[:length], ()) for folder in folders] for sha in shas}
+    existed = blobs(repo, [name for names in asked.values() for name in names])
+    return {sha for sha, names in asked.items() if any(name in existed for name in names)}
 
 
 def of_another_card(path: str, track: str) -> bool:
