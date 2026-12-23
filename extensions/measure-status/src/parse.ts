@@ -54,12 +54,15 @@ export const taskLabel = (text: string): string => {
 
 /**
  * A Google Task id on a task line: the text `Task` plus whitespace plus an
- * id of 10 or more letters, digits, `_`, or `-`. A plan number such as
- * `Task 1.5:` or `Task 12` never counts: digits-and-dots-only strings fail
- * the length rule or the letter rule. The scan covers the task line and its
- * indented continuation lines, the same lines `ownerOf` reads.
+ * id of letters, digits, `_`, or `-` in one of two forms. Form 1 has 10 or
+ * more characters with a digit and a non-digit. Form 2 has 20 or more
+ * characters with a small letter and a capital letter, because Google also
+ * makes ids with no digit. A plan number such as `Task 1.5:` or `Task 12`,
+ * a normal word, and a long lowercase name with no digit never count. The
+ * scan covers all the text it gets. The board gives it `task.text`, the first
+ * task line only.
  */
-const TASK_ID = /Task\s+(?=[A-Za-z0-9_-]*[A-Za-z_-])(?=[0-9A-Za-z_-]*\d)[A-Za-z0-9_-]{10,}(?![A-Za-z0-9_-])/m
+const TASK_ID = /Task\s+(?:(?=[A-Za-z0-9_-]*[A-Za-z_-])(?=[0-9A-Za-z_-]*\d)[A-Za-z0-9_-]{10,}|(?=[A-Za-z0-9_-]*[a-z])(?=[A-Za-z0-9_-]*[A-Z])[A-Za-z0-9_-]{20,})(?![A-Za-z0-9_-])/m
 
 /** True when the task text names a Google Task id on its first or continuation lines. */
 export const hasTaskId = (text: string): boolean => TASK_ID.test(text)
