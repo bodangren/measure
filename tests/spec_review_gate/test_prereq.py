@@ -333,6 +333,48 @@ class PrereqTest(unittest.TestCase):
         self.carry(self.failed_rounds(1, self.TOOL_DOC))
         self.assertEqual(self.run_prereq()[:2], (0, f"PREREQ PASS carried: review-a to {self.CARD}"))
 
+    def test_an_uncommitted_change_of_a_special_file_under_measure_is_a_dirty_tree(self) -> None:
+        link = "measure/tools/current.md"
+
+        def relink() -> None:
+            (self.tmp / link).unlink()
+            (self.tmp / link).symlink_to("other.md")
+
+        def hidden() -> None:
+            self.git("update-index", "--skip-worktree", self.TOOL_DOC)
+            self.write(self.TOOL_DOC, "#!/bin/sh\nexit 1\n")
+
+        changes = {
+            "edited executable": lambda: self.write(self.TOOL_DOC, "#!/bin/sh\nexit 1\n"),
+            "staged executable": lambda: (self.write(self.TOOL_DOC, "#!/bin/sh\nexit 1\n"), self.git("add", self.TOOL_DOC)),
+            "removed executable bit": lambda: (self.tmp / self.TOOL_DOC).chmod(0o644),
+            "deleted executable": lambda: (self.tmp / self.TOOL_DOC).unlink(),
+            "changed link": relink,
+            "hidden executable": hidden,
+        }
+        for name, change in changes.items():
+            with self.subTest(name):
+                self.setUp()
+                self.executable_doc()
+                (self.tmp / link).symlink_to("verify.md")
+                self.all_reviews(self.commit("tool"))
+                runner, log = self.gate_runner()
+                change()
+                code, line, _ = self.run_prereq(env=self.passing_gates(), runner=runner)
+                self.assertEqual(code, 1, line)
+                self.assertIn("dirty", line)
+                self.assertFalse(log.exists())
+
+    def test_an_uncommitted_record_change_is_no_dirty_tree(self) -> None:
+        self.executable_doc()
+        self.write("measure/workflow.md", "# one\n")
+        self.all_reviews(self.commit("tool"))
+        self.write("measure/workflow.md", "# two\n")
+        self.write(f"measure/runs/{TRACK}/note.log", "x\n")
+        runner, _log = self.gate_runner()
+        code, line, _ = self.run_prereq(env=self.passing_gates(), runner=runner)
+        self.assertEqual((code, line), (0, "PREREQ PASS"))
+
     def test_final_acceptance_sees_a_new_executable_document(self) -> None:
         self.result("phase-acceptance", self.head1)
         self.commit("records")
