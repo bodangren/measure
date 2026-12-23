@@ -20,7 +20,7 @@ This file tracks all major tracks for the Measure project.
   *Link: [./tracks/measure_machine_checks_followups_20261223/](./tracks/measure_machine_checks_followups_20261223/)*
   *Follow-up findings of the machine-check work: the grouped review findings of the held branch plus F8, F10, and F11 of the core reviews (PM item, 2026-12-23).*
 
-- [~] **Track: The prerequisite files list leaves out product files of a card, so a lane can read too low** — *created 2026-12-23*
+- [ ] **Track: The prerequisite files list leaves out product files of a card, so a lane can read too low** — *created 2026-12-23*
   *Link: [./tracks/measure_card_files_list_20261223/](./tracks/measure_card_files_list_20261223/)*
   *The prerequisite check can leave product files of a card out of its files list, so the lane command can give the card a lower lane than its change needs (PM fault report, 2026-12-23).*
 
