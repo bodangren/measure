@@ -242,6 +242,19 @@ class CloseOnGreenTest(unittest.TestCase):
         self.repair()
         self.assert_refused("phase-acceptance-cut")
 
+    def test_an_unreadable_gate_script_refuses(self) -> None:
+        self.write("ci/run.sh", "bash ci/inner.sh\n")
+        self.write("ci/inner.sh", "exit 0\n")
+        self.head1 = self.commit("gate scripts")
+        self.reviews(self.head1)
+        self.failed(self.head1)
+        self.repair()
+        (self.tmp / "ci" / "inner.sh").chmod(0o000)
+        code, line, _ = self.close(env={**self.passing_gates(), "PROJECT_CHECKS": "true ci/run.sh"})
+        self.assertEqual(code, 1, line)
+        self.assertIn("cannot read the gate script", line)
+        self.assertEqual(self.written(), [])
+
     def test_a_repair_of_a_test_or_a_gate_setting_refuses(self) -> None:
         self.write("ci/run.sh", "bash ci/inner.sh\n")
         self.write("ci/inner.sh", "exit 1\n")
@@ -291,6 +304,17 @@ class CloseOnGreenTest(unittest.TestCase):
         self.failed(self.head1)
         self.other_card("src/app.py")
         self.assert_refused("no named file changed")
+
+    def test_a_second_close_run_at_one_head_passes(self) -> None:
+        self.failed(self.head1)
+        self.repair()
+        code, line, _ = self.close()
+        self.assertEqual(code, 0, line)
+        self.commit("records")
+        code, line, report = self.close()
+        self.assertEqual(code, 0, line)
+        self.assertIn("closed on green", line)
+        self.assertEqual(len(self.written()), 1)
 
     def test_a_later_spec_change_asks_again(self) -> None:
         self.failed(self.head1, role="final-acceptance")

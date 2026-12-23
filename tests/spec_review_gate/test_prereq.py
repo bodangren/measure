@@ -710,6 +710,14 @@ class PrereqTest(unittest.TestCase):
         self.assertEqual(code, 2, line)
         self.assertTrue(line.startswith("PREREQ FAIL: ") and "not UTF-8" in line and "src/bad" in line, line)
 
+    def test_a_dangling_result_link_gives_a_verdict_line(self) -> None:
+        self.all_reviews(self.head1)
+        os.symlink("/nonexistent/x.json", self.tmp / "measure" / "runs" / TRACK / "review-a-dangle.json")
+        code, line, _report = self.run_prereq(env=self.passing_gates())
+        self.assertEqual(code, 1, line)
+        self.assertTrue(line.startswith("PREREQ FAIL: "), line)
+        self.assertIn("review-a-dangle", line)
+
     def test_machine_check_red_gate_fails_prereq(self) -> None:
         self.all_reviews(self.head1)
         runner, log = self.gate_runner()
@@ -821,6 +829,17 @@ class PrereqTest(unittest.TestCase):
         self.assertEqual(report["machine_checks"]["status"], "not run")
         self.assertFalse(log.exists())
 
+    def test_a_gate_that_changes_the_tree_is_no_pass(self) -> None:
+        self.all_reviews(self.head1)
+        runner, _log = self.gate_runner()
+        env = {**self.passing_gates(), "PROJECT_LINT": "echo '# dirty' >> src/app.py"}
+        code, line, report = self.run_prereq(env=env, runner=runner)
+        self.assertEqual(code, 1)
+        self.assertIn("dirty", line)
+        self.assertEqual(report["machine_checks"]["gates"]["PROJECT_LINT"], "invalid")
+        self.assertNotIn("PROJECT_LINT: pass", self.last_stdout)
+        self.git("checkout", "--", "src/app.py")
+
     def test_machine_check_gate_that_changes_tree_or_head_fails(self) -> None:
         self.all_reviews(self.head1)
         runner, _log = self.gate_runner()
@@ -858,7 +877,7 @@ class PrereqTest(unittest.TestCase):
     def test_phase_acceptance_doc_waives_only_a_gate_marked_passed(self) -> None:
         doc = (ROOT / "agents" / "measure-phase-acceptance.md").read_text(encoding="utf-8")
         self.assertIn("Do not rerun a gate that the output marks as passed at this HEAD or passed by reuse", doc)
-        self.assertIn("passed by reuse from an earlier commit", doc)
+        self.assertIn("passed by reuse from the commit where the gate ran", doc)
         self.assertIn("A gate marked not run is still your job.", doc)
 
     def test_project_tests_reuse_names_the_older_commit(self) -> None:

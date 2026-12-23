@@ -225,7 +225,11 @@ def load_results(repo: Path, track: str) -> list[dict]:
     for path in sorted(folder.glob("*.json")):
         if fnmatch.fnmatchcase(path.name, DUEL_SIDE_B_GLOB):
             continue  # a duel side b result ranks a route and never decides (ROLE-duel-SHORTHEAD.json)
-        entry: dict = {"file": str(path.relative_to(repo)), "mtime": path.stat().st_mtime, "payload": None, "error": None}
+        try:
+            mtime = path.stat().st_mtime
+        except OSError:
+            mtime = 0.0  # a dangling link is read as an unreadable result below
+        entry: dict = {"file": str(path.relative_to(repo)), "mtime": mtime, "payload": None, "error": None}
         try:
             payload = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError) as exc:
@@ -458,6 +462,11 @@ def check_role(repo: Path, track: str, role: str, token: str | None, head: str, 
     mine.sort(key=lambda item: item["mtime"], reverse=True)
     info: dict = {"role": role, "ok": False, "file": None, "bound": None, "problem": None, "fix": None}
     label = ROLE_LABEL[role]
+    unread = unread_results(results, role)
+    if unread:
+        info["problem"] = f"{role}: cannot read {', '.join(unread)}"
+        info["fix"] = f"correct or remove the unreadable result, then run {label} on HEAD {short(head)}"
+        return info
     if not mine:
         info["problem"] = f"{role}: no result file in measure/runs/{track}/ for {'phase ' + token if token else 'this card'}"
         info["fix"] = f"run {label} on HEAD {short(head)}"
@@ -671,7 +680,9 @@ def acceptances(repo: Path, track: str, role: str, token: str | None, results: l
 
 
 def unread_results(results: list[dict], role: str) -> list[str]:
-    return [e["file"] for e in results if e["role"] == role and e["payload"] is None]
+    """The result files of one role that no JSON object could be read from, in name order."""
+    return sorted({e["file"] for e in results if canon_role(e["file"], "") == role and e["payload"] is None}
+                  | {e["file"] for e in results if e["role"] == role and e["payload"] is None})
 
 
 def closed_result(repo: Path, track: str, role: str, token: str | None, heading: str, head: str, base: str | None,
@@ -690,10 +701,11 @@ def is_test_file(path: str) -> bool:
     return bool(lanes.TEST_RE.search(path) or path.endswith(mic.TEST_SUFFIXES) or mic.is_tests_fixture(path) or folders & TEST_FOLDERS)
 
 
-def gate_run_paths(repo: Path, commands: list[str], paths: list[str]) -> set[str]:
+def gate_run_paths(repo: Path, commands: list[str], paths: list[str], errors: list[str] | None = None) -> set[str]:
     """The paths that a gate runs: named by a gate command, a package script, or a shell script that these name.
 
-    A name that only a variable or a glob builds is not seen.
+    A name that only a variable or a glob builds is not seen. An unreadable script
+    names nothing, so it adds its path to `errors` when that list is given.
     """
     texts = [("", command) for command in commands]
     for package in git(repo, "ls-files", "-z", "--", "package.json", "*/package.json").stdout.split("\0"):
@@ -715,7 +727,13 @@ def gate_run_paths(repo: Path, commands: list[str], paths: list[str]) -> set[str
                     found.add(path)
                 if path.endswith((".sh", ".bash")) and path not in read and not path.startswith(("..", "/")) and (repo / path).is_file():
                     read.add(path)
-                    texts.append((os.path.dirname(path), (repo / path).read_text(encoding="utf-8", errors="ignore")))
+                    try:
+                        texts.append((os.path.dirname(path), (repo / path).read_text(encoding="utf-8", errors="ignore")))
+                    except OSError:
+                        # It cannot be read, so the run cannot tell what it reaches. This fails closed.
+                        if errors is not None:
+                            errors.append(f"close-on-green: cannot read the gate script {path}")
+                        continue
     return found
 
 
@@ -780,7 +798,9 @@ def close_refusals(repo: Path, track: str, entry: dict, head: str, base: str | N
     proof = {path for path in card if not is_measure_record(path) and is_test_file(path)}
     proof |= {path for path in changed if path == spec or path == "measure/gates.json"
               or not is_measure_record(path) and (lanes.LINT_RE.search(path) or GATE_SETTING_RE.search(path))}
-    proof |= {path for path in gate_run_paths(repo, commands, changed) if not is_measure_record(path)}
+    named_paths: list[str] = []
+    proof |= {path for path in gate_run_paths(repo, commands, changed, named_paths) if not is_measure_record(path)}
+    problems.extend((item, again) for item in named_paths)
     repaired = [path for path in changed if path in files and path in own]
     if proof:
         problems.append((f"{where}: the repair changes a test or a gate setting, or the spec: {', '.join(sorted(proof)[:8])}", "run the acceptance again"))
@@ -958,6 +978,10 @@ def machine_checks(repo: Path, args: argparse.Namespace, head: str, machine: dic
             machine["notes"].append(f"{key}: {args.flake_test} counted as a flake: it was named in the failed run, its command exited 0 two times, and the second full run exited 0")
             machine["notes"].extend(flake.record_flake(repo, key, args.flake_test, row))
         if problem:
+            # The state check failed, so the gate has no verdict at all: it must not read as a pass.
+            machine["gates"][key] = "invalid"
+            machine["notes"][:] = [note for note in machine["notes"] if not note.startswith(f"{key}: pass")]
+            machine["notes"].append(f"{key}: invalid, because the repository state changed during its run")
             stop_changed(key, problem)
             return
     problem = state_change("before the pass")
@@ -1053,6 +1077,8 @@ def run(args: argparse.Namespace) -> tuple[dict, bool]:
 
     if args.close_on_green:
         mine, unread = acceptances(repo, args.track, args.target, scope, results), unread_results(results, args.target)
+        # A close record is a passing acceptance, so it is no failed run to close. When it covers HEAD, the run passes.
+        mine = [entry for entry in mine if not entry["payload"].get("closed_on_green")]
         dropped = left_out(repo, args.exclude, commands)
         if base is None:
             problems.append(("close-on-green: no track base", "put [phase_base_sha: <sha>] on the first phase heading, or pass --track-base"))
@@ -1062,9 +1088,9 @@ def run(args: argparse.Namespace) -> tuple[dict, bool]:
             problems.append((f"close-on-green: lane {lane} needs no {gate} acceptance: nothing to close", "run the check without --close-on-green"))
         elif unread:
             problems.append((f"close-on-green: cannot read {', '.join(unread)}", "ask the role that wrote it to correct it"))
-        elif not mine:
+        elif not mine and closed is None:
             problems.append((f"close-on-green: no {args.target} result to close", "run the acceptance"))
-        else:
+        elif mine:
             runner = mic.resolve_runner(args.runner)
             ran = [command for command in commands.values() if command]
             if runner and Path(runner).resolve().is_relative_to(repo):
