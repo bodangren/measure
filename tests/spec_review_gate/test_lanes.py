@@ -976,6 +976,105 @@ class BuiltInScopeTest(LaneCommandTest):
         self.assertEqual(got["lane"], "full", got["reasons"])
         self.assertTrue(got["final_acceptance"])
 
+    def other_records(self, *shas: str, card: str = OTHER) -> None:
+        """Another card records commits as its own, in a commit that writes only its folder."""
+        self.write(f"measure/tracks/{card}/plan.md", f"# plan\n\n- [x] Task 1.1: y. Commits {', '.join(shas)}\n")
+        self.git("add", f"measure/tracks/{card}")
+        self.git("commit", "-q", "-m", "their records")
+
+    def test_a_commit_between_that_another_card_records_does_not_count(self) -> None:
+        self.other_card()
+        self.record()
+        self.work("src/app.py", f"first (track_id: {TRACK})")
+        theirs = self.work("src/auth/token.py")
+        self.work("src/mine.py")
+        self.other_records(theirs)
+        self.work("src/app2.py", f"last (track_id: {TRACK})")
+        got = self.lane()
+        self.assertNotIn("src/auth/token.py", got["files"])
+        self.assertIn("src/mine.py", got["files"], "a commit that no card records stays")
+        self.assertEqual(got["card_lane"], "standard", got["reasons"])
+
+    def test_a_side_line_commit_that_another_card_records_does_not_count(self) -> None:
+        self.other_card()
+        self.card_line()
+        self.work("src/app.py", f"first (track_id: {TRACK})")
+        theirs = self.work("src/auth/token.py")
+        self.work("src/mine.py")
+        self.merge("card", f"merge card (track_id: {TRACK})")
+        self.other_records(theirs)
+        files = self.lane()["files"]
+        self.assertNotIn("src/auth/token.py", files)
+        self.assertIn("src/mine.py", files)
+
+    def test_a_later_change_of_the_file_of_another_card_keeps_a_passed_result(self) -> None:
+        self.other_card()
+        self.record()
+        self.work("src/app.py", f"first (track_id: {TRACK})")
+        theirs = self.work("src/auth/token.py")
+        self.other_records(theirs)
+        self.work("src/app2.py", f"last (track_id: {TRACK})")
+        audited = self.git("rev-parse", "HEAD")
+        self.write("src/auth/token.py", "x = 2\n")
+        self.git("commit", "-q", "-am", "their later change")
+        with mock.patch.dict(os.environ, {"MEASURE_TRACK_SCOPE": ""}):
+            bound = prereq.bind(self.repo, TRACK, audited, self.git("rev-parse", "HEAD"), False, self.base)
+        self.assertEqual(bound["kind"], "ancestor-ok", bound.get("detail"))
+
+    def test_a_card_made_after_the_commit_takes_nothing_from_this_card(self) -> None:
+        self.record()
+        self.work("src/app.py", f"first (track_id: {TRACK})")
+        mine = self.work("src/auth/token.py")
+        self.work("src/app2.py", f"last (track_id: {TRACK})")
+        self.other_records(mine, card="follow_up_20261224")
+        self.assertIn("src/auth/token.py", self.lane()["files"], "a follow-up card names the commit of this card")
+
+    def test_a_commit_that_this_plan_mentions_stays_when_another_card_records_it(self) -> None:
+        self.other_card()
+        self.record()
+        self.work("src/app.py", f"first (track_id: {TRACK})")
+        mine = self.work("src/auth/token.py")
+        self.work("src/app2.py", f"last (track_id: {TRACK})")
+        self.other_records(mine)
+        self.record(f"  - Evidence: merged in {mine}.")
+        self.assertIn("src/auth/token.py", self.lane()["files"])
+
+    def shared_name(self) -> str:
+        """An older card of the same short name and its sign-in work, then this card. Returns the commit before its folder."""
+        self.git("checkout", "-q", "--orphan", "shared")
+        self.git("rm", "-rqf", "--ignore-unmatch", ".")
+        shutil.rmtree(self.repo / "measure", ignore_errors=True)
+        self.write("README.md", "root\n")
+        self.commit("root")
+        self.write("measure/tracks/demo_card_20261001/plan.md", "# plan\n")
+        self.commit("their plan")
+        self.write("src/auth/old.py", "x = 1\n")
+        self.commit("demo_card: their sign-in")
+        self.base = self.work("docs/note.md")
+        self.base = self.git("rev-parse", "HEAD")
+        self.plan()
+        self.commit("plan")
+        return self.base
+
+    def test_a_short_tag_of_an_older_card_of_the_same_name_does_not_move_the_base(self) -> None:
+        before = self.shared_name()
+        self.work("src/app.py", "demo_card: our work")
+        self.assertEqual(lanes.card_base(self.repo, TRACK), before)
+        got = self.lane()
+        self.assertNotIn("src/auth/old.py", got["files"])
+        self.assertIn("src/app.py", got["files"])
+        self.assertEqual(got["card_lane"], "standard", got["reasons"])
+
+    def test_a_short_tag_on_a_branch_from_before_the_folder_counts_with_a_shared_name(self) -> None:
+        before = self.shared_name()
+        self.git("checkout", "-q", "-b", "early", before)
+        self.work("src/auth/token.py", "demo_card: our early sign-in")
+        self.git("checkout", "-q", "shared")
+        self.git("merge", "-q", "--no-ff", "early", "-m", f"merge (track_id: {TRACK})")
+        got = self.lane()
+        self.assertIn("src/auth/token.py", got["files"])
+        self.assertEqual(got["card_lane"], "full", got["reasons"])
+
     def test_an_unknown_track_gives_no_answer(self) -> None:
         self.assertIsNone(lanes.scope_paths(self.repo, "nobody_knows_20261223", self.base, "HEAD"))
 
