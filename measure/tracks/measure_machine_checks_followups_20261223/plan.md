@@ -44,6 +44,7 @@ Source: PM item of 2026-12-23. Follow-up findings moved from measure_machine_che
 - [ ] Role edits, review A F5: no text states the naming scheme of the anti-pattern catalog entries.
 - [ ] Role edits, review A F7: "Each one is nonblocking, unless it stops a user" can disagree with the Blocker rule of the UX role. Say when a listed fault blocks.
 - [ ] Role edits, review B handoff: "Change the sister pages also" in `agents/measure-jr-green.md` can make the Green scope larger than the changed page. Decide on the sentence.
+- [ ] Before closeout: the copied review B result of the role-edit fold under `measure/runs/` (git-ignored) holds names that must not be published; remove them before any force-add.
 - [ ] Lane files: an untagged commit after the last commit or record of a card counts for no card.
 - [ ] Lane files: there is no walk of the side line without a main or master ref, or after a squash, rebase, or fast-forward.
 - [ ] `measure_exclusions.py` does not check the form of `--track`, as the prerequisite script does (review B N1).
