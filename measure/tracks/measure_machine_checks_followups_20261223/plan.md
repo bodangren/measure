@@ -190,9 +190,9 @@ Each file ran on 141aa55 alone, to the end, with `MEASURE_LANE_STATE` under `/va
 
 Review A run 16259 failed 01648c3 on F4, the closeout path. Two patch rounds were used, so no third patch follows. Same branch; no merge, push, or install.
 
-- [x] Review A F4: the round-2 line covered `run()` only, so closeout met a dead link with a traceback. Reverted: a dead link now stops the run as the installed code does, `lost_result_links` is gone, and item 15 is moved to measure_machine_checks_followups2_20261224. 493d2f4
+- [x] Review A F4: the round-2 line covered `run()` only, so closeout met a dead link with a traceback. Reverted: a dead link now stops the run as the installed code does, `lost_result_links` is gone, and item 15 is moved to measure_machine_checks_followups2_20261224. d890434
   - Evidence at this HEAD: every dead-link case of the round-2 and round-3 tables exits non-zero, as the installed code does. test_prereq.py test_a_dead_link_stops_the_run_as_the_installed_code_does (review-a-rerun, ux-browser-review-x, phase-acceptance-zz, final-acceptance-zz, adversarial-testing) and test_a_dead_link_beside_a_standing_pass_stops_the_run; test_close_on_green.py test_a_dead_link_stops_the_closeout_as_the_installed_code_does (3 names) and test_a_dead_link_stops_the_light_closeout_role_check.
-- [x] The truncated and list-form side files still do not refuse: test_prereq.py test_a_side_file_in_the_runs_folder_does_not_refuse (3 forms), and test_an_unreadable_result_with_no_readable_pass_refuses. 493d2f4
-- [x] Review A round 3 N1: a dangling link whose name does not start with a role passes, as installed; the naming contract is `<role>-<short-head>.json`. No change. 493d2f4
-- [x] Review A round 3 N2: the evidence line that named the removed test is corrected. 493d2f4
+- [x] The truncated and list-form side files still do not refuse: test_prereq.py test_a_side_file_in_the_runs_folder_does_not_refuse (3 forms), and test_an_unreadable_result_with_no_readable_pass_refuses. d890434
+- [x] Review A round 3 N1: a dangling link whose name does not start with a role passes, as installed; the naming contract is `<role>-<short-head>.json`. No change. d890434
+- [x] Review A round 3 N2: the evidence line that named the removed test is corrected. d890434
 
