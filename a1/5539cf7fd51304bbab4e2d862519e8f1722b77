@@ -1,0 +1,3 @@
+Merge and install after the reviews of the lane pass (Phase 3 closeout).
+
+Merge a15539cf of branch measure/gate_review_followups_20261223 at reviewed head 8a59f25: Review A run 16041 passed on 8a59f25; Review B run 16027 passed on b27a633; installed 2026-12-23 23:39 and --check printed 'No differences'; the results are in measure/runs/measure_gate_review_followups_20261222/. Also merged: two active tracks in the registry test (d354dae), a deep file and a parent step through a link in --exclude (49620c6), a relative fallback and a verdict for a name that is not UTF-8 (0692ebc).
