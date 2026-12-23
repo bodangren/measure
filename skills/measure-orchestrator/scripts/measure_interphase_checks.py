@@ -109,18 +109,11 @@ LATER_ROLE_TASK_RE = re.compile(
     r"(review a|review b|review c|adversarial(?:\s+testing)?|phase acceptance|final acceptance|acceptance)\b",
     re.IGNORECASE,
 )
-TEST_SUFFIXES = (
-    ".test.ts",
-    ".test.tsx",
-    ".spec.ts",
-    ".spec.tsx",
-    ".test.js",
-    ".test.jsx",
-    ".spec.js",
-    ".spec.jsx",
-    "_test.go",
-    ".bats",
+# The `.test.` and `.spec.` names of each JavaScript and TypeScript extension.
+JS_TEST_SUFFIXES = tuple(
+    f".{kind}.{ext}" for kind in ("test", "spec") for ext in ("ts", "tsx", "js", "jsx", "mjs", "cjs", "mts", "cts")
 )
+TEST_SUFFIXES = (*JS_TEST_SUFFIXES, "_test.go", ".bats")
 
 
 @dataclass(frozen=True)
@@ -500,7 +493,7 @@ def ux_relevant(paths: list[str]) -> list[str]:
     exclude_parts = split_env_list("UX_EXCLUDE_PARTS", "/__tests__/,/tests/,/test/,/__mocks__/")
     exclude_suffixes = split_env_list(
         "UX_EXCLUDE_SUFFIXES",
-        ".test.ts,.test.tsx,.spec.ts,.spec.tsx,.test.js,.test.jsx,.spec.js,.spec.jsx,_test.dart,.stories.tsx,.stories.jsx,.md,.mdx",
+        ",".join((*JS_TEST_SUFFIXES, "_test.dart", ".stories.tsx", ".stories.jsx", ".md", ".mdx")),
     )
     relevant: list[str] = []
     for path in paths:
