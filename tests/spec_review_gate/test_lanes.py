@@ -662,10 +662,19 @@ class CardBaseTest(unittest.TestCase):
                 self.assertEqual(lanes.card_base(self.repo, TRACK), root if name == "track_id mention" else sign_in)
                 self.assertIsNone(prereq.track_base(self.repo, TRACK, "HEAD"))
 
-    def test_a_card_commit_with_no_parent_is_no_base_and_the_phase_base_does_not_replace_it(self) -> None:
-        self.history("add sign-in", root="demo_card: start", heading=True)
-        self.assertIsNone(lanes.card_base(self.repo, TRACK))
+    def test_a_card_commit_with_no_parent_starts_the_lane_range_and_fails_the_track_base(self) -> None:
+        root, _sign_in = self.history("add sign-in", root="demo_card: start")
+        self.assertEqual(lanes.card_base(self.repo, TRACK), root)
         self.assertEqual(self.lane()["card_lane"], "full")
+        self.assertIsNone(prereq.track_base(self.repo, TRACK, "HEAD"))
+
+    def test_a_baseline_from_an_unrelated_history_is_no_baseline(self) -> None:
+        unrelated, _ = self.history("x", tagged=False)
+        root, sign_in = self.history("add sign-in", root="other root", tagged=False)
+        self.write(f"measure/runs/{TRACK}/phase-acceptance.json",
+                   json.dumps({"role": "phase-acceptance", "track": TRACK, "baseline_sha": unrelated}))
+        self.assertEqual(lanes.card_base(self.repo, TRACK), sign_in)
+        self.assertIsNone(prereq.track_base(self.repo, TRACK, "HEAD"))
 
 
 class BuiltInScopeTest(LaneCommandTest):
