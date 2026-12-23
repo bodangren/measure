@@ -9,13 +9,15 @@ Source: PM order of 2026-12-23. Findings of review `review-a-e1bc1f1.json` (run 
 ## Phase 1: Follow-ups [phase_base_sha: 2140271]
 
 Red tests: commit 66fa8fd. Lane rules: commit 88c5afa. Gate: commit 4ac9238.
+Three tighter cases after a self check: red commit 2dc6ad1, code commit 0683c04.
 
 - [x] 98847e8 N2: a `.delete()` with no argument on a cache is no deletion of data. 88c5afa
   - Evidence: the name says cache, and the file builds a cache or imports it from a `cache` module.
-  - Still full: a name with no such proof, a row or a model named cache, a table named cache, and each other delete in the file.
+  - Still full: a name with no such proof, a row or a model named cache, a table named cache, `row.cache`, and each other delete in the file.
 - [x] Wrong Full, speaker role: a `student`, `teacher`, or `parent` role on a `line`, `turn`, or `utterance` is no access check. 88c5afa
   - Evidence: the file must hold the list (`lines`, `turns`, `utterances`). Review B still reads the file.
-  - Still full: `admin` and other staff roles, `user.role`, a bare `role`, a 403 answer.
+  - Still full: `admin` and other staff roles, `user.role`, a bare `role`, a 403 answer, and `request.line.role`.
+  - Known limit: the rule reads names in the file, not scopes. A second binding of the same name can read lower.
 - [ ] Wrong Full, other text records (`message`, `entry`, `item`): open.
   - Reason: a socket message or a request body can carry the role of the sender. A narrow rule would miss that permission check.
 - [ ] 98847e8 N3: a phase gate still reads the files of later phases: open.
