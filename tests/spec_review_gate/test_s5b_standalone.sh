@@ -29,7 +29,12 @@ echo "=== contracts.md exists ==="
 if [ -s "$CONTRACTS" ]; then pass "contracts.md exists"; else fail "contracts.md is missing or empty"; fi
 
 # The Round limit rule, from its bold heading up to the next level-2 heading.
-RULE="$(awk '/^\*\*Round limit\.\*\*/ { p = 1 } /^## / { p = 0 } p { print }' "$CONTRACTS" 2>/dev/null)"
+# The text of the heading is no rule text.
+rule_of() { awk '/^\*\*Round limit\.\*\*/ { p = 1; sub(/^\*\*Round limit\.\*\*/, "") } /^## / { p = 0 } p { print }' "$1" 2>/dev/null; }
+printf '**Round limit.**\n\n## Next\n' > "$TMP/heading-only.md"
+echo "=== a heading alone is no rule ==="
+if blank "$(rule_of "$TMP/heading-only.md")"; then pass "a heading alone is no rule"; else fail "a heading alone counts as rule text"; fi
+RULE="$(rule_of "$CONTRACTS")"
 echo "=== the round-limit rule is non-empty ==="
 if blank "$RULE"; then fail "the round-limit rule is missing or empty"; else pass "the round-limit rule is non-empty"; fi
 

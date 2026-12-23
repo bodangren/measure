@@ -8,24 +8,36 @@ Source: review run 15124 of `2a13520` and the PM decision of 2026-12-22.
 
 - [x] F9: Decide if an empty `Paths` line of a plan means the same as no line. `track-scope` treats them as the same. — 50f3c30
   - Evidence: decided 2026-12-23: an empty `Paths` line means the same as no line. An empty list names no file, and track-scope already treats them as the same. No code change.
-- [~] F10: `test_s5b_standalone.sh` fails when the round-limit rule holds only its heading.
+- [x] F10: `test_s5b_standalone.sh` fails when the round-limit rule holds only its heading. — 8479347
+  - Evidence: the extract now drops the heading. With a heading-only file the old test gave 3 passes and the new test gives 2 failures. 4 of 4 checks pass on the real file. Built on branch `measure/gate_followups_20261223`, not merged and not installed.
 - [x] F11: The archived plan of the gate run cuts states the correct count of tests that failed before `25ac5be`. — 40ab9c3
   - Evidence: on an export of `25ac5be^` under `/var/tmp/f11check` with `test_prereq.py` from `25ac5be`, five of the six new tests failed (11 failure records with subtests; `test_product_commit_with_no_failure_behind_it_needs_the_reviews` passed). The archived plan now states five of six.
-- [ ] A change to code under `measure/` after a review asks for a new review.
-- [ ] N1 (review run 15171, side b): A later tagged commit adds a new product file, and the final-acceptance check covers it.
+- [x] A change to code under `measure/` after a review asks for a new review. — 27e640f
+  - Evidence: a code file under `measure/` already asked for a new review (`a0af54f`). A document with an executable or link mode did not; it does now. Red `5652b2a`: `test_a_changed_executable_document_under_measure_breaks_a_pass` and two more cases. Built on branch `measure/gate_followups_20261223`, not merged and not installed.
+- [x] N1 (review run 15171, side b): A later tagged commit adds a new product file, and the final-acceptance check covers it.
+  - Evidence: obsolete on `2e66b65`. A later new product file fails final acceptance in lane full, tagged or untagged, with one or two phases, and in a review lane. Checked with temporary repositories, 2026-12-23.
 - [ ] F13 (review run 15171): A relative `RA_TMP_FALLBACK` is made under the folder of the caller, and the gate runs in `--repo`.
+  - Open, cosmetic (triage 2026-12-23): only a hand-set relative value shows it, and the gate then fails and names the path. No pass is wrong.
 - [x] The `measure-guard` plugins read the line output of git names: a name that is not ASCII is quoted, and a line break splits it. `a951430`
 
 Live defects of `472592b` (review run 15200, `measure/runs/measure_gate_review_repairs_20261222/review-a-472592b.json`). No fix round follows.
 
-- [ ] Review 15200 F1: The prerequisite check compares the audited tree of a saved result with HEAD and does not check ancestry. A result from an abandoned branch can require Review B on a branch with no sensitive change.
-- [ ] Review 15200 F2: The round count reads names only. A failed edit of an executable document under `measure/` is not counted as a fix round, but `card-type` calls the file code.
-- [ ] Review 15200 F8b: `track-scope` prints an accepted name with a line break on two lines. The check reads the first part as a track path and can reject a later commit of another track.
-- [ ] Review 15200 F12: With `--exclude`, two forms still give the excluded file to the runner, and the gate passes: a glob with a quoted folder name that holds a space, and a glob through a symbolic link.
+- [x] Review 15200 F1: The prerequisite check compares the audited tree of a saved result with HEAD and does not check ancestry. A result from an abandoned branch can require Review B on a branch with no sensitive change. — 27e640f
+  - Evidence: reproduced on `2e66b65`. The check now counts only the paths that HEAD changed since the fork. `test_a_result_of_an_abandoned_branch_asks_no_review_b` was red. `test_a_rewritten_commit_with_a_sensitive_fix_still_asks_review_b` holds the other side. Built on branch `measure/gate_followups_20261223`, not merged and not installed.
+- [x] Review 15200 F2: The round count reads names only. A failed edit of an executable document under `measure/` is not counted as a fix round, but `card-type` calls the file code. — 27e640f
+  - Evidence: reproduced on `2e66b65`. The round count now reads the file mode. `test_a_fix_of_an_executable_document_counts_as_a_round` was red. Built on branch `measure/gate_followups_20261223`, not merged and not installed.
+- [x] Review 15200 F8b: `track-scope` prints an accepted name with a line break on two lines. The check reads the first part as a track path and can reject a later commit of another track.
+  - Evidence: obsolete on `2e66b65` for the default path, which reads names from git with `-z`. An unrelated later path passes with a line-break name in scope. A later change of that name still fails. Only a tool that `MEASURE_TRACK_SCOPE` names gives line output, and no file in this repository sets it.
+- [x] Review 15200 F12: With `--exclude`, two forms still give the excluded file to the runner, and the gate passes: a glob with a quoted folder name that holds a space, and a glob through a symbolic link. — 27e640f
+  - Evidence: reproduced on `2e66b65`, then refused: the quoted folder with a space, and the glob through a symbolic link. Red `5652b2a`. A `**` in a glob through a link is read one folder deep. Built on branch `measure/gate_followups_20261223`, not merged and not installed.
 
 Redesign of these four: branch `measure/gate_redesign_20261222` (`f7b9a2e`), not merged. Review run 15211 failed it (`measure/runs/measure_gate_review_repairs_20261222/review-a-f7b9a2e.json`). No fix round follows.
 
-- [ ] Review 15211 (a): A failed `git diff` counts as a fix round. A carry can then pass without three fixes. Live `472592b` refuses that case, so the branch must not merge as it is.
+- [x] Review 15211 (a): A failed `git diff` counts as a fix round. A carry can then pass without three fixes. Live `472592b` refuses that case, so the branch must not merge as it is.
+  - Evidence: a fault of the unmerged branch only. On `2e66b65`, with the tree of the record commit removed, the carried line is refused.
 - [ ] Review 15211 (b): A name that is not UTF-8 and is already in scope gives a traceback and no verdict. Live `472592b` gives a verdict.
-- [ ] Review 15211 (c): A colon list of files still selects the excluded file. Live does the same.
-- [ ] Review 15211 (d): A `Phase 2` plan heading against a `Phase 1` test strategy splits the round count, and the check refuses the carry.
+  - Open (triage 2026-12-23): `2e66b65` also gives a traceback. The refusal is the stated rule for a name that is not UTF-8, so no pass is wrong. Such a name blocks the card while its history holds the name.
+- [x] Review 15211 (c): A colon list of files still selects the excluded file. Live does the same. — 27e640f
+  - Evidence: reproduced on `2e66b65` with a colon list and a comma list; both are refused now. `test:unit` stays a script name. Red `5652b2a`. Built on branch `measure/gate_followups_20261223`, not merged and not installed.
+- [x] Review 15211 (d): A `Phase 2` plan heading against a `Phase 1` test strategy splits the round count, and the check refuses the carry.
+  - Evidence: no fault on `2e66b65`. The round limit counts per phase (`references/contracts.md`), so a new plan phase starts a new count. The split came from the plan heading of the unmerged branch.
