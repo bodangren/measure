@@ -9,10 +9,12 @@ the track by the advantage-pr `track-scope` rule, without the commits tagged for
 another card, plus the uncommitted files that the `- Paths:` line of the plan
 names. A commit that the plan records also counts, and so does a commit on the
 line from the code of the card to a later commit of the card or of its record:
-a plan cannot name each file before the work. `track-scope` has neither rule,
-and reads no `{a,b}` list, lead-in words, or pattern on a `- Paths:` line. A person can
-only raise the lane. When the script does not know, the lane is standard; in
-doubt between two lanes it takes the higher one.
+a plan cannot name each file before the work. So does each commit on the side
+line of the branch of the card, after a merge. `track-scope` has none of these
+rules, and reads no `{a,b}` list, lead-in words, or pattern on a `- Paths:`
+line. A side line never lowers a lane. A person can only raise the lane. When
+the script does not know, the lane is standard; in doubt between two lanes it
+takes the higher one.
 """
 
 from __future__ import annotations
@@ -173,6 +175,11 @@ RECORDED_RES = (
     re.compile(r"\bcommits?\s+((?:`?\b[0-9a-f]{7,40}\b`?[\s,]*(?:and\s+)?)+)", re.IGNORECASE),
     re.compile(r"^[ \t]*- \[x\] .*\b([0-9a-f]{7,40})\b`?\)?\.?$", re.IGNORECASE | re.MULTILINE),
 )
+
+# The first-parent line of these holds the history of the main branch.
+MAINLINE_REFS = ("refs/heads/main", "refs/heads/master", "refs/remotes/origin/main", "refs/remotes/origin/master", "refs/remotes/origin/HEAD")
+# A merge of the main branch into another line, also after the main branch moved to that line.
+FROM_MAINLINE_RE = re.compile(r"^merge:? +(remote-tracking )?(branch )?'?(origin/)?(main|master)\b", re.IGNORECASE)
 
 # The tenth-card full check is a measurement. It ends after this count or this date.
 SAMPLE_EVERY = 10
@@ -404,7 +411,7 @@ def cards_of_any_ref(repo: Path) -> set[str]:
     return {parts[2] for path in out.split("\0") if len(parts := path.strip("\n").split("/")) > 3}
 
 
-def scope_paths(repo: Path, track: str, base: str, head: str, own_only: bool = False) -> set[str] | None:
+def scope_paths(repo: Path, track: str, base: str, head: str, own_only: bool = False, sides: bool = True) -> set[str] | None:
     """The paths of the track in base..head by the `track-scope` rule; None with no answer.
 
     With `own_only`, a commit tagged for another card does not count, also when it
@@ -431,7 +438,7 @@ def scope_paths(repo: Path, track: str, base: str, head: str, own_only: bool = F
         return None
     fields = log.split("\0")
     commits = [(fields[i].strip(), fields[i + 2].strip(), fields[i + 3]) for i in range(0, len(fields) - 3, 4)]
-    parents = [(fields[i].strip(), fields[i + 1].split()[:1]) for i in range(0, len(fields) - 3, 4)]
+    parents = [(fields[i].strip(), fields[i + 1].split()) for i in range(0, len(fields) - 3, 4)]
     listed = git(repo, "diff-tree", "--stdin", "-r", "--root", "--cc", "--no-renames", "--name-only", "-z",
                  stdin="".join(f"{sha}\n" for sha, _, _ in commits)) if commits else ""
     if listed is None:
@@ -485,14 +492,65 @@ def scope_paths(repo: Path, track: str, base: str, head: str, own_only: bool = F
                 anchors.add(sha)
         kept.append((sha, own, elsewhere))
 
-    spanned = between(parents, anchors, ends) if entries else set()
+    spanned = between([(sha, older[:1]) for sha, older in parents], anchors, ends) if entries else set()
+    tagged: set[str] = set()  # commits tagged for another card
+    cardmerges = {sha for sha, own, _ in kept if own}  # merges that name this card are among these
+    for sha, subject, message in commits:
+        marked = mic.commit_track_ids(message)  # also a `track_id:` line of the message body
+        if track not in marked and any(item in others for item in marked):
+            tagged.add(sha)
+        if track in marked:
+            cardmerges.add(sha)
+    tagged |= {sha for sha, _own, elsewhere in kept if elsewhere}
+    theirs = tagged | {sha for sha, _, _ in commits if any(of_another_card(path, track) for path in changed[sha])}
+    held = {sha for sha, own, _ in kept if own and sha not in theirs}  # a side line that holds one belongs to the card
+    subjects = {sha: subject for sha, subject, _ in commits}
+    aside = side_lines(repo, dict(parents), subjects, held, cardmerges, tagged) if entries and sides else set()
     for sha, own, elsewhere in kept:
         touches = any(path.startswith(folders) or any(names_path(e, path) for e in entries) for path in changed[sha])
-        theirs = elsewhere or any(of_another_card(path, track) for path in changed[sha])
         # With no Paths line, an untagged commit cannot be told from the work of the track.
-        if touches or own or (sha in spanned and not theirs) or not (elsewhere or entries):
+        if touches or own or (sha not in theirs and (sha in spanned or sha in aside)) or not (elsewhere or entries):
             paths.update(changed[sha])
     return paths
+
+
+def side_lines(repo: Path, parents: dict[str, list[str]], subjects: dict[str, str], held: set[str], cardmerges: set[str],
+               tagged: set[str]) -> set[str]:
+    """The commits on the side lines that belong to a card. `parents` holds the commits of the range.
+
+    A side line is the first-parent line of a merged parent, down to the history of
+    the first parent. It belongs to the card when its merge names the card or it
+    holds a commit of the card, and so does each line merged into it. The history of
+    the main branch never comes in; with no main branch found, no line does.
+    """
+    merges = {sha for sha, older in parents.items()
+              if len(older) > 1 and sha not in tagged and not FROM_MAINLINE_RE.match(subjects[sha])}
+    main = set((git(repo, "rev-list", "--first-parent", "--ignore-missing", *MAINLINE_REFS, "--") or "").split()) if merges else set()
+    if not main:
+        return set()
+
+    def line(tip: str, first: str) -> list[str]:
+        below, stack = set(), [first]
+        while stack:
+            sha = stack.pop()
+            if sha in parents and sha not in below:
+                below.add(sha)
+                stack.extend(parents[sha])
+        found = []
+        while tip in parents and tip not in below and tip not in main:
+            found.append(tip)
+            tip = (parents[tip] or [""])[0]
+        return found
+
+    lines = {sha: [line(tip, parents[sha][0]) for tip in parents[sha][1:]] for sha in merges}
+    waiting = [found for sha in merges for found in lines[sha] if sha in cardmerges or held.intersection(found)]
+    side: set[str] = set()
+    while waiting:
+        for sha in waiting.pop():
+            if sha not in side:
+                side.add(sha)
+                waiting.extend(lines.get(sha, []))
+    return side
 
 
 def of_another_card(path: str, track: str) -> bool:
@@ -579,7 +637,7 @@ def uncommitted(repo: Path) -> list[str]:
     return [path for path in (changed + untracked).split("\0") if path]
 
 
-def range_files(repo: Path, track: str, base: str | None, head: str) -> tuple[set[str], bool, set[str]]:
+def range_files(repo: Path, track: str, base: str | None, head: str, sides: bool = True) -> tuple[set[str], bool, set[str]]:
     """The files of the card from base to head, whether git answered, and the uncommitted ones among them.
 
     A gate judges a committed HEAD. An uncommitted or untracked file counts only
@@ -587,7 +645,7 @@ def range_files(repo: Path, track: str, base: str | None, head: str) -> tuple[se
     """
     if base is None:
         return set(), False, set()
-    files = scope_paths(repo, track, base, head, own_only=True)
+    files = scope_paths(repo, track, base, head, own_only=True, sides=sides)
     known = files is not None
     if files is None:
         # Each path of the range: it can only raise the lane.
@@ -771,9 +829,9 @@ def card_key(repo: Path, track: str) -> str:
 # The one answer
 
 
-def facts(repo: Path, track: str, base: str | None, end: str) -> dict:
+def facts(repo: Path, track: str, sides: bool, base: str | None, end: str) -> dict:
     """The files of a range, what they hold, and whether git answered."""
-    files, known, dirty = range_files(repo, track, base, end)
+    files, known, dirty = range_files(repo, track, base, end, sides)
     body, changed = texts(repo, base, end, files, dirty)
     return {"files": files, "known": known, "body": body, "changed": changed}
 
@@ -806,7 +864,29 @@ def higher(*values: str) -> str:
     return max(values, key=LANES.index)
 
 
-def assess(repo: Path, track: str, *, phase: str = "", phase_base: str | None = None, requested: str | None = None, head: str | None = None) -> dict:
+def assess(repo: Path, track: str, **asked) -> dict:
+    """The answer of `judge`, never lower than the answer without the side lines.
+
+    A file of a side line can end the forecast of the `- Paths:` line, or turn a range
+    of records into a range with no code. So both answers are taken, and the higher one.
+    """
+    plain = judge(repo, track, sides=False, **asked)
+    answer = judge(repo, track, sides=True, **asked)
+    for item, other in [(answer, plain), *zip(answer["phases"], plain["phases"])]:
+        if LANES.index(other["lane"]) > LANES.index(item["lane"]):
+            item.update(lane=other["lane"], reasons=other["reasons"])
+        for key in ("reviews", "fixed"):
+            if key in item:
+                item[key] = [role for role in REVIEWS if role in item[key] or role in other[key]]
+        for key in ("code", "phase_acceptance", "final_acceptance"):
+            if key in item:
+                item[key] = item[key] or other.get(key, False)
+    answer["card_lane"] = higher(answer["card_lane"], plain["card_lane"])
+    return answer
+
+
+def judge(repo: Path, track: str, *, sides: bool, phase: str = "", phase_base: str | None = None, requested: str | None = None,
+          head: str | None = None) -> dict:
     """The lane of a card and of its phases, and what the files of each phase require.
 
     With `phase`, the answer is for the gate of that phase, which audits HEAD. With no
@@ -817,7 +897,7 @@ def assess(repo: Path, track: str, *, phase: str = "", phase_base: str | None = 
     head = commit_of(repo, head or "HEAD") or ""
     plan_text = track_file(repo, track, "plan.md")
     base = card_base(repo, track) if head else None
-    read = functools.cache(functools.partial(facts, repo, track))  # phases often share a range
+    read = functools.cache(functools.partial(facts, repo, track, sides))  # phases often share a range
     whole = read(base, head) if head else {"files": set(), "known": False, "body": {}, "changed": {}}
     special = special_paths(repo, base, head) if head else set()
     paths = plan_path_entries(plan_text)

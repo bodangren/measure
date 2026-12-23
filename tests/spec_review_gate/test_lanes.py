@@ -790,6 +790,18 @@ class BuiltInScopeTest(LaneCommandTest):
                 self.assertNotIn(f"src/their_side{number}.py", files)
                 self.assertNotIn(f"src/their_main{number}.py", files)
 
+    def test_main_history_stays_out_after_main_moves_to_the_card_branch(self) -> None:
+        self.card_line()
+        self.git("checkout", "-q", "main")
+        self.work("src/theirs.py")
+        self.work("src/planned.py", f"a card fix on main (track_id: {TRACK})")
+        self.git("checkout", "-q", "card")
+        self.work("src/app.py", f"first (track_id: {TRACK})")
+        self.merge("main", "Merge branch 'main' into card", into="card")
+        self.git("checkout", "-q", "main")
+        self.git("merge", "-q", "--ff-only", "card")
+        self.assertNotIn("src/theirs.py", self.lane()["files"])
+
     def test_another_card_on_the_side_line_of_the_card_stays_out(self) -> None:
         self.other_card()
         self.card_line()
@@ -804,6 +816,22 @@ class BuiltInScopeTest(LaneCommandTest):
         files = self.lane()["files"]
         for rel in ("src/tagged.py", "src/marked.py", "src/recorded.py"):
             self.assertNotIn(rel, files)
+
+    def test_a_merge_of_the_card_that_resolves_another_record_keeps_its_side_line(self) -> None:
+        self.other_card()
+        self.card_line()
+        self.work("src/auth/token.py")
+        self.write(f"measure/tracks/{OTHER}/plan.md", "# plan\n\ntheirs on the branch\n")
+        self.git("commit", "-q", "-am", "note")
+        self.git("checkout", "-q", "main")
+        self.write(f"measure/tracks/{OTHER}/plan.md", "# plan\n\ntheirs on main\n")
+        self.git("commit", "-q", "-am", "their note")
+        subprocess.run(["git", "-C", str(self.repo), "merge", "-q", "--no-ff", "card"], capture_output=True)
+        self.write(f"measure/tracks/{OTHER}/plan.md", "# plan\n\nboth\n")
+        self.git("add", "measure")
+        self.git("commit", "-q", "-m", f"card: merge (track_id: {TRACK})")
+        files = self.lane()["files"]
+        self.assertIn("src/auth/token.py", files)
 
     def test_a_side_line_never_lowers_the_lane_of_the_plan(self) -> None:
         self.card_line(extra="- Paths: src/auth\n\n")
