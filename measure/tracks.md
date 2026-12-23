@@ -8,9 +8,9 @@ This file tracks all major tracks for the Measure project.
   *Link: [./tracks/measure_lanes_by_risk_20261223/](./tracks/measure_lanes_by_risk_20261223/)*
   *A script gives each card a light, standard, or full lane from the files it changes, and the lane sets the reviews and acceptances (PM decision, 2026-12-23).*
 
-- [~] **Track: Follow-ups of the gate review** — *created 2026-12-22*
+- [ ] **Track: Follow-ups of the gate review** — *created 2026-12-22*
   *Link: [./tracks/measure_gate_review_followups_20261222/](./tracks/measure_gate_review_followups_20261222/)*
-  *Smaller findings of the gate review and one gap in the prerequisite check (PM item, 2026-12-22). The lanes merge that its remaining items waited for is live (2026-12-23).*
+  *Smaller findings of the gate review and one gap in the prerequisite check (PM item, 2026-12-22). The open items are merged and live (2026-12-23); the final acceptance is held, not before 4 January.*
 
 - [ ] **Track: Fast check order and two-patch round limit** — *created 2026-12-22*
   *Link: [./tracks/measure_fast_check_order_20261222/](./tracks/measure_fast_check_order_20261222/)*
