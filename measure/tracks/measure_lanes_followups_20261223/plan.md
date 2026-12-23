@@ -11,6 +11,7 @@ Source: PM order of 2026-12-23. Findings of review `review-a-e1bc1f1.json` (run 
 Red tests: commit 66fa8fd. Lane rules: commit 88c5afa. Gate: commit 4ac9238.
 Fix round after Review A (run 16227): red commit cb0e732, code commit d1980d5.
 Fix after Review A round 2 (run 16253): red commit 144e377, code commit 745c4c7.
+After Review A run 16262: red commit 94cabc8, code commit 594b926.
 
 - [ ] 98847e8 N2: a `.delete()` with no argument, such as `cache.delete()`, reads Full: open.
   - Reason: a name does not show what an object holds. A stored row or document named `cache` read standard with the narrow rule.
@@ -30,10 +31,9 @@ Fix after Review A round 2 (run 16253): red commit 144e377, code commit 745c4c7.
 - [x] e1bc1f1 N1: a `.service` unit with a sign-in or migration word in its path reads full, also under `measure/`. d1980d5
   - Still open inside this item: a unit whose path holds no such word reads standard. The rules do not read unit content.
 - [x] e1bc1f1 N2: Stripe service names match by prefix, and the missing services are in the list. 88c5afa
-- [x] e1bc1f1 N3: a program under `measure/` with a deletion word in its path, which calls `rmtree(`, reads full. 745c4c7
-  - Not in the general deletion pattern: each temporary folder cleanup would read full.
-- [ ] e1bc1f1 N3, `rmtree` under another name (`from shutil import rmtree as ...`): open.
-  - Reason: a search for the bare word read a variable and a comment as a deletion. The installed rules also read the alias as standard.
+- [ ] e1bc1f1 N3: a program under `measure/` that deletes files with `shutil.rmtree` reads standard: open.
+  - Reason: a text match cannot tell a call from a comment or a string. Review A (runs 16253 and 16262) showed read-only previews that read full.
+  - The code holds no `rmtree` shape, so it behaves as the installed rules do. The tests keep the preview cases as standard.
 - [ ] e1bc1f1 N4: the content rules do not read a line over 5000 characters: open.
   - Reason: a read of long lines makes each committed built file read full. A rule that tells source from built output is not small.
 - [ ] Access rule in a plain logic file: open.
