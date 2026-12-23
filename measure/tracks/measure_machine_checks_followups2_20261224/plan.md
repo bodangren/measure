@@ -3,7 +3,7 @@
 Source: the items that measure_machine_checks_followups_20261223 kept open on
 2026-12-24. That card closes without them, so each one is a line here.
 
-## Phase 1: Follow-ups [phase_base_sha: a18fce81f8aa325befe01e375eb4fa220a64c9b8]
+## Phase 1: Follow-ups [phase_base_sha: 2d09055]
 
 - Paths: skills/measure-orchestrator, agents, tests, measure/tracks/measure_machine_checks_followups2_20261224
 
