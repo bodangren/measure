@@ -1,6 +1,6 @@
 # Plan: Follow-ups of the machine checks
 
-Status: in_progress, created 2026-12-23. Light card: no spec, no review, no gates.
+Status: planned, created 2026-12-23. Light card: no spec, no review, no gates.
 
 Source: PM item of 2026-12-23. Follow-up findings moved from measure_machine_checks_core_20261223 and the review of the held branch measure/machine_checks_20261222.
 
