@@ -601,6 +601,16 @@ class BuiltInScopeTest(LaneCommandTest):
         self.sign_in_commit("their fix (track_id: nobody_knows_20261223)")
         self.assertEqual(self.lane()["lane"], "full")
 
+    def test_another_card_whose_record_is_only_on_another_branch_does_not_count(self) -> None:
+        self.git("checkout", "-q", "-b", "records")
+        self.write(f"measure/tracks/{OTHER}/plan.md", "# plan\n")
+        self.commit("their plan")
+        self.git("checkout", "-q", "-")
+        self.write("src/app.py", "print(1)\n")
+        self.commit("work")
+        self.sign_in_commit(f"their fix (track_id: {OTHER})")
+        self.assertEqual(self.lane()["lane"], "standard")
+
     def test_untagged_commits_count_until_a_paths_line_keeps_them_out(self) -> None:
         self.write("src/app.py", "print(1)\n")
         self.commit(f"work (track_id: {TRACK})")
