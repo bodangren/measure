@@ -198,9 +198,6 @@ RECORD_WORD_RE = re.compile(
 )
 
 
-DELETE_NAME_RE = re.compile(r"\b(delete|deletes|deletion|purge|wipe|erase)\b")
-
-
 def words(path: str) -> str:
     return " ".join(word.lower() for word in re.findall(r"[A-Z]+(?![a-z])|[A-Z]?[a-z]+|[0-9]+", path))
 
@@ -281,13 +278,9 @@ def full_reason(path: str, body: dict[str, str], changed: dict[str, str]) -> str
     """Why one product file makes lane full, or None."""
     if full_path(path):
         return "sign-in, access, payment, deletion, or migration path"
-    whole = content(path, body)
-    reason = content_reason(whole)
+    reason = content_reason(content(path, body))
     if reason:
         return reason
-    # Outside measure/ the deletion word of such a name already makes the file full.
-    if path.startswith("measure/") and DELETE_NAME_RE.search(words(path)) and "rmtree(" in whole:
-        return "code that deletes files"
     return "a changed line checks access" if checks_access(content(path, changed)) else None
 
 
