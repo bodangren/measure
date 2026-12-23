@@ -1,0 +1,3 @@
+Gate review follow-ups triage: close the fixed and obsolete items.
+
+Closed the fixed items (F10, the measure/ executable document, Review 15200 F1/F2/F12, Review 15211 c) and the obsolete items: N1 (review run 15171 side b) obsolete on 2e66b65 - a later new product file fails final acceptance in lane full tagged or untagged and in a review lane; Review 15200 F8b obsolete on 2e66b65 for the default path (git names read with -z, an unrelated later path passes with a line-break name in scope); Review 15211 (a) and (d) faults of the unmerged branch only - on 2e66b65 the carried line is refused / no fault. Why: triage 2026-12-23 of review runs 15171/15200/15211.
