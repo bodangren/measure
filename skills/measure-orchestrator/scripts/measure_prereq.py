@@ -639,7 +639,12 @@ def check_final(repo: Path, args: argparse.Namespace, head: str, plan_text: str,
         start, until = item["base"] or base, item["end"]
         # A result after the start of the next phase still belongs to this phase.
         end = until
+        only = len(phases) > 1
         for entry in phase_results(results, args.track, token):
+            # With more phases, a pass that names none is no acceptance: it moves no end.
+            if only and entry["role"] == "phase-acceptance" and audit_pass(entry["payload"])[0] \
+                    and not phase_token(str(entry["payload"].get("phase") or "")):
+                continue
             sha = audited_head(repo, entry) if entry["role"] in (*ROLES, "phase-acceptance") else None
             if sha and is_ancestor(repo, end, sha) and is_ancestor(repo, sha, head):
                 end = sha
@@ -647,7 +652,6 @@ def check_final(repo: Path, args: argparse.Namespace, head: str, plan_text: str,
             checks.append(check_acceptance(repo, args.track, heading, head, base, results, until))
             continue
         roles = item["reviews"]
-        only = len(phases) > 1
         mine = [check_role(repo, args.track, role, token, end, results, args.strict_binding, args.sensitive_fix, start,
                            item["lane"] != "full", only) for role in roles]
         if roles and not all(check["ok"] for check in mine):
