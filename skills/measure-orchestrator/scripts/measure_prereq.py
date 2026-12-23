@@ -217,6 +217,28 @@ def audit_pass(payload: dict) -> tuple[bool, str]:
     return True, "pass"
 
 
+def lost_result_links(repo: Path, track: str, results: list[dict]) -> list[tuple[str, str]]:
+    """Each link at a role result name that cannot be followed. It fails closed.
+
+    The lost file could be the only failed result of its role at HEAD, so a pass
+    from another file never stands in for it. A link with another name, such as a
+    note or a list of findings, is no result of a role and does not refuse.
+    """
+    problems: list[tuple[str, str]] = []
+    for entry in results:
+        if entry["payload"] is not None or entry["role"] is None:
+            continue
+        path = repo / entry["file"]
+        if not path.is_symlink() or path.exists():
+            continue  # a broken file of the folder is reported by the role or the close rules
+        problems.append((
+            f"result: {entry['file']} is a link that cannot be followed, and its name is a "
+            f"{entry['role']} result",
+            "restore the file behind the link, or remove the link, then rerun prereq",
+        ))
+    return problems
+
+
 def load_results(repo: Path, track: str) -> list[dict]:
     folder = repo / "measure" / "runs" / track
     results: list[dict] = []
@@ -1040,6 +1062,7 @@ def run(args: argparse.Namespace) -> tuple[dict, bool]:
     problems: list[tuple[str, str]] = []
     warnings: list[str] = []
     carried: list[dict] = []
+    problems.extend(lost_result_links(repo, args.track, results))
     tokens = [token] if args.target != "final-acceptance" else [phase_token(heading) for heading, _ in plan_phases(plan_text)]
     for item in filter(None, tokens):
         accepted, refused = apply_carried(repo, args.track, item, head, plan_text, results)

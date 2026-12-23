@@ -710,12 +710,53 @@ class PrereqTest(unittest.TestCase):
         self.assertEqual(code, 2, line)
         self.assertTrue(line.startswith("PREREQ FAIL: ") and "not UTF-8" in line and "src/bad" in line, line)
 
-    def test_a_dangling_result_link_is_named_and_never_stops_the_verdict(self) -> None:
+    def dangling(self, name: str) -> None:
+        os.symlink("/nonexistent/x.json", self.tmp / "measure" / "runs" / TRACK / name)
+
+    def test_a_dangling_link_at_a_role_result_name_refuses(self) -> None:
+        # The lost file could be the only failed result of that role at HEAD, so it fails closed.
         self.all_reviews(self.head1)
-        os.symlink("/nonexistent/x.json", self.tmp / "measure" / "runs" / TRACK / "review-a-dangle.json")
+        self.dangling("review-a-rerun.json")
+        code, line, _report = self.run_prereq(env=self.passing_gates())
+        self.assertEqual(code, 1, line)
+        self.assertTrue(line.startswith("PREREQ FAIL: "), line)
+        self.assertIn("review-a-rerun.json", line)
+
+    def test_a_dangling_link_at_a_role_of_the_lane_refuses(self) -> None:
+        # ux-browser-review is no role of this lane, and a link there still refuses.
+        self.all_reviews(self.head1)
+        self.dangling("ux-browser-review-x.json")
+        code, line, _report = self.run_prereq(env=self.passing_gates())
+        self.assertEqual(code, 1, line)
+        self.assertTrue(line.startswith("PREREQ FAIL: "), line)
+        self.assertIn("ux-browser-review-x.json", line)
+
+    def test_a_dangling_link_at_a_head_role_name_refuses_beside_a_standing_pass(self) -> None:
+        # The reviews pass at head1 and stand over a record-only commit; the link is still a lost file.
+        self.all_reviews(self.head1)
+        self.write(f"measure/runs/{TRACK}/note.log", "x\n")
+        head2 = self.commit("records")
+        self.dangling(f"review-a-{head2[:8]}.json")
+        code, line, _report = self.run_prereq(env=self.passing_gates())
+        self.assertEqual(code, 1, line)
+        self.assertTrue(line.startswith("PREREQ FAIL: "), line)
+        self.assertIn(f"review-a-{head2[:8]}.json", line)
+
+    def test_a_dangling_link_at_a_phase_acceptance_name_refuses(self) -> None:
+        self.all_reviews(self.head1)
+        self.result("phase-acceptance", self.head1)
+        self.dangling(f"phase-acceptance-{self.base[:8]}.json")
+        code, line, _report = self.run_prereq(target="final-acceptance", phase="", env=self.passing_gates())
+        self.assertEqual(code, 1, line)
+        self.assertTrue(line.startswith("PREREQ FAIL: "), line)
+        self.assertIn(f"phase-acceptance-{self.base[:8]}.json", line)
+
+    def test_a_dangling_link_of_another_name_does_not_refuse(self) -> None:
+        self.all_reviews(self.head1)
+        self.dangling("notes.json")
+        self.dangling("findings.json")
         code, line, _report = self.run_prereq(env=self.passing_gates())
         self.assertEqual((code, line), (0, "PREREQ PASS"), self.last_stdout)
-        self.assertIn("cannot read measure/runs/demo_track_20261220/review-a-dangle.json", self.last_stdout)
 
     def test_a_side_file_in_the_runs_folder_does_not_refuse(self) -> None:
         # A list of findings and a truncated file of another phase are no result of this phase.
