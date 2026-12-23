@@ -1,0 +1,3 @@
+Gate follow-ups card in work: the spec and the result of each open item (A1 and B2 closed, no code change).
+
+A1 (run 15782): the review binding reads file modes only at the two ends of a range - closed, no code change: at HEAD the document is plain and cannot run; a fix needs a history walk for each saved result and asks for a new review of a state that does not ship (spec.md). B2 (run 15784): a .. in a glob word makes --exclude list folders outside the repository - closed, no code change: the check lists names only and runs nothing; skipping .. globs would accept ../<repo>/tests/*.js which is refused today (spec.md). Merged a15539c, installed 2026-12-23 23:39.
