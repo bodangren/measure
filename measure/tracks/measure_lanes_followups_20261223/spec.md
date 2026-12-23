@@ -6,6 +6,8 @@ Source: PM order of 2026-12-23 and of 2026-12-24.
 
 Lower the number of model runs for each accepted card. A card must not read a higher lane, or need more reviews, than its change asks.
 
+No change of this card narrows a match, so this card does not lower the number of runs. The items that would do that are open.
+
 ## Rules
 
 1. A change that narrows a match adds no missed permission check and no missed deletion of data.
