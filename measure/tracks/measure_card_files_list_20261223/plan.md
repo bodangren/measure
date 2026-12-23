@@ -12,10 +12,12 @@ Source: PM fault report of 2026-12-23. This card goes before the follow-ups of t
   - 47 test files that read a changed file pass on 0326f95, with the registry test, and CI passed.
   - No card of the last 7 days had a lower lane or review list under the earlier scripts.
   - The second fix is not used: duel/d-15584-b, last commit 3be6e75. The branch is deleted.
-- [~] Check that the longer file lists hold only the card's own files.
+- [x] Check that the longer file lists hold only the card's own files. e76dac5
   - Found 2026-12-23: two lists held files of other work. A tag without the date moved a base back to an older card of the same short name. The span rule takes commits that other cards record.
-  - Fix on branch measure/track_card_files_narrow_20261223 at bcdc439, not merged and not installed. It holds the base fix only.
-  - Review A (run 15703) failed e30309d: a claim rule let the plan of another card remove a file of this card. The rule is removed.
-  - Evidence: red tests in 051ec62 and 4f207e4; the claim rule is gone in bcdc439.
+  - The merged fix holds the base fix only. Review A (run 15703) failed e30309d: a claim rule let the plan of another card remove a file of this card. The rule is removed.
+  - Evidence: Review A passed at 47abbef (run 15731); merged in e76dac5; live 2026-12-23 17:09:05 +07.
+  - 47 test files that read a changed file pass on 47abbef, with the registry test. No card of the last 7 days got a different lane or review list.
+  - The installed `lane` command on the large card: 657 files, 573 outside measure/, lane full.
   - The span rule and the limits of the name rule are items on measure_machine_checks_followups_20261223.
 - [ ] Final acceptance, then close.
+  - Held until 4 January: this repo's final acceptance runs the full suites; CI runs them on each push.

@@ -43,6 +43,7 @@ Status: in_progress, created 2026-12-23.
 ## Phase 3: Closeout
 
 - [ ] Task 3.1: Final acceptance, then close.
+  - Held until 4 January: this repo's final acceptance runs the full suites; CI runs them on each push.
 - [ ] Task 3.2: Proof for the PM: runs per accepted phase and card, by lane, for the first ten cards after live, against 45 to 111.
-- [ ] Task 3.3: After 2026-12-24 09:00, remove the lanes, suffix, flake, close-on-green, track base, and two duel d-15584 worktrees and their merged branches with `cleanup worktrees` (dry run, then `--go`).
-  - The tool keeps a worktree with a HEAD under 24 h old. Branch heads: lanes_small_parts 3f0303a, gate_test_suffixes 3f0303a, flake_rule 2066774, close_on_green 7514f49, track_base_fallbacks e59b55d, duel/d-15584-a 1f42240. The d-15584-b worktree is detached at 3be6e75.
+- [ ] Task 3.3: After 2026-12-24 09:00, remove the lanes, suffix, flake, close-on-green, track base, files narrow, and two duel d-15584 worktrees and their merged branches with `cleanup worktrees` (dry run, then `--go`).
+  - The tool keeps a worktree with a HEAD under 24 h old. Branch heads: lanes_small_parts 3f0303a, gate_test_suffixes 3f0303a, flake_rule 2066774, close_on_green 7514f49, track_base_fallbacks e59b55d, duel/d-15584-a 1f42240, track_card_files_narrow 47abbef. The d-15584-b worktree is detached at 3be6e75.
