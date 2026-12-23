@@ -36,6 +36,7 @@ Status: in_progress, created 2026-12-23.
   - Evidence: live 2026-12-23 08:49:49 +07; `bin/install-measure-skill --check` prints "No differences" at main 7f5b240; 24 backups with the suffix .bak-20261223-lanes.
   - Proof with the installed `lane` command on the 71 trial cards: 0 errors, 16 Full, 55 Standard, slowest 25.6 s at a load of 16 to 19.
   - Two cards read Standard only from a checkout without their branch; on the branch both read Full.
+  - The live sample counter uses `~/.local/state/measure/lanes.json`; `MEASURE_LANE_STATE` overrides it.
 - [x] Task 2.7: The gate counts `.test.` and `.spec.` files with the extensions mjs, cjs, mts, and cts as test files (PM fault report). f143951
   - Evidence: red 6d9ce24, code f143951; 22 test files that read the gate script, and the prerequisite and exclusion tests, pass.
 
@@ -43,3 +44,5 @@ Status: in_progress, created 2026-12-23.
 
 - [ ] Task 3.1: Final acceptance, then close.
 - [ ] Task 3.2: Proof for the PM: runs per accepted phase and card, by lane, for the first ten cards after live, against 45 to 111.
+- [ ] Task 3.3: After 2026-12-24 09:00, remove the lanes, suffix, and flake worktrees and their merged branches with `cleanup worktrees` (dry run, then `--go`).
+  - The tool keeps a worktree with a HEAD under 24 h old. Branch heads: lanes_small_parts 3f0303a, gate_test_suffixes 3f0303a, flake_rule 2066774.
