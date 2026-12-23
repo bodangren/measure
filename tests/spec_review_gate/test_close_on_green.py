@@ -1,0 +1,208 @@
+"""Tests for close-on-green (measure_prereq.py --close-on-green).
+
+An acceptance that passed every criterion and failed only a project gate closes
+with a repair and a green run of the gates. No second acceptance runs.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+import unittest
+
+import test_prereq as base  # a module import, so its cases do not run again here
+
+TRACK = base.TRACK
+CHECKER = base.SCRIPT.parent / "measure_interphase_checks.py"
+FAILED = {
+    "criteria_all_pass": True,
+    "machine_check_only": {"checks": ["PROJECT_TESTS"], "files": ["src/app.py"]},
+    "blocking_findings": ["F1 [Blocker] phase-acceptance: PROJECT_TESTS fails. Rationale: red gate"],
+}
+
+
+class CloseOnGreenTest(unittest.TestCase):
+    git = base.PrereqTest.git
+    write = base.PrereqTest.write
+    commit = base.PrereqTest.commit
+    result = base.PrereqTest.result
+    run_prereq = base.PrereqTest.run_prereq
+    passing_gates = base.PrereqTest.passing_gates
+
+    def setUp(self) -> None:
+        base.PrereqTest.setUp(self)
+        self.reviews(self.head1)
+
+    def reviews(self, head: str) -> None:
+        for role in ("review-a", "review-b", "review-c", "adversarial-testing"):
+            self.result(role, head)
+
+    def failed(self, head: str, role: str = "phase-acceptance", **changes: object) -> None:
+        self.result(role, head, status="fail", **{**FAILED, **changes})
+
+    def repair(self, path: str = "src/app.py") -> str:
+        self.write(path, "print(2)\n")
+        return self.commit("repair")
+
+    def close(self, target: str = "phase-acceptance", env: dict | None = None) -> tuple[int, str, dict]:
+        return self.run_prereq("--close-on-green", target=target, phase="Phase 1" if target == "phase-acceptance" else "",
+                               env=env or self.passing_gates())
+
+    def written(self) -> list[str]:
+        return [path.name for path in (self.tmp / "measure" / "runs" / TRACK).glob("*-close-*.json")]
+
+    def assert_refused(self, expected: str, **kwargs: object) -> None:
+        code, line, _ = self.close(**kwargs)
+        self.assertEqual(code, 1, line)
+        self.assertIn(expected, line)
+        self.assertEqual(self.written(), [])
+
+    def closeout_output(self) -> str:
+        proc = subprocess.run([sys.executable, str(CHECKER), "closeout", "--repo", str(self.tmp), "--track", TRACK],
+                              capture_output=True, text=True, env={**os.environ, "MEASURE_LANE_STATE": str(self.tools / "lanes.json")})
+        return proc.stdout
+
+    def test_green_repair_closes_phase_and_no_second_acceptance_is_asked(self) -> None:
+        self.failed(self.head1)
+        head = self.repair()
+        code, line, report = self.close()
+        self.assertEqual(code, 0, line)
+        self.assertIn("(no phase acceptance: closed on green", line)
+        payload = json.loads((self.tmp / report["closed_on_green"]).read_text(encoding="utf-8"))
+        self.assertEqual((payload["role"], payload["status"], payload["audited_head_sha"]), ("phase-acceptance", "pass", head))
+        self.assertEqual(payload["baseline_sha"], self.head1)
+        self.commit("records")
+        for target in ("phase-acceptance", "final-acceptance"):
+            code, line, _ = self.run_prereq(target=target, env=self.passing_gates(),
+                                            phase="Phase 1" if target == "phase-acceptance" else "")
+            self.assertEqual(code, 0, line)
+        self.assertNotIn("no final acceptance", line)  # the final acceptance of the card is still due
+
+    def test_green_repair_closes_final_and_closeout_accepts_it(self) -> None:
+        self.failed(self.head1, role="final-acceptance")
+        self.assertIn("final acceptance does not pass", self.closeout_output())
+        self.repair()
+        code, line, _ = self.close(target="final-acceptance")
+        self.assertEqual(code, 0, line)
+        self.assertIn("(no final acceptance: closed on green", line)
+        self.commit("records")
+        code, line, _ = self.run_prereq(target="final-acceptance", phase="", env=self.passing_gates())
+        self.assertEqual(code, 0, line)
+        self.assertIn("(no final acceptance: closed on green", line)
+        output = self.closeout_output()
+        self.assertNotIn("final acceptance", output)
+        self.assertNotIn("final-acceptance", output)
+
+    def test_a_product_commit_after_the_close_asks_again(self) -> None:
+        self.failed(self.head1, role="final-acceptance")
+        self.repair()
+        self.assertEqual(self.close(target="final-acceptance")[0], 0)
+        self.repair("src/other.py")
+        code, line, _ = self.run_prereq(target="final-acceptance", phase="", env=self.passing_gates())
+        self.assertNotIn("closed on green", line)
+        self.assertEqual(code, 1, line)
+
+    def test_a_file_outside_the_named_list_refuses(self) -> None:
+        self.failed(self.head1)
+        self.write("src/other.py", "print(3)\n")
+        self.repair()
+        self.assert_refused("src/other.py")
+
+    def test_a_changed_spec_refuses(self) -> None:
+        self.failed(self.head1)
+        self.write(f"measure/tracks/{TRACK}/spec.md", "weaker criteria\n")
+        self.repair()
+        self.assert_refused("spec.md")
+
+    def test_a_merge_that_brings_another_file_refuses(self) -> None:
+        self.failed(self.head1)
+        branch = self.git("rev-parse", "--abbrev-ref", "HEAD")
+        self.git("checkout", "-q", "-b", "side")
+        self.write("src/side.py", "print(5)\n")
+        self.commit("side work")
+        self.git("checkout", "-q", branch)
+        self.repair()
+        self.git("merge", "-q", "--no-ff", "-m", "merge side", "side")
+        self.assert_refused("src/side.py")
+
+    def test_a_head_that_is_no_ancestor_refuses(self) -> None:
+        branch = self.git("rev-parse", "--abbrev-ref", "HEAD")
+        self.git("checkout", "-q", "-b", "side")
+        self.write("src/side.py", "print(5)\n")
+        side = self.commit("side work")
+        self.git("checkout", "-q", branch)
+        self.failed(side)
+        self.repair()
+        self.assert_refused("not an ancestor")
+
+    def test_a_dirty_tree_refuses(self) -> None:
+        self.failed(self.head1)
+        self.repair()
+        self.write("src/app.py", "print(3)\n")
+        self.assert_refused("dirty")
+
+    def test_a_record_without_all_criteria_pass_refuses(self) -> None:
+        for value in (False, "true", None):
+            with self.subTest(value=value):
+                self.failed(self.head1, criteria_all_pass=value)
+                self.assert_refused("criteria_all_pass")
+
+    def test_a_failure_that_is_no_machine_check_refuses(self) -> None:
+        security = ["F2 [Blocker] phase-acceptance: open redirect"]
+        for changes, expected in (
+            ({"machine_check_only": {}}, "machine_check_only"),
+            ({"machine_check_only": {"checks": ["doctor.sh"], "files": ["src/app.py"]}}, "machine_check_only"),
+            ({"blocking_findings": FAILED["blocking_findings"] + security}, "open redirect"),
+            ({"prod_wiring_violations": ["route is not wired"]}, "prod_wiring_violations"),
+        ):
+            with self.subTest(expected=expected):
+                self.failed(self.head1, **changes)
+                self.assert_refused(expected)
+
+    def test_the_latest_acceptance_decides(self) -> None:
+        self.failed(self.head1)
+        self.result("phase-acceptance", self.head1, status="inconclusive", name="phase-acceptance-late")
+        self.repair()
+        self.assert_refused("phase-acceptance-late")
+
+    def test_no_repair_refuses(self) -> None:
+        self.failed(self.head1)
+        self.commit("records only")
+        self.assert_refused("no named file changed")
+
+    def test_a_red_gate_refuses(self) -> None:
+        self.failed(self.head1)
+        self.repair()
+        self.assert_refused("PROJECT_LINT", env={**self.passing_gates(), "PROJECT_LINT": "false"})
+
+    def test_an_unset_named_gate_refuses(self) -> None:
+        self.failed(self.head1)
+        self.repair()
+        self.assert_refused("PROJECT_TESTS", env={"PROJECT_LINT": "true"})
+
+    def test_a_sensitive_repair_needs_review_b(self) -> None:
+        self.failed(self.head1, machine_check_only={"checks": ["PROJECT_TESTS"], "files": ["src/auth/session.py"]})
+        head = self.repair("src/auth/session.py")
+        self.assert_refused("review-b")
+        self.result("review-b", head)
+        code, line, _ = self.close()
+        self.assertEqual(code, 0, line)
+
+    def test_a_lane_without_that_acceptance_has_nothing_to_close(self) -> None:
+        self.write(f"measure/tracks/{TRACK}/metadata.json", "{}")
+        head = self.commit("lane standard")
+        self.failed(head)
+        self.repair()
+        self.assert_refused("nothing to close")
+
+    def test_acceptor_text_names_the_fields(self) -> None:
+        for name in ("measure-phase-acceptance.md", "measure-final-acceptance.md"):
+            text = (base.ROOT / "agents" / name).read_text(encoding="utf-8")
+            for field in ("criteria_all_pass", "machine_check_only", '"checks"', '"files"'):
+                self.assertIn(field, text, name)
+
+
+if __name__ == "__main__":
+    unittest.main()

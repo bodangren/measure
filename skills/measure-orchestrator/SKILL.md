@@ -32,8 +32,7 @@ Every project that uses the orchestrator should have a `measure/anti-patterns.md
 catalogs orchestrator anti-patterns caught in that project or in the framework. The
 catalog uses an A1–AN naming scheme; the orchestrator's auditors and reviewers consult
 it before passing phase acceptance. A starter catalog with 11 entries (A1–A11) lives at
-`references/anti-pattern-catalog.md` in this skill; projects extend it with project-
-specific entries as they catch new classes of failure. The `measure-orchestrator-audit`
+`references/anti-pattern-catalog.md` in this skill. The `measure-orchestrator-audit`
 subagent appends new entries to project `measure/anti-patterns.md` when it catches a
 new class of failure that the framework doesn't yet cover.
 
@@ -42,7 +41,7 @@ new class of failure that the framework doesn't yet cover.
 Every plan uses these three markers:
 
 - `[x]` — complete
-- `[~]` — in-progress (live implementation; AI or human is working on it)
+- `[~]` — in-progress (live implementation)
 - `[b]` — blocked / human-gated (with trailing `deferred:<owner>` field)
 
 The legacy `[ ]` (space) marker is **deprecated**. Some plans still use it for
@@ -113,7 +112,7 @@ Spec review gate: run `measure-spec-review` once per track, before the first `me
 
 The `measure-orchestrator-audit` role is the only one that audits the *framework* itself
 (test scripts, plan truthfulness). Other audit roles audit the
-*implementation* of a specific track. The two are complementary.
+*implementation* of a specific track.
 
 ## Delegation
 
@@ -219,7 +218,7 @@ Leave test files out with `--exclude <file>`, once per file. The gate cuts the f
 
 ## Prerequisite Check
 
-Run the prerequisite check before you dispatch a gate that has prerequisite results, and to accept a phase that needs no phase acceptance. A binding failure is a record fault, not a product defect. Never spend a model run to find it.
+Run the prerequisite check before you dispatch a gate that has prerequisite results, and to accept a phase that needs no phase acceptance. A binding failure is a record fault, not a product defect.
 
 ```bash
 python3 ~/.agents/skills/measure-orchestrator/scripts/measure_prereq.py --repo . --track TRACK --phase "Phase 2" --for phase-acceptance --json-out measure/runs/TRACK/prereq-SHORTHEAD.json
@@ -236,6 +235,7 @@ python3 ~/.agents/skills/measure-orchestrator/scripts/measure_prereq.py --repo .
 - `--exclude <file>` (repeatable) leaves a test file out of the project gates, with the rules of a role gate. A failing gate prints its last 30 lines.
 - Flake: `--flake-test NAME --flake-command CMD`. A failure line must hold the whole NAME, CMD must pass twice, and the gate must then exit 0. Commit or add the `measure/tech-debt.md` row. Role gates take no flake flags.
 - The last line is `PREREQ PASS` or `PREREQ FAIL: <item>. Fix: <fix>`. The exit code is 0, 1, or 2 (usage or repository error).
+- After the repair of a gate-only acceptance failure, add `--close-on-green`.
 - When that line says `no phase acceptance` or `no final acceptance`, do not dispatch that role.
 
 On `PREREQ FAIL`, the orchestrator repairs the record and runs the script again:

@@ -125,6 +125,8 @@ Verify every current-phase task and applicable acceptance criterion against impl
 
 A finding that a `Carried` line of `plan.md` moves to a card does not fail acceptance, also an unmet criterion, unless it is an access, data, or user-step fault. Report it as nonblocking.
 
+Close-on-green (no rerun): if every criterion passes and only a project gate fails, write `status: "fail"`, `criteria_all_pass: true`, and `machine_check_only: {"checks": ["PROJECT_TESTS"], "files": ["repair path"]}`. Each blocking finding names its gate.
+
 ## Specific things to verify
 
 Always verify A5 against current-phase plan claims. Verify A3, A4, A6, and A7 only when the exact phase diff changed their corresponding framework surface: contract tests, filters, or the tracks registry. Product-only phases must not fail because of unrelated framework state; `measure-orchestrator-audit` owns scheduled and framework-wide auditing.
