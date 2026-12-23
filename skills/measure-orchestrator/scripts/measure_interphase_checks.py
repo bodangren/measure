@@ -938,19 +938,33 @@ def selected_values(word: str) -> list[tuple[str, bool]]:
     """(value, it can name a folder) for each value that a word can select by.
 
     A quoted word can hold a command or a folder name with a space, and `--name=value` selects by
-    its value. A `:` or `,` list selects each item. An item can name a folder when the list is the
-    value of an option, holds a comma, or the item holds a `/`: `test:unit` is a script name. A URL
-    is no list of folders.
+    its value. A `:` or `,` list selects each file, but `test:unit` names no folder.
     """
     values = []
     for part in (word, *word.split()):
-        option = part.partition("=")[2]
-        for value in (part, option):
+        for value in (part, part.partition("=")[2]):
             values.append((value, True))
-            url = "://" in value
-            values += [(item, not url and (value == option or "," in value or "/" in item))
-                       for item in re.split("[:,]", value) if item != value]
+            values += [(item, False) for item in re.split("[:,]", value) if item != value]
     return values
+
+
+def linked_match(repo: Path, pattern: str, file: Path) -> bool:
+    """True when the first folders of a glob go through a symbolic link and its rest selects the file.
+
+    `pattern` keeps each `..`, because the shell follows a link before it. A `*` stays in one
+    name, and a `**` goes to any depth.
+    """
+    head = PurePosixPath(*itertools.takewhile(lambda part: not set(part) & set("*?["), PurePosixPath(pattern).parts))
+    linked = Path(os.path.realpath(repo / head))  # no error on a loop of links
+    if linked == Path(os.path.normpath(repo.resolve() / head)) or not file.is_relative_to(linked):
+        return False
+    tail = PurePosixPath(pattern).relative_to(head).as_posix()
+    inside = PurePosixPath(file.relative_to(linked))
+    return any(
+        fnmatch.fnmatch(str(name), mask) if "**" in mask else
+        len(name.parts) == len(PurePosixPath(mask).parts) and all(map(fnmatch.fnmatch, name.parts, PurePosixPath(mask).parts))
+        for name in [inside, *inside.parents][:-1] for mask in (tail, tail.replace("**/", ""))
+    )
 
 
 def picks_up(repo: Path, word: str, exclude: str) -> bool:
@@ -965,19 +979,13 @@ def picks_up(repo: Path, word: str, exclude: str) -> bool:
         if not value:
             continue
         if any(char in value for char in "*?[{"):
-            pattern = os.path.normpath(re.sub(r"\{[^{}]*\}", "*", value).replace("[^", "[!"))
+            written = re.sub(r"\{[^{}]*\}", "*", value).replace("[^", "[!")
+            pattern = os.path.normpath(written)
             if os.path.isabs(pattern):
                 pattern = os.path.relpath(pattern, repo)
             masks = (pattern, pattern.replace("**/", ""))
             # fnmatch lets "*" cross "/", so it selects no less than the shell or the runner.
-            names = list(folders)
-            # The first folders with no glob character can go through a symbolic link: the file has a name there too.
-            head = "/".join(itertools.takewhile(lambda part: not set(part) & set("*?["), PurePosixPath(pattern).parts))
-            linked = (repo / head).resolve()
-            if linked != Path(os.path.normpath(repo.resolve() / head)) and file.is_relative_to(linked):
-                alias = PurePosixPath(head, file.relative_to(linked))
-                names += [str(name) for name in (alias, *alias.parents) if str(name) != "."]
-            if any(fnmatch.fnmatch(name, mask) for name in names for mask in masks):
+            if linked_match(repo, written, file) or any(fnmatch.fnmatch(name, mask) for name in folders for mask in masks):
                 return True
             # A match through a symbolic link has another name, so the files on disk count too.
             # "**" stands for one folder at most here: a full walk follows links through large trees.
