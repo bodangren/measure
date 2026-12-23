@@ -286,7 +286,7 @@ def full_reason(path: str, body: dict[str, str], changed: dict[str, str]) -> str
     if reason:
         return reason
     # Outside measure/ the deletion word of such a name already makes the file full.
-    if path.startswith("measure/") and DELETE_NAME_RE.search(words(path)) and "rmtree" in whole:  # also an alias
+    if path.startswith("measure/") and DELETE_NAME_RE.search(words(path)) and "rmtree(" in whole:
         return "code that deletes files"
     return "a changed line checks access" if checks_access(content(path, changed)) else None
 
