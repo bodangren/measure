@@ -1,6 +1,8 @@
 # Plan: Follow-ups of the gate review
 
-Status: in progress, created 2026-12-22. Light card: no spec, no review, no gates.
+Status: in progress, created 2026-12-22. Phase 1 is merged. Phase 2 holds the open items; its lane comes from the lane command, and reviews run before the merge.
+
+- Paths: skills/measure-orchestrator/scripts/measure_interphase_checks.py, skills/measure-orchestrator/scripts/measure_prereq.py, tests/dsh/test-registry.sh, tests/spec_review_gate, mods/measure-guard/tests/heavy-run.test.ts, measure/tracks.md, measure/tracks/measure_gate_review_followups_20261222
 
 Source: review run 15124 of `2a13520` and the PM decision of 2026-12-22.
 
@@ -16,8 +18,6 @@ Source: review run 15124 of `2a13520` and the PM decision of 2026-12-22.
   - Evidence: a code file under `measure/` already asked for a new review (`a0af54f`). A document with an executable or link mode did not; it does now. Red `5652b2a`: `test_a_changed_executable_document_under_measure_breaks_a_pass` and two more cases. Merged `d233800`, installed 2026-12-23 18:37.
 - [x] N1 (review run 15171, side b): A later tagged commit adds a new product file, and the final-acceptance check covers it. — 920fcb2b
   - Evidence: obsolete on `2e66b65`. A later new product file fails final acceptance in lane full, tagged or untagged, with one or two phases, and in a review lane. Checked with temporary repositories, 2026-12-23.
-- [ ] F13 (review run 15171): A relative `RA_TMP_FALLBACK` is made under the folder of the caller, and the gate runs in `--repo`.
-  - Open, cosmetic (triage 2026-12-23): only a hand-set relative value shows it, and the gate then fails and names the path. No pass is wrong.
 - [x] The `measure-guard` plugins read the line output of git names: a name that is not ASCII is quoted, and a line break splits it. `a951430`
 
 Live defects of `472592b` (review run 15200, `measure/runs/measure_gate_review_repairs_20261222/review-a-472592b.json`). No fix round follows.
@@ -35,8 +35,6 @@ Redesign of these four: branch `measure/gate_redesign_20261222` (`f7b9a2e`), not
 
 - [x] Review 15211 (a): A failed `git diff` counts as a fix round. A carry can then pass without three fixes. Live `472592b` refuses that case, so the branch must not merge as it is. — 920fcb2b
   - Evidence: a fault of the unmerged branch only. On `2e66b65`, with the tree of the record commit removed, the carried line is refused.
-- [ ] Review 15211 (b): A name that is not UTF-8 and is already in scope gives a traceback and no verdict. Live `472592b` gives a verdict.
-  - Open (triage 2026-12-23): `2e66b65` also gives a traceback. The refusal is the stated rule for a name that is not UTF-8, so no pass is wrong. Such a name blocks the card while its history holds the name.
 - [x] Review 15211 (c): A colon list of files still selects the excluded file. Live does the same. — 27e640f
   - Evidence: reproduced on `2e66b65` with a colon list and a comma list; both are refused now. `test:unit` stays a script name. Red `5652b2a`. Merged `d233800`, installed 2026-12-23 18:37.
 - [x] Review 15211 (d): A `Phase 2` plan heading against a `Phase 1` test strategy splits the round count, and the check refuses the carry. — 920fcb2b
@@ -44,11 +42,28 @@ Redesign of these four: branch `measure/gate_redesign_20261222` (`f7b9a2e`), not
 
 Merge of the fixes: `d233800` (reviewed head `920fcb2`; Review A run 15782, Review B run 15784, and Review C run 15785 passed). Installed 2026-12-23 18:37. The results are in `measure/runs/measure_gate_review_followups_20261222/`.
 
-Open follow-up items of these reviews and of the triage. F13 and 15211 (b) above are also open.
+Phase 2 holds F13, 15211 (b), and the follow-up items of these reviews.
 
-- [ ] A1 (run 15782): The review binding reads file modes only at the two ends of a range. A document under `measure/` that is executable only between them keeps an older review valid. `card-type` counts a mode at any commit.
-- [ ] B1 (run 15784): `--exclude` reads a `**` in a glob through a symbolic link only one folder deep.
-- [ ] B2 (run 15784): A `..` in a glob word of a gate command makes the `--exclude` check list folders outside the repository. No verdict changes.
-- [ ] B3 (run 15784): The `mods/measure-guard` tests need their own harness. They did not run in the review.
-- [ ] `--exclude` does not detect a folder inside a colon or comma list, such as `--files=tests:other`.
+## Phase 2: Open items [phase_base_sha: 8682105]
+
+- [x] The tracks registry test accepts two `[~]` tracks and refuses three. — d354dae
+  - Evidence: red `edf3a4b`: the two-active fixture and the real registry failed with `expected at most 1`. Three active tracks are refused.
+- [x] `--exclude` does not detect a folder inside a colon or comma list, such as `--files=tests:other`. — 0692ebc
+  - Evidence: fixed. Red `1ef2a0f`: 6 list words passed the gate. A bare `tests:other` and `--files tests:other` still pass (`spec.md`).
+- [x] B1 (run 15784): `--exclude` reads a `**` in a glob through a symbolic link only one folder deep. — 0692ebc
+  - Evidence: fixed for a link in the literal first folders, at any depth. Red `1ef2a0f`: `link/**/*.test.js` passed the gate two folders below the link.
+- [x] F13 (review run 15171): A relative `RA_TMP_FALLBACK` is made under the folder of the caller, and the gate runs in `--repo`. — 0692ebc
+  - Evidence: fixed. The path is absolute from the folder of the caller. Red `1ef2a0f`: the command got `rel-tmp`.
+- [x] Review 15211 (b): A name that is not UTF-8 and is already in scope gives a traceback and no verdict. — 0692ebc
+  - Evidence: fixed. The last line is `PREREQ FAIL: not UTF-8: ...` with exit code 2. Red `1ef2a0f`: exit code 1 and a traceback. The role gate still stops with an error.
+- [x] B3 (run 15784): The `mods/measure-guard` tests need their own harness. They did not run in the review. — 0692ebc
+  - Evidence: fixed. The harness is `claude plugin test mods/measure-guard`. One file imported `bun:test` and did not load there; it now loads and passes (54 tests). The other 12 files passed before the change.
+- [x] A1 (run 15782): The review binding reads file modes only at the two ends of a range. A document under `measure/` that is executable only between them keeps an older review valid. `card-type` counts a mode at any commit.
+  - Evidence: closed, no code change. At HEAD the document is plain and cannot run. A fix needs a history walk for each saved result and asks for a new review of a state that does not ship (`spec.md`).
+- [x] B2 (run 15784): A `..` in a glob word of a gate command makes the `--exclude` check list folders outside the repository. No verdict changes.
+  - Evidence: closed, no code change. The check lists names only and runs nothing. Skipping `..` globs would accept `../<repo>/tests/*.js`, which is refused today (`spec.md`).
+
+## Phase 3: Closeout
+
+- [ ] Merge and install after the reviews of the lane pass.
 - [ ] Not before 4 January: final acceptance. Held: full suites; CI runs them on each push.
