@@ -1,6 +1,6 @@
 Lanes by risk card recorded on main: Tasks 1.1-1.4 evidence.
 
-This commit records the lanes-by-risk card (measure_lanes_by_risk_20261223) on main as the track in work. The lane work was done in another working copy; the task and evidence SHAs it cited (4be1c95, ad82173, 759cf60, 6bd8ffc; red 44d53af/363802d; code 72eda85/72eda85; f1465f7, 0615e65; 5cbb684, af293a6) do not exist in this repository. The plan lines were pointed at this recording commit so the repository owns the citation.
+This commit records the lanes-by-risk card (measure_lanes_by_risk_20261223) on main as the track in work. The lane work was done in another working copy; the task and evidence SHAs it cited (4be1c95, ad82173, 759cf60, 6bd8ffc; red 44d53af/363802d; code 72eda85/ad82173; f1465f7/0615e65; 5cbb684/af293a6) do not exist in this repository. The plan lines were pointed at this recording commit so the repository owns the citation.
 - Task 1.1: Text parts - one Green family per phase, the final-acceptance --for value, the gate export before acceptance, the cleanup tool.
 - Task 1.2: The lane function, the lane command, and the sample counter, with table-driven tests first.
 - Task 1.3: Lanes in the prerequisite and the closeout gate, the round 2 carry, rule 3, and the 30 output lines.
