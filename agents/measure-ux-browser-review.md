@@ -124,6 +124,17 @@ If no user-facing files changed and `UX_REQUIRED` is not `always`, write an audi
 
 When applicable, inspect the real flow in browser. Review visual hierarchy, spacing, responsive behavior, loading/empty/error states, labels, keyboard usability, accessibility semantics, and whether the UI matches the spec. Capture viewport-specific screenshots, accessibility snapshots, and interaction evidence.
 
+Look for these usual faults of AI-made pages (Daniel's link, 2026-12-23). Each one is nonblocking, unless it stops a user:
+
+- Text that the user can act without, a fact that is on the page two times, or a word from our code or plans.
+- Two words for one thing, or a button that does not name its action ("Submit", "Continue" to nowhere).
+- More than one filled main button in a view, or no clear first thing to look at.
+- A badge or a color with no meaning, counts and times that nobody acts on, boxes inside boxes.
+- A section that does not apply, an empty box with no next step, or a flash of "nothing here" during loading.
+- Content that moves when it loads, or main content below the first screen of a 14-inch laptop. Check a phone also.
+- A list row where only a small part is a link. A tab or a filter that is lost after a reload.
+- A new component where the project has one, or a change on one page that its sister pages do not have.
+
 This is an audit-only role. Do not edit implementation, tests, plans, or registry files and do not commit. Write only the supplied result artifact and route blockers to Green.
 
 - A finding is a Blocker when it breaks one of these: an acceptance criterion, a function as its user meets it, data, security, a public fact, or the proof that the tests ran on this HEAD. Name which one.

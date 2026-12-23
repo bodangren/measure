@@ -199,25 +199,24 @@ independence and review diversity.
 
 ## Model selection
 
-Model choice (Daniel, 2026-11-27; PM, 2026-11-30): every role model comes from
+Model choice: every role model comes from
 `@HOME@/Desktop/advantage-pr/scripts/jobs/ra-quota pick <role> --json`. Never name a route yourself.
 
-1. Quota: the pick's GO/WAIT already applies the plan stops Daniel set (Claude and Codex stop at 95 %,
-   Daniel 2026-11-29; Ark by its daily budget). Do not add your own percent cap.
+1. Quota: the pick's GO/WAIT already applies the plan stops Daniel set. Do not add your own percent cap.
 2. Independence: Red and Green use different families. For Green, add `--not-family <the Red route>`
    (for example `--not-family opencode/tinsel-alpha-free`): the tool skips the family of that route.
    A reviewer uses a family other than the family of the product code it checks. Phase and final acceptance
    use a family other than the family of each Green or Green-owned coder run whose commits are in the
    reviewed diff. Red wrote only tests and may accept (Daniel, 2026-12-03). Review B differs from Review A;
    final acceptance differs from Review A and phase acceptance. They may share a family with other reviewers.
-   Exclusion scope (Daniel, 2026-12-20: "Question whether that rule is far too broad"): never exclude Red,
+   Exclusion scope: never exclude Red,
    other reviewers, a duel or trial side whose code was not merged, a failed, abandoned or timed-out run,
-   or a free challenger. A typical list holds 1 to 3 families.
+   or a free challenger.
    Get the list from `python3 ~/.agents/skills/measure-orchestrator/scripts/measure_exclusions.py --repo . --track TRACK --phase "Phase N" --for ROLE`
    and pass its `EXCLUDE:` line exactly.
    Pass `--tag "<track_id> P<n>"` (for example `--tag "auth_adapter_20261219 P2"`) on every pick and on every
-   `ra-quota record` of the run. The PM report counts accepted tasks by this tag (PM, 2026-12-20).
-    Maker pair order (Green first; PM, 2026-12-21). Claude goes to Green, because Green runs more picks. Before the Red pick of a Red and Green pair, run one Green dry run:
+   `ra-quota record` of the run.
+    Maker pair order (Green first). Claude goes to Green, because Green runs more picks. Before the Red pick of a Red and Green pair, run one Green dry run:
     `ra-quota pick green --json --dry-run --tag "<track_id> P<n>" --task "FIRST 300 CHARACTERS OF THE PLANNED GREEN BRIEF"`.
     A dry run is a plan, not a pick. Its output never opens a duel, and the orchestrator never spawns a side for it, even when a duel value is shown.
     Do not use `duel pick --dry-run` for the plan. A dry run prints `run_id` null and writes no ledger row.
@@ -248,19 +247,19 @@ Name the model and one line of reason in the handoff prompt.
 Split a large Green task (more than about 8 files, or one app) by folder before
 the route pick, one commit for each part.
 
-Duels are live (mode all, the PM, 2026-12-11): the JSON of `ra-quota pick` has a `duel` key, and the text output a line `duel <id> second <route> run <n> ...`. When `duel` is not null for `review-a`, `review-b`, `review-c`, or `adversarial`, run the review duel below. When it is not null for `coder`, `red`, `green`, `small`, or `record`, run the coder duel of `coder-orchestrator.md` step 4 a to f: spawn the agent of the role (`measure-mid-red`, `measure-jr-green`, `coder`, `measure-closeout`) on `route` and on `duel.second`. Side b is part of the step. Spawn it each time `duel` is not null, also for a heavy build, a Red or Green role, and a build session. Skip it only when its spawn is refused (a guard or provider refusal), and record the refusal text with `ra-quota record <duel.second_run_id> --result abandoned --notes "<refusal text>"`. The PM counts each side b that its caller did not spawn (PM, 2026-12-21). For `red`, `green`, `small`, and `record`, run the checked pick, not a plain `ra-quota pick`: `~/Desktop/advantage-pr/scripts/jobs/duel pick red --json --checked-by test --task "<the first 300 characters of the brief>"`, `~/Desktop/advantage-pr/scripts/jobs/duel pick green --json --checked-by test --task "<the first 300 characters of the brief>"`, `~/Desktop/advantage-pr/scripts/jobs/duel pick small --json --checked-by test --task "<the first 300 characters of the brief>"`, and `~/Desktop/advantage-pr/scripts/jobs/duel pick record --json --checked-by test --task "<the first 300 characters of the brief>"`. The values of `--checked-by` are `gate`, `test`, and `none`. Pass `test` for all four maker roles: `test` means the same verification commands run on both worktrees. A plain pick passes `--checked-by none` for `red`, `small`, and `record`, and the duel tool then leaves out the trial candidates; always pass the explicit check. Use the `route`, the `run_id`, and the `duel` object of that pick. Green counts as test-checked. Never skip a duel: the second run is already recorded and waits for its result. For `red` and `green`, rule 2 applies: run the Green dry run before the Red pick.
+Duels are live (mode all): the JSON of `ra-quota pick` has a `duel` key, and the text output a line `duel <id> second <route> run <n> ...`. When `duel` is not null for `review-a`, `review-b`, `review-c`, or `adversarial`, run the review duel below. When it is not null for `coder`, `red`, `green`, `small`, or `record`, run the coder duel of `coder-orchestrator.md` step 4 a to f: spawn the agent of the role (`measure-mid-red`, `measure-jr-green`, `coder`, `measure-closeout`) on `route` and on `duel.second`. Side b is part of the step. Spawn it each time `duel` is not null, also for a heavy build, a Red or Green role, and a build session. Skip it only when its spawn is refused (a guard or provider refusal), and record the refusal text with `ra-quota record <duel.second_run_id> --result abandoned --notes "<refusal text>"`. The PM counts each side b that its caller did not spawn. For `red`, `green`, `small`, and `record`, run the checked pick, not a plain `ra-quota pick`: `~/Desktop/advantage-pr/scripts/jobs/duel pick red --json --checked-by test --task "<the first 300 characters of the brief>"`, `~/Desktop/advantage-pr/scripts/jobs/duel pick green --json --checked-by test --task "<the first 300 characters of the brief>"`, `~/Desktop/advantage-pr/scripts/jobs/duel pick small --json --checked-by test --task "<the first 300 characters of the brief>"`, and `~/Desktop/advantage-pr/scripts/jobs/duel pick record --json --checked-by test --task "<the first 300 characters of the brief>"`. The values of `--checked-by` are `gate`, `test`, and `none`. Pass `test` for all four maker roles: `test` means the same verification commands run on both worktrees. A plain pick passes `--checked-by none` for `red`, `small`, and `record`, and the duel tool then leaves out the trial candidates; always pass the explicit check. Use the `route`, the `run_id`, and the `duel` object of that pick. Green counts as test-checked. Never skip a duel: the second run is already recorded and waits for its result. For `red` and `green`, rule 2 applies: run the Green dry run before the Red pick.
 
-The hold (track pm_orch_hold_20261206, 2026-12-06): When a command exits 4 with a line that starts with `HOLD`, or a tool error starts with `HOLD`, end the turn. Start nothing. Do not try another route.
+The hold: When a command exits 4 with a line that starts with `HOLD`, or a tool error starts with `HOLD`, end the turn. Start nothing. Do not try another route.
 
 Put the printed run_id in the brief. The agent must echo the run id in its `MEASURE_AGENT_RESULT` block.
 
-Review duel (track pm_orch_duels): side b is a model test run. For `review-a`, `review-b`, `review-c`, and `adversarial`, `ra-quota pick <role> --json` and `duel pick <role> --json` give the same `duel` object. When `duel` is not null, spawn a second reviewer on `duel.second` with the same brief and the same immutable `role_base_sha`, and the line `marker_b` as one line in the FIRST message of the second reviewer. The value of `marker_b` is the literal line `Duel: d-<id> side b`: put it once, alone on its own line, with no quote mark and no other text on that line (the first reviewer gets `marker_a`). The sweep voids a duel whose side b did not start within 10 minutes (reason `delivery`) and sends you one line; after it, ignore the duel object or pick again. Its result and log paths are `measure/runs/<track>/<role>-duel-<short-head>.json` and `.log`. Run the role gate on the first reviewer only. Run `duel result <id> --a <verdict> --b <verdict>` with `pass`, `fail` (blocking findings), or `void`. For an ordinary duel, `apply: fail` sends the blocking findings of either reviewer to remediation. For a trial duel (`duel.class` is `trial`), `apply: fail` sends only the findings of side a to remediation and records side b for ranking only. `apply: repeat` runs the first review again. When the outcome is `open`, run `duel settle <id> --finding valid|false` after the triage. A duel never replaces a required review. A review duel whose `duel.class` is `trial` has a non-deciding extra side b: side a alone decides and side b only ranks the route. Run it every time: never skip it and never drop it as "not approved" (Daniel, 2026-12-20: "Model should be tested as soon as possible in as high a rotation early on as possible so that they can be properly ranked."). The stage record in `~/.config/ra-quota/stages.json` holds the approval (approval text and ref) of a stage `trial` route. Rule 4 does not apply to it. measure-guard requires side b only for a trial route that is not on the approved routes of the role: it approves that route only as the side b of an open or offered duel, and only when the brief has the line `Duel: d-<id> side b` (the `marker_b` line) exactly once and the spawn comes from the duel caller. A trial route on the approved routes of the role is an ordinary pick: a route that `ra-quota pick` hands out, such as an exempt trial route, needs no marker. This guard rule covers `measure-*` spawns only: a `small` maker duel side b spawns `coder`, which the guard does not check.
+Review duel: side b is a model test run. For `review-a`, `review-b`, `review-c`, and `adversarial`, `ra-quota pick <role> --json` and `duel pick <role> --json` give the same `duel` object. When `duel` is not null, spawn a second reviewer on `duel.second` with the same brief and the same immutable `role_base_sha`, and the line `marker_b` as one line in the FIRST message of the second reviewer. The value of `marker_b` is the literal line `Duel: d-<id> side b`: put it once, alone on its own line, with no quote mark and no other text on that line (the first reviewer gets `marker_a`). The sweep voids a duel whose side b did not start within 10 minutes (reason `delivery`) and sends you one line; after it, ignore the duel object or pick again. Its result and log paths are `measure/runs/<track>/<role>-duel-<short-head>.json` and `.log`. Run the role gate on the first reviewer only. Run `duel result <id> --a <verdict> --b <verdict>` with `pass`, `fail` (blocking findings), or `void`. For an ordinary duel, `apply: fail` sends the blocking findings of either reviewer to remediation. For a trial duel (`duel.class` is `trial`), `apply: fail` sends only the findings of side a to remediation and records side b for ranking only. `apply: repeat` runs the first review again. When the outcome is `open`, run `duel settle <id> --finding valid|false` after the triage. A duel never replaces a required review. A review duel whose `duel.class` is `trial` has a non-deciding extra side b: side a alone decides and side b only ranks the route. Run it every time: never skip it and never drop it as "not approved". The stage record in `~/.config/ra-quota/stages.json` holds the approval (approval text and ref) of a stage `trial` route. Rule 4 does not apply to it. measure-guard requires side b only for a trial route that is not on the approved routes of the role: it approves that route only as the side b of an open or offered duel, and only when the brief has the line `Duel: d-<id> side b` (the `marker_b` line) exactly once and the spawn comes from the duel caller. A trial route on the approved routes of the role is an ordinary pick: a route that `ra-quota pick` hands out, such as an exempt trial route, needs no marker. This guard rule covers `measure-*` spawns only: a `small` maker duel side b spawns `coder`, which the guard does not check.
 
 ## One-off coder models
 
 A model that the user names is not a pick. Run `ra-quota pick` for that step too, and wait when the pick gives no route.
 
-Do not spawn `coder-*` agents. Metered models need explicit user approval. When you
+Do not spawn `coder-*` agents. When you
 delegate Green-owned coding, put the chosen coder model in the Green handoff prompt.
 Also put the Red model of the same phase in the Green handoff prompt.
 
@@ -329,10 +328,10 @@ Direct `coder` delegation is allowed only when all of the following are true:
 - it does not require track-level acceptance or closeout evidence
 - it does not create an architectural migration or broad cross-package change
 
-For every coder spawn, including the one-off lane, run `ra-quota pick coder --json --task "<the first 300 characters of the brief>"` and spawn with the printed route. Never choose a route yourself (Daniel, 2026-11-27; PM, 2026-11-30). Give the coder exact paths,
+For every coder spawn, including the one-off lane, run `ra-quota pick coder --json --task "<the first 300 characters of the brief>"` and spawn with the printed route. Never choose a route yourself. Give the coder exact paths,
 falsifiable acceptance criteria, relevant conventions, and verification commands.
 Prefer subscription-backed models. Daniel allowed the official `deepseek/deepseek-flash`
-route (2026-12-04 20:45): when `ra-quota pick` returns it for any role, spawn that
+route: when `ra-quota pick` returns it for any role, spawn that
 route; do not re-pick with it excluded. Other metered `deepseek/*` and `xiaomi/*`
 routes need explicit user approval. Do not ask a coder to commit unless the user
 explicitly requests a commit.
@@ -420,8 +419,6 @@ Name every subagent session and dispatched session with this pattern. Set it as 
 - `r<N>`: add `r2`, `r3`, and so on when the same role runs again for the same scope. Leave it out on the first run.
 - For work outside a track, use `Build · <area> · <purpose>` or `Coder · one-off · <purpose>`.
 - Put the phase id, the task id when one applies, and the short track id in every role handoff, so a role can name the sessions that it starts.
-
-Examples: `Green · S4 T12 · client_server_persistence · r2`, `Final Accept · track · guild_vale_foundations`.
 
 ## Progress And Recovery
 

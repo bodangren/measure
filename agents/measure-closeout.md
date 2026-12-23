@@ -51,8 +51,7 @@ When a track is moved to `measure/archive/`, the next consideration is **A9
 hardcode `measure/tracks/<id>/plan.md`; after archive these tests will fail forever
 unless they also look in `measure/archive/<id>/plan.md`.
 
-Check it actively; do not wait to encounter it (PM 2026-11-20, after the Graph
-closeout move broke 7 old Math checks that no gate saw):
+Check it actively; do not wait to encounter it:
 
 1. Before the move, grep the repository (tests, scripts, support files) for the fixed
    path `measure/tracks/<track>/`. List each hit in the manifest.

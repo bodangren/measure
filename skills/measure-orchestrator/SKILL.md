@@ -30,10 +30,8 @@ markers are intentional before you declare success.
 
 Every project that uses the orchestrator should have a `measure/anti-patterns.md` that
 catalogs orchestrator anti-patterns caught in that project or in the framework. The
-catalog uses an A1–AN naming scheme; the orchestrator's auditors and reviewers consult
-it before passing phase acceptance. A starter catalog with 11 entries (A1–A11) lives at
-`references/anti-pattern-catalog.md` in this skill; projects extend it with project-
-specific entries as they catch new classes of failure. The `measure-orchestrator-audit`
+orchestrator's auditors and reviewers consult it before passing phase acceptance. A starter catalog with 11 entries (A1–A11) lives at
+`references/anti-pattern-catalog.md` in this skill; projects extend it with project-specific entries. The `measure-orchestrator-audit`
 subagent appends new entries to project `measure/anti-patterns.md` when it catches a
 new class of failure that the framework doesn't yet cover.
 
@@ -111,10 +109,6 @@ check. No rule here removes a check for it.
 
 Spec review gate: run `measure-spec-review` once per track, before the first `measure-strategy`. Skip the role in lane light, when the plan already has an `[x]` task, or when `measure/runs/<track>/` already holds a passing `spec-review-*.json`. On a fail, the role returns `retry_recommendation: escalate_human`. The user or a build session then revises and commits `spec.md` or `plan.md`, and the orchestrator runs the role one more time. A re-run happens only after a committed revision of `spec.md` or `plan.md`. After a second fail, the user accepts the remaining findings as risks or stops the run. On a pass, list the Major findings in the next update to the user and continue.
 
-The `measure-orchestrator-audit` role is the only one that audits the *framework* itself
-(test scripts, plan truthfulness). Other audit roles audit the
-*implementation* of a specific track.
-
 ## Delegation
 
 Start each role with the subagent tool of the harness. Set the subagent type to the matching
@@ -173,7 +167,7 @@ agent file keeps the role-to-model table, because plans and quotas differ per ho
   product line is not an author, in every role.
 - Acceptance (phase and final) never uses a family that wrote product code in the
   change (Green, Green-owned coder). A family that wrote only tests (Red) is not an
-  author and may accept (Daniel, 2026-12-03). Final acceptance uses a family other
+  author and may accept. Final acceptance uses a family other
   than Review A and phase acceptance.
 - Compute the families to exclude with the script, not by hand. Run
   `python3 ~/.agents/skills/measure-orchestrator/scripts/measure_exclusions.py --repo . --track TRACK --phase "Phase N" --for ROLE`.

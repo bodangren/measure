@@ -165,11 +165,8 @@ command line's remaining words are forwarded as `Arguments:`.
 
 ## 9. Unverified on this installation
 
-- `subagent_fork` seeding was read from the package README, not exercised in
-  this track.
 - The `reasoning_effort` values are model-specific; check the model's options
   before passing one.
-- The per-role tool restrictions are prompt-level, not enforced by DSH.
 
 ## 10. Rehearsal
 
