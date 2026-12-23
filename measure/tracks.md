@@ -4,7 +4,7 @@ This file tracks all major tracks for the Measure project.
 
 ## Active Tracks
 
-- [~] **Track: Lanes by risk** — *created 2026-12-23*
+- [ ] **Track: Lanes by risk** — *created 2026-12-23*
   *Link: [./tracks/measure_lanes_by_risk_20261223/](./tracks/measure_lanes_by_risk_20261223/)*
   *A script gives each card a light, standard, or full lane from the files it changes, and the lane sets the reviews and acceptances (PM decision, 2026-12-23).*
 
@@ -24,7 +24,7 @@ This file tracks all major tracks for the Measure project.
   *Link: [./tracks/measure_card_files_list_20261223/](./tracks/measure_card_files_list_20261223/)*
   *The prerequisite check can leave product files of a card out of its files list, so the lane command can give the card a lower lane than its change needs (PM fault report, 2026-12-23).*
 
-- [ ] **Track: Follow-ups of the lanes** — *created 2026-12-23*
+- [~] **Track: Follow-ups of the lanes** — *created 2026-12-23*
   *Link: [./tracks/measure_lanes_followups_20261223/](./tracks/measure_lanes_followups_20261223/)*
   *Open weak points of the lane rules and the lane gates after the lanes merge: narrow missed matches, one wrong Full, and two gate gaps (PM item, 2026-12-23).*
 
