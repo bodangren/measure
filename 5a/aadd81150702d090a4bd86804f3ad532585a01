@@ -1,0 +1,3 @@
+Task 2.3: restrictTo guards, narrower path words and Stripe match, sign-out deletes, and no self-read of the rules file.
+
+Commit 5aaadd8 (with SKILL.md text); 27 exclusion tests and 17 asset card tests pass. Why: fix round after the lane trial.
