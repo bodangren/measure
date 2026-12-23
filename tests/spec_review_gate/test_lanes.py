@@ -48,6 +48,8 @@ FOLLOWUP_CASES = (
     ("a database table named cache", "src/lib/words.ts", PAGE_CACHE + "await prisma.cache.delete()", "full"),
     ("a second delete beside a cache", "src/lib/words.ts", PAGE_CACHE + "cache.delete()\nawait word.delete()", "full"),
     ("a row delete beside a cache", "src/lib/words.ts", PAGE_CACHE + "await word.delete()", "full"),
+    ("a relation named cache on a row", "src/lib/words.ts", PAGE_CACHE + "await post.cache.delete()", "full"),
+    ("a row fetched through a new cache object", "src/lib/words.ts", "const cache = await new PageCache().findById(id)\ncache.delete()", "full"),
     # the speaker of a line of text
     ("the role of a dialogue line", "src/lib/story.ts", "const n = lines.length\nif (line.role === 'student') play(line)", "standard"),
     ("the role of a turn", "src/lib/story.ts", "turns.filter((turn) => turn.role !== 'teacher')", "standard"),
@@ -59,6 +61,7 @@ FOLLOWUP_CASES = (
     ("a bare role beside lines", "src/lib/story.ts", "if (role === 'student') show(lines)", "full"),
     ("a line with no list of lines", "src/lib/story.ts", "if (line.role === 'student') open()", "full"),
     ("a word that ends in line", "src/lib/story.ts", "if (deadline.role === 'student') open(lines)", "full"),
+    ("a line inside a request", "src/lib/story.ts", "if (req.body.line.role === 'teacher') grant(lines)", "full"),
     ("a 403 beside a line role", "src/lib/story.ts", "lines.map((line) => line.role === 'student')\nres.status(403)", "full"),
     # Stripe services by prefix
     ("Stripe tax ids", "src/lib/money.ts", "await stripe.taxIds.create(input)", "full"),
@@ -323,9 +326,12 @@ class LaneTableTest(unittest.TestCase):
                 self.assertEqual(got["lane"], expected, got["reasons"])
 
     def test_the_speaker_of_a_text_line_still_asks_review_b(self) -> None:
-        path, text = "src/lib/story.ts", "lines.map((line) => line.role === 'student')"
-        need = lanes.requirements("standard", [path], body={path: text}, changed={path: text})
-        self.assertEqual(need["reviews"], ["review-a", "review-b"])
+        path = "src/lib/story.ts"
+        for role in ("student", "teacher", "parent"):
+            with self.subTest(role):
+                text = f"lines.map((line) => line.role === '{role}')"
+                need = lanes.requirements("standard", [path], body={path: text}, changed={path: text})
+                self.assertEqual(need["reviews"], ["review-a", "review-b"])
 
     def test_path_words_of_the_trial_cases(self) -> None:
         for case, path, expected in TRIAL_PATHS:
