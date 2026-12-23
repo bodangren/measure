@@ -198,6 +198,7 @@ result.
 ## A11 — Doc-to-code drift after closeout
 
 **Class:** documentation truthfulness
+**Caught:** 2026-10-30, track `spec_review_gate_20261030` (adapted from the EGM drift report)
 **Detection:**
 ```bash
 for doc in measure/product.md measure/tech-stack.md; do
@@ -228,7 +229,7 @@ done
 ```
 This recipe finds only path claims and missing documents. A claim that contains a `..` segment is skipped, so the recipe never reads outside the repository. The candidates are reports, not confirmed drift: the audit confirms them. The doc drift detector of `measure-orchestrator-audit` also checks symbols, commands, fields, counts, and behavior.
 
-**Symptoms:** A document that agents read names a file, a field, a command, a count, or a behavior that the code no longer has.
+**Symptoms:** A document that agents read names a file, a field, a command, a count, or a behavior that the code no longer has. Example: `product.md` says "13 role definitions" after a 14th role file was added.
 
 **Fix:** Update the document, or open a track that changes the code. The user picks one.
 
