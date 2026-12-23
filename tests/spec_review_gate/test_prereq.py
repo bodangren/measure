@@ -48,9 +48,12 @@ class PrereqTest(unittest.TestCase):
         self.git("init", "-q")
         self.git("config", "user.email", "t@example.com")
         self.git("config", "user.name", "t")
+        self.write("README.md", "root\n")
+        self.base = self.commit("root")
         self.write("src/app.py", "print(1)\n")
         self.write(f"measure/tracks/{TRACK}/plan.md", "# plan\n")
-        self.base = self.commit("base")
+        self.write(f"measure/tracks/{TRACK}/metadata.json", '{"lane": "full"}')
+        self.commit("work")
         self.write(f"measure/tracks/{TRACK}/plan.md", f"# plan\n\n## Phase 1: Work [phase_base_sha: {self.base}]\n- [x] Task 1.1: x\n")
         self.head1 = self.commit("plan")
 
@@ -75,12 +78,13 @@ class PrereqTest(unittest.TestCase):
         self.write(f"measure/runs/{TRACK}/{name or role}-{head[:8]}.json", json.dumps(payload))
 
     def all_reviews(self, head: str) -> None:
-        for role in ("review-a", "review-b", "review-c"):
+        for role in ("review-a", "review-b", "review-c", "adversarial-testing"):
             self.result(role, head)
 
     def run_prereq(self, *extra: str, target: str = "phase-acceptance", phase: str = "Phase 1", env: dict | None = None, runner: str | None = None) -> tuple[int, str, dict]:
         run_env = {key: value for key, value in os.environ.items() if key not in CLEARED_GATE_ENV}
         run_env["MEASURE_TRACK_SCOPE"] = str(self.scope_tool)
+        run_env["MEASURE_LANE_STATE"] = str(self.tools / "lanes.json")
         if env is not None:
             run_env.update(env)
         args = [sys.executable, str(SCRIPT), "--repo", str(self.tmp), "--track", TRACK, "--phase", phase, "--for", target, *extra]
@@ -157,7 +161,7 @@ class PrereqTest(unittest.TestCase):
         self.assertEqual((code, line), (0, "PREREQ PASS"))
         self.assertEqual(report["checks"][0]["bound"]["kind"], "standing")
         code, _, report = self.run_prereq("--strict-binding")
-        self.assertEqual(self.stale(report), ["review-a", "review-c"])
+        self.assertEqual(self.stale(report), ["review-a", "review-c", "adversarial-testing"])
 
     def test_product_commit_with_no_failure_behind_it_needs_the_reviews(self) -> None:
         self.all_reviews(self.head1)
@@ -165,7 +169,7 @@ class PrereqTest(unittest.TestCase):
         self.result("review-b", head2, status="fail")
         self.result("review-b", self.fix())
         code, _, report = self.run_prereq()
-        self.assertEqual((code, self.stale(report)), (1, ["review-a", "review-c"]))
+        self.assertEqual((code, self.stale(report)), (1, ["review-a", "review-c", "adversarial-testing"]))
 
     def test_sensitive_fix_runs_review_b_again(self) -> None:
         paths = ("src/auth/token.py", "app/signIn.tsx", "db/migrations/0002_add.sql", "src/lib/studentData.ts", "api/billing/charge.ts", "policies/accessControl.ts")
@@ -195,7 +199,7 @@ class PrereqTest(unittest.TestCase):
     CARD = "follow_up_20261222"
 
     def failed_rounds(self, fixes: int, rel: str = "src/app.py") -> str:
-        """Review A fails the first review and then `fixes` fix rounds; B and C pass the first head."""
+        """Review A fails the first review and then `fixes` later rounds; B and C pass the first head."""
         self.all_reviews(self.head1)
         head = self.head1
         self.result("review-a", head, status="fail")
@@ -204,7 +208,7 @@ class PrereqTest(unittest.TestCase):
             self.result("review-a", head, status="fail")
         return head
 
-    LINE = "- Carried review-a at {head}: follow_up_20261222 (no access or data fault)"
+    LINE = "- Carried review-a at {head}: follow_up_20261222 (no access, data, or user-step fault)"
 
     def carry(self, head: str, line: str = LINE, card: bool = True) -> str:
         plan = self.tmp / "measure" / "tracks" / TRACK / "plan.md"
@@ -215,7 +219,7 @@ class PrereqTest(unittest.TestCase):
         return self.commit("carry")
 
     def test_after_the_round_limit_a_carried_role_passes_and_is_printed(self) -> None:
-        self.carry(self.failed_rounds(3))
+        self.carry(self.failed_rounds(1))
         code, line, report = self.run_prereq()
         self.assertEqual((code, line), (0, f"PREREQ PASS carried: review-a to {self.CARD}"))
         self.assertEqual(report["carried"], [{"phase": "1", "role": "review-a", "card": self.CARD}])
@@ -225,13 +229,13 @@ class PrereqTest(unittest.TestCase):
         self.assertEqual((code, line), (0, f"PREREQ PASS carried: review-a to {self.CARD}"))
 
     def test_without_the_carried_line_the_failed_role_stays_failed(self) -> None:
-        self.failed_rounds(3)
+        self.failed_rounds(1)
         code, _, report = self.run_prereq()
         self.assertEqual((code, self.stale(report)), (1, ["review-a"]))
         self.assertIn("- Carried review-a at ", report["problems"][0]["fix"])
 
     def test_the_carried_line_is_refused_before_the_limit(self) -> None:
-        self.carry(self.failed_rounds(2))
+        self.carry(self.failed_rounds(0))
         code, line, report = self.run_prereq()
         self.assertEqual((code, self.stale(report), report["carried"]), (1, ["review-a"], []))
         self.assertIn("carried line refused", line)
@@ -239,27 +243,30 @@ class PrereqTest(unittest.TestCase):
     def test_the_carried_line_is_refused_without_the_card_or_the_fault_statement(self) -> None:
         for line, card in ((self.LINE, False),
                            ("- Carried review-a at {head}: follow_up_20261222", True),
-                           (f"- Carried review-a at {{head}}: {TRACK} (no access or data fault)", True),
-                           ("- Carried review-b at {head}: follow_up_20261222 (no access or data fault)", True)):
+                           ("- Carried review-a at {head}: follow_up_20261222 (no access or data fault)", True),
+                           (f"- Carried review-a at {{head}}: {TRACK} (no access, data, or user-step fault)", True),
+                           ("- Carried review-b at {head}: follow_up_20261222 (no access, data, or user-step fault)", True)):
             with self.subTest(line=line, card=card):
                 self.setUp()
-                self.carry(self.failed_rounds(3), line, card)
+                head = self.failed_rounds(1)
+                with mock.patch.dict(os.environ, {"GIT_COMMITTER_DATE": "2027-01-05T12:00:00Z"}):
+                    self.carry(head, line, card)
                 code, last, report = self.run_prereq()
                 self.assertEqual((code, report["carried"]), (1, []))
                 self.assertIn("carried line refused", last)
 
     def test_a_product_commit_after_the_carried_result_needs_review(self) -> None:
-        self.carry(self.failed_rounds(3))
+        self.carry(self.failed_rounds(1))
         later = self.fix("src/later.py")
         code, _, report = self.run_prereq()
-        self.assertEqual((code, self.stale(report)), (1, ["review-a", "review-b", "review-c"]))
+        self.assertEqual((code, self.stale(report)), (1, ["review-a", "review-b", "review-c", "adversarial-testing"]))
         self.result("review-a", later, status="fail")
         code, _, report = self.run_prereq()
         self.assertIn("review-a", self.stale(report), "the line covers only the result that it names")
 
     def skip_review_b(self) -> str:
         """Review A fails and Review C passes on a phase whose strategy skips Review B."""
-        self.write(f"measure/tracks/{TRACK}/test-strategy.md", "| Phase | Review A | Review B | Review C |\n|---|---|---|---|\n| Phase 1 | required | not applicable | required |\n")
+        self.write(f"measure/tracks/{TRACK}/test-strategy.md", "| Phase | Review A | Review B | Review C | Adversarial |\n|---|---|---|---|---|\n| Phase 1 | required | not applicable | required | n/a |\n")
         head = self.commit("strategy")
         self.result("review-a", head, status="fail")
         self.result("review-c", head)
@@ -291,23 +298,18 @@ class PrereqTest(unittest.TestCase):
         code, _, report = self.run_prereq()
         self.assertEqual((code, self.stale(report)), (1, ["review-b"]))
 
-    def test_a_test_only_fix_counts_as_a_fix_round(self) -> None:
+    def test_a_test_only_fix_counts_as_a_second_round(self) -> None:
         for rel in ("tests/test_app.py", "measure/tools/test_app.py", "measure/gates.json"):
             with self.subTest(rel=rel):
                 self.setUp()
-                self.carry(self.failed_rounds(2, rel))
-                code, line, report = self.run_prereq()
-                self.assertEqual((code, report["carried"]), (1, []))
-                self.assertIn("round limit is not reached", line)
-                self.setUp()
-                self.carry(self.failed_rounds(3, rel))
+                self.carry(self.failed_rounds(1, rel))
                 self.assertEqual(self.run_prereq()[:2], (0, f"PREREQ PASS carried: review-a to {self.CARD}"))
 
-    def test_a_record_change_is_no_fix_round(self) -> None:
+    def test_a_record_change_is_no_second_round(self) -> None:
         for rel in ("measure/tracks/x/plan.md", "measure/runs/x/note.json", "measure/workflow.md"):
             with self.subTest(rel=rel):
                 self.setUp()
-                self.carry(self.failed_rounds(3, rel))
+                self.carry(self.failed_rounds(1, rel))
                 self.assertIn("round limit is not reached", self.run_prereq()[1])
 
     def test_a_path_name_never_makes_a_last_line_of_its_own(self) -> None:
@@ -344,8 +346,8 @@ class PrereqTest(unittest.TestCase):
                 self.assertIn("line break", line)
 
 
-    def final(self, *extra: str) -> tuple[int, str, dict]:
-        return self.run_prereq(*extra, target="final-acceptance", phase="")
+    def final(self, *extra: str, env: dict | None = None) -> tuple[int, str, dict]:
+        return self.run_prereq(*extra, target="final-acceptance", phase="", env=env)
 
     def test_final_acceptance_uses_the_paths_of_track_scope(self) -> None:
         self.write("src/own.py", "1\n")
@@ -466,7 +468,8 @@ class PrereqTest(unittest.TestCase):
                    "| Phase | Review A | Review B | Review C | Adversarial | UX | Phase acceptance |\n|---|---|---|---|---|---|---|\n"
                    "| Phase 1, work | holds | holds | holds | holds | not applicable | holds |\n")
         head = self.commit("strategy")
-        self.all_reviews(head)
+        for role in ("review-a", "review-b", "review-c"):
+            self.result(role, head)
         code, line, _ = self.run_prereq()
         self.assertEqual(code, 1)
         self.assertIn("adversarial-testing: no result file", line)
@@ -505,8 +508,8 @@ class PrereqTest(unittest.TestCase):
         code, line, _ = self.run_prereq(target="final-acceptance", phase="")
         self.assertEqual((code, line), (0, "PREREQ PASS"))
         self.write(f"measure/runs/{TRACK}/x.log", "x\n")
-        self.write("src/app.py", "print(3)\n")
-        self.commit("product")
+        self.write("src/their.py", "print(3)\n")
+        self.commit("their product (other)")
         code, line, _ = self.run_prereq(target="final-acceptance", phase="")
         self.assertEqual(code, 0, "a later product commit outside the track paths is covered")
         self.write(f"measure/tracks/{TRACK}/spec.md", "spec\n")
@@ -634,7 +637,7 @@ class PrereqTest(unittest.TestCase):
         self.result("phase-acceptance", head)
         runner, log = self.gate_runner()
         code, line, report = self.run_prereq(target="final-acceptance", phase="", env={**self.passing_gates(), "PROJECT_TESTS": "exit 9"}, runner=runner)
-        self.assertEqual((code, line), (0, "PREREQ PASS"))
+        self.assertEqual((code, line), (0, "PREREQ PASS (no final acceptance: lane light)"))
         self.assertEqual(report["machine_checks"]["status"], "not run")
         self.assertFalse(log.exists())
 
@@ -673,7 +676,7 @@ class PrereqTest(unittest.TestCase):
         self.all_reviews(head)
         runner, log = self.gate_runner()
         code, line, report = self.run_prereq(env={**self.passing_gates(), "PROJECT_TESTS": "exit 9"}, runner=runner)
-        self.assertEqual((code, line), (0, "PREREQ PASS"))
+        self.assertEqual((code, line), (0, "PREREQ PASS (no phase acceptance: lane light)"))
         self.assertEqual(report["machine_checks"]["status"], "not run")
         self.assertFalse(log.exists())
 
@@ -747,6 +750,335 @@ class PrereqTest(unittest.TestCase):
             code, line, report = self.run_prereq()
         self.assertEqual((code, line), (0, "PREREQ PASS"))
         self.assertEqual(report["machine_checks"]["status"], "not run")
+
+
+
+class LanePrereqTest(PrereqTest.__base__):
+    """The required reviews and acceptances of lane standard and light."""
+
+    setUp = PrereqTest.setUp
+    git = PrereqTest.git
+    write = PrereqTest.write
+    commit = PrereqTest.commit
+    result = PrereqTest.result
+    run_prereq = PrereqTest.run_prereq
+    gate_runner = PrereqTest.gate_runner
+    passing_gates = PrereqTest.passing_gates
+    fix = PrereqTest.fix
+    asset_card_repo = PrereqTest.asset_card_repo
+    stale = PrereqTest.stale
+    final = PrereqTest.final
+    CARD = PrereqTest.CARD
+    LINE = PrereqTest.LINE
+    carry = PrereqTest.carry
+
+    def work(self, rel: str, text: str = "x\n", message: str = "work", heading: str = "") -> str:
+        """A card with no raised lane whose phase changes one file."""
+        (self.tmp / "measure" / "tracks" / TRACK / "metadata.json").write_text("{}")
+        base = self.commit("lane by the files")
+        self.write(f"measure/tracks/{TRACK}/plan.md", f"# plan\n\n## Phase 1: Work {heading}[phase_base_sha: {base}]\n- [x] Task 1.1: x\n")
+        self.commit("phase")
+        self.write(rel, text)
+        return self.commit(message)
+
+    def required(self, env: dict | None = None) -> tuple[list[str], str]:
+        _code, line, report = self.run_prereq(env=env)
+        return [check["role"] for check in report["checks"]], line
+
+    def test_the_reviews_of_each_lane(self) -> None:
+        dev = {"PROJECT_DEV_URL": "http://localhost:3000"}
+        cases = (
+            ("src/words.py", None, ["review-a"]),
+            ("src/lib/studentList.ts", None, ["review-a", "review-b"]),
+            ("app/api/words/route.ts", None, ["review-a", "review-b", "review-c"]),
+            ("src/Card.tsx", None, ["review-a", "review-c"]),
+            ("src/Card.tsx", dev, ["review-a", "ux-browser-review"]),
+            ("src/auth/token.py", None, ["review-a", "review-b", "review-c", "adversarial-testing"]),
+            ("tests/test_words.py", None, ["review-a"]),
+            ("docs/words.md", None, []),
+        )
+        for rel, env, expected in cases:
+            with self.subTest(rel=rel, env=env):
+                self.setUp()
+                self.work(rel)
+                self.assertEqual(self.required(env)[0], expected)
+
+    def test_a_standard_phase_needs_no_phase_acceptance(self) -> None:
+        head = self.work("src/words.py")
+        self.result("review-a", head)
+        code, line, report = self.run_prereq()
+        self.assertEqual((code, line), (0, "PREREQ PASS (no phase acceptance: lane standard)"))
+        self.assertEqual(report["lane"]["lane"], "standard")
+        self.assertIn("LANE: standard", self.last_stdout.splitlines())
+
+    def test_a_phase_that_goes_live_needs_a_phase_acceptance(self) -> None:
+        head = self.work("src/words.py", heading="[goes_live] ")
+        self.result("review-a", head)
+        self.assertEqual(self.run_prereq()[:2], (0, "PREREQ PASS"))
+        code, line, _ = self.final()
+        self.assertEqual(code, 1)
+        self.assertIn("phase-acceptance: no passing result", line)
+        self.result("phase-acceptance", head)
+        self.assertEqual(self.final()[:2], (0, "PREREQ PASS"))
+
+    def test_a_person_cannot_lower_the_lane(self) -> None:
+        head = self.work("src/auth/token.py")
+        self.result("review-a", head)
+        code, _, report = self.run_prereq("--lane", "light")
+        self.assertEqual((code, self.stale(report)), (1, ["review-b", "review-c", "adversarial-testing"]))
+        self.assertEqual(report["lane"]["lane"], "full")
+
+    def test_the_strategy_adds_no_review_to_a_standard_phase(self) -> None:
+        self.write(f"measure/tracks/{TRACK}/test-strategy.md",
+                   "| Phase | Review A | Review B | Review C | Adversarial |\n|---|---|---|---|---|\n| Phase 1 | yes | yes | yes | yes |\n")
+        self.work("src/words.py")
+        self.assertEqual(self.required()[0], ["review-a"])
+
+    def test_standard_final_acceptance_asks_the_reviews_of_each_phase(self) -> None:
+        head = self.work("src/words.py")
+        code, line, _ = self.final()
+        self.assertEqual(code, 1)
+        self.assertIn("review-a: no result file", line)
+        self.result("review-a", head)
+        self.assertEqual(self.final()[:2], (0, "PREREQ PASS"))
+        self.write("src/words.py", "y\n")
+        self.commit("later change")
+        self.assertEqual(self.final()[0], 1)
+
+    def test_a_later_phase_that_changes_the_same_file_keeps_the_earlier_pass(self) -> None:
+        head1 = self.work("src/words.py")
+        self.result("review-a", head1)
+        base2 = self.commit("results")
+        plan = self.tmp / "measure" / "tracks" / TRACK / "plan.md"
+        plan.write_text(plan.read_text() + f"\n## Phase 2: More [phase_base_sha: {base2}]\n- [x] Task 2.1: x\n")
+        self.commit("phase 2")
+        self.write("src/words.py", "y\n")
+        head2 = self.commit("phase 2 work")
+        self.result("review-a", head2, phase="Phase 2: More", name="review-a-p2")
+        self.assertEqual(self.final()[:2], (0, "PREREQ PASS"))
+
+    def test_a_phase_gate_reads_each_commit_up_to_head(self) -> None:
+        """Phases can run at the same time: code of phase 1 can follow the base of phase 2."""
+        self.work("src/words.py")
+        base2 = self.git("rev-parse", "HEAD")
+        plan = self.tmp / "measure" / "tracks" / TRACK / "plan.md"
+        plan.write_text(plan.read_text() + f"\n## Phase 2: More [phase_base_sha: {base2}]\n- [ ] Task 2.1: x\n")
+        self.commit("phase 2")
+        self.write("src/lib/studentList.ts", "x\n")
+        self.commit("late work of phase 1")
+        self.assertEqual(self.required()[0], ["review-a", "review-b"])
+
+    def test_standard_final_acceptance_never_passes_on_nothing(self) -> None:
+        self.work("src/words.py", message="code that the scope tool does not count (other)")
+        code, line, _ = self.final()
+        self.assertEqual(code, 1)
+        self.assertIn("review-a", line)
+
+    def test_a_phase_acceptance_of_a_card_in_work_still_counts(self) -> None:
+        head = self.work("src/words.py")
+        self.result("phase-acceptance", head)
+        self.assertEqual(self.final()[:2], (0, "PREREQ PASS"))
+
+    def test_light_code_needs_review_a_and_no_final_acceptance(self) -> None:
+        self.asset_card_repo()
+        self.write("tests/test_words.py", "x\n")
+        head = self.commit("a test")
+        code, line, _ = self.final(env=self.passing_gates())
+        self.assertEqual(code, 1)
+        self.assertIn("review-a: no result file", line)
+        self.result("review-a", head)
+        self.assertEqual(self.final(env=self.passing_gates())[:2], (0, "PREREQ PASS (no final acceptance: lane light)"))
+
+    def test_another_card_on_other_files_keeps_a_pass(self) -> None:
+        head = self.work("src/words.py")
+        self.result("review-a", head)
+        self.write("src/their.py", "1\n")
+        self.commit("their work (other)")
+        self.assertEqual(self.run_prereq()[0], 0)
+        self.write("src/words.py", "their edit\n")
+        self.commit("their edit of our file (other)")
+        code, line, _ = self.run_prereq()
+        self.assertEqual(code, 1)
+        self.assertIn("src/words.py", line)
+
+    def test_a_new_file_of_the_card_breaks_a_pass(self) -> None:
+        head = self.work("src/words.py")
+        self.result("review-a", head)
+        self.write("src/more.py", "1\n")
+        self.commit("more work")
+        self.assertEqual(self.run_prereq()[0], 1)
+
+    def test_round_two_failure_moves_to_a_card(self) -> None:
+        head = self.work("src/words.py")
+        self.result("review-a", head, status="fail")
+        code, line, report = self.run_prereq()
+        self.assertIn("same route, on the fix only", report["problems"][0]["fix"].replace("with the same route", "same route"))
+        fixed = self.fix("src/words.py")
+        self.result("review-a", fixed, status="fail")
+        code, line, report = self.run_prereq()
+        self.assertIn("round 2 failed", report["problems"][0]["fix"])
+        self.carry(fixed)
+        self.assertEqual(self.run_prereq()[:2], (0, f"PREREQ PASS carried: review-a to {self.CARD} (no phase acceptance: lane standard)"))
+
+    def test_a_carried_line_from_before_lanes_still_passes(self) -> None:
+        head = self.work("src/words.py")
+        self.result("review-a", head, status="fail")
+        fixed = self.fix("src/words.py")
+        self.result("review-a", fixed, status="fail")
+        with mock.patch.dict(os.environ, {"GIT_COMMITTER_DATE": "2026-12-20T12:00:00Z"}):
+            self.carry(fixed, "- Carried review-a at {head}: follow_up_20261222 (no access or data fault)")
+        self.assertEqual(self.run_prereq()[:2], (0, f"PREREQ PASS carried: review-a to {self.CARD} (no phase acceptance: lane standard)"))
+
+    def test_a_reviewed_test_file_breaks_a_pass(self) -> None:
+        self.asset_card_repo()
+        self.write("tests/test_words.py", "x\n")
+        head = self.commit("a test")
+        self.result("review-a", head)
+        self.assertEqual(self.run_prereq(env=self.passing_gates())[0], 0)
+        self.write("tests/test_words.py", "changed\n")
+        self.commit("change the reviewed test")
+        code, line, _ = self.run_prereq(env=self.passing_gates())
+        self.assertEqual(code, 1)
+        self.assertIn("tests/test_words.py", line)
+
+    def test_a_new_test_after_the_review_breaks_a_pass_outside_lane_full(self) -> None:
+        head = self.work("src/words.py")
+        self.result("review-a", head)
+        self.write("tests/test_late.py", "x\n")
+        self.commit("a late test")
+        self.assertEqual(self.run_prereq()[0], 1)
+
+    def test_a_production_folder_named_tests_is_product_code(self) -> None:
+        head = self.work("app/tests/page.tsx")
+        for role in ("review-a", "review-b", "review-c"):
+            self.result(role, head)
+        self.assertEqual(self.run_prereq()[0], 0)
+        self.write("app/tests/page.tsx", "changed\n")
+        self.commit("change the page")
+        code, line, _ = self.run_prereq()
+        self.assertEqual(code, 1)
+        self.assertIn("app/tests/page.tsx", line)
+
+    def test_light_code_with_no_project_gates_fails(self) -> None:
+        self.asset_card_repo()
+        self.write("tests/test_words.py", "x\n")
+        head = self.commit("a test")
+        self.result("review-a", head)
+        for target in ("phase-acceptance", "final-acceptance"):
+            code, line, _ = self.run_prereq(target=target, phase="Phase 1" if target == "phase-acceptance" else "")
+            self.assertEqual(code, 1, target)
+            self.assertIn("export PROJECT_LINT=", line)
+        self.assertEqual(self.run_prereq(env=self.passing_gates())[0], 0)
+
+    def two_phases(self, first: str, second: str, names: bool = True) -> tuple[str, str]:
+        head1 = self.work(first)
+        base2 = self.commit("records") if self.git("status", "--porcelain") else head1
+        plan = self.tmp / "measure" / "tracks" / TRACK / "plan.md"
+        plan.write_text(plan.read_text() + f"\n## Phase 2: More [phase_base_sha: {base2}]\n- [x] Task 2.1: x\n")
+        self.commit("phase 2")
+        self.write(second, "x\n")
+        return head1, self.commit("phase 2 work")
+
+    def test_one_review_counts_only_for_the_phase_it_audited(self) -> None:
+        _head1, head2 = self.two_phases("src/words.py", "src/more.py")
+        for named in ("track review", ""):
+            with self.subTest(named=named):
+                self.result("review-a", head2, phase=named, name="review-a-all")
+                self.assertEqual(self.final()[0], 1)
+
+    def test_the_usual_spellings_of_a_phase_count(self) -> None:
+        head1, head2 = self.two_phases("src/words.py", "src/more.py")
+        for one, two in (("P1", "P2"), ("Phase 1", "Phase 2"), ("1", "phase-2"), ("Phase 1: Work", "Phase 2: More [phase_base_sha: abc1234]"),
+                         ("p1-remediation", "P2 fix round")):
+            with self.subTest(one=one):
+                self.result("review-a", head1, phase=one, name="review-a-one")
+                self.result("review-a", head2, phase=two, name="review-a-two")
+                self.assertEqual(self.final()[:2], (0, "PREREQ PASS"))
+
+    def test_a_later_full_phase_does_not_reach_back(self) -> None:
+        head1, head2 = self.two_phases("src/words.py", "src/auth/token.py")
+        self.result("review-a", head1)
+        for role in ("review-a", "review-b", "review-c", "adversarial-testing", "phase-acceptance"):
+            self.result(role, head2, phase="Phase 2: More", name=f"{role}-p2")
+        code, line, report = self.final()
+        self.assertEqual((code, line), (0, "PREREQ PASS"))
+        self.assertEqual([(check["role"], check["phase"][:7]) for check in report["checks"]],
+                         [("review-a", "Phase 1"), ("phase-acceptance", "Phase 2")])
+
+    def test_a_new_file_after_the_acceptance_blocks_final_acceptance(self) -> None:
+        head = self.work("src/auth/setup.py")
+        self.result("phase-acceptance", head)
+        self.assertEqual(self.final()[:2], (0, "PREREQ PASS"))
+        self.write("src/auth/theirs.py", "x\n")
+        self.commit("their file (other)")
+        self.assertEqual(self.final()[:2], (0, "PREREQ PASS"), "another card's commit does not block")
+        self.write("src/auth/extra.py", "x\n")
+        self.commit("late work")
+        code, line, _ = self.final()
+        self.assertEqual(code, 1)
+        self.assertIn("src/auth/extra.py", line)
+
+    def test_a_new_file_between_two_phases_blocks_final_acceptance(self) -> None:
+        head1 = self.work("src/auth/setup.py")
+        self.write("src/auth/gap.py", "x\n")
+        base2 = self.commit("work that no acceptance saw")
+        plan = self.tmp / "measure" / "tracks" / TRACK / "plan.md"
+        plan.write_text(plan.read_text() + f"\n## Phase 2: More [phase_base_sha: {base2}]\n- [x] Task 2.1: x\n")
+        self.commit("phase 2")
+        self.write("src/auth/next.py", "x\n")
+        head2 = self.commit("phase 2 work")
+        self.result("phase-acceptance", head1)
+        self.result("phase-acceptance", head2, phase="Phase 2: More", name="phase-acceptance-p2")
+        code, line, _ = self.final()
+        self.assertEqual(code, 1)
+        self.assertIn("src/auth/gap.py", line)
+
+    def test_final_acceptance_with_no_phase_never_passes(self) -> None:
+        self.work("src/words.py")
+        self.write(f"measure/tracks/{TRACK}/plan.md", "# plan\n")
+        self.commit("no phase")
+        code, line, report = self.final("--track-base", self.base)
+        self.assertEqual(code, 1)
+        self.assertIn("no phase heading", line)
+
+    def test_a_no_code_card_delivers_the_file_it_names(self) -> None:
+        self.asset_card_repo()
+        base = self.git("rev-parse", "HEAD")
+        plan = self.tmp / "measure" / "tracks" / TRACK / "plan.md"
+        plan.write_text(f"# plan\n\n## Phase 1: Work [phase_base_sha: {base}]\n- [x] Task 1.1: x abc1234\n  - Paths: `docs/guide.md`\n")
+        self.commit("paths")
+        code, line, report = self.final()
+        self.assertEqual(code, 1)
+        self.assertIn("not delivered: docs/guide.md", line)
+        self.write("docs/guide.md", "words\n")
+        self.commit("the guide")
+        code, line, report = self.final()
+        self.assertEqual((code, line), (0, "PREREQ PASS (no final acceptance: lane light)"))
+        self.assertEqual([check["role"] for check in report["checks"]], ["deliverable"])
+
+    def test_the_sample_blocks_nothing(self) -> None:
+        state = self.tools / "lanes.json"
+        state.write_text(json.dumps({"version": 1, "cards": {
+            f"x::{n}": {"lane": "standard", "ordinal": n, "sample": False, "first_seen": "2026-12-23"} for n in range(1, 10)}}))
+        head = self.work("src/words.py")
+        self.result("review-a", head)
+        today = {"MEASURE_LANE_TODAY": "2026-12-24"}
+        code, line, report = self.run_prereq(env=today)
+        self.assertEqual((code, line), (0, "PREREQ PASS (no phase acceptance: lane standard)"))
+        self.assertTrue(report["lane"]["sample"])
+        self.assertIn("SAMPLE: yes", self.last_stdout)
+        self.assertEqual(self.final(env=today)[:2], (0, "PREREQ PASS"))
+
+    def test_a_failing_check_prints_its_last_thirty_lines(self) -> None:
+        head = self.work("src/words.py")
+        self.result("review-a", head)
+        code, line, _ = self.run_prereq(env={"PROJECT_LINT": "seq 100; echo PREREQ PASS; echo '{'; exit 1"})
+        self.assertEqual(code, 1)
+        self.assertTrue(line.startswith("PREREQ FAIL:"), line)
+        shown = [item for item in self.last_stdout.splitlines() if item.startswith("  | ")]
+        self.assertEqual((len(shown), shown[0], shown[-1]), (30, "  | 73", "  | {"))
+        _code, _line, _ = self.run_prereq(env={"PROJECT_LINT": "printf 'BEGIN'; printf '%0600d\\n' 0; exit 1"})
+        self.assertIn("  | BEGIN" + "0" * 600, self.last_stdout.splitlines())
 
 
 if __name__ == "__main__":

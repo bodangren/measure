@@ -22,10 +22,9 @@ On the DeepSeek Harness there is no role registry: a role is a prompt given to a
 python3 ~/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py status --repo .
 ```
 
-Use the first listed incomplete phase as the default next phase unless the user names a
-track or phase. **Note:** a phase with 0 non-deferred incomplete tasks is reported as
-"all phases complete" — but this can mean "all automatable work done, humans need to do
-the rest." Verify `[b]` markers in the plan are intentional before declaring success.
+Use the first listed incomplete phase as the next phase unless the user names one. A
+phase with only deferred tasks shows as "all phases complete"; verify that its `[b]`
+markers are intentional before you declare success.
 
 ## Anti-Patterns Registry
 
@@ -57,22 +56,41 @@ A task is blocked only by structure:
 A free-text occurrence of the word "deferred" does not drop a task from the
 incomplete count.
 
+## Lanes
+
+The lane decides the gates. Run this before the first role of a card and each phase.
+
+```bash
+python3 ~/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py lane --repo . --track TRACK --phase "Phase 2"
+```
+
+Run only the reviews and acceptances that it prints.
+
+- light: no strategy, spec review, or acceptance. Code (tests, lint settings): one Green run, the project checks, and Review A. No code: no review; the result line on the card is the proof.
+- standard: Review A and the listed reviews. One final acceptance; a phase acceptance only when listed. No adversarial pass.
+- full (sign-in, access rights, payments, migrations, data deletion): each review that applies to the files, phase acceptance, and final acceptance.
+- A person raises the lane with `"lane"` in `metadata.json` or with `--lane`. Nothing lowers it. Raise it for plain-logic access rules.
+- Put `[goes_live]` on a phase heading when the phase goes live by itself.
+- Commit first. `- Paths:` adds uncommitted files; before code, it gives the lane.
+- A card in work takes the lane at its next phase. Do not restart it.
+- `SAMPLE: yes` asks for the full set; it blocks nothing. Record what the lane missed: `measure_interphase_checks.py lane-sample --repo . --track TRACK --found "TEXT" --serious yes|no`.
+
 ## Role Order
 
-Run roles in this order. Strategy, Mid, and Jr are sequential. Reviews A, B, and
+Run roles in this order; the lane decides which of them run. Strategy, Mid, and Jr are sequential. Reviews A, B, and
 C, the adversarial pass, and the UX review (each one that applies) start together
 on the Green HEAD. The orchestrator waits for all of them before it routes any
 finding. Green then gets one brief with all blocking findings. No finding goes to
 Green while another check of that HEAD still runs. The adversarial role commits
 its tests only after the reviews of that HEAD end, or it works in its own
-worktree. After a remediation commit, only a role that failed reviews the fix.
+worktree. It writes them in new files. After a remediation commit, only a role that failed reviews the fix.
 It reads only the fix (`fix_base_sha`, the head of its failed result, to HEAD)
-and the routed findings. A passing result stands. When the fix changes sign-in,
+and the routed findings. When the fix changes sign-in,
 access rights, student data, payments, or a database migration, Review B also
 runs again. A failed phase acceptance reviews its own fix. Phase acceptance runs
 last, on an immutable HEAD. The
-audit role runs at any point in the cycle (recommended: weekly). Final Acceptance
-must pass before Closeout.
+audit role runs at any point (recommended: weekly). A required final acceptance
+passes before Closeout.
 
 A phase with security, authorization, data loss, or payment work keeps every
 check. No rule here removes a check for it.
@@ -91,7 +109,7 @@ check. No rule here removes a check for it.
 11. `measure-final-acceptance`
 12. `measure-closeout`
 
-Spec review gate: run `measure-spec-review` once per track, before the first `measure-strategy`. Skip the role when the plan already has an `[x]` task, or when `measure/runs/<track>/` already holds a passing `spec-review-*.json`. On a fail, the role returns `retry_recommendation: escalate_human`. The user or a build session then revises and commits `spec.md` or `plan.md`, and the orchestrator runs the role one more time. A re-run happens only after a committed revision of `spec.md` or `plan.md`. After a second fail, the user accepts the remaining findings as risks or stops the run. On a pass, list the Major findings in the next update to the user and continue.
+Spec review gate: run `measure-spec-review` once per track, before the first `measure-strategy`. Skip the role in lane light, when the plan already has an `[x]` task, or when `measure/runs/<track>/` already holds a passing `spec-review-*.json`. On a fail, the role returns `retry_recommendation: escalate_human`. The user or a build session then revises and commits `spec.md` or `plan.md`, and the orchestrator runs the role one more time. A re-run happens only after a committed revision of `spec.md` or `plan.md`. After a second fail, the user accepts the remaining findings as risks or stops the run. On a pass, list the Major findings in the next update to the user and continue.
 
 The `measure-orchestrator-audit` role is the only one that audits the *framework* itself
 (test scripts, plan truthfulness). Other audit roles audit the
@@ -113,17 +131,13 @@ Measure role (e.g. `measure-jr-green`, `measure-mid-red`, `measure-review-a-corr
   `PROJECT_LINT`, `PROJECT_CHECKS`, `PROJECT_TESTS`, `PROJECT_DEV_URL`)
 
 Put result and log paths inside the role's write scope. Audit roles may edit only
-`measure/runs/**`, so use `measure/runs/<track>/<role>-<short-head>.json` and
-`measure/runs/<track>/<role>-<short-head>.log`. The role writes both files; the
-orchestrator never writes them. Tell each audit role to write its artifact first, with a
-provisional verdict, and to refine it after, so a role that reaches its step limit still
-leaves a valid artifact.
+`measure/runs/**`, so use `measure/runs/<track>/<role>-<short-head>.json` and `.log`.
+The role writes both files; the orchestrator never writes them. Tell each audit role to
+write its artifact first, with a provisional verdict, and to refine it after.
 
-Review and audit roles are report-only for implementation defects.
-They may write only their required result artifact and role log. They must not modify production code, tests, or implementation plans to fix findings.
-The orchestrator must route implementation findings back to `measure-jr-green` with exact evidence and a bounded remediation brief.
-After a remediation commit, run the reviews that `PREREQ FAIL` names (Role Order).
-The Green role updates `measure/lessons-learned.md` only when the finding yields durable, reusable project knowledge and the project memory limit permits it.
+Review and audit roles are report-only for implementation defects. The orchestrator
+routes findings to `measure-jr-green` with exact evidence and a bounded brief. The
+Green role updates `measure/lessons-learned.md` only for durable, reusable knowledge.
 Preserve unrelated user work and do not revert changes made by other agents.
 
 Give each routed finding an id and a scope in the form of `Finding Dispositions` in
@@ -133,8 +147,7 @@ Apply the no FIX item rule: a round with no FIX item makes no Green commit, and 
 orchestrator does not run the `jr-green` role gate for that round.
 
 Write no test count or check count in `spec.md`, `plan.md`, or `CHANGELOG.md`; cite the
-log file that holds the count. A pinned count drifts with the next change and starts a
-record-fix round, the review's most common remediation cause.
+log file that holds it. A pinned count drifts and starts a record-fix round.
 
 For a finding about an input class (shell forms, option forms, character classes), the
 brief carries a table of the class from its reference before Red starts; the fix covers
@@ -149,6 +162,8 @@ Pass a model on every role spawn. Role files do not pin a model. The host's orch
 agent file keeps the role-to-model table, because plans and quotas differ per host.
 
 - Red and Green use different model families.
+- Within one phase, later Green runs keep the family of the first Green run that passed
+  its gate. Pick another family only after that family fails a run or has no route.
 - The spec reviewer uses a family other than the family that wrote spec.md and plan.md.
   Read the `Author model:` line of `measure/tracks/<track>/spec-review.md`. When that line
   is absent or `unknown`, use a family other than the family of the host build agent, and
@@ -200,23 +215,27 @@ Run each gate test command through a heavy-run wrapper when one is set. The wrap
 
 `PROJECT_TESTS` reuses a pass of the same command and runner when only `measure/` records changed since, the tree is clean outside them, and git hides no file there. A record is a file in `runs/`, `tracks/`, or `archive/`, or a document. Outside a role gate, use `measure_interphase_checks.py project-tests --repo .`.
 
-Leave test files out with `--exclude <file>`, once per file. The gate cuts the file out of a command that names it, and keeps each other word as written. It never expands a glob or a folder. An excluded value names a file, not a folder. The gate fails when a remaining word would still pick up the file, when no test file name is left, or when the command does not name the file. A command with shell syntax (`&&`, `;`, a pipe, a redirection, a variable, a comment) also fails: the gate changes only a plain command. Each excluded file prints one `INFO: excluded <file>` line.
+Leave test files out with `--exclude <file>`, once per file. The gate cuts the file out of a command that names it, and never expands a glob or a folder. It fails when a remaining word would still pick up the file, when no test file name is left, when the command does not name the file, or when the command has shell syntax (`&&`, `;`, a pipe, a redirection, a variable, a comment). Each excluded file prints one `INFO: excluded <file>` line.
 
 ## Prerequisite Check
 
-Run the prerequisite check before you dispatch a gate that has prerequisite results. A binding failure is a record fault, not a product defect. Never spend a model run to find it.
+Run the prerequisite check before you dispatch a gate that has prerequisite results, and to accept a phase that needs no phase acceptance. A binding failure is a record fault, not a product defect. Never spend a model run to find it.
 
 ```bash
 python3 ~/.agents/skills/measure-orchestrator/scripts/measure_prereq.py --repo . --track TRACK --phase "Phase 2" --for phase-acceptance --json-out measure/runs/TRACK/prereq-SHORTHEAD.json
 ```
 
+- At phase and final acceptance the script runs the set project gates at HEAD. Export
+  `PROJECT_LINT`, `PROJECT_CHECKS`, and `PROJECT_TESTS` in the same shell call;
+  `measure/gates.json` supplies a gate that you do not export.
 - `--for` takes `review-b`, `review-c`, `adversarial`, `phase-acceptance`, or `final-acceptance`. The default is `phase-acceptance`. For `final-acceptance`, omit `--phase`.
-- The script reads `measure/runs/<track>/*.json`. For each required role it checks that a result file exists for the phase, that `status` is `pass` with no blocking finding or violation, and that `audited_head_sha` is HEAD. An older head also binds when the two heads differ only in test files, `measure/` record paths, or `measure/runs/`. A passing result also stands (binding `standing`) when each later product change follows a failed result of the phase. Review B does not stand when the fix changes a sensitive path; pass `--sensitive-fix` when the paths do not show it. `--strict-binding` turns `standing` off.
-- Review A, Review B, and Review C are required. Adversarial testing and UX review are required only when `test-strategy.md` marks them applicable for the phase, or when you pass `--require <role>`. `--sensitive-fix`, or a change of a sensitive path after a head that a result of the phase audited, requires Review B also when the strategy marks it not applicable. A failed result with no audited head also requires it.
-- `final-acceptance` takes the paths of the track from advantage-pr `track-scope` (`MEASURE_TRACK_SCOPE` names another path). It fails with no track base: the `phase_base_sha` of the first phase heading, or `--track-base`.
-- `--exclude <file>` (repeatable) leaves a test file out of the project gates, with the rules of a role gate.
+- The script reads `measure/runs/<track>/*.json`. For each role that the lane requires, it checks that a result file exists for the phase, that `status` is `pass` with no blocking finding or violation, and that the result binds to HEAD.
+- A pass stays valid (binding `standing`) while later commits change no file that it read and add no other change of the card, except a fix of a failed result. Review B does not stand when the fix changes a sensitive path; pass `--sensitive-fix` when the paths do not show it. Test files count, but not a new one in lane full. `measure/` records never break a binding. `--strict-binding` turns `standing` off and counts records outside `measure/runs/`.
+- In lane full, `test-strategy.md` can mark a review as not applicable to a phase. It cannot remove Review A, or Review B on sensitive or route files. `--require <role>` adds a role.
+- `final-acceptance` checks each phase in the lane of its own files: its phase acceptance, or its reviews. It never passes with no check. It needs the track base: the `phase_base_sha` of the first phase heading, or `--track-base`. Track paths follow `track-scope` rules, unless `MEASURE_TRACK_SCOPE` names a tool.
+- `--exclude <file>` (repeatable) leaves a test file out of the project gates, with the rules of a role gate. A failing gate prints its last 30 lines.
 - The last line is `PREREQ PASS` or `PREREQ FAIL: <item>. Fix: <fix>`. The exit code is 0, 1, or 2 (usage or repository error).
-- A record commit does not invalidate a binding (PM decision, 2026-12-20). A record commit touches only `measure/` paths: `plan.md`, `metadata.json`, the registry, `tracks.md`, or other bookkeeping, and no product code. Pass `--strict-binding` for the old rule, where only test files and `measure/runs/` may sit between a result head and HEAD.
+- When that line says `no phase acceptance` or `no final acceptance`, do not dispatch that role.
 
 On `PREREQ FAIL`, the orchestrator repairs the record and runs the script again:
 
@@ -245,8 +264,10 @@ Apply the Round limit in `references/contracts.md`. It counts for the phase.
 A card or a duel closes only after the worktrees, the merged or replaced
 branches, and the scratch files that you or your roles made are gone. Write the
 last commit sha of an unmerged branch on the card before you delete the branch.
-Ask no approval for this cleanup. The deletion of content, data, production
-records, files of Daniel, or things of another project stays a gate of Daniel.
+Ask no approval for this cleanup. Remove worktrees with
+`~/Desktop/advantage-pr/scripts/jobs/cleanup worktrees --repo <repo>` (dry run first),
+then add `--go`. The deletion of content, data, production records, files of Daniel,
+or things of another project stays a gate of Daniel.
 
 Do not archive a track just because a markdown artifact says it passed. Closeout must verify:
 
@@ -258,9 +279,9 @@ Do not archive a track just because a markdown artifact says it passed. Closeout
   `measure/generated` folder (`GENERATED_CHECK_COMMAND` in `measure/gates.json`;
   Forge runs `node measure/tools/generate.mjs --check`)
 - final acceptance audit passed — the closeout check requires a passing
-  `measure/runs/<track>/final-acceptance-*.json`; a `"lane": "light"` value in
-  `metadata.json` is the one exception and prints `INFO: light lane, no final
-  acceptance`
+  `measure/runs/<track>/final-acceptance-*.json`. A card that the script puts in
+  lane light prints `INFO: light lane, no final acceptance`: code then needs green
+  project checks and a passing Review A, and no code needs neither
 - `measure/tracks/<track>` was moved to `measure/archive/<track>`
 - `measure/tracks.md` no longer lists the track in the active section
 - `metadata.json` has `status: "done"` and a completion date
@@ -271,10 +292,3 @@ Do not archive a track just because a markdown artifact says it passed. Closeout
 - `automation-supervisor-closeout-manifest.json` exists
 - no anti-pattern anti-A5 (false-claim text) or anti-A6 (registry overstatement) is
   present in `plan.md` or `measure/tracks.md`
-
-## Evaluation
-
-Initial eval prompts live at `evals/evals.json`. Before declaring the skill finished, run
-the skill-creator evaluation loop and generate the human review artifact with
-`eval-viewer/generate_review.py`. The 4th eval prompt (added in this revision) probes
-the audit subagent's detection of A1–A7 anti-patterns.

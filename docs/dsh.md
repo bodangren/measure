@@ -213,7 +213,7 @@ roles are subagent prompts with a fixed provider/model per role; the full table,
 the prompt template, the independence rule, and the guard-marker handoffs are in
 [`../skills/measure-orchestrator/references/dsh.md`](../skills/measure-orchestrator/references/dsh.md).
 
-**Rehearsal.** Section 10 of that reference documents a disposable-project
+**Rehearsal.** `tests/dsh/rehearsal/README.md` documents a disposable-project
 rehearsal (build it with `tests/dsh/rehearsal/make-project.sh`). A run on
 2026-11-07 executed Red and Green for real and established the key limit: a
 `subagent` spawned with a `cwd` option gets that directory for its shell

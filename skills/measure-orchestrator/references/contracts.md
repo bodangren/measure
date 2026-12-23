@@ -157,17 +157,17 @@ Only a role that failed re-reviews, on the new HEAD (Review B also under the exc
 
 **No FIX item.** A round with no FIX item makes no Green commit. The orchestrator does not run the `jr-green` role gate for that round. It checks that the result block has a disposition for each routed id. Then it sends the CONTEST items to the re-review on the same HEAD. It handles each CONTEST item the same way as in a round with a new commit.
 
-**Re-review scope.** A re-review reads the changed lines and the routed findings only. The changed lines are the diff from `fix_base_sha` (the head of its failed result) to HEAD. It reports two finding types as blocking: a kept routed finding, and a defect in the lines that the remediation changed. Each other new finding is nonblocking, so a re-review does not restart a chain for work outside the remediation.
+**Re-review scope.** A re-review reads the changed lines and the routed findings only. The changed lines are the diff from `fix_base_sha` (the head of its failed result) to HEAD: the fixes and their tests. The same route reviews them. It reports two finding types as blocking: a kept routed finding, and a defect in the lines that the remediation changed. Each other new finding is nonblocking, so a re-review does not restart a chain for work outside the remediation.
 
-**Round limit.** The count is per phase. A failed fix round is a fix commit, also of tests only, whose re-review or phase acceptance has a blocking finding. After two failed fix rounds: one `measure-strategy` redesign step, one Red, one Green, and one re-review by the roles that failed. No further fix round follows.
+**Round limit.** The count is per phase. Round 1 is the first review. Round 2 is the re-review of the fixes. A failed fix round is a fix commit, also of tests only, whose re-review or phase acceptance has a blocking finding.
 
-Each finding that is still open then becomes a follow-up card in `measure/tracks.md`, also an unmet acceptance criterion. The card names the finding, and the unmet criterion when there is one. `measure-jr-green` writes the card. It also writes one line for each failed role under the phase heading in `plan.md`:
+After round 2, each open point that does not lose data, open access, or break a user's step becomes a follow-up card in `measure/tracks.md`, also an unmet acceptance criterion. The card names the finding, and the unmet criterion when there is one. `measure-jr-green` writes the card. It also writes one line for each failed role under the phase heading in `plan.md`:
 
-`- Carried <role> at <head>: <card> (no access or data fault)`
+`- Carried <role> at <head>: <card> (no access, data, or user-step fault)`
 
-`measure_prereq.py` checks each line and prints it with `PREREQ PASS`. After a carried phase acceptance, run phase acceptance again.
+`measure_prereq.py` checks each line and prints it with `PREREQ PASS`. Lines from before lanes, `(no access or data fault)`, still pass. After a carried phase acceptance, run phase acceptance again.
 
-An open access fault or data fault holds the phase until it is fixed. Access fault: a person or program can read or change what they must not. Data fault: stored data is lost, wrongly changed, or exposed. Ordinary wrong output is neither. The orchestrator decides; nothing goes to the user or the PM for this rule. A kept CONTEST item and an ESCALATE item still go to the user.
+An open access fault, data fault, or user-step fault holds the phase until it is fixed. Access fault: a person or program can read or change what they must not. Data fault: stored data is lost, wrongly changed, or exposed. User-step fault: a user cannot complete a step that the card serves. Other wrong output is none of these. The orchestrator decides; nothing goes to the user or the PM for this rule. A kept CONTEST item and an ESCALATE item still go to the user.
 
 ## Gap-Closing Red
 

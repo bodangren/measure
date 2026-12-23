@@ -18,9 +18,18 @@ Status: in_progress, created 2026-12-23.
 
 ## Phase 2: Fix round after the lane trial [phase_base_sha: 98847e8]
 
-- [~] Task 2.1: Failing tests from the trial cases.
-- [ ] Task 2.2: Batched git reads, committed files plus the Paths files, and no commit of another card.
-- [ ] Task 2.3: restrictTo guards, narrower path words and Stripe match, sign-out deletes, and no self-read of the rules file.
-- [ ] Task 2.4: Prove the same track files as the scope tool on the trial cards, then measure each card from its own worktree.
+- [x] Task 2.1: Failing tests from the trial cases. ba6c2f6
+  - Evidence: red commits ba6c2f6 and 5a5a3da.
+- [x] Task 2.2: Batched git reads, committed files plus the Paths files, and no commit of another card. 041f3ef
+  - Evidence: 5aaadd8, 0a04446, 041f3ef; 52 lane tests, 82 prerequisite tests, 56 checker tests pass.
+- [x] Task 2.3: restrictTo guards, narrower path words and Stripe match, sign-out deletes, and no self-read of the rules file. 5aaadd8
+  - Evidence: 5aaadd8; 27 exclusion tests and 17 asset card tests pass.
+- [x] Task 2.4: Prove the same track files as the scope tool on the trial cards, then measure each card from its own worktree. 041f3ef
+  - Evidence: the same paths as the scope tool on all 71 trial cards; 71 of 71 lanes in under 30 s, the slowest 16.2 s; 17 of 18 Full lanes rest on a real file.
+  - The five commits of this phase were rewritten from head 9b444ca before any push, to give the test cases neutral names.
+  - Known limit for the follow-up card at install: a pure access rule in a logic file needs a person to raise the lane.
+  - Known limit for the same card: a bare `.role` compare with a student value reads as an access check, also on a text record.
 - [ ] Task 2.5: Short Review A of 98847e8..HEAD, then merge and install. One Review A per round; no PM wait.
 - [~] Task 2.6: Fix the false Full matches and the slow lane that the trial on real cards found, one short review, then install.
+- [x] Task 2.7: The gate counts `.test.` and `.spec.` files with the extensions mjs, cjs, mts, and cts as test files (PM fault report). f143951
+  - Evidence: red 6d9ce24, code f143951; 22 test files that read the gate script, and the prerequisite and exclusion tests, pass.

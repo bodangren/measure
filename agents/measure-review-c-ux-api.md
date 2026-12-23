@@ -143,14 +143,4 @@ The last line of your final message is `RESULT: PASS` or `RESULT: FAIL` (FAIL wh
 
 ## Rating rubric v1 (optional result keys)
 
-In the audit result JSON, add two optional keys. Change no other key.
-
-- `"route"`: copy the text after `Route:` in your brief (provider/model#variant). If the brief has no `Route:` line, write `"unknown"`.
-- `"ratings"`: a list with one object per axis: `{"axis", "score", "evidence"}`. `score` is an integer from 1 to 5. `evidence` is one sentence with a file:line, a test name, or a command result.
-
-Axes and anchored levels (1 = broken or absent, 3 = acceptable with gaps, 5 = complete with proof):
-
-- `correctness`: the work under review does what the spec says. 1 = wrong behaviour; 3 = right in the main case, gaps at the edges; 5 = right, edges covered.
-- `test_meaning`: the tests prove the behaviour. 1 = no test, or a vacuous test; 3 = real tests, some claims untested; 5 = each claim has a failing-first test.
-- `scope_discipline`: only the planned change. 1 = unrelated changes; 3 = small extras; 5 = exactly the plan.
-- `evidence_quality`: claims have commands or files behind them. 1 = bare claims; 3 = some commands shown; 5 = every claim has a command result or file:line.
+In the audit result JSON, add two optional keys and change no other key. `"route"` is the text after `Route:` in your brief, else `"unknown"`. `"ratings"` is a list of `{"axis", "score", "evidence"}`: `score` is 1 (broken or absent) to 5 (complete with proof), 3 is acceptable with gaps, and `evidence` is one sentence with a file:line, test name, or command result. Axes: `correctness` (does what the spec says, edges covered), `test_meaning` (each claim has a failing-first test), `scope_discipline` (only the planned change), `evidence_quality` (claims have commands or files).

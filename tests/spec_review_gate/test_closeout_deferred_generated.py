@@ -72,10 +72,17 @@ class CloseoutDeferredGeneratedTest(unittest.TestCase):
             "estimated_tasks": 2,
             "actual_tasks": 2,
             "completed": "2026-11-19",
-            "lane": "light",
         }
         (self.archive / "metadata.json").write_text(json.dumps(metadata), encoding="utf-8")
         (self.archive / mic.CLOSEOUT_MANIFEST).write_text("{}", encoding="utf-8")
+        run_dir = self.repo / "measure" / "runs" / TRACK
+        run_dir.mkdir(parents=True, exist_ok=True)
+        audit = {"schema_version": 1, "status": "pass", "summary": "ok", "blocking_findings": [], "nonblocking_findings": [],
+                 "evidence": ["run"], "commands": ["run"], "changed_files": [], "retry_recommendation": "none", "confidence": "high"}
+        (run_dir / "final-acceptance-abc1234.json").write_text(json.dumps(audit), encoding="utf-8")
+        state = unittest.mock.patch.dict(os.environ, {"MEASURE_LANE_STATE": str(Path(self.tmp) / "lanes.json")})
+        state.start()
+        self.addCleanup(state.stop)
         self.write_plan(CLOSEOUT_PLAN)
 
     # ------------------------------------------------------------------ helpers
