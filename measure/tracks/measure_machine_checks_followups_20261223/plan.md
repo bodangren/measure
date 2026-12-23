@@ -4,9 +4,64 @@ Status: in progress, created 2026-12-23. The lane command gives standard for a c
 
 Source: PM item of 2026-12-23. Follow-up findings moved from measure_machine_checks_core_20261223 and the review of the held branch measure/machine_checks_20261222.
 
-## Phase 1: Follow-ups
+## Phase 1: Follow-ups [phase_base_sha: 98847e8bb3d7cae8f44e0ddfcd7e77722f0f6c37]
+
+- Paths: skills/measure-orchestrator, agents, tests, measure/tracks/measure_machine_checks_followups_20261223
 
 - [~] Triage the open items: LIVE with a reproducer, OBSOLETE or fixed with evidence, or not worth a fix with the reason. Items that also sit on another follow-up card are named there once.
+
+### Triage of the open items, 2026-12-24
+
+Each item was read in the code of main 016763f. A LIVE item has a reproducer. A fix follows only for a LIVE item whose wrong result costs something.
+
+| # | Item | Verdict | Evidence |
+|---|---|---|---|
+| 1 | F5 a cached pass over a new red gate at one head | OBSOLETE | A new red gate command at the same head reruns and fails. The record is keyed on the command. |
+| 2 | F6 `--head` writes a pass for another commit | OBSOLETE | `machine_checks` refuses a head that is not the checked-out HEAD. A probe wrote no record. |
+| 3 | F7 an `acceptance` + `superseded by` sentence waives the result | OBSOLETE | The waiver code exists only on the unmerged branch fad3b69. Main has no such text. |
+| 4 | F9 a tagged merge of main takes another card's code | OBSOLETE | A probe failed the final acceptance and named the merged file. |
+| 5 | F10 `history_files` reports unchanged files | OBSOLETE | A probe returned only the file that the range changed. |
+| 6 | F12 a receipt whose baseline is not an ancestor covers a change | OBSOLETE | `history_base` drops a baseline that shares no history with HEAD. `check_acceptance` refuses a base that is no ancestor. |
+| 7 | F13 the wrong Red SHA in the fast-check plan | OBSOLETE | Neither 2a90cc6 nor 6e34a26 is in that plan. |
+| 8 | F8 the gate details are discarded | OBSOLETE | `gate_command` returns the command, the exit code, and the last 30 lines. `test_a_failing_check_prints_its_last_thirty_lines` passes. |
+| 9 | F10 a gate state is recorded before its state check | LIVE | A gate that appends to `src/app.py` shows `PROJECT_LINT: pass` in `machine_checks.gates` while the run fails on the dirty tree. |
+| 10 | F11 the doc says reuse comes from an earlier commit | LIVE | At one commit, the reuse line names that same commit. The doc says "an earlier commit". |
+| 11 | Flake F4 a name in any cell counts as an open row | LIVE | A name in the Notes cell of another row prints "already has an open row for <name>". |
+| 12 | Flake rule reach | LIVE, keep open | The adversarial gate and the lint and checks reruns have no flake rule. It is a feature. A flaky gate stays red, so it fails closed. |
+| 13 | Flake reuse read, no `OSError` guard | LIVE | An unreadable `measure/tech-debt.md` raises `PermissionError` out of the reuse path. No PREREQ line follows. |
+| 14 | Close-on-green N1, no `OSError` guard on a script | LIVE | An unreadable `ci/inner.sh` raises `PermissionError` out of `gate_run_paths`. |
+| 15 | Close-on-green N2, `load_results` `path.stat()` | LIVE | A dangling result link ends with `FileNotFoundError` and no PREREQ line. |
+| 16 | Close-on-green N3, a second close run reads its own record | LIVE | A second `--close-on-green` run at one head fails: "has status 'pass', not 'fail'". |
+| 17 | Close-on-green limit, exclusions in a wrapper | LIVE, keep open | The rule cannot read a wrapper, a variable, or a hand cut. A fix needs shell parsing. |
+| 18 | Close-on-green limit, a built gate script name | LIVE, keep open | Same class as 17. A fix needs shell parsing. |
+| 19 | Close-on-green limit, closeout takes any passing record | LIVE | `final_acceptance_feedback` returns no fault after late code. A card can close on an older acceptance. |
+| 20 | Close-on-green limit, a finding that names a gate | LIVE, keep open | The test reads a word of the finding. A fix needs to tell a gate failure from a real fault. |
+| 21 | Role edits A F1, the quota stop values | LIVE | The line lost "Claude and Codex stop at 95 %, Ark by its daily budget". No other file states them. |
+| 22 | Role edits A F6, "Daniel's link" | LIVE | The words stay, and no link follows. |
+| 23 | Role edits B F1 and A F3, the list size | LIVE, keep open | No file states the typical size. It is guidance only. The word limit holds 18 words. |
+| 24 | Role edits A F2, `subagent_fork` untested | LIVE, keep open | The words are gone. No gate reads this text. The word limit holds 18 words. |
+| 25 | Role edits A F4, the PM report counts by `--tag` | LIVE, keep open | Same reason as 24. |
+| 26 | Role edits A F5, the catalog naming scheme | LIVE, keep open | Same reason as 24. |
+| 27 | Role edits A F7, "nonblocking, unless it stops a user" | LIVE | A listed fault that breaks an acceptance criterion but stops no user reads as nonblocking. The Blocker rule calls it a Blocker. |
+| 28 | Role edits B handoff, "the sister pages also" | LIVE | The sentence can enlarge the Green scope past the changed page. |
+| 29 | Before closeout, names in the copied review B result | LIVE, no action now | `measure/runs/` is git-ignored, so nothing is published. The file holds a route name. Keep it out of any force-add. |
+| 30 | Lane files, an untagged commit after the last record | LIVE, keep open | A lane can read too low. A fix needs a new edge rule in the span graph. |
+| 31 | Lane files, no walk of the side line without main | LIVE, keep open | Same graph as 30. `side_lines` returns nothing without a mainline ref. |
+| 32 | `measure_exclusions.py` does not check the form of `--track` | LIVE | `--track ../etc` gives "no base commit" and no usage error. |
+| 33 | Exclusions script stops with `ERROR:` and no base | OBSOLETE | The script prints "no base commit for track <id>" and exits 2. |
+| 34 | `history_base` docstring on a parentless commit | LIVE, keep open | The text is a docstring. No gate reads it. A wrong result does not follow. |
+| 35 | N5 a first work commit before the card folder | LIVE, keep open | The range can miss a file. A fix needs a new edge rule in the span graph. |
+| 36 | N1 the plan says oldest track commit | OBSOLETE | The fast-check plan no longer holds the words. |
+| 37 | Tests must never write the live lane state file | OBSOLETE | Each test that runs the scripts sets `MEASURE_LANE_STATE`. The live file has its mtime of 01:07 after these runs. |
+| 38 | The hourly install job installs local `main` | LIVE, keep open | The timer lives outside this repository. A PM decision is needed. |
+| 39 | Lane files, the span rule takes other cards' commits | LIVE, keep open | One rule must not let another card's text remove a file. Large. |
+| 40 | Lane files, the dateless tag drops for an older card | LIVE, keep open | Probe P3. Large. |
+| 41 | Lane files, a short name such as `chore` | LIVE, keep open | The name rule of the PM holds this limit. |
+
+Counts: 41 items. 21 LIVE and fixed or fixable small: 9, 10, 11, 13, 14, 15, 16, 19, 21, 22, 27, 28, 32. 14 LIVE and kept open with a reason: 12, 17, 18, 20, 23, 24, 25, 26, 29, 30, 31, 34, 35, 38, 39, 40, 41. 8 OBSOLETE or fixed: 1, 2, 3, 4, 5, 6, 7, 8, 33, 36, 37.
+
+Items 30, 31, 35, 39, 40, and 41 also sit on measure_card_files_list_20261223, which names them as items of this card. They stay here once.
+
 - [x] Flake rule: F4 (data fault in unmerged code) deletes an open tech-debt registry row when a row has escaped pipes or the word `unresolved` (review-a-fe0ceb0). d850718
   - Evidence: Review A passed at 2066774; merged in d850718; installed live 2026-12-23 09:27:57 +07, and `bin/install-measure-skill --check` prints "No differences".
   - 38 test files that read a changed file pass, with test_flake_rule.py (10 tests). The merge trimmed three words of the new skill line to keep the word limit.
