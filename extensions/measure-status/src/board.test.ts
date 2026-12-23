@@ -17,7 +17,7 @@ import {
   nextReady,
   type TrackInput,
 } from './board'
-import { parsePlan, taskLabel, tasksOf } from './parse'
+import { hasTaskId, parsePlan, taskLabel, tasksOf } from './parse'
 import type { Plan } from './types'
 
 const NOW = 1_800_000_000_000
@@ -430,6 +430,30 @@ describe('the four gates with a Task id', () => {
     expect(track.reason).toContain(`Waits for Daniel: ${gate}`)
     expect(track.reason).not.toContain('undefined')
   })
+
+  const gateCard = (lines: string) =>
+    card({
+      plan: { kind: 'plan', plan: plan(`## Phase 1: A\n\n- [x] Task: One \`aaaaaaa\`\n${lines}\n`) },
+    })
+
+  test.each([
+    ['a mixed-case id with no digit', 'bjhDdTFPeFMwTGltYzBRWA'],
+    ['a short id with a digit', 'abcde12345'],
+  ])('%s makes a Daniel card', (_name, id) => {
+    expect(gateCard(`- [b] Task: Wait deferred:spend Task ${id}`).state as string).toBe('waits-daniel')
+  })
+
+  test('a mixed-case id with no digit on an indented continuation line counts', () => {
+    expect(hasTaskId('Task: Wait deferred:thai\n  Task bjhDdTFPeFMwTGltYzBRWA')).toBe(true)
+  })
+
+  test.each(['some-long-lowercase-name-here', 'some_long_lowercase_name_here', 'Implementation'])(
+    'Task %s is not a Task id',
+    word => {
+      const track = gateCard(`- [b] Task: Wait deferred:spend Task ${word}`)
+      expect(track.reason).toBe('Waits for PM: gate without a Task: open the Task or decide it')
+    },
+  )
 
   test('a gate line without a Task id is Waits for PM with the gate reason', () => {
     const track = card({

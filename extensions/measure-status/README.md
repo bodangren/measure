@@ -106,7 +106,8 @@ The states are Waits for Daniel, Running, Waits for PM, and Next in line.
 A `User Manual Verification` task is an ordinary next task. A `Waits for
 Daniel` card happens only when the first not-done task is a `[b]` line
 whose `deferred:` owner is one of thai, spend, deletion, or public AND
-the line names a Google Task id (`Task` plus 10 or more id characters).
+the line names a Google Task id (`Task` plus 10 or more id characters with
+a digit, or 20 or more with a small and a capital letter).
 Without the Task id the same line is Waits for PM with the reason
 `gate without a Task: open the Task or decide it`. Every other owner,
 including deploy, sudo or login, proof, and look, gives Waits for PM.

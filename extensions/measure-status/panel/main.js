@@ -2018,7 +2018,7 @@ ${GUEST_UI_LOOK_CSS}`;
     const collapsed = withoutSha.replace(/\s+/g, " ").trim();
     return collapsed.length > 140 ? `${collapsed.slice(0, 140)}\u2026` : collapsed;
   };
-  var TASK_ID = /Task\s+(?=[A-Za-z0-9_-]*[A-Za-z_-])(?=[0-9A-Za-z_-]*\d)[A-Za-z0-9_-]{10,}(?![A-Za-z0-9_-])/m;
+  var TASK_ID = /Task\s+(?:(?=[A-Za-z0-9_-]*[A-Za-z_-])(?=[0-9A-Za-z_-]*\d)[A-Za-z0-9_-]{10,}|(?=[A-Za-z0-9_-]*[a-z])(?=[A-Za-z0-9_-]*[A-Z])[A-Za-z0-9_-]{20,})(?![A-Za-z0-9_-])/m;
   var hasTaskId = (text) => TASK_ID.test(text);
   var joinPath = (...parts) => {
     const out = [];
