@@ -31,6 +31,48 @@ for block in log.split("\\x01")[1:]:
         print("".join(f"PATH {path}\\n" for path in paths if path), end="")
 """
 
+# Follow-ups of the lanes: (case, path, content, expected lane)
+PAGE_CACHE = "const cache = new PageCache()\n"
+FOLLOWUP_CASES = (
+    # a delete with no argument on a name that the file shows to be a cache
+    ("a cache object", "src/lib/words.ts", PAGE_CACHE + "cache.delete()", "standard"),
+    ("a cache from a factory", "src/lib/words.ts", "const userCache = createCache()\nuserCache?.delete()", "standard"),
+    ("a cache field", "src/lib/words.ts", "private readonly pageCache = new LRUCache()\nthis.pageCache.delete()", "standard"),
+    ("a cache import", "src/lib/words.ts", "import { cache } from './cache'\nawait cache.delete()", "standard"),
+    ("the Django cache", "shop/words.py", "from django.core.cache import cache\ncache.delete()", "standard"),
+    ("a name that nothing shows to be a cache", "src/lib/words.ts", "cache.delete()", "full"),
+    ("a row named cache", "src/lib/words.ts", "const cache = await PageCache.findById(id)\ncache.delete()", "full"),
+    ("a cache name that takes a row later", "src/lib/words.ts", "let cache = new PageCache()\ncache = await load()\ncache.delete()", "full"),
+    ("a model class named Cache", "src/lib/words.ts", "import { Cache } from './cache'\nawait Cache.delete()", "full"),
+    ("a model imported from a model file", "src/lib/words.ts", "import { pageCache } from '../models/pageCache'\npageCache.delete()", "full"),
+    ("a database table named cache", "src/lib/words.ts", PAGE_CACHE + "await prisma.cache.delete()", "full"),
+    ("a second delete beside a cache", "src/lib/words.ts", PAGE_CACHE + "cache.delete()\nawait word.delete()", "full"),
+    ("a row delete beside a cache", "src/lib/words.ts", PAGE_CACHE + "await word.delete()", "full"),
+    # the speaker of a line of text
+    ("the role of a dialogue line", "src/lib/story.ts", "const n = lines.length\nif (line.role === 'student') play(line)", "standard"),
+    ("the role of a turn", "src/lib/story.ts", "turns.filter((turn) => turn.role !== 'teacher')", "standard"),
+    ("the role of a script line", "src/lib/story.ts", "for (const scriptLine of scriptLines) if (scriptLine?.role === 'student') say()", "standard"),
+    ("the role of an utterance", "shop/story.py", "for utterance in utterances:\n    if utterance.role == \"student\": say()", "standard"),
+    ("an admin role on a line", "src/lib/story.ts", "lines.map((line) => line.role === 'admin')", "full"),
+    ("the role of a message", "src/lib/story.ts", "if (message.role === 'teacher') grant(messages)", "full"),
+    ("a user role beside a line role", "src/lib/story.ts", "lines.map((line) => line.role === 'student' && user.role === 'teacher')", "full"),
+    ("a bare role beside lines", "src/lib/story.ts", "if (role === 'student') show(lines)", "full"),
+    ("a line with no list of lines", "src/lib/story.ts", "if (line.role === 'student') open()", "full"),
+    ("a word that ends in line", "src/lib/story.ts", "if (deadline.role === 'student') open(lines)", "full"),
+    ("a 403 beside a line role", "src/lib/story.ts", "lines.map((line) => line.role === 'student')\nres.status(403)", "full"),
+    # Stripe services by prefix
+    ("Stripe tax ids", "src/lib/money.ts", "await stripe.taxIds.create(input)", "full"),
+    ("Stripe tax ids in Python", "shop/money.py", "stripe.tax_ids.create(value)", "full"),
+    ("Stripe app secrets", "src/lib/money.ts", "await stripe.apps.secrets.create(input)", "full"),
+    ("Stripe method domains", "src/lib/money.ts", "await stripe.paymentMethodDomains.create(input)", "full"),
+    ("a drawn stripe union", "assets/banner.ts", ".paint(stripe.union(band), gold)", "standard"),
+    # a program under measure/ that deletes files
+    ("a delete script under measure", "measure/scripts/delete_rows.py", "shutil.rmtree(folder)", "full"),
+    ("temporary files of a probe under measure", "measure/runs/x/probe.py", "shutil.rmtree(tmp)", "light"),
+    ("temporary files of a helper under measure", "measure/scripts/probe.py", "shutil.rmtree(tmp)", "standard"),
+    ("temporary files of a build script", "scripts/build.py", "shutil.rmtree(tmp)", "standard"),
+)
+
 # (case, changed files, expected lane)
 FILE_CASES = (
     ("sign-in folder", ["src/auth/token.ts"], "full"),
@@ -113,6 +155,9 @@ TRIAL_PATHS = (
     ("a sign-in script in the records", "measure/qa/login-check/run.mjs", True),
     ("a migration SQL file in the records", "measure/qa/migrations/0001_add.sql", True),
     ("a JSON record", "measure/owner-deletion-note.json", False),
+    ("a sign-in unit", "ops/units/auth.service", True),
+    ("a login daemon unit", "deploy/login-server.service", True),
+    ("a sign-in unit in the records", "measure/qa/auth.service", False),
 )
 
 # (case, path, content, expected lane): layouts and code of real web apps
@@ -270,6 +315,17 @@ class LaneTableTest(unittest.TestCase):
             with self.subTest(case):
                 got = lanes.classify([path], body={path: text}, changed={path: text})
                 self.assertEqual(got["lane"], expected, got["reasons"])
+
+    def test_lane_of_the_follow_up_cases(self) -> None:
+        for case, path, text, expected in FOLLOWUP_CASES:
+            with self.subTest(case):
+                got = lanes.classify([path], body={path: text}, changed={path: text})
+                self.assertEqual(got["lane"], expected, got["reasons"])
+
+    def test_the_speaker_of_a_text_line_still_asks_review_b(self) -> None:
+        path, text = "src/lib/story.ts", "lines.map((line) => line.role === 'student')"
+        need = lanes.requirements("standard", [path], body={path: text}, changed={path: text})
+        self.assertEqual(need["reviews"], ["review-a", "review-b"])
 
     def test_path_words_of_the_trial_cases(self) -> None:
         for case, path, expected in TRIAL_PATHS:
