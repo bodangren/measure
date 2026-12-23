@@ -1445,10 +1445,10 @@ def clean_outside_measure(repo: Path) -> bool:
 
     A tracked executable or linked file is code, as for `card-type`, so it is no record.
     """
-    listed = git(repo, "ls-files", "-v", "-s", "-z", "--full-name", ":/")
-    if listed.returncode != 0:
+    index = git(repo, "ls-files", "-v", "-s", "-z", "--full-name", ":/")
+    if index.returncode != 0:
         return False
-    for entry in listed.stdout.split("\0"):
+    for entry in index.stdout.split("\0"):
         # "tag mode object stage<TAB>path". A lower-case tag is assume-unchanged, S is skip-worktree:
         # git status shows no change of such a file.
         meta, _, path = entry.partition("\t")
