@@ -33,36 +33,32 @@ for block in log.split("\\x01")[1:]:
 
 # Follow-ups of the lanes: (case, path, content, expected lane)
 PAGE_CACHE = "const cache = new PageCache()\n"
+# A name does not show what an object holds, so no delete with no argument is left out.
+# A variable that holds a signed-in person can have any name, so no role compare is left out.
+STILL_FULL_CASES = (
+    ("a cache object", "src/lib/words.ts", PAGE_CACHE + "cache.delete()"),
+    ("a cache from a factory", "src/lib/words.ts", "const userCache = createCache()\nuserCache?.delete()"),
+    ("a cache field", "src/lib/words.ts", "private readonly pageCache = new LRUCache()\nthis.pageCache.delete()"),
+    ("a cache import", "src/lib/words.ts", "import { cache } from './cache'\nawait cache.delete()"),
+    ("a model in a cache file", "src/lib/words.ts", "import { cache } from '../models/cache'\nawait cache.delete()"),
+    ("the Django cache", "shop/words.py", "from django.core.cache import cache\ncache.delete()"),
+    ("a stored row in a parameter named cache", "shop/preview.py",
+     "from django.core.cache import cache\n\ndef discard(cache: Snapshot) -> None:\n    cache.delete()"),
+    ("a stored document in a field named cache", "src/lib/preview.ts",
+     "const cache = new PageCache()\nclass Saved {\n  constructor(private readonly cache: DocumentReference) {}\n"
+     "  async discard() { await this.cache.delete() }\n}"),
+    ("the role of a dialogue line", "src/lib/story.ts", "const n = lines.length\nif (line.role === 'student') play(line)"),
+    ("the role of a turn", "src/lib/story.ts", "turns.filter((turn) => turn.role !== 'teacher')"),
+    ("the role of a script line", "src/lib/story.ts", "for (const scriptLine of scriptLines) if (scriptLine?.role === 'student') say()"),
+    ("the role of an utterance", "shop/story.py", "for utterance in utterances:\n    if utterance.role == \"student\": say()"),
+    ("a membership record in a line", "src/lib/notes.ts",
+     "const lines = await memberships(id)\nconst line = lines.find((entry) => entry.personId === viewer)\n"
+     "if (!line || line.role !== 'teacher') return null"),
+    ("a viewer in a turn beside a transcript", "src/lib/seen.ts",
+     "const turns = await transcript(id)\nconst turn = await parties(id, viewer)\nif (!turn || turn.role !== 'parent') return null"),
+    ("a view filter on a line role", "src/lib/story.ts", "lines.filter((line) => !(isStudent && line.role === 'teacher'))"),
+)
 FOLLOWUP_CASES = (
-    # a delete with no argument on a name that the file shows to be a cache
-    ("a cache object", "src/lib/words.ts", PAGE_CACHE + "cache.delete()", "standard"),
-    ("a cache from a factory", "src/lib/words.ts", "const userCache = createCache()\nuserCache?.delete()", "standard"),
-    ("a cache field", "src/lib/words.ts", "private readonly pageCache = new LRUCache()\nthis.pageCache.delete()", "standard"),
-    ("a cache import", "src/lib/words.ts", "import { cache } from './cache'\nawait cache.delete()", "standard"),
-    ("the Django cache", "shop/words.py", "from django.core.cache import cache\ncache.delete()", "standard"),
-    ("a name that nothing shows to be a cache", "src/lib/words.ts", "cache.delete()", "full"),
-    ("a row named cache", "src/lib/words.ts", "const cache = await PageCache.findById(id)\ncache.delete()", "full"),
-    ("a cache name that takes a row later", "src/lib/words.ts", "let cache = new PageCache()\ncache = await load()\ncache.delete()", "full"),
-    ("a model class named Cache", "src/lib/words.ts", "import { Cache } from './cache'\nawait Cache.delete()", "full"),
-    ("a model imported from a model file", "src/lib/words.ts", "import { pageCache } from '../models/pageCache'\npageCache.delete()", "full"),
-    ("a database table named cache", "src/lib/words.ts", PAGE_CACHE + "await prisma.cache.delete()", "full"),
-    ("a second delete beside a cache", "src/lib/words.ts", PAGE_CACHE + "cache.delete()\nawait word.delete()", "full"),
-    ("a row delete beside a cache", "src/lib/words.ts", PAGE_CACHE + "await word.delete()", "full"),
-    ("a relation named cache on a row", "src/lib/words.ts", PAGE_CACHE + "await post.cache.delete()", "full"),
-    ("a row fetched through a new cache object", "src/lib/words.ts", "const cache = await new PageCache().findById(id)\ncache.delete()", "full"),
-    # the speaker of a line of text
-    ("the role of a dialogue line", "src/lib/story.ts", "const n = lines.length\nif (line.role === 'student') play(line)", "standard"),
-    ("the role of a turn", "src/lib/story.ts", "turns.filter((turn) => turn.role !== 'teacher')", "standard"),
-    ("the role of a script line", "src/lib/story.ts", "for (const scriptLine of scriptLines) if (scriptLine?.role === 'student') say()", "standard"),
-    ("the role of an utterance", "shop/story.py", "for utterance in utterances:\n    if utterance.role == \"student\": say()", "standard"),
-    ("an admin role on a line", "src/lib/story.ts", "lines.map((line) => line.role === 'admin')", "full"),
-    ("the role of a message", "src/lib/story.ts", "if (message.role === 'teacher') grant(messages)", "full"),
-    ("a user role beside a line role", "src/lib/story.ts", "lines.map((line) => line.role === 'student' && user.role === 'teacher')", "full"),
-    ("a bare role beside lines", "src/lib/story.ts", "if (role === 'student') show(lines)", "full"),
-    ("a line with no list of lines", "src/lib/story.ts", "if (line.role === 'student') open()", "full"),
-    ("a word that ends in line", "src/lib/story.ts", "if (deadline.role === 'student') open(lines)", "full"),
-    ("a line inside a request", "src/lib/story.ts", "if (req.body.line.role === 'teacher') grant(lines)", "full"),
-    ("a 403 beside a line role", "src/lib/story.ts", "lines.map((line) => line.role === 'student')\nres.status(403)", "full"),
     # Stripe services by prefix
     ("Stripe tax ids", "src/lib/money.ts", "await stripe.taxIds.create(input)", "full"),
     ("Stripe tax ids in Python", "shop/money.py", "stripe.tax_ids.create(value)", "full"),
@@ -71,6 +67,8 @@ FOLLOWUP_CASES = (
     ("a drawn stripe union", "assets/banner.ts", ".paint(stripe.union(band), gold)", "standard"),
     # a program under measure/ that deletes files
     ("a delete script under measure", "measure/scripts/delete_rows.py", "shutil.rmtree(folder)", "full"),
+    ("a purge script with an aliased import", "measure/scripts/purge_rows.py",
+     "from shutil import rmtree as remove_tree\nremove_tree(folder)", "full"),
     ("temporary files of a probe under measure", "measure/runs/x/probe.py", "shutil.rmtree(tmp)", "light"),
     ("temporary files of a helper under measure", "measure/scripts/probe.py", "shutil.rmtree(tmp)", "standard"),
     ("temporary files of a build script", "scripts/build.py", "shutil.rmtree(tmp)", "standard"),
@@ -160,7 +158,9 @@ TRIAL_PATHS = (
     ("a JSON record", "measure/owner-deletion-note.json", False),
     ("a sign-in unit", "ops/units/auth.service", True),
     ("a login daemon unit", "deploy/login-server.service", True),
-    ("a sign-in unit in the records", "measure/qa/auth.service", False),
+    ("a sign-in unit in the records", "measure/qa/auth.service", True),
+    ("a migration unit under measure", "measure/systemd/classroom-migration.service", True),
+    ("a job unit under measure", "measure/systemd/prune-sessions.service", False),
 )
 
 # (case, path, content, expected lane): layouts and code of real web apps
@@ -325,13 +325,11 @@ class LaneTableTest(unittest.TestCase):
                 got = lanes.classify([path], body={path: text}, changed={path: text})
                 self.assertEqual(got["lane"], expected, got["reasons"])
 
-    def test_the_speaker_of_a_text_line_still_asks_review_b(self) -> None:
-        path = "src/lib/story.ts"
-        for role in ("student", "teacher", "parent"):
-            with self.subTest(role):
-                text = f"lines.map((line) => line.role === '{role}')"
-                need = lanes.requirements("standard", [path], body={path: text}, changed={path: text})
-                self.assertEqual(need["reviews"], ["review-a", "review-b"])
+    def test_a_name_narrows_no_delete_and_no_role_compare(self) -> None:
+        for case, path, text in STILL_FULL_CASES:
+            with self.subTest(case):
+                got = lanes.classify([path], body={path: text}, changed={path: text})
+                self.assertEqual(got["lane"], "full", got["reasons"])
 
     def test_path_words_of_the_trial_cases(self) -> None:
         for case, path, expected in TRIAL_PATHS:
