@@ -33,7 +33,7 @@ Source: PM item of 2026-12-23. Follow-up findings moved from measure_machine_che
 - [ ] Close-on-green limit, gate scripts: a script name that a variable or a glob builds is not seen.
 - [ ] Close-on-green limit, closeout: closeout accepts any passing final-acceptance record and does not check the commit that it covers.
 - [ ] Close-on-green limit, findings: a blocking finding that only names a listed gate counts as a machine check.
-- [ ] Installed role edits: fold the live edits of `measure-jr-green.md` and `measure-ux-browser-review.md` into source and keep the skill plus the `measure-*` roles under the word limit. Until then, later source changes to these two files do not reach the installed copies.
+- [~] Installed role edits: fold the live edits of `measure-jr-green.md` and `measure-ux-browser-review.md` into source and keep the skill plus the `measure-*` roles under the word limit. Until then, later source changes to these two files do not reach the installed copies.
 - [ ] Lane files: an untagged commit after the last commit or record of a card counts for no card.
 - [ ] Lane files: there is no walk of the side line without a main or master ref, or after a squash, rebase, or fast-forward.
 - [ ] `measure_exclusions.py` does not check the form of `--track`, as the prerequisite script does (review B N1).
