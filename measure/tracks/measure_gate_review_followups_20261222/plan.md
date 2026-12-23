@@ -1,6 +1,6 @@
 # Plan: Follow-ups of the gate review
 
-Status: planned, created 2026-12-22. Light card: no spec, no review, no gates.
+Status: in progress, created 2026-12-22. Light card: no spec, no review, no gates.
 
 Source: review run 15124 of `2a13520` and the PM decision of 2026-12-22.
 
@@ -8,7 +8,7 @@ Source: review run 15124 of `2a13520` and the PM decision of 2026-12-22.
 
 - [x] F9: Decide if an empty `Paths` line of a plan means the same as no line. `track-scope` treats them as the same. — 50f3c30
   - Evidence: decided 2026-12-23: an empty `Paths` line means the same as no line. An empty list names no file, and track-scope already treats them as the same. No code change.
-- [ ] F10: `test_s5b_standalone.sh` fails when the round-limit rule holds only its heading.
+- [~] F10: `test_s5b_standalone.sh` fails when the round-limit rule holds only its heading.
 - [x] F11: The archived plan of the gate run cuts states the correct count of tests that failed before `25ac5be`. — 40ab9c3
   - Evidence: on an export of `25ac5be^` under `/var/tmp/f11check` with `test_prereq.py` from `25ac5be`, five of the six new tests failed (11 failure records with subtests; `test_product_commit_with_no_failure_behind_it_needs_the_reviews` passed). The archived plan now states five of six.
 - [ ] A change to code under `measure/` after a review asks for a new review.
