@@ -12,7 +12,11 @@ Source: PM item of 2026-12-23. Follow-up findings moved from measure_machine_che
 - [ ] Machine-check receipt reuse: F5 reuses a cached pass for an old gate command over a new red gate at the same head; F6 `--head` writes a passing receipt for a commit other than the checkout (review-a-fe0ceb0).
 - [ ] Final-acceptance coverage (T6.9): F7 an evidence sentence with `acceptance` and `superseded by` waives the required acceptance result; F9 a tagged merge of main attributes another track's code to the current track; F10 `history_files` reports files that did not change after the role baseline; F12 a later receipt whose baseline is not an ancestor of its audited head covers an unaudited change (review-a-fe0ceb0).
 - [ ] Track base fallbacks: F8 and P1 the fallback matches the track id as a substring, so it misses the prefix-tag form and can pass unearned; P2 a body mention of the track id picks a foreign commit as the oldest track commit; N1 plan wording says oldest track commit where the code uses its parent (review-a-fe0ceb0, review-a-duel-fe0ceb0).
-- [~] Close-on-green: F11 rejects an acceptance that failed only a machine check because it demands `status: pass` before checking `criteria_all_pass` and `machine_check_only` (review-a-fe0ceb0).
+- [x] Close-on-green: F11 rejects an acceptance that failed only a machine check because it demands `status: pass` before checking `criteria_all_pass` and `machine_check_only` (review-a-fe0ceb0). 7bf6277
+  - Evidence: the second round of Review A (run 15551) and Review B (run 15552) passed at 7514f49; merged in 7bf6277; installed live 2026-12-23 11:50:52 +07; CI run 51250455425 on 7bf6277 passed.
+  - 47 test files pass on the merge, with the registry test; test_close_on_green.py has 28 tests.
+  - `bin/install-measure-skill --check` lists only the two live edits of measure-jr-green.md and measure-ux-browser-review.md; both files are byte-identical before and after the install.
+  - Installed script on a fixture: a machine-only failure ends `PREREQ PASS (no phase acceptance: closed on green, ...)`; a test file in the repair ends `PREREQ FAIL: close-on-green: ... the repair changes a test or a gate setting, or the spec: tests/test_app.py. Fix: run the acceptance again`.
 - [ ] Plan record: F13 the historical six-failure Red SHA in `measure_fast_check_order_20261222/plan.md` is 2a90cc6, not 6e34a26 (review-a-fe0ceb0).
 - [ ] F8 (review run 15284, `review-a-10a084e.json`): The prerequisite check discards the failure details from the gate helpers. Show the command, exit code, and final output for a failed machine gate.
 - [ ] F10 (review run 15291, `review-a-9efba21.json`): The prerequisite check records a gate state before its state check. A gate that changes tracked source reports pass plus a dirty-tree failure. Report the gate as invalid when its state check fails.
@@ -20,3 +24,11 @@ Source: PM item of 2026-12-23. Follow-up findings moved from measure_machine_che
 - [ ] Flake rule F4 (review run 15409, `review-a-9ef049e.json`): A test name in any registry cell counts as an existing flake row. Match the Item cell only.
 - [ ] Flake rule reach: The adversarial role gate and the final-acceptance lint and checks reruns have no flake rule.
 - [ ] Flake rule reuse read: The reuse path reads `measure/tech-debt.md` without an `OSError` guard (`measure_interphase_checks.py:1464` at 2066774). An unreadable registry stops the second run with no `PREREQ` line. It fails closed.
+- [ ] Close-on-green N1 (review B at 7514f49): `gate_run_paths` reads a shell script with no `OSError` guard. An unreadable script ends with a traceback and no `PREREQ` line. It fails closed.
+- [ ] Close-on-green N2 (review B at 7514f49): `load_results` calls `path.stat()` with no `OSError` guard. A dangling link at a result name ends with a traceback. It fails closed.
+- [ ] Close-on-green N3 (review B at 7514f49): a second `--close-on-green` run at one head reads its own close record as a failed acceptance. Skip a record that holds `closed_on_green`.
+- [ ] Close-on-green limit, exclusions: an exclusion inside a wrapper script, through another variable, or cut by hand from a gate that only the environment gives is not seen.
+- [ ] Close-on-green limit, gate scripts: a script name that a variable or a glob builds is not seen.
+- [ ] Close-on-green limit, closeout: closeout accepts any passing final-acceptance record and does not check the commit that it covers.
+- [ ] Close-on-green limit, findings: a blocking finding that only names a listed gate counts as a machine check.
+- [ ] Installed role edits: fold the live edits of `measure-jr-green.md` and `measure-ux-browser-review.md` into source and keep the skill plus the `measure-*` roles under the word limit. Until then, later source changes to these two files do not reach the installed copies.
