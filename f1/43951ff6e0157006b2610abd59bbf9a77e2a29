@@ -1,0 +1,3 @@
+Task 2.7: The gate counts .test. and .spec. files with the extensions mjs, cjs, mts, and cts as test files (PM fault report).
+
+Red 6d9ce24, code f143951: the role gate and the UX list in measure_interphase_checks.py count module test files; 22 test files that read the gate script plus the prerequisite and exclusion tests pass. Why: PM fault report during the lanes-by-risk card.
