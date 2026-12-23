@@ -2,7 +2,7 @@
 # The tracks registry structure (registry checker completeness): one layout —
 # Active, Cancelled, Archived — with one three-line entry per archive directory
 # (title, its own link, one description equal to the archive's metadata) and at
-# most one active track.
+# most two active tracks.
 #
 # Usage: test-registry.sh [registry-path] [archive-dir]
 set -uo pipefail
@@ -129,11 +129,11 @@ check_registry() {
     fi
   done
 
-  # 5. At most one active track.
+  # 5. At most two active tracks.
   local active
   active="$(grep -c -- '^- \[~\] \*\*Track:' "$file")"
-  if [[ "$active" -gt 1 ]]; then
-    printf '%s active tracks (expected at most 1)\n' "$active" >&2
+  if [[ "$active" -gt 2 ]]; then
+    printf '%s active tracks (expected at most 2)\n' "$active" >&2
     problems=$((problems + 1))
   fi
   return "$problems"
@@ -217,11 +217,15 @@ fi
 echo "[PASS] a duplicate entry is rejected"
 
 fixture '## Active Tracks' '- [~] **Track: Demo**' '  *Link: [./tracks/demo_track/](./tracks/demo_track/)*' '  *Description.*' '- [~] **Track: Extra**' '  *Link: [./tracks/extra_track/](./tracks/extra_track/)*' '  *Description.*' '## Archived Tracks' '- [x] **Track: Demo**' '  *Link: [./archive/demo_track/](./archive/demo_track/)*' '  *Real description.*' '- [x] **Track: Extra**' '  *Link: [./archive/extra_track/](./archive/extra_track/)*' '  *Extra description.*'
+OUT="$(check_registry "$TMP/tracks.md" "$TMP/archive" 2>&1)" || fail "two-active fixture was rejected: $OUT"
+echo "[PASS] two active tracks are accepted"
+
+fixture '## Active Tracks' '- [~] **Track: Demo**' '  *Link: [./tracks/demo_track/](./tracks/demo_track/)*' '  *Description.*' '- [~] **Track: Extra**' '  *Link: [./tracks/extra_track/](./tracks/extra_track/)*' '  *Description.*' '- [~] **Track: Third**' '  *Link: [./tracks/third_track/](./tracks/third_track/)*' '  *Description.*' '## Archived Tracks' '- [x] **Track: Demo**' '  *Link: [./archive/demo_track/](./archive/demo_track/)*' '  *Real description.*' '- [x] **Track: Extra**' '  *Link: [./archive/extra_track/](./archive/extra_track/)*' '  *Extra description.*'
 if OUT="$(check_registry "$TMP/tracks.md" "$TMP/archive" 2>&1)"; then
-  fail "two-active fixture was accepted"
+  fail "three-active fixture was accepted"
 fi
-[[ "$OUT" == *'active tracks'* ]] || fail "two-active message absent: $OUT"
-echo "[PASS] two active tracks are rejected"
+[[ "$OUT" == *'active tracks'* ]] || fail "three-active message absent: $OUT"
+echo "[PASS] three active tracks are rejected"
 
 # Empty-description fallback: when metadata.description is empty, the expected
 # description is the label-stripped bold title.

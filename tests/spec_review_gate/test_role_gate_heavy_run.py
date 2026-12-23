@@ -19,6 +19,7 @@ gets an explicit environment, so no host gate variable reaches it.
 from __future__ import annotations
 
 import os
+import shlex
 import shutil
 import stat
 import subprocess
@@ -247,6 +248,13 @@ class RoleGateHeavyRunTest(unittest.TestCase):
         self.assert_gate_pass(green=green)
         self.assertEqual(seen.read_text(encoding="utf-8"), f"/var/tmp/ra-tmp-{os.getuid()}")
 
+    def test_a_relative_tmpdir_fallback_is_under_the_folder_of_the_caller(self) -> None:
+        """The gate command runs in --repo, so it gets the absolute path of the folder."""
+        seen = Path(self.tmp) / "seen.txt"
+        self.assert_gate_pass(green=f'printf %s "$TMPDIR" > "{seen}"', env={"RA_TMP_FALLBACK": "rel-tmp"})
+        self.assertEqual(seen.read_text(encoding="utf-8"), os.path.join(os.path.realpath(self.tmp), "rel-tmp"))
+        self.assertFalse((self.repo / "rel-tmp").exists())
+
     # ------------------------------------------------------------------ excludes
     def test_one_exclude_leaves_the_file_out(self) -> None:
         """Case 7: one --exclude file is missing from the command the wrapper runs."""
@@ -320,6 +328,41 @@ class RoleGateHeavyRunTest(unittest.TestCase):
         for word in ("link/*.test.js", "li*/g_b.test.js", "link/**/*.test.js"):
             with self.subTest(word=word):
                 self.assert_exclude_refused("would still pick up the file", f"echo tests/g_a.test.js tests/g_b.test.js {word}")
+
+    @unittest.skipUnless(shutil.which("node"), "node is not on this machine")
+    def test_a_list_in_a_node_name_filter_names_no_folder(self) -> None:
+        """`--test-name-pattern` takes test names: `tests` in its list is not the folder."""
+        self.write("tests/keep.test.js", "require('node:test')('unit', () => {});\n")
+        self.write("tests/drop.test.js", "process.exit(1);\n")
+        for names in ("unit:tests", "unit,tests"):
+            with self.subTest(names=names):
+                script, log = self.make_wrapper("exclude_node_names.sh")
+                green = f"{shlex.quote(shutil.which('node'))} --test --test-name-pattern={names} tests/keep.test.js"
+                self.assert_gate_pass(green=f"{green} tests/drop.test.js", runner=str(script), excludes=["tests/drop.test.js"])
+                self.assertIn(f"-c {green}\n", log.read_text(encoding="utf-8"))
+
+    def test_a_deep_file_through_a_symbolic_link_is_refused(self) -> None:
+        (self.repo / "link").symlink_to("tests")
+        deep = "tests/unit/a/b/d.test.js"
+        self.write(deep, "pass\n")
+        for word in ("link/**/*.test.js", "link/unit/**/d.test.js"):
+            with self.subTest(word=word):
+                self.assert_exclude_refused("would still pick up the file", f"echo tests/g_a.test.js {deep} {word}", exclude=deep)
+
+    def test_a_glob_through_a_link_and_a_parent_step_is_refused(self) -> None:
+        """The shell follows the link before `..`, so `bridge/jump/..` is `tests`."""
+        (self.repo / "bridge").mkdir()
+        (self.repo / "bridge" / "jump").symlink_to("../tests/unit")
+        self.assert_exclude_refused("would still pick up the file", "echo tests/g_a.test.js tests/g_b.test.js bridge/jump/../*.test.js")
+
+    def test_a_one_level_glob_through_a_link_does_not_reach_a_deep_file(self) -> None:
+        (self.repo / "link").symlink_to("tests")
+        deep = "tests/unit/a/b/d.test.js"
+        for rel in ("tests/g_a.test.js", deep):
+            self.write(rel, "pass\n")
+        script, log = self.make_wrapper("exclude_shallow.sh")
+        self.assert_gate_pass(green=f"echo tests/g_a.test.js {deep} link/*.test.js", runner=str(script), excludes=[deep])
+        self.assertIn("-c echo tests/g_a.test.js link/*.test.js\n", log.read_text(encoding="utf-8"))
 
     def test_a_script_name_with_a_colon_names_no_folder(self) -> None:
         """`test:unit` is a script name: it does not select the folder `test`."""

@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import fnmatch
 import glob
+import itertools
 import json
 import os
 import re
@@ -947,6 +948,25 @@ def selected_values(word: str) -> list[tuple[str, bool]]:
     return values
 
 
+def linked_match(repo: Path, pattern: str, file: Path) -> bool:
+    """True when the first folders of a glob go through a symbolic link and its rest selects the file.
+
+    `pattern` keeps each `..`, because the shell follows a link before it. A `*` stays in one
+    name, and a `**` goes to any depth.
+    """
+    head = PurePosixPath(*itertools.takewhile(lambda part: not set(part) & set("*?["), PurePosixPath(pattern).parts))
+    linked = Path(os.path.realpath(repo / head))  # no error on a loop of links
+    if linked == Path(os.path.normpath(repo.resolve() / head)) or not file.is_relative_to(linked):
+        return False
+    tail = PurePosixPath(pattern).relative_to(head).as_posix()
+    inside = PurePosixPath(file.relative_to(linked))
+    return any(
+        fnmatch.fnmatch(str(name), mask) if "**" in mask else
+        len(name.parts) == len(PurePosixPath(mask).parts) and all(map(fnmatch.fnmatch, name.parts, PurePosixPath(mask).parts))
+        for name in [inside, *inside.parents][:-1] for mask in (tail, tail.replace("**/", ""))
+    )
+
+
 def picks_up(repo: Path, word: str, exclude: str) -> bool:
     """True when a word would select the excluded file: the file, a folder that holds it, or a glob.
 
@@ -959,12 +979,13 @@ def picks_up(repo: Path, word: str, exclude: str) -> bool:
         if not value:
             continue
         if any(char in value for char in "*?[{"):
-            pattern = os.path.normpath(re.sub(r"\{[^{}]*\}", "*", value).replace("[^", "[!"))
+            written = re.sub(r"\{[^{}]*\}", "*", value).replace("[^", "[!")
+            pattern = os.path.normpath(written)
             if os.path.isabs(pattern):
                 pattern = os.path.relpath(pattern, repo)
             masks = (pattern, pattern.replace("**/", ""))
             # fnmatch lets "*" cross "/", so it selects no less than the shell or the runner.
-            if any(fnmatch.fnmatch(name, mask) for name in folders for mask in masks):
+            if linked_match(repo, written, file) or any(fnmatch.fnmatch(name, mask) for name in folders for mask in masks):
                 return True
             # A match through a symbolic link has another name, so the files on disk count too.
             # "**" stands for one folder at most here: a full walk follows links through large trees.
@@ -1018,10 +1039,11 @@ def gate_env() -> dict[str, str]:
     """The environment of a gate command: with no TMPDIR from the caller, temp files go under /var/tmp.
 
     /tmp is a small tmpfs on the host. The rule is the one of heavy-run.sh; the folder is never removed.
+    A relative RA_TMP_FALLBACK is under the folder of the caller, and the command runs in --repo.
     """
     env = dict(os.environ)
     if not env.get("TMPDIR"):
-        env["TMPDIR"] = env.get("RA_TMP_FALLBACK") or f"/var/tmp/ra-tmp-{os.getuid()}"
+        env["TMPDIR"] = os.path.abspath(env.get("RA_TMP_FALLBACK") or f"/var/tmp/ra-tmp-{os.getuid()}")
         try:
             os.makedirs(env["TMPDIR"], mode=0o700, exist_ok=True)
         except OSError:
