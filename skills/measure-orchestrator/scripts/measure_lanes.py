@@ -411,6 +411,59 @@ def cards_of_any_ref(repo: Path) -> set[str]:
     return {parts[2] for path in out.split("\0") if len(parts := path.strip("\n").split("/")) > 3}
 
 
+def subject_names_card(subject: str, track: str) -> bool:
+    """The subject tags the card: `<id without date>: ...`, or `(track_id: <id>)` with or without the date."""
+    prefix = DATE_SUFFIX_RE.sub("", track)
+    tag = LEADING_TAG_RE.match(subject)
+    return bool(tag and tag.group(1) == prefix) or any(item.strip() in (track, prefix) for item in ID_TAG_RE.findall(subject))
+
+
+def history_base(repo: Path, track: str, head: str = "HEAD") -> tuple[bool, str | None, bool]:
+    """(exact, base, holds) of a card from its history: the one rule of `card_base` and of the track base.
+
+    `exact`: a commit tags the card, or a phase acceptance names a baseline. A tag is one of the subject
+    forms, or a body line whose whole text is `track_id: <id>`. With `exact`, the base is the oldest of
+    the baselines, the parents of each commit that tags the card, holds its id, or adds to its folder,
+    and the phase_base_sha values of the plan. Without it, the base reads folder adds, `track_id: <id>`
+    text, and the plan, as before: a mention moves an exact base back and never makes one.
+    `holds`: each commit has a parent, so the range holds its changes. An exact base takes a commit with
+    no parent itself, the oldest there is; without `exact` it gives no base. None: git gave no answer.
+    """
+    import measure_prereq  # it imports this module, so the import is late
+
+    # The text filter only narrows the log: a tag or a mention of the card holds the id without its date.
+    log = git(repo, "log", "--no-show-signature", "--no-color", "--fixed-strings", f"--grep={DATE_SUFFIX_RE.sub('', track)}",
+              "--format=%H%x00%P%x00%s%x00%B%x00", head)
+    added = git(repo, "log", "--no-show-signature", "--format=%H %P", "--diff-filter=A", "--no-renames", head,
+                "--", f"measure/tracks/{track}/")
+    if log is None or added is None:
+        return False, None, False
+    fields = log.split("\0")
+    tagged, mentions, written = [], [], []
+    for index in range(0, len(fields) - 3, 4):
+        sha, parents, subject, message = fields[index].strip(), fields[index + 1].split(), fields[index + 2], fields[index + 3]
+        entry = (sha, parents)
+        if subject_names_card(subject, track) or track in mic.commit_track_ids(message):
+            tagged.append(entry)
+        if track in message:
+            mentions.append(entry)
+        if f"track_id: {track}" in message:
+            written.append(entry)
+    # A baseline that shares no history with HEAD is no baseline: it would leave the card with no base.
+    baselines = [sha for sha in measure_prereq.acceptance_baselines(repo, track) if git(repo, "merge-base", head, sha)]
+    exact = bool(tagged or baselines)
+    folder = [(words[0], words[1:]) for words in (line.split() for line in added.splitlines()) if words]
+    commits = folder + (tagged + mentions if exact else written)
+    holds = all(parents for _sha, parents in commits)
+    if not (commits or baselines) or not (exact or holds):
+        return exact, None, holds
+    named = re.findall(r"\[phase_base_sha:\s*([0-9a-fA-F]{7,40})\]", track_file(repo, track, "plan.md"))
+    points = [point for sha, parents in commits for point in (parents or [sha])] + baselines
+    points += [sha for sha in (commit_of(repo, name) for name in named) if sha and git(repo, "merge-base", head, sha)]
+    base = git(repo, "merge-base", "--octopus", head, *dict.fromkeys(points))
+    return exact, base.strip() if base else None, holds
+
+
 def scope_paths(repo: Path, track: str, base: str, head: str, own_only: bool = False, sides: bool = True) -> set[str] | None:
     """The paths of the track in base..head by the `track-scope` rule; None with no answer.
 
@@ -471,7 +524,7 @@ def scope_paths(repo: Path, track: str, base: str, head: str, own_only: bool = F
         tag = LEADING_TAG_RE.match(subject)
         tag = tag.group(1) if tag else None
         ids = [found.strip() for found in ID_TAG_RE.findall(subject)]
-        named = tag == prefix or any(item in (track, prefix) for item in ids)
+        named = subject_names_card(subject, track)
         elsewhere = not named and (tag in others or any(item in others for item in ids))
         if own_only and not named:
             marked = mic.commit_track_ids(message)  # also a `track_id:` line of the message body
@@ -622,9 +675,16 @@ def has_open_task(plan_text: str) -> bool:
     return any(status != "x" and "deferred" not in task.lower() for status, task in mic.TASK_LINE_RE.findall(plan_text))
 
 
-def card_base(repo: Path, track: str) -> str | None:
-    base = mic.card_base(repo, track)
-    if base:
+def card_base(repo: Path, track: str, fallback: bool = True) -> str | None:
+    """The commit before the first work of the track, or None.
+
+    It comes from git, not from the caller: a later base would hide code commits. With `fallback`,
+    a card with no exact commit and no baseline takes its first phase_base_sha when history gives none.
+    """
+    exact, base, holds = history_base(repo, track)
+    if not fallback:
+        return base if holds else None
+    if base or exact:
         return base
     for _heading, named in plan_phases(track_file(repo, track, "plan.md")):
         return commit_of(repo, named)
@@ -897,7 +957,14 @@ def judge(repo: Path, track: str, *, sides: bool, phase: str = "", phase_base: s
     head = commit_of(repo, head or "HEAD") or ""
     plan_text = track_file(repo, track, "plan.md")
     base = card_base(repo, track) if head else None
-    read = functools.cache(functools.partial(facts, repo, track, sides))  # phases often share a range
+    # A card commit with no parent is outside each range: a range from the card base is then not known.
+    holds = history_base(repo, track)[2] if head else True
+
+    @functools.cache  # phases often share a range
+    def read(start: str | None, end: str) -> dict:
+        part = facts(repo, track, sides, start, end)
+        return part if holds or start != base else {**part, "known": False}
+
     whole = read(base, head) if head else {"files": set(), "known": False, "body": {}, "changed": {}}
     special = special_paths(repo, base, head) if head else set()
     paths = plan_path_entries(plan_text)
@@ -934,9 +1001,10 @@ def judge(repo: Path, track: str, *, sides: bool, phase: str = "", phase_base: s
 
     if not phase and phases and card["code"] and not any(item["code"] for item in phases):
         # No phase range holds the code of the card: the last phase takes the whole card.
-        need = requirements(card["lane"], sorted(whole["files"]), special=special, body=whole["body"], changed=whole["changed"],
+        lane = higher(card["lane"], phases[-1]["lane"])  # the phase lane holds the raise of a person
+        need = requirements(lane, sorted(whole["files"]), special=special, body=whole["body"], changed=whole["changed"],
                             dev_url=dev_url, goes_live=GOES_LIVE in phases[-1]["heading"], known=whole["known"])
-        phases[-1].update(lane=card["lane"], code=True, files=sorted(whole["files"]), reviews=need["reviews"],
+        phases[-1].update(lane=lane, code=True, files=sorted(whole["files"]), reviews=need["reviews"],
                           fixed=need["fixed"], phase_acceptance=need["phase_acceptance"])
 
     card_lane, said = raised(repo, track, card["lane"], head, requested) if head else (card["lane"], [])

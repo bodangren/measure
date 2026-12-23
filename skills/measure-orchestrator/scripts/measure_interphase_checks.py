@@ -1321,31 +1321,8 @@ def raw_changes(repo: Path, command: str, *args: str) -> list[tuple[bool, str]] 
 
 
 def card_base(repo: Path, track: str) -> str | None:
-    """The commit before the first work of the track, or None.
-
-    It comes from git, not from the caller: a later base would hide code commits.
-    Each commit that adds to the track folder or names the track, and each
-    phase_base_sha of the plan, can only move the base back.
-    """
-    points: list[str] = []
-    for query in (["--diff-filter=A", "--no-renames", "--", f"measure/tracks/{track}/"], ["--fixed-strings", f"--grep=track_id: {track}"]):
-        log = git(repo, "log", "--format=%H %P", *query)
-        if log.returncode != 0:
-            return None
-        for line in log.stdout.splitlines():
-            parents = line.split()[1:]
-            if not parents:
-                return None
-            points.extend(parents)
-    if not points:
-        return None
-    plan = measure_dir(repo) / "tracks" / track / "plan.md"
-    if not plan.is_file():
-        plan = measure_dir(repo) / "archive" / track / "plan.md"
-    if plan.is_file():
-        points.extend(re.findall(r"\[phase_base_sha:\s*([0-9a-fA-F]{7,40})\]", plan.read_text(encoding="utf-8", errors="ignore")))
-    base = git(repo, "merge-base", "--octopus", *dict.fromkeys(points))
-    return base.stdout.strip() if base.returncode == 0 and base.stdout.strip() else None
+    """`measure_lanes.card_base` with no phase heading fallback: the base of the asset card check."""
+    return lanes_module().card_base(repo, track, fallback=False)
 
 
 def asset_card(repo: Path, track: str) -> tuple[int, str]:
