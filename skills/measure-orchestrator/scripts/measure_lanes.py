@@ -357,6 +357,13 @@ def is_ancestor(repo: Path, older: str, newer: str) -> bool:
     return git(repo, "merge-base", "--is-ancestor", older, newer) is not None
 
 
+def cards_of_any_ref(repo: Path) -> set[str]:
+    """The card folders that any branch ever added: a worktree can lack the record of another card."""
+    out = git(repo, "log", "--all", "--diff-filter=A", "--no-renames", "--name-only", "-z", "--format=", "--",
+              "measure/tracks", "measure/archive") or ""
+    return {parts[2] for path in out.split("\0") if len(parts := path.strip("\n").split("/")) > 3}
+
+
 def scope_paths(repo: Path, track: str, base: str, head: str, own_only: bool = False) -> set[str] | None:
     """The paths of the track in base..head by the `track-scope` rule; None with no answer.
 
@@ -405,6 +412,7 @@ def scope_paths(repo: Path, track: str, base: str, head: str, own_only: bool = F
             break
     folders = tuple(f"measure/{folder}/{track}/" for folder in ("tracks", "archive", "runs"))
 
+    cards, searched = tracks, False
     paths: set[str] = set()
     for sha, subject, message in commits:
         tag = LEADING_TAG_RE.match(subject)
@@ -414,7 +422,11 @@ def scope_paths(repo: Path, track: str, base: str, head: str, own_only: bool = F
         elsewhere = not named and (tag in others or any(item in others for item in ids))
         if own_only and not named:
             marked = mic.commit_track_ids(message)  # also a `track_id:` line of the message body
-            if elsewhere or (marked and track not in marked and all(item in tracks for item in marked)):
+            if track in marked:
+                marked = []
+            if marked and not searched and not cards.issuperset(marked):
+                cards, searched = cards | cards_of_any_ref(repo), True
+            if elsewhere or (marked and cards.issuperset(marked)):
                 continue
         touches = any(path.startswith(folders) or any(path == e or path.startswith(e + "/") for e in entries) for path in changed[sha])
         # With no Paths line, an untagged commit cannot be told from the work of the track.
