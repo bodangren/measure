@@ -1,0 +1,3 @@
+Fix round of review 16025 and a card for the open review findings: the --exclude folder-in-list item is closed with no code change.
+
+0692ebc added a rule for a folder inside a colon or comma list; Review A (run 16025, F1) showed it refused a Node test name filter; the gate cannot tell which option takes paths, so 49620c6 went back to the installed rule. The follow-up card (measure_gate_list_followups_20261223) holds it. Merged a15539c, installed 2026-12-23 23:39.
