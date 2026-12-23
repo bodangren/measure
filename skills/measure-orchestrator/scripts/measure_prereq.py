@@ -463,12 +463,10 @@ def check_role(repo: Path, track: str, role: str, token: str | None, head: str, 
     info: dict = {"role": role, "ok": False, "file": None, "bound": None, "problem": None, "fix": None}
     label = ROLE_LABEL[role]
     unread = unread_results(results, role)
-    if unread:
-        info["problem"] = f"{role}: cannot read {', '.join(unread)}"
-        info["fix"] = f"correct or remove the unreadable result, then run {label} on HEAD {short(head)}"
-        return info
     if not mine:
         info["problem"] = f"{role}: no result file in measure/runs/{track}/ for {'phase ' + token if token else 'this card'}"
+        if unread:
+            info["problem"] += f"; cannot read {', '.join(unread)}"
         info["fix"] = f"run {label} on HEAD {short(head)}"
         return info
     bound = []
@@ -505,6 +503,9 @@ def check_role(repo: Path, track: str, role: str, token: str | None, head: str, 
     chosen = bound[0]
     ok, why = audit_pass(chosen["payload"])
     info.update(file=chosen["file"], bound=chosen["bind"])
+    if unread:
+        # A readable pass earns the role. An unreadable file beside it is named, never a silent drop.
+        info["warning"] = f"{role}: this run cannot read {', '.join(unread)}; the readable result at HEAD decides"
     if ok or chosen.get("carried"):
         info["ok"] = True
     else:
@@ -680,9 +681,12 @@ def acceptances(repo: Path, track: str, role: str, token: str | None, results: l
 
 
 def unread_results(results: list[dict], role: str) -> list[str]:
-    """The result files of one role that no JSON object could be read from, in name order."""
-    return sorted({e["file"] for e in results if canon_role(e["file"], "") == role and e["payload"] is None}
-                  | {e["file"] for e in results if e["role"] == role and e["payload"] is None})
+    """The result files of one role that no JSON object could be read from, in name order.
+
+    A file is of a role when its name starts with that role, as the result names do.
+    A list or a truncated file of another phase is a side file of the folder, not a result.
+    """
+    return sorted(e["file"] for e in results if e["role"] == role and e["payload"] is None)
 
 
 def closed_result(repo: Path, track: str, role: str, token: str | None, heading: str, head: str, base: str | None,
@@ -1110,6 +1114,8 @@ def run(args: argparse.Namespace) -> tuple[dict, bool]:
     for check in checks:
         if not check["ok"]:
             problems.append((check["problem"], check["fix"]))
+        elif check.get("warning"):
+            warnings.append(check["warning"])
     machine: dict = {"status": "not run", "gates": {}, "notes": []}
     if args.target in ("phase-acceptance", "final-acceptance") and not problems:
         light = answer["lane"] == "light" and answer["code"]

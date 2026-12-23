@@ -710,13 +710,34 @@ class PrereqTest(unittest.TestCase):
         self.assertEqual(code, 2, line)
         self.assertTrue(line.startswith("PREREQ FAIL: ") and "not UTF-8" in line and "src/bad" in line, line)
 
-    def test_a_dangling_result_link_gives_a_verdict_line(self) -> None:
+    def test_a_dangling_result_link_is_named_and_never_stops_the_verdict(self) -> None:
         self.all_reviews(self.head1)
         os.symlink("/nonexistent/x.json", self.tmp / "measure" / "runs" / TRACK / "review-a-dangle.json")
         code, line, _report = self.run_prereq(env=self.passing_gates())
+        self.assertEqual((code, line), (0, "PREREQ PASS"), self.last_stdout)
+        self.assertIn("cannot read measure/runs/demo_track_20261220/review-a-dangle.json", self.last_stdout)
+
+    def test_a_side_file_in_the_runs_folder_does_not_refuse(self) -> None:
+        # A list of findings and a truncated file of another phase are no result of this phase.
+        for name, body in (
+            ("review-a-notes.json", "[]\n"),
+            ("adversarial-8e80-mutations.json", '["mutation one", "mutation two"]\n'),
+            ("review-a-p2-old.json", '{"schema_version": 1, "role": "review-a", "phase": "Phase 2",'),
+        ):
+            with self.subTest(name=name):
+                self.all_reviews(self.head1)
+                self.write(f"measure/runs/{TRACK}/{name}", body)
+                code, line, _report = self.run_prereq(env=self.passing_gates())
+                self.assertEqual((code, line), (0, "PREREQ PASS"), self.last_stdout)
+
+    def test_an_unreadable_result_with_no_readable_pass_refuses(self) -> None:
+        self.all_reviews(self.head1)
+        (self.tmp / "measure" / "runs" / TRACK / f"review-a-{self.head1[:8]}.json").unlink()
+        self.write(f"measure/runs/{TRACK}/review-a-cut.json", "{")
+        code, line, _report = self.run_prereq(env=self.passing_gates())
         self.assertEqual(code, 1, line)
         self.assertTrue(line.startswith("PREREQ FAIL: "), line)
-        self.assertIn("review-a-dangle", line)
+        self.assertIn("review-a-cut", line)
 
     def test_machine_check_red_gate_fails_prereq(self) -> None:
         self.all_reviews(self.head1)

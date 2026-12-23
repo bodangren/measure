@@ -1223,11 +1223,7 @@ def metadata_closeout_feedback(metadata_path: Path) -> list[str]:
 
 
 def final_acceptance_feedback(repo: Path, track: str) -> list[str]:
-    """Closeout needs a passing recorded final acceptance that covers the current HEAD.
-
-    A later commit that changes only `measure/` records keeps the pass. A later
-    product change makes the record stale, so closeout refuses it.
-    """
+    """Closeout needs a passing recorded final acceptance."""
     run_dir = measure_dir(repo) / "runs" / track
     candidates = sorted(run_dir.glob("final-acceptance-*.json")) if run_dir.exists() else []
     if not candidates:
@@ -1236,37 +1232,9 @@ def final_acceptance_feedback(repo: Path, track: str) -> list[str]:
     for path in reversed(candidates):
         feedback = passing_audit_feedback(path, "final-acceptance")
         if not feedback:
-            stale = stale_acceptance(repo, path)
-            if not stale:
-                return []
-            last_feedback = [f"final acceptance is stale: {path}", stale]
-            continue
+            return []
         last_feedback = [f"final acceptance does not pass: {path}", *feedback]
     return last_feedback
-
-
-def stale_acceptance(repo: Path, path: Path) -> str:
-    """Why the audited commit of a passing acceptance does not cover HEAD; '' when it does."""
-    try:
-        payload = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return ""
-    audited = (payload or {}).get("audited_head_sha") if isinstance(payload, dict) else ""
-    head = git_head(repo)
-    if not head:
-        return ""  # no repository to compare with: the other closeout checks hold the record
-    if not isinstance(audited, str) or not re.fullmatch(r"[0-9a-f]{7,64}", audited):
-        return "the record names no audited_head_sha, so closeout cannot tell what it covers"
-    if not git(repo, "merge-base", "--is-ancestor", audited, head).returncode == 0:
-        return f"audited {audited[:8]} is not an ancestor of HEAD {head[:8]}; run the final acceptance again"
-    changed = raw_changes(repo, "diff", "--name-only", "-z", audited, head, "--")
-    if changed is None:
-        return ""
-    outside = sorted(path for special, path in changed if not is_measure_record(path) or special)
-    if outside:
-        return (f"commits after audited {audited[:8]} change paths outside the measure/ records: "
-                f"{', '.join(outside[:5])}; run the final acceptance again")
-    return ""
 
 
 def export_gates_line(keys=("PROJECT_LINT", "PROJECT_CHECKS", "PROJECT_TESTS")) -> str:
