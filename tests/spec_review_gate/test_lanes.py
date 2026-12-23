@@ -550,6 +550,42 @@ class LaneCommandTest(unittest.TestCase):
 OTHER = "other_card_20261223"
 
 
+class CardBaseTest(unittest.TestCase):
+    """The card base reads the one card-commit rule: a base that is too new sets a lane too low."""
+
+    setUp = LaneCommandTest.setUp
+    git = LaneCommandTest.git
+    write = LaneCommandTest.write
+    commit = LaneCommandTest.commit
+    plan = LaneCommandTest.plan
+    lane = LaneCommandTest.lane
+
+    def before_the_folder(self, message: str) -> str:
+        """A new history: a sign-in commit, then the card folder. Returns the commit between them."""
+        self.git("checkout", "-q", "--orphan", f"base-{len(self.git('for-each-ref').splitlines())}")
+        self.git("rm", "-rqf", "--ignore-unmatch", ".")
+        shutil.rmtree(self.repo / "measure", ignore_errors=True)
+        self.write("README.md", "root\n")
+        self.commit("root")
+        self.write("src/auth/token.py", "x = 1\n")
+        self.base = self.commit(message)  # the phase base: newer than the sign-in work
+        self.plan()
+        self.commit("plan")
+        return self.base
+
+    def test_a_short_tag_commit_before_the_folder_counts_for_the_lane(self) -> None:
+        self.before_the_folder("demo_card: add sign-in")
+        got = self.lane()
+        self.assertIn("src/auth/token.py", got["files"])
+        self.assertEqual(got["card_lane"], "full")
+
+    def test_a_longer_id_or_a_body_mention_does_not_move_the_card_base(self) -> None:
+        for message in (f"x (track_id: {TRACK}_more)", "demo_card_more: x", f"x\n\nsee track_id: {TRACK} for the details"):
+            with self.subTest(message):
+                before = self.before_the_folder(message)
+                self.assertEqual(lanes.card_base(self.repo, TRACK), before)
+
+
 class BuiltInScopeTest(LaneCommandTest):
     """The same command with the built-in reading of the track: no MEASURE_TRACK_SCOPE."""
 

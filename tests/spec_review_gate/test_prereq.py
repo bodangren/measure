@@ -424,9 +424,25 @@ class PrereqTest(unittest.TestCase):
         ):
             with self.subTest(label=label):
                 shas = self.history(self.PLAN, (message, "src/mine.py"), root=root)
-                code, line = self.edit_after_acceptance(shas[-1])
+                # A card commit with no parent fails also with a baseline: its own changes cannot be in the range.
+                code, line = self.edit_after_acceptance(shas[-1] if root != "root" else "")
                 self.assertEqual(code, 1, line)
                 self.assertIn("no track base", line)
+
+    def test_one_of_baseline_and_card_commit_is_enough_for_a_track_base(self) -> None:
+        for label, message in (("baseline only", "add mine"), ("card commit only", "demo_track: add mine")):
+            with self.subTest(label=label):
+                shas = self.history((message, "src/mine.py"), self.PLAN)
+                code, line = self.edit_after_acceptance(shas[0] if label == "baseline only" else "")
+                self.assertEqual(code, 1, line)
+                self.assertIn("src/mine.py", line)
+
+    def test_the_baseline_of_a_close_record_is_no_phase_baseline(self) -> None:
+        shas = self.history(("add mine", "src/mine.py"), self.PLAN)
+        self.result("phase-acceptance", shas[-1], name="phase-acceptance-close", baseline_sha=shas[-1], closed_on_green="old.json")
+        code, line = self.edit_after_acceptance("")
+        self.assertEqual(code, 1, line)
+        self.assertIn("no track base", line)
 
     def test_a_named_track_base_comes_before_the_fallback(self) -> None:
         shas = self.history(("demo_track: add mine", "src/mine.py"), self.PLAN)
