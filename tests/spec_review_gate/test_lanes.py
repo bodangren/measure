@@ -976,68 +976,18 @@ class BuiltInScopeTest(LaneCommandTest):
         self.assertEqual(got["lane"], "full", got["reasons"])
         self.assertTrue(got["final_acceptance"])
 
-    def other_records(self, *shas: str, card: str = OTHER) -> None:
-        """Another card records commits as its own, in a commit that writes only its folder."""
-        self.write(f"measure/tracks/{card}/plan.md", f"# plan\n\n- [x] Task 1.1: y. Commits {', '.join(shas)}\n")
-        self.git("add", f"measure/tracks/{card}")
-        self.git("commit", "-q", "-m", "their records")
-
-    def test_a_commit_between_that_another_card_records_does_not_count(self) -> None:
+    def test_another_card_that_quotes_a_commit_of_this_card_removes_nothing(self) -> None:
         self.other_card()
         self.record()
         self.work("src/app.py", f"first (track_id: {TRACK})")
-        theirs = self.work("src/auth/token.py")
-        self.work("src/mine.py")
-        self.other_records(theirs)
+        mine = self.work("src/auth/token.py")
         self.work("src/app2.py", f"last (track_id: {TRACK})")
+        self.write(f"measure/tracks/{OTHER}/plan.md", f"# plan\n\n- [x] Task 9: closed after the merge of {mine}.\n")
+        self.git("add", "measure")
+        self.git("commit", "-q", "-m", "their closeout")
         got = self.lane()
-        self.assertNotIn("src/auth/token.py", got["files"])
-        self.assertIn("src/mine.py", got["files"], "a commit that no card records stays")
-        self.assertEqual(got["card_lane"], "standard", got["reasons"])
-
-    def test_a_side_line_commit_that_another_card_records_does_not_count(self) -> None:
-        self.other_card()
-        self.card_line()
-        self.work("src/app.py", f"first (track_id: {TRACK})")
-        theirs = self.work("src/auth/token.py")
-        self.work("src/mine.py")
-        self.merge("card", f"merge card (track_id: {TRACK})")
-        self.other_records(theirs)
-        files = self.lane()["files"]
-        self.assertNotIn("src/auth/token.py", files)
-        self.assertIn("src/mine.py", files)
-
-    def test_a_later_change_of_the_file_of_another_card_keeps_a_passed_result(self) -> None:
-        self.other_card()
-        self.record()
-        self.work("src/app.py", f"first (track_id: {TRACK})")
-        theirs = self.work("src/auth/token.py")
-        self.other_records(theirs)
-        self.work("src/app2.py", f"last (track_id: {TRACK})")
-        audited = self.git("rev-parse", "HEAD")
-        self.write("src/auth/token.py", "x = 2\n")
-        self.git("commit", "-q", "-am", "their later change")
-        with mock.patch.dict(os.environ, {"MEASURE_TRACK_SCOPE": ""}):
-            bound = prereq.bind(self.repo, TRACK, audited, self.git("rev-parse", "HEAD"), False, self.base)
-        self.assertEqual(bound["kind"], "ancestor-ok", bound.get("detail"))
-
-    def test_a_card_made_after_the_commit_takes_nothing_from_this_card(self) -> None:
-        self.record()
-        self.work("src/app.py", f"first (track_id: {TRACK})")
-        mine = self.work("src/auth/token.py")
-        self.work("src/app2.py", f"last (track_id: {TRACK})")
-        self.other_records(mine, card="follow_up_20261224")
-        self.assertIn("src/auth/token.py", self.lane()["files"], "a follow-up card names the commit of this card")
-
-    def test_a_commit_that_this_plan_mentions_stays_when_another_card_records_it(self) -> None:
-        self.other_card()
-        self.record()
-        self.work("src/app.py", f"first (track_id: {TRACK})")
-        mine = self.work("src/auth/token.py")
-        self.work("src/app2.py", f"last (track_id: {TRACK})")
-        self.other_records(mine)
-        self.record(f"  - Evidence: merged in {mine}.")
-        self.assertIn("src/auth/token.py", self.lane()["files"])
+        self.assertIn("src/auth/token.py", got["files"])
+        self.assertEqual((got["lane"], got["card_lane"]), ("full", "full"), got["reasons"])
 
     def shared_name(self) -> str:
         """An older card of the same short name and its sign-in work, then this card. Returns the commit before its folder."""
