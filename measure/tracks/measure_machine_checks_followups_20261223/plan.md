@@ -196,3 +196,11 @@ Review A run 16259 failed 01648c3 on F4, the closeout path. Two patch rounds wer
 - [x] Review A round 3 N1: a dangling link whose name does not start with a role passes, as installed; the naming contract is `<role>-<short-head>.json`. No change. d890434
 - [x] Review A round 3 N2: the evidence line that named the removed test is corrected. d890434
 
+## The test files of round 3, 2026-12-24
+
+Each file ran alone, to the end, with `MEASURE_LANE_STATE` under `/var/tmp`. The count line is from that file's own output. All 39 files exited 0.
+
+- 22 Python suites printed `OK`: test_prereq.py `Ran 99 tests`, test_lanes.py `Ran 79 tests`, test_checker.py `Ran 56 tests`, test_close_on_green.py `Ran 34 tests`, test_exclusions.py `Ran 30 tests`, test_role_gate_heavy_run.py `Ran 25 tests`, test_gate_track_scope.py `Ran 19 tests`, test_red_track_scope.py `Ran 19 tests`, test_asset_card.py `Ran 17 tests`, test_project_tests_reuse.py `Ran 15 tests`, test_green_gate_review_task.py `Ran 15 tests`, test_flake_rule.py `Ran 11 tests`, test_closeout_deferred_generated.py `Ran 9 tests`, test_fixture_paths.py `Ran 9 tests`, test_gap_closing_red.py `Ran 7 tests`, test_generated_gates_json.py `Ran 7 tests`, test_legacy_findings.py `Ran 6 tests`, test_result_block_form.py `Ran 6 tests`, test_role_facts.py `Ran 6 tests`, test_subbox_sha.py `Ran 6 tests`, test_disposition_ids.py `Ran 3 tests`, test_git_names.py `Ran 3 tests`.
+- 17 shell suites printed `FAIL=0`: test_s3_adversarial.sh `107 checks`, test_s3_dispositions_docs.sh `98 checks`, test_s2_adversarial.sh `94 checks`, test_s2_role_docs.sh `90 checks`, test_audit_role_gate_allow.sh `88 checks`, test_s4_doc_drift.sh `34 checks`, test_trial-side-b-prompt-fixes.sh `32 checks`, test_trial-side-b-prompts.sh `28 checks`, test_s6_fast_check_order.sh `26 checks`, test_s5_late_finding_stop.sh `24 checks`, test-trial-side-b-install.sh `21 checks`, test-maker-pair-green-first.sh `16 checks`, test-maker-pair-green-first-adversarial.sh `10 checks`, test-install.sh 2 PASS, test-reference.sh 5 PASS, test-closeout-registry.sh 4 PASS, test-uninstall.sh 1 PASS.
+- tests/dsh/test-registry.sh: 15 PASS, 0 FAIL.
+
