@@ -3,11 +3,12 @@
 This module is the only copy of the lane rules. The `lane` command, the prerequisite
 check, the closeout gate, and the exclusion script use it.
 
-The lane comes from the files that a phase or a card changes: the paths that
-advantage-pr `track-scope` gives, plus the uncommitted ones, and what those files
-hold at the base and at the end of the range. A person can only raise it. When the
-script does not know, the lane is standard; in doubt between two lanes it takes
-the higher one.
+The lane comes from the files that a phase or a card changes and what those files
+hold at the base and at the end of the range. The files are the committed paths of
+the track by the advantage-pr `track-scope` rule, without the commits tagged for
+another card, plus the uncommitted files that the `- Paths:` line of the plan
+names. A person can only raise the lane. When the script does not know, the lane
+is standard; in doubt between two lanes it takes the higher one.
 """
 
 from __future__ import annotations
@@ -55,9 +56,20 @@ SIGNIN_RE = re.compile(
     r"|^\s*(from|import)\s+(django\.contrib\.auth|flask_login|passlib)\b",
     re.MULTILINE,
 )
+# The names of the Stripe API. A drawn stripe (`stripe.union(`) is no payment.
+STRIPE_NAMES = (
+    "accountLinks|accountSessions|accounts|applicationFees|balance|balanceTransactions|billing|billingPortal|charges|checkout"
+    "|confirmationTokens|coupons|creditNotes|customerSessions|customers|disputes|entitlements|ephemeralKeys|events"
+    "|financialConnections|identity|invoiceItems|invoices|issuing|mandates|paymentIntents|paymentLinks|paymentMethods"
+    "|payouts|plans|prices|products|promotionCodes|quotes|radar|refunds|reviews|setupAttempts|setupIntents|shippingRates"
+    "|sources|subscriptionItems|subscriptionSchedules|subscriptions|tax|taxRates|terminal|tokens|topups|transfers|treasury"
+    "|webhookEndpoints|webhooks|oauth|rawRequest|elements|paymentRequest|redirectToCheckout|initEmbeddedCheckout|initCheckout"
+    "|confirmPayment|confirmSetup|confirmCardPayment|confirmCardSetup|createPaymentMethod|createToken|createSource"
+    "|createConfirmationToken|handleNextAction|handleCardAction|retrievePaymentIntent|retrieveSetupIntent|verifyIdentity"
+)
 PAYMENT_RE = re.compile(
     r"""['"](@(stripe|paypal|paddle|lemonsqueezy)/|(stripe|razorpay|braintree|omise|omise-node|xendit-node)['"/])"""
-    r"|\bnew Stripe\s*\(|\bstripe\.\w+(\.\w+)*\s*\(|^\s*import stripe\b"
+    rf"|\bnew Stripe\s*\(|\bstripe\.([A-Z]\w*|({STRIPE_NAMES})\b)(\.\w+)*\s*\(|^\s*import stripe\b"
     r"|\b(checkout\.session|payment_intent|customer\.subscription)\b",
     re.MULTILINE,
 )
@@ -81,9 +93,14 @@ DELETE_RE = re.compile(
     r"|\)\s*\.\s*del\s*\(\s*\)|\bredis\s*\.\s*(del|flushall|flushdb)\s*\("
     # A route that answers DELETE requests.
     r"|\bfunction\s+delete\s*\(|\bexport\s+const\s+delete\s*="
-    r"|\b(router|app|server|fastify)\s*\.\s*delete\s*\(\s*[\"'`]/",
+    r"|\b(router|app|server|fastify)\s*\.\s*delete\s*\(\s*[\"'`]/"
+    # Sign-out: the session or its cookie goes.
+    r"|\bsession\s*\.\s*destroy\s*\("
+    r"|\bcookies(\s*\(\s*\))?\s*\.\s*delete\s*\(\s*[\"'`][\w.-]*(session|token|auth)",
     re.IGNORECASE | re.MULTILINE,
 )
+# A name that the file declares as a Map or a Set: a delete on it drops one entry in memory.
+MAP_SET_RE = re.compile(r"\b(\w+)\s*\??\s*(?::\s*(?:Readonly)?(?:Weak)?(?:Map|Set)\s*<|(?::[^=\n]*)?=\s*new\s+(?:Weak)?(?:Map|Set)\b)")
 # Database permissions in SQL.
 GRANT_RE = re.compile(
     r"\b(create|alter|drop)\s+policy\b|\benable\s+row\s+level\s+security\b"
@@ -103,6 +120,7 @@ ACCESS_RE = re.compile(
     r"|\bauth\s*\(\s*\)|\bauth\.protect\b|\b(user|session|me|profile|member|account)\??\.role\s*(===?|!==?)"
     r"|\brole\s*(===?|!==?)\s*['\"](admin|superadmin|owner|staff|manager|teacher|student|parent)['\"]"
     r"|\bstatus\s*[(:]\s*(401|403)\b|@login_required|\bpermission_classes\b|\b(unauthorized|forbidden)\s*\("
+    r"|\brestrictTo(Roles?)?\s*\("
 )
 # The files whose content the rules read; a file with no suffix is a script.
 PROGRAM_SUFFIXES = frozenset(
@@ -110,6 +128,10 @@ PROGRAM_SUFFIXES = frozenset(
      ".java", ".kt", ".swift", ".dart", ".sql", ".vue", ".svelte", ".astro", ".sh", ".prisma")
 )
 TEXT_LIMIT = 1_000_000
+# A longer line belongs to a built or minified file: the content rules do not read it.
+LONG_LINE = 5000
+# This file: its patterns name what they look for. Only the path rule reads it.
+RULES_FILE = "measure-orchestrator/scripts/measure_lanes.py"
 DOCUMENT_SUFFIXES = (".md", ".mdx", ".txt", ".rst", ".adoc")
 # A test file: a test name, or a file in the top test folder or a __tests__ folder.
 # A folder named `tests` below a source folder is product code.
@@ -131,8 +153,11 @@ CONTRACT_RE = re.compile(r"(^|/)contracts?/|openapi|swagger|\.(graphql|gql|proto
 
 # A phase heading with this marker goes live by itself.
 GOES_LIVE = "[goes_live]"
-# The one scope rule of a track (MEASURE_TRACK_SCOPE names another path).
+# The tool whose rule `scope_paths` follows; a test compares the two where the tool exists.
 TRACK_SCOPE = "Desktop/advantage-pr/scripts/jobs/track-scope"
+DATE_SUFFIX_RE = re.compile(r"_\d{8}$")
+LEADING_TAG_RE = re.compile(r"^([A-Za-z0-9_.-]+):(\s|$)")
+ID_TAG_RE = re.compile(r"\(track_id:\s*([^)]+)\)")
 
 # The tenth-card full check is a measurement. It ends after this count or this date.
 SAMPLE_EVERY = 10
@@ -140,12 +165,27 @@ SAMPLE_LIMIT = 20
 SAMPLE_LAST_DAY = "2027-01-31"
 
 
+# A data table, a job unit, a log, a placeholder, or a backup runs no code: its words do not count.
+RECORD_FILE_RE = re.compile(r"(\.(csv|tsv|jsonl|log|service|timer|gitkeep)|\.bak([-._~0-9][^/]*)?)$", re.IGNORECASE)
+# Under measure/ the words count only for a script that names sign-in or a migration.
+RECORD_WORD_RE = re.compile(
+    r"\b(auth|authn|authz|authentication|authorization|authorize|oauth|sso|jwt|signin|signup|sign (in|up|out)|log ?(in|out)"
+    r"|passwords?|credentials?|migrations?|migrate)\b"
+)
+
+
 def words(path: str) -> str:
     return " ".join(word.lower() for word in re.findall(r"[A-Z]+(?![a-z])|[A-Z]?[a-z]+|[0-9]+", path))
 
 
 def full_path(path: str) -> bool:
-    return bool(FULL_RE.search(words(path)) or GATEWAY_RE.search(path))
+    if GATEWAY_RE.search(path):
+        return True
+    if RECORD_FILE_RE.search(path):
+        return False
+    if path.startswith("measure/"):
+        return program(path) and bool(RECORD_WORD_RE.search(words(path)))
+    return bool(FULL_RE.search(words(path)))
 
 
 def sensitive_path(path: str) -> bool:
@@ -157,24 +197,43 @@ def program(path: str) -> bool:
     return PurePosixPath(path).suffix.lower() in PROGRAM_SUFFIXES
 
 
+def content(path: str, held: dict[str, str]) -> str:
+    """What the content rules read of one file."""
+    if not program(path) or path == RULES_FILE or path.endswith("/" + RULES_FILE):
+        return ""
+    text = held.get(path, "")
+    return text if len(text) <= LONG_LINE else "\n".join(line for line in text.split("\n") if len(line) <= LONG_LINE)
+
+
+def deletes_data(text: str) -> bool:
+    """A deletion shape, other than a delete on a Map or a Set of the file."""
+    memory: set[str] | None = None
+    for match in DELETE_RE.finditer(text):
+        receiver = re.match(r"(\w+)\s*\.\s*delete\s*\($", match.group(0))
+        if receiver:
+            memory = set(MAP_SET_RE.findall(text)) if memory is None else memory
+            if receiver.group(1) in memory:
+                continue
+        return True
+    return False
+
+
 def full_reason(path: str, body: dict[str, str], changed: dict[str, str]) -> str | None:
     """Why one product file makes lane full, or None."""
     if full_path(path):
         return "sign-in, access, payment, deletion, or migration path"
-    if not program(path):
-        return None
-    text = body.get(path, "")
-    for pattern, reason in ((SIGNIN_RE, "sign-in code"), (PAYMENT_RE, "payment code"),
-                            (DELETE_RE, "code that deletes data"), (MODEL_RE, "code that changes the data model"),
-                            (GRANT_RE, "database permissions")):
-        if pattern.search(text):
+    text = content(path, body)
+    for found, reason in ((SIGNIN_RE.search, "sign-in code"), (PAYMENT_RE.search, "payment code"),
+                          (deletes_data, "code that deletes data"), (MODEL_RE.search, "code that changes the data model"),
+                          (GRANT_RE.search, "database permissions")):
+        if found(text):
             return reason
-    return "a changed line checks access" if ACCESS_RE.search(changed.get(path, "")) else None
+    return "a changed line checks access" if ACCESS_RE.search(content(path, changed)) else None
 
 
 def sensitive_file(path: str, body: dict[str, str], changed: dict[str, str]) -> bool:
     """A file that asks for Review B: a full file, student data, or an access check."""
-    text = body.get(path, "") if program(path) else ""
+    text = content(path, body)
     return bool(sensitive_path(path) or full_reason(path, body, changed) or ACCESS_RE.search(text) or STUDENT_CODE_RE.search(text))
 
 
@@ -281,8 +340,9 @@ def requirements(lane: str, files, *, special=frozenset(), body=None, changed=No
 # The repository
 
 
-def git(repo: Path, *args: str) -> str | None:
-    done = subprocess.run(["git", "-C", str(repo), "-c", "core.quotepath=off", *args], capture_output=True)
+def git(repo: Path, *args: str, stdin: str | None = None) -> str | None:
+    done = subprocess.run(["git", "-C", str(repo), "-c", "core.quotepath=off", *args], capture_output=True,
+                          input=None if stdin is None else stdin.encode("utf-8", "surrogateescape"))
     return done.stdout.decode("utf-8", "surrogateescape") if done.returncode == 0 else None
 
 
@@ -297,17 +357,70 @@ def is_ancestor(repo: Path, older: str, newer: str) -> bool:
     return git(repo, "merge-base", "--is-ancestor", older, newer) is not None
 
 
-def scope_paths(repo: Path, track: str, base: str, head: str) -> set[str] | None:
-    """The paths of the track in base..head, as advantage-pr `track-scope` gives them; None with no answer."""
-    tool = os.environ.get("MEASURE_TRACK_SCOPE") or str(Path.home() / TRACK_SCOPE)
-    try:
-        proc = subprocess.run([tool, track, f"{base}..{head}"], cwd=str(repo), capture_output=True, timeout=600)
-    except (OSError, subprocess.TimeoutExpired):
+def scope_paths(repo: Path, track: str, base: str, head: str, own_only: bool = False) -> set[str] | None:
+    """The paths of the track in base..head by the `track-scope` rule; None with no answer.
+
+    With `own_only`, a commit tagged for another card does not count, also when it
+    touches a path of the track. MEASURE_TRACK_SCOPE names a tool that answers
+    instead. Else git is read here, in two processes, not two for each commit.
+    """
+    tool = os.environ.get("MEASURE_TRACK_SCOPE")
+    if tool:
+        try:
+            proc = subprocess.run([tool, track, f"{base}..{head}"], cwd=str(repo), capture_output=True, timeout=600)
+        except (OSError, subprocess.TimeoutExpired):
+            return None
+        if proc.returncode != 0:
+            return None
+        lines = proc.stdout.decode("utf-8", "surrogateescape").split("\n")
+        return {line[len("PATH "):] for line in lines if line.startswith("PATH ")}
+
+    tracks = {entry.name for folder in ("tracks", "archive") for entry in (Path(repo) / "measure" / folder).glob("*") if entry.is_dir()}
+    if track not in tracks:
         return None
-    if proc.returncode != 0:
+    log = git(repo, "log", "--no-show-signature", "--no-color", "--format=%H%x00%s%x00%B%x00", f"{base}..{head}")
+    if log is None:
         return None
-    lines = proc.stdout.decode("utf-8", "surrogateescape").split("\n")
-    return {line[len("PATH "):] for line in lines if line.startswith("PATH ")}
+    fields = log.split("\0")
+    commits = [(fields[i].strip(), fields[i + 1].strip(), fields[i + 2]) for i in range(0, len(fields) - 2, 3)]
+    listed = git(repo, "diff-tree", "--stdin", "-r", "--root", "--cc", "--no-renames", "--name-only", "-z",
+                 stdin="".join(f"{sha}\n" for sha, _, _ in commits)) if commits else ""
+    if listed is None:
+        return None
+    changed: dict[str, list[str]] = {sha: [] for sha, _, _ in commits}
+    current: list[str] = []
+    for token in listed.split("\0"):
+        if token in changed:
+            current = changed[token]
+        elif token:
+            current.append(token)
+
+    prefix = DATE_SUFFIX_RE.sub("", track)
+    others = {name for other in tracks if other != track for name in (other, DATE_SUFFIX_RE.sub("", other))}
+    entries: list[str] = []
+    for folder in ("tracks", "archive"):
+        plan = git(repo, "show", f"{head}:measure/{folder}/{track}/plan.md")
+        if plan is not None:
+            entries = plan_path_entries(plan)
+            break
+    folders = tuple(f"measure/{folder}/{track}/" for folder in ("tracks", "archive", "runs"))
+
+    paths: set[str] = set()
+    for sha, subject, message in commits:
+        tag = LEADING_TAG_RE.match(subject)
+        tag = tag.group(1) if tag else None
+        ids = [found.strip() for found in ID_TAG_RE.findall(subject)]
+        named = tag == prefix or any(item in (track, prefix) for item in ids)
+        elsewhere = not named and (tag in others or any(item in others for item in ids))
+        if own_only and not named:
+            marked = mic.commit_track_ids(message)  # also a `track_id:` line of the message body
+            if elsewhere or (marked and track not in marked and all(item in tracks for item in marked)):
+                continue
+        touches = any(path.startswith(folders) or any(path == e or path.startswith(e + "/") for e in entries) for path in changed[sha])
+        # With no Paths line, an untagged commit cannot be told from the work of the track.
+        if touches or named or not (elsewhere or entries):
+            paths.update(changed[sha])
+    return paths
 
 
 def track_file(repo: Path, track: str, name: str) -> str:
@@ -317,6 +430,11 @@ def track_file(repo: Path, track: str, name: str) -> str:
         if path.is_file():
             return path.read_text(encoding="utf-8", errors="ignore")
     return ""
+
+
+def names_path(entry: str, path: str) -> bool:
+    """True when a `Paths` entry names a path: the file, its folder, or a pattern."""
+    return path == entry or path.startswith(entry + "/") or (any(mark in entry for mark in "*?[") and fnmatch.fnmatch(path, entry))
 
 
 def plan_path_entries(plan_text: str) -> list[str]:
@@ -348,47 +466,99 @@ def uncommitted(repo: Path) -> list[str]:
     return [path for path in (changed + untracked).split("\0") if path]
 
 
-def range_files(repo: Path, track: str, base: str | None, head: str) -> tuple[set[str], bool]:
-    """The files of the card from base to head (and the working tree at HEAD), and whether git answered."""
+def range_files(repo: Path, track: str, base: str | None, head: str) -> tuple[set[str], bool, set[str]]:
+    """The files of the card from base to head, whether git answered, and the uncommitted ones among them.
+
+    A gate judges a committed HEAD. An uncommitted or untracked file counts only
+    at HEAD, and only when the Paths line of the card names it.
+    """
     if base is None:
-        return set(), False
-    files = scope_paths(repo, track, base, head)
+        return set(), False, set()
+    files = scope_paths(repo, track, base, head, own_only=True)
     known = files is not None
     if files is None:
         # Each path of the range: it can only raise the lane.
         files = set(filter(None, (git(repo, "diff", "--name-only", "--no-renames", "-z", base, head) or "").split("\0")))
-    if head == commit_of(repo, "HEAD"):
-        files = files | set(uncommitted(repo))
-    return files, known
+    dirty: set[str] = set()
+    entries = plan_path_entries(track_file(repo, track, "plan.md"))
+    if entries and head == commit_of(repo, "HEAD"):
+        dirty = {path for path in uncommitted(repo) if any(names_path(entry, path) for entry in entries)}
+    return files | dirty, known, dirty
 
 
-def texts(repo: Path, base: str | None, end: str, files) -> tuple[dict[str, str], dict[str, str]]:
-    """(what each product file holds at both ends of the range, its added and removed lines)."""
+def blobs(repo: Path, names: list[str]) -> dict[str, str]:
+    """The text of each `<rev>:<path>` that is a file, through one `cat-file` process."""
+    found = {name: git(repo, "show", name) or "" for name in names if "\n" in name}
+    asked = [name for name in names if "\n" not in name]
+    if not asked:
+        return found
+    out = subprocess.run(["git", "-C", str(repo), "cat-file", "--batch"], capture_output=True,
+                         input="".join(f"{name}\n" for name in asked).encode("utf-8", "surrogateescape")).stdout
+    at = 0
+    for name in asked:
+        end = out.find(b"\n", at)
+        if end < 0:
+            break
+        header, at = out[at:end], end + 1
+        parts = header.rsplit(b" ", 2)
+        if header.endswith((b" missing", b" ambiguous")) or len(parts) != 3 or not parts[2].isdigit():
+            continue
+        size = int(parts[2])
+        if parts[1] == b"blob":
+            found[name] = out[at:at + size].decode("utf-8", "surrogateescape")
+        at += size + 1
+    return found
+
+
+def diff_lines(repo: Path, base: str, end: str | None, paths: list[str]) -> dict[str, list[str]]:
+    """The added and removed lines of each path from base to `end`, or to the working tree."""
+    found: dict[str, list[str]] = {}
+    # git quotes such a name in a patch header: that file is read alone.
+    plain = [p for p in paths if not any(c in '"\\' or c < " " for c in p)]
+    odd = sorted(set(paths) - set(plain))
+    for chunk in [plain[i:i + 200] for i in range(0, len(plain), 200)] + [[path] for path in odd]:
+        out = git(repo, "--literal-pathspecs", "diff", "-U0", "--no-renames", "--no-ext-diff", "--no-color",
+                  "--src-prefix=a/", "--dst-prefix=b/", base, *([end] if end else []), "--", *chunk) or ""
+        name, hunk = "", False
+        for line in out.split("\n"):
+            if line.startswith("diff --git "):
+                rest = line[len("diff --git "):]
+                name = chunk[0] if chunk[0] in odd else rest[2:(len(rest) - 1) // 2]
+                found.setdefault(name, [])
+                hunk = False
+            elif line.startswith("@@"):
+                hunk = True
+            elif hunk and line.startswith(("+", "-")):
+                found[name].append(line[1:].rstrip("\r"))
+    return found
+
+
+def texts(repo: Path, base: str | None, end: str, files, dirty=frozenset()) -> tuple[dict[str, str], dict[str, str]]:
+    """(what each product file holds at both ends of the range, its added and removed lines).
+
+    A path of `dirty` is read from the working tree; every other one from `end`.
+    """
     body: dict[str, str] = {}
     changed: dict[str, str] = {}
     if base is None:
         return body, changed
-    worktree = end == commit_of(repo, "HEAD")
-    for path in files:
-        if light_code(path) or not program(path) or not is_code(path):
-            continue
+    wanted = sorted(p for p in files if not light_code(p) and program(p) and is_code(p))
+    local = [p for p in wanted if p in dirty]
+    committed = [p for p in wanted if p not in dirty]
+    held = blobs(repo, [f"{base}:{p}" for p in wanted] + [f"{end}:{p}" for p in committed])
+    lines = diff_lines(repo, base, end, committed) | diff_lines(repo, base, None, local)
+    tracked = set((git(repo, "--literal-pathspecs", "ls-files", "-z", "--", *local) or "").split("\0")) if local else set()
+    for path in wanted:
         target = repo / path
-        if worktree and target.is_file() and not target.is_symlink():
+        if path in local and target.is_file() and not target.is_symlink():
             after = target.read_text(encoding="utf-8", errors="ignore")[:TEXT_LIMIT]
         else:
-            after = (git(repo, "show", f"{end}:{path}") or "")[:TEXT_LIMIT]
-        body[path] = (git(repo, "show", f"{base}:{path}") or "")[:TEXT_LIMIT] + "\n" + after
-        diff = git(repo, "diff", "-U0", "--no-renames", "--no-ext-diff", base, *([] if worktree else [end]), "--", path) or ""
-        lines: list[str] = []
-        hunk = False
-        for line in diff.splitlines():
-            if line.startswith(("@@", "diff --git")):
-                hunk = line.startswith("@@")
-            elif hunk and line.startswith(("+", "-")):
-                lines.append(line[1:])
-        if not diff and worktree and git(repo, "ls-files", "--", path) == "":
-            lines = after.splitlines()  # a new file that git does not track yet
-        changed[path] = "\n".join(lines)
+            after = held.get(f"{end}:{path}", "")[:TEXT_LIMIT]
+        body[path] = held.get(f"{base}:{path}", "")[:TEXT_LIMIT] + "\n" + after
+        added = lines.get(path, [])
+        if path in local and path not in tracked and not added:
+            added = after.split("\n")  # a new file that git does not track yet
+        changed[path] = "\n".join(added).rstrip("\n")
     return body, changed
 
 
@@ -490,8 +660,8 @@ def card_key(repo: Path, track: str) -> str:
 
 def facts(repo: Path, track: str, base: str | None, end: str) -> dict:
     """The files of a range, what they hold, and whether git answered."""
-    files, known = range_files(repo, track, base, end)
-    body, changed = texts(repo, base, end, files)
+    files, known, dirty = range_files(repo, track, base, end)
+    body, changed = texts(repo, base, end, files, dirty)
     return {"files": files, "known": known, "body": body, "changed": changed}
 
 
@@ -613,7 +783,7 @@ def missing_deliverables(repo: Path, track: str, files, base: str | None) -> lis
         if entry.startswith("measure/"):
             continue
         pattern = any(mark in entry for mark in "*?[")
-        touched = any(path == entry or path.startswith(entry + "/") or (pattern and fnmatch.fnmatch(path, entry)) for path in files)
+        touched = any(names_path(entry, path) for path in files)
         present = pattern or (repo / entry).exists() or bool(base and git(repo, "cat-file", "-t", f"{base}:{entry}"))
         if not (touched and present):
             missing.append(entry)

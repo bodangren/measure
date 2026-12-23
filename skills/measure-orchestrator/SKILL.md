@@ -58,7 +58,7 @@ incomplete count.
 
 ## Lanes
 
-The lane of a card decides its gates (PM, 2026-12-23). Run this before the first role of a card and before each phase.
+The lane decides the gates. Run this before the first role of a card and each phase.
 
 ```bash
 python3 ~/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py lane --repo . --track TRACK --phase "Phase 2"
@@ -69,9 +69,9 @@ Run only the reviews and acceptances that it prints.
 - light: no strategy, spec review, or acceptance. Code (tests, lint settings): one Green run, the project checks, and Review A. No code: no review; the result line on the card is the proof.
 - standard: Review A and the listed reviews. One final acceptance; a phase acceptance only when listed. No adversarial pass.
 - full (sign-in, access rights, payments, migrations, data deletion): each review that applies to the files, phase acceptance, and final acceptance.
-- A person raises the lane with `"lane"` in `metadata.json` or with `--lane`. Nothing lowers it.
+- A person raises the lane with `"lane"` in `metadata.json` or with `--lane`. Nothing lowers it. Raise it for plain-logic access rules.
 - Put `[goes_live]` on a phase heading when the phase goes live by itself.
-- Before code exists, the `- Paths:` line of the plan gives the lane.
+- Commit first. `- Paths:` adds uncommitted files; before code, it gives the lane.
 - A card in work takes the lane at its next phase. Do not restart it.
 - `SAMPLE: yes` asks for the full set; it blocks nothing. Record what the lane missed: `measure_interphase_checks.py lane-sample --repo . --track TRACK --found "TEXT" --serious yes|no`.
 
@@ -232,7 +232,7 @@ python3 ~/.agents/skills/measure-orchestrator/scripts/measure_prereq.py --repo .
 - The script reads `measure/runs/<track>/*.json`. For each role that the lane requires, it checks that a result file exists for the phase, that `status` is `pass` with no blocking finding or violation, and that the result binds to HEAD.
 - A pass stays valid (binding `standing`) while later commits change no file that it read and add no other change of the card, except a fix of a failed result. Review B does not stand when the fix changes a sensitive path; pass `--sensitive-fix` when the paths do not show it. Test files count, but not a new one in lane full. `measure/` records never break a binding. `--strict-binding` turns `standing` off and counts records outside `measure/runs/`.
 - In lane full, `test-strategy.md` can mark a review as not applicable to a phase. It cannot remove Review A, or Review B on sensitive or route files. `--require <role>` adds a role.
-- `final-acceptance` checks each phase in the lane of its own files: its phase acceptance, or its reviews. It never passes with no check. It needs the track base: the `phase_base_sha` of the first phase heading, or `--track-base`. Track paths come from advantage-pr `track-scope` (`MEASURE_TRACK_SCOPE`).
+- `final-acceptance` checks each phase in the lane of its own files: its phase acceptance, or its reviews. It never passes with no check. It needs the track base: the `phase_base_sha` of the first phase heading, or `--track-base`. Track paths follow `track-scope` rules, unless `MEASURE_TRACK_SCOPE` names a tool.
 - `--exclude <file>` (repeatable) leaves a test file out of the project gates, with the rules of a role gate. A failing gate prints its last 30 lines.
 - The last line is `PREREQ PASS` or `PREREQ FAIL: <item>. Fix: <fix>`. The exit code is 0, 1, or 2 (usage or repository error).
 - When that line says `no phase acceptance` or `no final acceptance`, do not dispatch that role.
