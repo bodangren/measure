@@ -31,7 +31,7 @@ Each item was read in the code of main 016763f. A LIVE item has a reproducer. A 
 | 12 | Flake rule reach | LIVE, keep open | The adversarial gate and the lint and checks reruns have no flake rule. It is a feature. A flaky gate stays red, so it fails closed. |
 | 13 | Flake reuse read, no `OSError` guard | LIVE | An unreadable `measure/tech-debt.md` raises `PermissionError` out of the reuse path. No PREREQ line follows. |
 | 14 | Close-on-green N1, no `OSError` guard on a script | LIVE | An unreadable `ci/inner.sh` raises `PermissionError` out of `gate_run_paths`. |
-| 15 | Close-on-green N2, `load_results` `path.stat()` | LIVE, fixed | A dangling result link ended with `FileNotFoundError` and no PREREQ line. It is now named as a warning. |
+| 15 | Close-on-green N2, `load_results` `path.stat()` | LIVE, moved | A dangling result link ends with `FileNotFoundError`, as installed. A verdict line was tried and reverted; it is item 2 of measure_machine_checks_followups2_20261224. |
 | 16 | Close-on-green N3, a second close run reads its own record | LIVE | A second `--close-on-green` run at one head fails: "has status 'pass', not 'fail'". |
 | 17 | Close-on-green limit, exclusions in a wrapper | LIVE, keep open | The rule cannot read a wrapper, a variable, or a hand cut. A fix needs shell parsing. |
 | 18 | Close-on-green limit, a built gate script name | LIVE, keep open | Same class as 17. A fix needs shell parsing. |
@@ -92,8 +92,8 @@ Items 30, 31, 35, 39, 40, and 41 also sit on measure_card_files_list_20261223, w
   - Evidence: test_project_tests_reuse.py test_a_reuse_with_an_unreadable_registry_still_prints_its_row passed at 6ba161f; the same test fails with that fix reverted, with a traceback.
 - [x] Close-on-green N1 (review B at 7514f49): `gate_run_paths` reads a shell script with no `OSError` guard. An unreadable script ends with a traceback and no `PREREQ` line. It fails closed. 6ba161f
   - Evidence: test_close_on_green.py test_an_unreadable_gate_script_refuses passed at 6ba161f; the same test fails with that fix reverted, with no message. The run refuses; it never passes.
-- [x] Close-on-green N2 (review B at 7514f49): `load_results` calls `path.stat()` with no `OSError` guard. A dangling link at a result name ends with a traceback. It fails closed.
-  - Evidence: test_prereq.py test_a_dangling_result_link_is_named_and_never_stops_the_verdict passed at 4646330; before the fix the same case ended with `FileNotFoundError` and no PREREQ line.
+- [x] Close-on-green N2 (review B at 7514f49): `load_results` calls `path.stat()` with no `OSError` guard. A dangling link at a result name ends with a traceback. It fails closed. → moved to measure_machine_checks_followups2_20261224 2d09055
+  - Reverted 2026-12-24 (item 15): the round-2 verdict line was removed, so a dead link stops the run as the installed code does. `lost_result_links` is gone with it. A verdict line needs every reader of the result files to agree.
 - [x] Close-on-green N3 (review B at 7514f49): a second `--close-on-green` run at one head reads its own close record as a failed acceptance. Skip a record that holds `closed_on_green`. 6ba161f
   - Evidence: test_close_on_green.py test_a_second_close_run_at_one_head_passes passed at 6ba161f; the same test fails with that fix reverted, with "has status 'pass', not 'fail'".
   - [x] Close-on-green limit, exclusions: an exclusion inside a wrapper script, through another variable, or cut by hand from a gate that only the environment gives is not seen. → moved to measure_machine_checks_followups2_20261224 2d09055
@@ -172,8 +172,8 @@ Review A run 16224 failed 7b74d08 on F4. Review B passed. Same branch; no merge,
 
 - [x] Round 2 of the reviews, answered. 2d09055
 
-  - [x] Review A F4: a link at a role result name that cannot be followed must refuse with a PREREQ FAIL line. The four cases of the review now refuse: a dangling `review-a-rerun.json` beside a readable pass; a dangling `ux-browser-review-x.json` for a role of no lane; a dangling name at HEAD beside a standing pass; a dangling phase-acceptance name beside a passing one. A dangling `notes.json` and `findings.json` do not refuse. The warning for truncated files and list-form files stays. 2d09055
-  - Evidence: test_prereq.py test_a_dangling_link_at_a_role_result_name_refuses, test_a_dangling_link_at_a_role_of_the_lane_refuses, test_a_dangling_link_at_a_head_role_name_refuses_beside_a_standing_pass, test_a_dangling_link_at_a_phase_acceptance_name_refuses, test_a_dangling_link_of_another_name_does_not_refuse. The old test that asserted a pass was replaced.
+  - [x] Review A F4: a link at a role result name that cannot be followed stopped the run with no PREREQ line. Round 2 gave it a line in `run()`. Round 3 showed that closeout reads the same folder and met the link with a traceback, so the line covered one reader only. Round 3 reverted it: a dead link now stops the run as the installed code does, and item 15 is moved to measure_machine_checks_followups2_20261224. 01648c3
+  - Evidence at this HEAD: test_prereq.py test_a_dead_link_stops_the_run_as_the_installed_code_does (5 names) and test_a_dead_link_beside_a_standing_pass_stops_the_run; test_close_on_green.py test_a_dead_link_stops_the_closeout_as_the_installed_code_does (3 names) and test_a_dead_link_stops_the_light_closeout_role_check. Each asserts a non-zero exit, as the installed code gives. The round-2 tests are removed with the reverted line.
   - [x] Review A round 2 N2 and Review B round 2 N7: each finished or obsolete item now carries `[x]` and each kept-open item moved to measure_machine_checks_followups2_20261224; no open box stays on this card. 2d09055
   - [x] Review A round 2 N1: the sentence that a truncated file is always named as a warning is corrected. 2d09055
   - [x] Review B round 2 N1 to N7, and Review B round 1 N7 to N9: added as one line each on measure_machine_checks_followups2_20261224. 2d09055

@@ -61,9 +61,26 @@ class CloseOnGreenTest(unittest.TestCase):
         self.assertEqual(self.written(), [])
 
     def closeout_output(self) -> str:
-        proc = subprocess.run([sys.executable, str(CHECKER), "closeout", "--repo", str(self.tmp), "--track", TRACK],
+        return self.closeout_run().stdout
+
+    def closeout_run(self) -> subprocess.CompletedProcess[str]:
+        return subprocess.run([sys.executable, str(CHECKER), "closeout", "--repo", str(self.tmp), "--track", TRACK],
                               capture_output=True, text=True, env={**os.environ, "MEASURE_LANE_STATE": str(self.tools / "lanes.json")})
-        return proc.stdout
+
+    def test_a_dead_link_stops_the_closeout_as_the_installed_code_does(self) -> None:
+        # Round 3 of Review A: the closeout reads the same folder, so a dead link must stop it here too.
+        for name in ("review-a-rerun.json", "final-acceptance-zz.json", "phase-acceptance-zz.json"):
+            with self.subTest(name=name):
+                self.setUp()
+                os.symlink("/nonexistent/x.json", self.tmp / "measure" / "runs" / TRACK / name)
+                self.assertNotEqual(self.closeout_run().returncode, 0)
+
+    def test_a_dead_link_stops_the_light_closeout_role_check(self) -> None:
+        # On a light code card, light_closeout_feedback is the check of Review A at closeout.
+        self.write(f"measure/tracks/{TRACK}/metadata.json", '{"lane": "light"}')
+        self.commit("light lane")
+        os.symlink("/nonexistent/x.json", self.tmp / "measure" / "runs" / TRACK / "review-a-rerun.json")
+        self.assertNotEqual(self.closeout_run().returncode, 0)
 
     def test_green_repair_closes_phase_and_no_second_acceptance_is_asked(self) -> None:
         self.failed(self.head1)

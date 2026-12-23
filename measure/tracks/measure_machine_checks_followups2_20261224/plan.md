@@ -18,6 +18,7 @@ Source: the items that measure_machine_checks_followups_20261223 kept open on
 
 ### The result folder
 
+- [ ] Item 15, Close-on-green N2: a verdict line for a dead result link needs every reader of the result files to agree. The round-2 line covered run() only, so closeout still met a dead link with a traceback. A line in one reader is no fix, so the change was reverted and a dead link behaves as the installed code does.
 - [ ] Review B round 2 N1: a broken result named for HEAD, also one with `status: fail`, does not stop a readable pass. To tighten, refuse when the unreadable name holds the short sha of HEAD.
 - [ ] Review B round 2 N2: the warning is only in the warnings list of the JSON; no plain line shows it, and no role text or SKILL.md names warnings.
 - [ ] Review B round 2 N3: a standing pass returns before the warning, so an unreadable file beside it is not named. The comment at measure_prereq.py:507 says "never a silent drop".
