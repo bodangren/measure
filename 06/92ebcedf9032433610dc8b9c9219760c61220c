@@ -1,0 +1,3 @@
+F13 (review run 15171), Review 15211 (b), B3 (run 15784).
+
+F13: a relative RA_TMP_FALLBACK is made under the folder of the caller and the gate runs in --repo - fixed, the path is absolute from the folder of the caller; red 1ef2a0f got rel-tmp. Review 15211 (b): a name that is not UTF-8 and is already in scope - fixed, last line PREREQ FAIL: not UTF-8: ... exit code 2; red 1ef2a0f: exit code 1 and traceback; the role gate still stops with an error. B3: the mods/measure-guard tests need their own harness - fixed, harness claude plugin test mods/measure-guard, one file imported bun:test and did not load there, now loads and passes (54 tests), the other 12 passed before. Merged a15539c, installed 2026-12-23 23:39.
