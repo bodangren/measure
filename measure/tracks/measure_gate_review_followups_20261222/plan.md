@@ -48,7 +48,7 @@ Phase 2 holds F13, 15211 (b), and the follow-up items of these reviews.
 
 - [x] The tracks registry test accepts two `[~]` tracks and refuses three. — d354dae
   - Evidence: red `edf3a4b`: the two-active fixture and the real registry failed with `expected at most 1`. Three active tracks are refused. Merged `a15539c`, installed 2026-12-23 23:39.
-- [x] `--exclude` does not detect a folder inside a colon or comma list, such as `--files=tests:other`.
+- [x] `--exclude` does not detect a folder inside a colon or comma list, such as `--files=tests:other`. — 8a59f256
   - Evidence: closed, no code change. `0692ebc` added a rule, and Review A (run 16025, F1) showed that it refused a Node test name filter. The gate cannot tell which option takes paths, so `49620c6` went back to the installed rule. The follow-up card holds it (`spec.md`). Merged `a15539c`, installed 2026-12-23 23:39.
 - [x] B1 (run 15784): `--exclude` reads a `**` in a glob through a symbolic link only one folder deep. — 49620c6
   - Evidence: fixed for a link before the first glob character, at any depth. Red `1ef2a0f`: `link/**/*.test.js` passed the gate two folders below the link. A `*` stays in one name (red `99b7c7b`). Merged `a15539c`, installed 2026-12-23 23:39.
@@ -58,9 +58,9 @@ Phase 2 holds F13, 15211 (b), and the follow-up items of these reviews.
   - Evidence: fixed. The last line is `PREREQ FAIL: not UTF-8: ...` with exit code 2. Red `1ef2a0f`: exit code 1 and a traceback. The role gate still stops with an error. Merged `a15539c`, installed 2026-12-23 23:39.
 - [x] B3 (run 15784): The `mods/measure-guard` tests need their own harness. They did not run in the review. — 0692ebc
   - Evidence: fixed. The harness is `claude plugin test mods/measure-guard`. One file imported `bun:test` and did not load there; it now loads and passes (54 tests). The other 12 files passed before the change. Merged `a15539c`, installed 2026-12-23 23:39.
-- [x] A1 (run 15782): The review binding reads file modes only at the two ends of a range. A document under `measure/` that is executable only between them keeps an older review valid. `card-type` counts a mode at any commit.
+- [x] A1 (run 15782): The review binding reads file modes only at the two ends of a range. A document under `measure/` that is executable only between them keeps an older review valid. `card-type` counts a mode at any commit. — b27a633f
   - Evidence: closed, no code change. At HEAD the document is plain and cannot run. A fix needs a history walk for each saved result and asks for a new review of a state that does not ship (`spec.md`). Merged `a15539c`, installed 2026-12-23 23:39.
-- [x] B2 (run 15784): A `..` in a glob word of a gate command makes the `--exclude` check list folders outside the repository. No verdict changes.
+- [x] B2 (run 15784): A `..` in a glob word of a gate command makes the `--exclude` check list folders outside the repository. No verdict changes. — b27a633f
   - Evidence: closed, no code change. The check lists names only and runs nothing. Skipping `..` globs would accept `../<repo>/tests/*.js`, which is refused today (`spec.md`). Merged `a15539c`, installed 2026-12-23 23:39.
 - [x] Review A (run 16025) fix round: F1 and F3. — 49620c6
   - Evidence: F1: a list in a Node test name filter passes again. F3: `bridge/jump/../*.test.js` through a link is refused; the installed code passed it. F2 keeps the installed rule. Red `99b7c7b`: 4 of 25 tests failed. F4, F5, and Review B (run 16027) N1 to N4 are on the card `measure_gate_list_followups_20261223`. Merged `a15539c`, installed 2026-12-23 23:39.
