@@ -17,7 +17,9 @@ SCRIPTS = ROOT / "skills" / "measure-orchestrator" / "scripts"
 CHECKER = SCRIPTS / "measure_interphase_checks.py"
 sys.path.insert(0, str(SCRIPTS))
 
+import measure_exclusions as exclusions  # noqa: E402
 import measure_lanes as lanes  # noqa: E402
+import measure_prereq as prereq  # noqa: E402
 
 TRACK = "demo_card_20261223"
 SCOPE_STUB = """#!/usr/bin/env python3
@@ -587,11 +589,83 @@ class CardBaseTest(unittest.TestCase):
         self.assertIn("src/app.py", phase["files"])
         self.assertEqual((phase["lane"], phase["phase_acceptance"]), ("full", True))
 
-    def test_a_longer_id_or_a_body_mention_does_not_move_the_card_base(self) -> None:
-        for message in (f"x (track_id: {TRACK}_more)", "demo_card_more: x", f"x\n\nsee track_id: {TRACK} for the details"):
-            with self.subTest(message):
-                before = self.before_the_folder(message)
-                self.assertEqual(lanes.card_base(self.repo, TRACK), before)
+    # Review B (run 15590): a root commit, a sign-in commit, plan.md, then a tagged commit.
+    MESSAGES = {
+        "body prose": f"add sign-in\n\nsee track_id: {TRACK} for the details",
+        "longer id": f"add sign-in (track_id: {TRACK}_more)",
+        "body line": f"add sign-in\n\ntrack_id: {TRACK}",
+        "no tag": "add sign-in",
+        "short tag": "demo_card: add sign-in",
+    }
+
+    def history(self, message: str, root: str = "root", tagged: bool = True, heading: bool = False) -> tuple[str, str]:
+        """(root, sign-in commit) of a new history: root, sign-in, plan.md, and a tagged commit."""
+        self.git("checkout", "-q", "--orphan", f"review-{len(self.git('for-each-ref').splitlines())}")
+        self.git("rm", "-rqf", "--ignore-unmatch", ".")
+        shutil.rmtree(self.repo / "measure", ignore_errors=True)
+        self.write("README.md", "root\n")
+        first = self.commit(root)
+        self.write("src/auth/token.py", "x = 1\n")
+        sign_in = self.commit(message)
+        named = f"[phase_base_sha: {sign_in}]" if heading else ""
+        self.write(f"measure/tracks/{TRACK}/plan.md", f"# plan\n\n## Phase 1: Work {named}\n- [ ] Task 1.1: x\n")
+        self.commit("plan")
+        if tagged:
+            self.write("docs/note.md", "note\n")
+            self.commit(f"note (track_id: {TRACK})")
+        return first, sign_in
+
+    def bases_of_7bf6277(self) -> list[str]:
+        """The card base and the exclusions base that the code at 7bf6277 computed for this history."""
+        def parents(*query: str) -> list[str]:
+            return self.git("log", "--format=%P", *query).split()
+        tag = ("--fixed-strings", f"--grep=track_id: {TRACK}")
+        card = self.git("merge-base", "--octopus", *parents("--diff-filter=A", "--", f"measure/tracks/{TRACK}/"), *parents(*tag))
+        oldest = self.git("log", "--format=%H", *tag).split()[-1:]
+        return [card, *(self.git("rev-parse", f"{sha}^") for sha in oldest)]
+
+    def test_no_base_is_newer_than_before_over_the_five_histories_of_review_b(self) -> None:
+        for heading in (False, True):
+            for name, message in self.MESSAGES.items():
+                with self.subTest(name=name, heading=heading):
+                    root, sign_in = self.history(message, heading=heading)
+                    older = sign_in if name == "no tag" else root
+                    got = [lanes.card_base(self.repo, TRACK), prereq.track_base(self.repo, TRACK, "HEAD"),
+                           exclusions.script_base(self.repo, TRACK, "HEAD", None)]
+                    # The heading is a named base. The exclusions script also read each `track_id:` mention before.
+                    script = root if name in ("body prose", "longer id", "body line") else sign_in
+                    self.assertEqual(got, [older, sign_in, script] if heading else [older] * 3)
+                    card, script_before = self.bases_of_7bf6277()
+                    before = [card, sign_in if heading else script_before, script_before]
+                    for new, old in zip(got, before):
+                        self.assertTrue(lanes.is_ancestor(self.repo, new, old), f"{new} is newer than {old}")
+
+    def test_sign_in_code_behind_a_mention_keeps_review_b(self) -> None:
+        for name in ("body prose", "longer id"):
+            with self.subTest(name):
+                self.history(self.MESSAGES[name])
+                got = self.lane()
+                self.assertIn("src/auth/token.py", got["files"])
+                self.assertEqual(got["card_lane"], "full")
+                self.assertIn("review-b", got["phases"][-1]["reviews"])
+
+    def test_an_acceptance_baseline_moves_the_card_base_back(self) -> None:
+        root, _sign_in = self.history("add sign-in")
+        self.write(f"measure/runs/{TRACK}/phase-acceptance.json",
+                   json.dumps({"role": "phase-acceptance", "track": TRACK, "baseline_sha": root}))
+        self.assertEqual(lanes.card_base(self.repo, TRACK), root)
+
+    def test_with_no_card_commit_and_no_baseline_a_mention_makes_no_new_base(self) -> None:
+        for name, message in (("track_id mention", self.MESSAGES["body prose"]), ("bare mention", f"see {TRACK}")):
+            with self.subTest(name):
+                root, sign_in = self.history(message, tagged=False)
+                self.assertEqual(lanes.card_base(self.repo, TRACK), root if name == "track_id mention" else sign_in)
+                self.assertIsNone(prereq.track_base(self.repo, TRACK, "HEAD"))
+
+    def test_a_card_commit_with_no_parent_is_no_base_and_the_phase_base_does_not_replace_it(self) -> None:
+        self.history("add sign-in", root="demo_card: start", heading=True)
+        self.assertIsNone(lanes.card_base(self.repo, TRACK))
+        self.assertEqual(self.lane()["card_lane"], "full")
 
 
 class BuiltInScopeTest(LaneCommandTest):

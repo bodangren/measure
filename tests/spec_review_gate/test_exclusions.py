@@ -242,6 +242,12 @@ class ExclusionsTest(unittest.TestCase):
         self.assertIn("--not-family minimax", self.run_script("final-acceptance", "--lane", "full", "--track-base", root).stdout)
         self.assertNotIn("--not-family minimax", self.run_script("final-acceptance", "--lane", "full", "--track-base", head).stdout)
 
+    def test_a_later_phase_base_hides_no_work_that_the_older_rule_counted(self) -> None:
+        self.write("src/app.py", "print(1)\ngreen line\n")
+        self.commit("green run 101")
+        self.phase_base_at_head()
+        self.assertIn("--not-family minimax", self.run_script("final-acceptance", "--lane", "full").stdout)
+
     def test_binary_product_file_counts_one_line(self) -> None:
         self.write_bytes("bin/data.bin", b"\x00\x01binary\n")
         self.commit(f"green run 101 (track_id: {TRACK})")
