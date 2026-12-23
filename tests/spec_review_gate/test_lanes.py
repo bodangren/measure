@@ -623,6 +623,225 @@ class BuiltInScopeTest(LaneCommandTest):
         self.git("commit", "-q", "-m", "untagged and outside the paths")
         self.assertNotIn("src/billing/x.py", self.lane()["files"])
 
+    def work(self, rel: str, message: str = "untagged work") -> str:
+        """One commit of one file, untagged unless the message holds a tag."""
+        self.write(rel, f"x = {rel!r}\n")
+        self.git("add", rel)
+        self.git("commit", "-q", "-m", message)
+        return self.git("rev-parse", "--short", "HEAD")
+
+    def record(self, *lines: str, paths: str = "src/app.py", message: str = "records") -> None:
+        """Commit the plan with a Paths line and task lines."""
+        self.plan(extra="".join([f"- Paths: {paths}\n", *(f"{line}\n" for line in lines), "\n"]))
+        self.git("add", "measure")
+        self.git("commit", "-q", "--allow-empty", "-m", message)
+
+    def test_a_paths_line_with_braces_lead_ins_and_patterns_names_its_files(self) -> None:
+        self.record(paths="`src/{a.py,b.py}`; only under rule 3: lib/{c.py,d.py}, tools/**, web/*/view.py, pkg/e.py (one part only)")
+        named = ["src/a.py", "src/b.py", "lib/c.py", "lib/d.py", "tools/deep/f.py", "web/one/view.py"]
+        for rel in [*named, "other/g.py", "pkg/e.py"]:
+            self.work(rel)
+        files = self.lane()["files"]
+        self.assertEqual([rel for rel in named if rel not in files], [])
+        self.assertNotIn("other/g.py", files)
+        self.assertNotIn("pkg/e.py", files, "a note limits a shared file: the line alone claims no commit of it")
+
+    def test_a_commit_that_the_plan_records_counts(self) -> None:
+        first = self.work("src/new_one.py")
+        second = self.work("src/new_two.py")
+        third = self.work("src/auth/token.py")
+        self.record(f"- [x] Task 1.1: x. Commits {first}, `{second}`", f"- [x] Task 1.2: y {third}")
+        self.work("src/later.py")
+        got = self.lane()
+        for rel in ("src/new_one.py", "src/new_two.py", "src/auth/token.py"):
+            self.assertIn(rel, got["files"])
+        self.assertNotIn("src/later.py", got["files"])
+        self.assertEqual(got["lane"], "full", got["reasons"])
+        self.assertIn("review-b", got["reviews"])
+        self.assertEqual(self.lane("--phase", "Phase 1")["lane"], "full")
+
+    def test_a_commit_between_two_commits_of_the_card_counts(self) -> None:
+        self.record(message=f"plan (track_id: {TRACK})")  # a record alone opens no span
+        self.work("src/before.py")
+        first = self.work("src/app.py")
+        self.work("src/auth/token.py")
+        last = self.work("src/fix.py")
+        self.record(f"- [x] Task 1.1: x. Commits {first}, {last}")
+        self.work("src/after.py")
+        files = self.lane()["files"]
+        self.assertIn("src/auth/token.py", files)
+        self.assertNotIn("src/before.py", files)
+        self.assertNotIn("src/after.py", files)
+
+    def test_another_card_between_two_commits_of_the_card_does_not_count(self) -> None:
+        self.other_card()
+        self.record()
+        self.work("src/app.py", f"first (track_id: {TRACK})")
+        self.work("src/tagged.py", f"their fix (track_id: {OTHER})")
+        self.write("src/recorded.py", "x = 1\n")
+        self.write(f"measure/tracks/{OTHER}/plan.md", "# plan\n\n- [x] done\n")
+        self.git("add", "src/recorded.py", "measure")
+        self.git("commit", "-q", "-m", "their work and their record")
+        self.work("src/app2.py", f"last (track_id: {TRACK})")
+        files = self.lane()["files"]
+        self.assertNotIn("src/tagged.py", files)
+        self.assertNotIn("src/recorded.py", files)
+
+    def test_a_commit_of_a_merged_side_line_is_not_between(self) -> None:
+        self.record()
+        self.git("branch", "-M", "main")
+        self.git("checkout", "-q", "-b", "card")
+        self.work("src/app.py", f"first (track_id: {TRACK})")
+        self.git("checkout", "-q", "main")
+        self.work("src/theirs.py")
+        self.git("checkout", "-q", "card")
+        self.git("merge", "-q", "--no-ff", "main", "-m", "merge main")
+        self.work("src/mine.py")
+        self.work("src/app2.py", f"last (track_id: {TRACK})")
+        files = self.lane()["files"]
+        self.assertIn("src/mine.py", files)
+        self.assertNotIn("src/theirs.py", files)
+
+    def test_a_record_of_the_card_ends_the_span_of_its_work(self) -> None:
+        first = self.work("src/app.py")
+        self.work("src/last_fix.py")
+        self.record(f"- [x] Task 1.1: x {first}")
+        self.assertIn("src/last_fix.py", self.lane()["files"], "an untagged commit of the record of the card")
+
+    def test_a_late_record_does_not_reach_work_after_the_merge_of_the_card(self) -> None:
+        self.record()
+        self.git("branch", "-M", "main")
+        self.git("checkout", "-q", "-b", "card")
+        self.work("src/app.py", f"first (track_id: {TRACK})")
+        self.git("checkout", "-q", "main")
+        self.work("src/before.py")
+        self.git("merge", "-q", "--no-ff", "card", "-m", f"merge card (track_id: {TRACK})")
+        self.work("src/theirs.py")
+        self.git("commit", "-q", "--allow-empty", "-m", f"archive (track_id: {TRACK})")
+        files = self.lane()["files"]
+        self.assertNotIn("src/before.py", files)
+        self.assertNotIn("src/theirs.py", files)
+
+    def card_line(self, extra: str = "") -> None:
+        """The plan on main with a Paths line, and a card branch that is checked out."""
+        self.record()
+        if extra:
+            self.plan(extra=extra)
+            self.commit("paths")
+        self.git("branch", "-M", "main")
+        self.git("checkout", "-q", "-b", "card")
+
+    def merge(self, branch: str, message: str, into: str = "main") -> None:
+        self.git("checkout", "-q", into)
+        self.git("merge", "-q", "--no-ff", branch, "-m", message)
+
+    def test_the_side_line_of_the_merge_of_the_card_counts(self) -> None:
+        self.card_line()
+        self.work("src/app.py", f"first (track_id: {TRACK})")
+        self.work("src/auth/token.py")
+        self.merge("card", f"merge card (track_id: {TRACK})")
+        self.record()
+        for args in ((), ("--phase", "Phase 1")):
+            got = self.lane(*args)
+            self.assertIn("src/auth/token.py", got["files"])
+            self.assertEqual(got["lane"], "full", got["reasons"])
+            self.assertIn("review-b", got["reviews"])
+
+    def test_a_side_line_that_holds_a_card_commit_counts(self) -> None:
+        self.card_line()
+        self.work("src/auth/token.py")
+        self.work("src/app.py", f"then (track_id: {TRACK})")
+        self.merge("card", "merge the branch")
+        self.assertIn("src/auth/token.py", self.lane()["files"])
+
+    def test_a_side_line_of_the_card_branch_counts(self) -> None:
+        self.card_line()
+        self.git("checkout", "-q", "-b", "part")
+        self.work("src/auth/token.py")
+        self.git("checkout", "-q", "card")
+        self.work("src/app.py")
+        self.merge("part", "merge a part", into="card")
+        self.merge("card", f"merge card (track_id: {TRACK})")
+        files = self.lane()["files"]
+        self.assertIn("src/auth/token.py", files)
+        self.assertIn("src/app.py", files)
+
+    def test_the_history_of_main_does_not_come_in_through_the_card_branch(self) -> None:
+        for number, message in enumerate(("Merge branch 'main' into card", f"sync (track_id: {TRACK})")):
+            with self.subTest(message):
+                if number:
+                    self.git("checkout", "-q", "main")
+                    self.git("branch", "-q", "-D", "card", "theirs")
+                    self.git("reset", "-q", "--hard", start)
+                    self.git("checkout", "-q", "-b", "card")
+                else:
+                    self.card_line()
+                    start = self.git("rev-parse", "HEAD")
+                self.git("checkout", "-q", "-b", "theirs", "main")
+                self.work(f"src/their_side{number}.py")
+                self.merge("theirs", "their merge")
+                self.work(f"src/their_main{number}.py")
+                self.work(f"src/planned{number}.py", f"a card fix on main (track_id: {TRACK})")
+                self.git("checkout", "-q", "card")
+                self.work("src/app.py", f"first (track_id: {TRACK})")
+                self.merge("main", message, into="card")
+                self.merge("card", f"merge card (track_id: {TRACK})")
+                files = self.lane()["files"]
+                self.assertNotIn(f"src/their_side{number}.py", files)
+                self.assertNotIn(f"src/their_main{number}.py", files)
+
+    def test_main_history_stays_out_after_main_moves_to_the_card_branch(self) -> None:
+        self.card_line()
+        self.git("checkout", "-q", "main")
+        self.work("src/theirs.py")
+        self.work("src/planned.py", f"a card fix on main (track_id: {TRACK})")
+        self.git("checkout", "-q", "card")
+        self.work("src/app.py", f"first (track_id: {TRACK})")
+        self.merge("main", "Merge branch 'main' into card", into="card")
+        self.git("checkout", "-q", "main")
+        self.git("merge", "-q", "--ff-only", "card")
+        self.assertNotIn("src/theirs.py", self.lane()["files"])
+
+    def test_another_card_on_the_side_line_of_the_card_stays_out(self) -> None:
+        self.other_card()
+        self.card_line()
+        self.work("src/app.py", f"first (track_id: {TRACK})")
+        self.work("src/tagged.py", f"their fix (track_id: {OTHER})")
+        self.work("src/marked.py", f"their fix\n\ntrack_id: {OTHER}")
+        self.write("src/recorded.py", "x = 1\n")
+        self.write(f"measure/tracks/{OTHER}/plan.md", "# plan\n\n- [x] done\n")
+        self.git("add", "src/recorded.py", "measure")
+        self.git("commit", "-q", "-m", "their work and their record")
+        self.merge("card", f"merge card (track_id: {TRACK})")
+        files = self.lane()["files"]
+        for rel in ("src/tagged.py", "src/marked.py", "src/recorded.py"):
+            self.assertNotIn(rel, files)
+
+    def test_a_merge_of_the_card_that_resolves_another_record_keeps_its_side_line(self) -> None:
+        self.other_card()
+        self.card_line()
+        self.work("src/auth/token.py")
+        self.write(f"measure/tracks/{OTHER}/plan.md", "# plan\n\ntheirs on the branch\n")
+        self.git("commit", "-q", "-am", "note")
+        self.git("checkout", "-q", "main")
+        self.write(f"measure/tracks/{OTHER}/plan.md", "# plan\n\ntheirs on main\n")
+        self.git("commit", "-q", "-am", "their note")
+        subprocess.run(["git", "-C", str(self.repo), "merge", "-q", "--no-ff", "card"], capture_output=True)
+        self.write(f"measure/tracks/{OTHER}/plan.md", "# plan\n\nboth\n")
+        self.git("add", "measure")
+        self.git("commit", "-q", "-m", f"card: merge (track_id: {TRACK})")
+        files = self.lane()["files"]
+        self.assertIn("src/auth/token.py", files)
+
+    def test_a_side_line_never_lowers_the_lane_of_the_plan(self) -> None:
+        self.card_line(extra="- Paths: src/auth\n\n")
+        self.work("tests/test_app.py")
+        self.merge("card", f"merge card (track_id: {TRACK})")
+        got = self.lane()
+        self.assertIn("tests/test_app.py", got["files"])
+        self.assertEqual(got["lane"], "full", got["reasons"])
+        self.assertTrue(got["final_acceptance"])
+
     def test_an_unknown_track_gives_no_answer(self) -> None:
         self.assertIsNone(lanes.scope_paths(self.repo, "nobody_knows_20261223", self.base, "HEAD"))
 
