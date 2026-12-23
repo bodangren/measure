@@ -43,3 +43,6 @@ Source: PM item of 2026-12-23. Follow-up findings moved from measure_machine_che
 - [ ] N1 of the earlier fallback review: the plan of measure_fast_check_order_20261222 says oldest track commit, and the code uses its parent.
 - [ ] Tests and reviewers must never write the live lane state file (it happened twice). Each run sets `MEASURE_LANE_STATE`.
 - [ ] The hourly install job installs local `main`, so a merge with no test result and no push can go live (2026-12-23 14:17). Test a merge in a worktree before `main` moves, or install pushed commits only.
+- [ ] Lane files: the span rule takes commits that other cards record, so a list can be wide and a passed result can go stale. Fix it with no rule that lets the text of another card remove a file (review A at e30309d).
+- [ ] Lane files: with an older card of the same short name, the own dateless tag of a card drops when its folder is committed after that work (review A at e30309d, probe P3).
+- [ ] Lane files: a card with a short name such as `chore` can still take each `chore:` subject.
