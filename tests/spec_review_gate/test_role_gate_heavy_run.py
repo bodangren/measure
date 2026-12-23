@@ -294,6 +294,7 @@ class RoleGateHeavyRunTest(unittest.TestCase):
             "tests/g_*.test.js", "'tests/*.js'", "tests/g_?.test.js", "tests/g_[ab].test.js", "tests/g_{a,b}.test.js",
             "**/*.js", "t*", "tests", "tests/", "./tests/", ".", "./...", "--dir=tests", "--match=tests/*.js",
             "tests/g_b.test.js::one", "./tests//g_b.test.js:12", "'jest tests/g_b.test.js'", "--file=tests/g_b.test.js",
+            "--files=tests/g_a.test.js:tests/g_b.test.js", "--files=tests/g_a.test.js,tests/g_b.test.js",
         ):
             with self.subTest(word=word):
                 green = f"echo tests/g_a.test.js tests/g_b.test.js {word}"
@@ -305,6 +306,28 @@ class RoleGateHeavyRunTest(unittest.TestCase):
                     log.unlink()
                 else:
                     self.assert_exclude_refused("would still pick up the file", green)
+
+    def test_a_glob_under_a_quoted_folder_with_a_space_is_refused(self) -> None:
+        for rel in ("my tests/g_a.test.js", "my tests/g_b.test.js"):
+            self.write(rel, "pass\n")
+        self.assert_exclude_refused(
+            "would still pick up the file",
+            "echo tests/g_a.test.js 'my tests/g_b.test.js' 'my tests/*.test.js'", exclude="my tests/g_b.test.js",
+        )
+
+    def test_a_glob_through_a_symbolic_link_is_refused(self) -> None:
+        (Path(self.tmp) / "link").symlink_to("tests")
+        for word in ("link/*.test.js", "li*/g_b.test.js"):
+            with self.subTest(word=word):
+                self.assert_exclude_refused("would still pick up the file", f"echo tests/g_a.test.js tests/g_b.test.js {word}")
+
+    def test_a_script_name_with_a_colon_names_no_folder(self) -> None:
+        """`test:unit` is a script name: it does not select the folder `test`."""
+        self.write("test/a.test.js", "pass\n")
+        self.write("test/b.test.js", "pass\n")
+        script, log = self.make_wrapper("exclude_colon.sh")
+        self.assert_gate_pass(green="echo test:unit test/a.test.js test/b.test.js", runner=str(script), excludes=["test/b.test.js"])
+        self.assertIn("-c echo test:unit test/a.test.js\n", log.read_text(encoding="utf-8"))
 
     def test_two_overlapping_globs_are_refused(self) -> None:
         self.assert_exclude_refused("would still pick up the file", "echo tests/g_*.test.js tests/*.test.js")

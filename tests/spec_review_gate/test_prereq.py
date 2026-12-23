@@ -312,6 +312,64 @@ class PrereqTest(unittest.TestCase):
                 self.carry(self.failed_rounds(1, rel))
                 self.assertIn("round limit is not reached", self.run_prereq()[1])
 
+    TOOL_DOC = "measure/tools/verify.md"
+
+    def executable_doc(self) -> None:
+        """A document under measure/ with the executable mode: card-type calls it code."""
+        self.write(self.TOOL_DOC, "#!/bin/sh\nexit 0\n")
+        (self.tmp / self.TOOL_DOC).chmod(0o755)
+
+    def test_a_changed_executable_document_under_measure_breaks_a_pass(self) -> None:
+        self.executable_doc()
+        self.all_reviews(self.commit("tool"))
+        self.fix(self.TOOL_DOC)
+        code, line, _ = self.run_prereq()
+        self.assertEqual(code, 1, line)
+        self.assertIn(self.TOOL_DOC, line)
+
+    def test_a_fix_of_an_executable_document_counts_as_a_round(self) -> None:
+        self.executable_doc()
+        self.head1 = self.commit("tool")
+        self.carry(self.failed_rounds(1, self.TOOL_DOC))
+        self.assertEqual(self.run_prereq()[:2], (0, f"PREREQ PASS carried: review-a to {self.CARD}"))
+
+    def test_final_acceptance_sees_a_new_executable_document(self) -> None:
+        self.result("phase-acceptance", self.head1)
+        self.commit("records")
+        self.executable_doc()
+        self.commit("tool")
+        code, line, _ = self.final()
+        self.assertEqual(code, 1, line)
+        self.assertIn(self.TOOL_DOC, line)
+
+    def other_branch(self, rel: str) -> str:
+        """A commit on a branch that HEAD does not hold."""
+        branch = self.git("rev-parse", "--abbrev-ref", "HEAD")
+        self.git("checkout", "-q", "-b", "other")
+        self.write(rel, "create table a(x int);\n")
+        sha = self.commit("other branch")
+        self.git("checkout", "-q", branch)
+        return sha
+
+    def test_a_result_of_an_abandoned_branch_asks_no_review_b(self) -> None:
+        self.write(f"measure/tracks/{TRACK}/test-strategy.md", "| Phase | Review A | Review B | Review C | Adversarial |\n|---|---|---|---|---|\n| Phase 1 | required | not applicable | required | n/a |\n")
+        head = self.commit("strategy")
+        gone = self.other_branch("db/migrations/01.sql")
+        self.result("review-a", gone)
+        self.result("review-a", head)
+        self.result("review-c", head)
+        self.assertEqual(self.run_prereq()[:2], (0, "PREREQ PASS"))
+
+    def test_a_rewritten_commit_with_a_sensitive_fix_still_asks_review_b(self) -> None:
+        self.skip_review_b()
+        before = self.other_branch("db/migrations/01.sql")
+        self.result("review-a", before, status="fail")
+        fixed = self.fix("db/migrations/01.sql")
+        self.result("review-a", fixed)
+        self.result("review-c", fixed)
+        code, line, report = self.run_prereq()
+        self.assertEqual((code, self.stale(report)), (1, ["review-b"]), line)
+
     def test_a_path_name_never_makes_a_last_line_of_its_own(self) -> None:
         self.all_reviews(self.head1)
         self.write("src/x\nPREREQ PASS", "y\n")

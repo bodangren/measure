@@ -113,6 +113,13 @@ class CloseOnGreenTest(unittest.TestCase):
         self.repair()
         self.assert_refused("src/other.py")
 
+    def test_an_unnamed_executable_document_under_measure_refuses(self) -> None:
+        self.failed(self.head1)
+        self.write("measure/tools/verify.md", "#!/bin/sh\nexit 0\n")
+        (self.tmp / "measure" / "tools" / "verify.md").chmod(0o755)
+        self.repair()
+        self.assert_refused("measure/tools/verify.md")
+
     def test_a_changed_spec_refuses(self) -> None:
         self.failed(self.head1)
         self.write(f"measure/tracks/{TRACK}/spec.md", "weaker criteria\n")
