@@ -520,8 +520,9 @@ def check_acceptance(repo: Path, track: str, heading: str, head: str, base: str,
         return info
 
     if chosen is None:
+        many = len(plan_phases(lanes.track_file(repo, track, "plan.md"))) > 1  # then a result names its phase
         mine = [
-            e for e in phase_results(results, track, phase_token(heading))
+            e for e in phase_results(results, track, phase_token(heading), many)
             if e["role"] == "phase-acceptance" and audit_pass(e["payload"])[0]
         ]
         if not mine:
