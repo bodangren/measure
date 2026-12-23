@@ -1149,6 +1149,11 @@ def main() -> int:
     except RepoError as exc:
         print(f"PREREQ FAIL: {exc}")
         return 2
+    except UnicodeDecodeError as exc:
+        # git() and the file readers are strict. Show the bytes, so a person can find the name.
+        name = exc.object[exc.object.rfind(b"\0", 0, exc.start) + 1 : exc.end + 40].split(b"\0")[0]
+        print(f"PREREQ FAIL: not UTF-8: {name[-80:]!r}. Fix: use a UTF-8 name; a name that an earlier commit holds needs a person")
+        return 2
     text = json.dumps(report, indent=2, sort_keys=True)
     if args.json_out:
         Path(args.json_out).write_text(text + "\n", encoding="utf-8")

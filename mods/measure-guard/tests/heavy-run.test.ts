@@ -2,11 +2,10 @@
 // v1 guards direct commands only: wrapper words, shell -c recursion, and
 // non-path heavy-run -c recursion are out of scope (spec.md, tech-debt).
 // heavyRunDecision(agent, command) does not exist yet, so every deny test
-// fails here and passes once Green adds the matcher. This file imports from
-// 'bun:test' (not 'claude-code/testing') so `bun test tests/heavy-run.test.ts`
-// runs named test failures; the claude-code/testing module does not resolve
-// under bun. The matcher itself is engine-free, so no world fixture is needed.
-import { describe, expect, test } from 'bun:test'
+// fails here and passes once Green adds the matcher. It runs with the other
+// files of the mod under `claude plugin test`. The matcher itself is
+// engine-free, so no world fixture is needed.
+import { describe, expect, test } from 'claude-code/testing'
 import * as guards from '../hooks/guards'
 
 /** The missing matcher, called inside each test so the failure is a named test failure. */
