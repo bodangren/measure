@@ -10,10 +10,11 @@ checked against main `524565b`: 1 open task, 10 items closed.
 
 ## Phase 1: Follow-ups [phase_base_sha: 6b799b0]
 
-- [~] Task 1.1: A broken result file that names HEAD stops the gate (spec C1 to C5).
+- [x] Task 1.1: A broken result file that names HEAD stops the gate (spec C1 to C5). 5d11821
   - Red at `6b799b0`: `bash tests/spec_review_gate/run.sh test_unread_head_prereq.py` exited 1. The runner ran 12 tests.
   - Eleven cases returned `PREREQ PASS` and exit 0 instead of a refusal. They cover required, optional, standing, final, and close-on-green paths.
   - All four control tests passed. Green must also check the comment in C5.
+  - Green at `5d11821`: `bash tests/spec_review_gate/run.sh test_unread_head_prereq.py` exited 0 (12 tests). `test_prereq.py` exited 0 (107 tests). `test_close_on_green.py` exited 0 (35 tests). `test_git_names.py` exited 0 (3 tests). `test_lanes.py` exited 0 (88 tests). The comment in `check_role` (C5) names the unreadable files that stay in the warning.
   - Review B round 2 N1. Reproduced at `524565b`: a truncated `review-b` file with `status: fail` that names HEAD, beside a readable pass, gives `PREREQ PASS` with one warning in the JSON.
   - Review B round 2 N3, the part that names HEAD. Reproduced at `524565b`: the same file beside a `standing` pass gives `PREREQ PASS` with no warning.
 
