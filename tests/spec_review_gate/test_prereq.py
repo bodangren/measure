@@ -7,6 +7,7 @@ print `PREREQ PASS` and exit 0, or print `PREREQ FAIL: ...` and exit 1.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import shutil
@@ -370,6 +371,95 @@ class PrereqTest(unittest.TestCase):
                 self.assertEqual(code, 1, line)
                 self.assertIn("dirty", line)
                 self.assertFalse(log.exists())
+
+    def test_only_the_original_executable_close_result_is_clean(self) -> None:
+        self.all_reviews(self.head1)
+        self.result("phase-acceptance", self.head1, status="fail", criteria_all_pass=True,
+                    machine_check_only={"checks": ["PROJECT_TESTS"], "files": ["src/app.py"]},
+                    blocking_findings=["F1 [Blocker] phase-acceptance: PROJECT_TESTS fails. Rationale: red gate"])
+        self.write("src/app.py", "print(2)\n")
+        head = self.commit("repair")
+        code, line, report = self.run_prereq("--close-on-green", env=self.passing_gates())
+        self.assertEqual(code, 0, line)
+        rel = report["closed_on_green"]
+        result = self.tmp / rel
+        data = result.read_bytes()
+        result.chmod(0o755)
+        self.assertEqual(self.git("status", "--porcelain", "-uall"), "?? " + rel)
+        self.assertEqual(self.git("rev-parse", "HEAD"), head)
+        code, line, _ = self.run_prereq(env=self.passing_gates())
+        self.assertEqual(code, 0, line)
+        self.assertIn("closed on green", line)
+        common = self.tmp / self.git("rev-parse", "--git-common-dir")
+        digest = hashlib.sha256(data).hexdigest().encode()
+        with self.subTest(case="path and digest"):
+            records = (p.read_bytes() for p in common.rglob("*") if p.is_file())
+            self.assertTrue(any(rel.encode() in record and digest in record for record in records))
+
+        with mock.patch.object(sys, "path", [str(SCRIPT.parent), *sys.path]):
+            import measure_interphase_checks as checks
+        for name in ("run.sh", "phase-acceptance-close-12345678.json"):
+            with self.subTest(copy=name):
+                other = result.with_name(name)
+                other.write_bytes(data)
+                other.chmod(0o755)
+                self.assertIn("?? " + str(other.relative_to(self.tmp)), self.git("status", "--porcelain", "-uall"))
+                try:
+                    self.assertFalse(checks.clean_outside_measure(self.tmp))
+                finally:
+                    other.unlink()
+        with self.subTest(case="changed bytes"):
+            result.write_bytes(data + b" ")
+            self.assertFalse(checks.clean_outside_measure(self.tmp))
+        with self.subTest(case="link to identical bytes"):
+            target = self.tools / "copy.json"
+            target.write_bytes(data)
+            result.unlink()
+            result.symlink_to(target)
+            self.assertEqual(self.git("status", "--porcelain", "-uall"), "?? " + rel)
+            self.assertFalse(checks.clean_outside_measure(self.tmp))
+
+    def test_close_removes_an_executable_when_the_record_write_fails(self) -> None:
+        with mock.patch.object(sys, "path", [str(SCRIPT.parent), *sys.path]):
+            import measure_prereq as prereq
+        folder = self.tmp / "measure" / "runs" / TRACK
+        folder.mkdir(parents=True)
+        result = folder / f"phase-acceptance-close-{self.head1[:8]}.json"
+        real_open, real_git = os.open, prereq.mic.git
+        created = []
+
+        def executable_open(path, *args, **kwargs):
+            fd = real_open(path, *args, **kwargs)
+            if Path(path) == result:
+                os.fchmod(fd, 0o755)
+                created.append(path)
+            return fd
+
+        def no_record_folder(repo, *args, **kwargs):
+            proc = real_git(repo, *args, **kwargs)
+            if "--git-common-dir" in args:
+                proc.stdout = str(self.tmp / "README.md") + "\n"
+            return proc
+
+        failed = [{"file": "failed.json", "payload": {"audited_head_sha": self.base, "phase": "Phase 1: Work"}}]
+        with mock.patch.object(os, "open", executable_open), mock.patch.object(prereq.mic, "git", no_record_folder):
+            name, why = prereq.write_closed(self.tmp, TRACK, "phase-acceptance", self.head1, failed, ["src/app.py"], ["PROJECT_TESTS: true"])
+        self.assertTrue(created)
+        self.assertIsNone(name)
+        self.assertTrue(why)
+        self.assertFalse(result.exists())
+
+    def test_untracked_tool_blocks_machine_checks(self) -> None:
+        self.all_reviews(self.head1)
+        rel = "measure/runs/x/run.sh"
+        self.write(rel, "#!/bin/sh\n")
+        (self.tmp / rel).chmod(0o755)
+        self.assertIn("?? " + rel, self.git("status", "--porcelain", "-uall"))
+        runner, log = self.gate_runner()
+        code, line, _ = self.run_prereq(env=self.passing_gates(), runner=runner)
+        self.assertEqual(code, 1, line)
+        self.assertIn("dirty", line)
+        self.assertFalse(log.exists())
 
     def test_an_uncommitted_record_change_is_no_dirty_tree(self) -> None:
         self.executable_doc()

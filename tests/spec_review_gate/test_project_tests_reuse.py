@@ -11,12 +11,14 @@ repository, so each case counts the real runs.
 from __future__ import annotations
 
 import fnmatch
+import json
 import shlex
 import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -94,6 +96,60 @@ class ProjectTestsReuseTest(unittest.TestCase):
     def assert_runs_again(self, **kwargs) -> None:
         self.assertNotIn(REUSED, self.project_tests(**kwargs))
         self.assertEqual(self.runs(), 2)
+
+    def test_untracked_entries_in_records(self) -> None:
+        with mock.patch.object(sys, "path", [str(CHECKER.parent), *sys.path]):
+            import measure_interphase_checks as checks
+
+        for kind in ("executable", "executable without fileMode", "link", "nested repo"):
+            with self.subTest(kind=kind):
+                self.setUp()
+                self.git("config", "core.fileMode", "false" if "without" in kind else "true")
+                rel = "measure/runs/x/run.sh"
+                path = self.repo / rel
+                path.parent.mkdir(parents=True)
+                if kind == "link":
+                    path.symlink_to("../../index.md")
+                elif kind == "nested repo":
+                    self.git("init", "-q", rel)
+                else:
+                    self.write(rel, "#!/bin/sh\n")
+                    path.chmod(0o755)
+                self.assertEqual(self.git("status", "--porcelain", "-uall"), "?? " + rel + ("/" if kind == "nested repo" else ""))
+                self.assertFalse(checks.clean_outside_measure(self.repo))
+
+    def test_records_and_unchanged_tools_allow_reuse(self) -> None:
+        self.write("measure/archive/tool", "#!/bin/sh\n")
+        (self.repo / "measure/archive/tool").chmod(0o755)
+        (self.repo / "measure/archive/link").symlink_to("tool")
+        self.write(".gitignore", "measure/ignored\n")
+        self.commit("tools")
+        head = self.first_pass()
+        for suffix in ("json", "log", "md"):
+            self.write(f"measure/runs/x/result.{suffix}", "{}\n")
+        self.write("measure/ignored", "#!/bin/sh\n")
+        (self.repo / "measure/ignored").chmod(0o755)
+        self.assertIn(REUSED + head, self.project_tests())
+        self.assertEqual(self.runs(), 1)
+
+    def test_untracked_executable_prevents_reuse_and_recording(self) -> None:
+        for mode in ("true", "false"):
+            with self.subTest(fileMode=mode):
+                self.setUp()
+                self.git("config", "core.fileMode", mode)
+                head = self.first_pass()
+                record = self.repo / self.git("rev-parse", "--git-common-dir") / "measure-project-tests.json"
+                before = json.loads(record.read_bytes())
+                self.assertEqual(before[0]["commit"], head)
+                rel = "measure/runs/x/run.sh"
+                self.write(rel, "#!/bin/sh\n")
+                (self.repo / rel).chmod(0o755)
+                self.assertEqual(self.git("status", "--porcelain", "-uall"), "?? " + rel)
+                output = self.project_tests()
+                self.assertEqual(self.runs(), 2, output)
+                self.assertNotIn(REUSED, output)
+                self.assertIn("PROJECT_TESTS pass not recorded", output)
+                self.assertEqual(json.loads(record.read_bytes()), before)
 
     def test_reuse_after_a_measure_only_commit(self) -> None:
         recorded = self.first_pass()
