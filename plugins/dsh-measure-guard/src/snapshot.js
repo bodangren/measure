@@ -1,6 +1,7 @@
 // The snapshot service: the testable I/O seam over ctx.fs and ctx.subprocess,
 // the canonical root, the loader that reads the Measure files, the git status,
 // and the per-root cache. Parsing stays in the shared core (src/core/parse.ts).
+import { accessSync, constants, lstatSync, realpathSync, statSync } from 'node:fs'
 import { ALLOW_FILE, dirname, findLink, joinPath, parseAllowList, parsePlan, parseTracks, selectActive } from './core/parse.ts'
 import { statusRecordsOf } from './core/guards.ts'
 
@@ -98,7 +99,37 @@ export function makeIo(ctx) {
     }
   }
 
-  return { resolve, readText, exists, gitLines, gitProbe }
+  /** True when a shell can `cd` into the folder. */
+  const enterable = async folder => {
+    try {
+      accessSync(folder, constants.X_OK)
+      return statSync(folder).isDirectory()
+    } catch {
+      return false
+    }
+  }
+
+  /**
+   * The path with each symbolic link resolved, also when its last parts do not
+   * exist; null when it cannot be known (a link with no target, or no access).
+   */
+  const physical = async path => {
+    try {
+      return realpathSync(path)
+    } catch {
+      try {
+        lstatSync(path)
+        return null
+      } catch (error) {
+        const parent = dirname(path)
+        if (error?.code !== 'ENOENT' || parent === path) return null
+        const base = await physical(parent)
+        return base === null ? null : joinPath(base, path.slice(path.lastIndexOf('/') + 1))
+      }
+    }
+  }
+
+  return { resolve, readText, exists, gitLines, gitProbe, enterable, physical }
 }
 
 const safeExists = async (io, path, signal) => {

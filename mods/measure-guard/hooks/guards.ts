@@ -843,80 +843,508 @@ const redirectTargets = (command: string): string[] => {
   return out
 }
 
-/** The file arguments of every `tee` in the command. */
-const teeTargets = (command: string): string[] => {
+/** The file arguments of one `tee` segment. */
+const teeArguments = (segment: string): string[] => {
   const out = []
-  for (const match of command.matchAll(TEE)) {
-    for (const raw of (match[1] ?? '').trim().split(/\s+/)) {
-      const token = clean(raw)
-      if (token === '' || token === '-' || token.startsWith('-')) continue
-      out.push(token)
-    }
+  for (const raw of segment.trim().split(/\s+/)) {
+    const token = clean(raw)
+    if (token === '' || token === '-' || token.startsWith('-')) continue
+    out.push(token)
   }
   return out
 }
 
 /**
- * The file arguments of every in-place `sed`. The arguments are tokenized with
- * quoted strings mapped to a placeholder: `-e`/`--expression` consumes its
+ * The file arguments of one in-place `sed` segment. The arguments are tokenized
+ * with quoted strings mapped to a placeholder: `-e`/`--expression` consumes its
  * script, the first remaining non-placeholder argument is the sed script, and
  * every later non-option argument is a file. This positional rule keeps an
  * absolute path from being mistaken for a `/pattern/` script.
  */
-const sedTargets = (command: string): string[] => {
-  const out = []
-  for (const match of command.matchAll(SED)) {
-    const segment = match[1] ?? ''
-    if (!/(?:^|\s)(?:-i|--in-place)(?:\s|$|[.-])/.test(` ${segment}`) && !/\s-i\S/.test(segment)) continue
-    const tokens = segment.replace(/'[^']*'|"[^"]*"/g, ` ${QUOTED} `).trim().split(/\s+/).filter(Boolean)
-    let scriptSeen = false
-    for (let i = 0; i < tokens.length; i += 1) {
-      const token = tokens[i]!
-      if (token === QUOTED) {
-        scriptSeen = true
-        continue
-      }
-      if (token.startsWith('-')) {
-        if (token === '-e' || token === '--expression') {
-          i += 1
-          scriptSeen = true
-        }
-        continue
-      }
-      if (!scriptSeen) {
-        scriptSeen = true
-        continue
-      }
-      out.push(clean(token))
+const sedArguments = (segment: string): string[] => {
+  const out: string[] = []
+  if (!/(?:^|\s)(?:-i|--in-place)(?:\s|$|[.-])/.test(` ${segment}`) && !/\s-i\S/.test(segment)) return out
+  const tokens = segment.replace(/'[^']*'|"[^"]*"/g, ` ${QUOTED} `).trim().split(/\s+/).filter(Boolean)
+  let scriptSeen = false
+  for (let i = 0; i < tokens.length; i += 1) {
+    const token = tokens[i]!
+    if (token === QUOTED) {
+      scriptSeen = true
+      continue
     }
+    if (token.startsWith('-')) {
+      if (token === '-e' || token === '--expression') {
+        i += 1
+        scriptSeen = true
+      }
+      continue
+    }
+    if (!scriptSeen) {
+      scriptSeen = true
+      continue
+    }
+    out.push(clean(token))
   }
   return out
 }
 
-/** The destination arguments of `cp`, `mv`, and `install` (the last non-option word). */
-const copyTargets = (command: string): string[] => {
-  const out = []
-  for (const match of command.matchAll(COPY)) {
-    const segment = match[1] ?? ''
-    // `-t DIR` / `--target-directory` name the destination as an option argument;
-    // that form is left to the end-of-turn backstop instead of guessing the token.
-    if (/(?:^|\s)(?:-t|--target-directory)(?:\s|=|$)/.test(segment)) continue
-    const words = segment.trim().split(/\s+/).filter((word: string) => word !== '' && !word.startsWith('-'))
-    const last = words[words.length - 1]
-    if (last !== undefined) out.push(clean(last))
-  }
-  return out
+/** The destination argument of one `cp`, `mv`, or `install` segment (the last non-option word). */
+const copyArguments = (segment: string): string[] => {
+  // `-t DIR` / `--target-directory` name the destination as an option argument;
+  // that form is left to the end-of-turn backstop instead of guessing the token.
+  if (/(?:^|\s)(?:-t|--target-directory)(?:\s|=|$)/.test(segment)) return []
+  const words = segment.trim().split(/\s+/).filter((word: string) => word !== '' && !word.startsWith('-'))
+  const last = words[words.length - 1]
+  return last === undefined ? [] : [clean(last)]
 }
+
+/** The targets that one reader finds in the segments of its command word. */
+const targetsOf = (command: string, rule: RegExp, read: (segment: string) => string[]): string[] =>
+  [...command.matchAll(rule)].flatMap(match => read(match[1] ?? ''))
 
 /** The write targets of a bash command, in command order, without duplicates. */
 export function shellWritePaths(command: string): string[] {
   if (typeof command !== 'string' || command === '') return []
-  const paths = [...redirectTargets(command), ...teeTargets(command), ...sedTargets(command), ...copyTargets(command)]
+  const paths = [
+    ...redirectTargets(command),
+    ...targetsOf(command, TEE, teeArguments),
+    ...targetsOf(command, SED, sedArguments),
+    ...targetsOf(command, COPY, copyArguments),
+  ]
   const seen: string[] = []
   for (const path of paths) {
     if (!seen.includes(path)) seen.push(path)
   }
   return seen
+}
+
+
+// ---- The shell-write proof (rules R1 to R4) -----------------------------------
+// `shellWritePaths` reads the raw command, so it refuses some safe commands. The
+// proof below runs only after such a refusal, so it adds no refusal. It removes
+// one only when it can read the whole command and each write it finds passes. In
+// each case of doubt it gives no proof, and the refusal stays.
+
+/** One piece of a shell word, by the quoting that the shell sees. */
+type ShellPart = { quote: 'bare' | 'single' | 'double' | 'escaped'; text: string }
+
+/** One word: its text as written, its text without quotes, and where it starts. */
+type ShellWord = { raw: string; value: string; parts: ShellPart[]; start: number }
+
+/** One simple command: its words, its redirection targets that write, and the operator that ends it. */
+type ShellCommand = { words: ShellWord[]; writes: ShellWord[]; redirected: boolean; end: string }
+
+/** The command as the proof reads it. `inert` marks each character that the shell does not run. */
+type ShellText = { commands: ShellCommand[]; inert: boolean[]; subshell: boolean; background: boolean }
+
+/** A shell operator at the start of a text. */
+const OPERATOR = /^(?:&&|&>>|&>|\|\||\|&|;;|<<<|<<-|<<|<&|<>|>>|>&|>\||[;&|()<>\n])/
+
+/**
+ * The structure of a command; null when the reader cannot be sure of it. It gives
+ * null for a command substitution that the shell runs, a process substitution,
+ * arithmetic, `$'…'`, a complex `${…}`, and text with no end.
+ */
+const readShell = (command: string): ShellText | null => {
+  // `a[x<<y ]=1` is an array subscript, and `'a[$(cmd)]'` can run in arithmetic.
+  if (/[\r\0]/.test(command) || /[^ \t]\\\n/.test(command) || /\[[^\]\n]*(?:\$\(|`|<<)/.test(command)) return null
+  const inert: boolean[] = new Array(command.length).fill(false)
+  const commands: ShellCommand[] = []
+  const heredocs: { delimiter: string; stripTabs: boolean; quoted: boolean }[] = []
+  let current: ShellCommand = { words: [], writes: [], redirected: false, end: '' }
+  let word: ShellWord | null = null
+  let redirect: string | null = null
+  let subshell = false
+  let background = false
+  let i = 0
+
+  const open = (): ShellWord => (word ??= { raw: '', value: '', parts: [], start: i })
+  /** Adds text to the open word. `fresh` starts a new part, so that two quoted spans never join into one name. */
+  const add = (quote: ShellPart['quote'], text: string, fresh = false): void => {
+    const target = open()
+    const last = target.parts[target.parts.length - 1]
+    if (!fresh && last !== undefined && last.quote === quote) last.text += text
+    else target.parts.push({ quote, text })
+    target.value += text
+  }
+  /** Ends the open word; false when it is not a heredoc delimiter the reader knows. */
+  const close = (): boolean => {
+    if (word === null) return true
+    const done = word
+    word = null
+    done.raw = command.slice(done.start, i)
+    if (redirect === null) {
+      current.words.push(done)
+      return true
+    }
+    if (redirect === '<<' || redirect === '<<-') {
+      if (!/^(?:'[\w.-]+'|"[\w.-]+"|\\?[\w.-]+)$/.test(done.raw)) return false
+      heredocs.push({ delimiter: done.value, stripTabs: redirect === '<<-', quoted: done.raw !== done.value })
+    } else if (['>', '>>', '>|', '&>', '&>>', '<>'].includes(redirect) || (redirect === '>&' && !/^(?:\d+|-)$/.test(done.value))) {
+      current.writes.push(done)
+    }
+    redirect = null
+    return true
+  }
+  const end = (operator: string): void => {
+    if (current.words.length === 0 && !current.redirected) return
+    current.end = operator
+    commands.push(current)
+    current = { words: [], writes: [], redirected: false, end: '' }
+  }
+  /** Reads the heredoc bodies that start at `i`; false when a body runs a command or has no end. */
+  const bodies = (): boolean => {
+    for (const { delimiter, stripTabs, quoted } of heredocs.splice(0)) {
+      let found = false
+      while (!found && i < command.length) {
+        const newline = command.indexOf('\n', i)
+        const stop = newline === -1 ? command.length : newline
+        const line = command.slice(i, stop)
+        found = (stripTabs ? line.replace(/^\t+/, '') : line) === delimiter
+        if (!found && !quoted && (/\$\(|`/.test(line) || /(?:^|[^\\])(?:\\\\)*\\$/.test(line))) return false
+        inert.fill(true, i, stop)
+        i = stop + 1
+      }
+      if (!found) return false
+    }
+    return true
+  }
+
+  while (i < command.length) {
+    const char = command[i]!
+    if (char === '\\') {
+      const next = command[i + 1]
+      if (next === undefined) return null
+      if (next !== '\n') add('escaped', next)
+      i += 2
+    } else if (char === ' ' || char === '\t') {
+      if (!close()) return null
+      i += 1
+    } else if (char === '#' && word === null) {
+      const newline = command.indexOf('\n', i)
+      const stop = newline === -1 ? command.length : newline
+      inert.fill(true, i, stop)
+      i = stop
+    } else if (char === "'") {
+      const stop = command.indexOf("'", i + 1)
+      if (stop === -1) return null
+      add('single', command.slice(i + 1, stop), true)
+      inert.fill(true, i + 1, stop)
+      i = stop + 1
+    } else if (char === '"') {
+      add('double', '', true)
+      let j = i + 1
+      for (; j < command.length && command[j] !== '"'; j += 1) {
+        const inner = command[j]!
+        if (inner === '`') return null
+        if (inner === '$' && command[j + 1] === '(') return null
+        if (inner === '$' && command[j + 1] === '{' && !/^\$\{[A-Za-z_]\w*\}/.test(command.slice(j))) return null
+        if (inner === '\\' && '$`"\\\n'.includes(command[j + 1] ?? ' ')) {
+          j += 1
+          if (command[j] !== '\n') add('escaped', command[j]!)
+        } else add('double', inner)
+      }
+      if (j >= command.length) return null
+      inert.fill(true, i + 1, j)
+      i = j + 1
+    } else if (char === '`') {
+      return null
+    } else if (char === '$') {
+      if (/^\$[(['"]/.test(command.slice(i))) return null
+      const braced = /^\$\{[A-Za-z_]\w*\}/.exec(command.slice(i))
+      if (command[i + 1] === '{' && braced === null) return null
+      open()
+      add('bare', braced?.[0] ?? char)
+      i += braced?.[0].length ?? 1
+    } else {
+      const operator = OPERATOR.exec(command.slice(i, i + 3))?.[0]
+      if (operator === undefined) {
+        open()
+        add('bare', char)
+        i += 1
+        continue
+      }
+      // A number right before a redirection is its file descriptor, not a word.
+      if (/^[<>]/.test(operator) && word !== null && /^\d+$/.test(command.slice((word as ShellWord).start, i))) word = null
+      if (!close() || redirect !== null) return null
+      if (/[<>]/.test(operator)) {
+        if (command[i + operator.length] === '(') return null
+        redirect = operator
+        current.redirected = true
+        i += operator.length
+        continue
+      }
+      if (operator === '(') {
+        if (command[i + 1] === '(') return null
+        subshell = true
+      }
+      if (operator === '&') background = true
+      i += operator.length
+      end(operator)
+      if (operator === '\n' && !bodies()) return null
+    }
+  }
+  if (!close() || redirect !== null || heredocs.length > 0) return null
+  end('')
+  return { commands, inert, subshell, background }
+}
+
+/** The programs that run text they are given; with one of these words, no rule applies. */
+const TEXT_RUNNERS: ReadonlySet<string> = new Set([
+  'sh', 'bash', 'zsh', 'dash', 'ksh', 'ash', 'rbash', 'fish', 'tcsh', 'csh', 'busybox', 'su',
+  'eval', 'source', 'ssh', 'trap', 'alias', 'mapfile', 'readarray', 'compgen',
+])
+
+/** The words that may stand before the program of a command. */
+const BEFORE_HEAD: ReadonlySet<string> = new Set(['if', 'then', 'elif', 'else', 'while', 'until', 'do', '!', '{', '}', 'time', 'coproc'])
+
+/** The programs that start another program that their arguments name. */
+const WRAPPERS: ReadonlySet<string> = new Set([
+  'command', 'builtin', 'exec', 'env', 'nohup', 'nice', 'timeout', 'sudo', 'xargs', 'stdbuf', 'setsid', 'ionice', 'flock',
+  'find', 'doas', 'runuser', 'taskset', 'chrt', 'unshare', 'strace', 'ltrace', 'watch', 'parallel',
+])
+
+/** The programs whose arguments `shellWritePaths` reads as write targets. */
+const WRITERS: ReadonlySet<string> = new Set(['cp', 'mv', 'install', 'ln', 'tee', 'sed'])
+
+/** Variables that the shell sets or reads itself, so an assignment does not prove their value. */
+const SPECIAL_NAME = /^(?:_|PWD|OLDPWD|IFS|SHELLOPTS|RANDOM|SRANDOM|SECONDS|LINENO|UID|EUID|PPID|GROUPS|REPLY|MAPFILE|OPTARG|OPTIND|DIRSTACK|FUNCNAME|(?:BASH|EPOCH|COMP|HIST)\w*)$/
+
+/** The index of the program word of a command. */
+const headOf = (words: readonly ShellWord[]): number => {
+  let i = 0
+  while (i < words.length && (BEFORE_HEAD.has(words[i]!.raw) || /^[A-Za-z_]\w*\+?=/.test(words[i]!.raw))) i += 1
+  return i
+}
+
+/** True when the shell expands something in the word: a variable or a pattern. */
+const isDynamic = (word: ShellWord): boolean =>
+  word.parts.some(part => (part.quote === 'bare' && /[$*?[{]/.test(part.text)) || (part.quote === 'double' && part.text.includes('$')))
+
+/** True when a command can run text of this command, or a program that the reader cannot name. */
+const runsText = (commands: readonly ShellCommand[]): boolean =>
+  commands.some(({ words }) => {
+    // The shell runs the value of these variables as commands.
+    if (words.some(word => /^(?:PS[0-4]|PROMPT_COMMAND|ENV|BASH_\w+)(?:\[|\+?=)/.test(word.value))) return true
+    const named = words.some(word =>
+      [word.value, word.value.slice(word.value.indexOf('=') + 1)].some(
+        value => TEXT_RUNNERS.has(value.slice(value.lastIndexOf('/') + 1)) || /^\$\{?(?:SHELL|BASH|0)\}?$/.test(value),
+      ),
+    )
+    const head = words[headOf(words)]
+    if (named || head === undefined) return named
+    if (head.value === '.' || (['command', 'builtin'].includes(head.value) && words.some(word => word.value === '.'))) return true
+    if (!['[', '[[', '{', '}'].includes(head.raw) && isDynamic(head)) return true
+    return WRAPPERS.has(head.value) && words.some(word => word !== head && word.raw.startsWith('$'))
+  })
+
+type Expansion = { path: string; ruled: boolean; pattern: boolean }
+
+/**
+ * The value of a word as the shell expands it: `ruled` when R2 or R3 gave a part
+ * of it, `pattern` when the shell can still expand a pattern. Null when the word
+ * holds a `$` or a `~` that no rule proves.
+ */
+const expandWord = (word: ShellWord, vars: ReadonlyMap<string, string>, home: string | null): Expansion | null => {
+  let path = ''
+  let ruled = false
+  let pattern = false
+  for (const [index, part] of word.parts.entries()) {
+    if (part.quote === 'single' || part.quote === 'escaped') {
+      if (/[$~]/.test(part.text)) return null
+      path += part.text
+      continue
+    }
+    let text = part.text
+    if (part.quote === 'bare') {
+      if (/[*?[{]/.test(text.replace(/\$\{[A-Za-z_]\w*\}/g, ''))) pattern = true
+      if (index === 0 && text.startsWith('~')) {
+        if (!text.startsWith('~/') || home === null) return null
+        ruled = true
+        path += home
+        text = text.slice(1)
+      }
+    }
+    let unknown = false
+    path += text.replace(/\$(?:\{([A-Za-z_]\w*)\}|([A-Za-z_]\w*))?/g, (_, braced?: string, plain?: string) => {
+      const name = braced ?? plain
+      const value = name === undefined ? undefined : (vars.get(name) ?? (name === 'HOME' ? (home ?? undefined) : undefined))
+      if (value === undefined) unknown = true
+      else ruled = true
+      return value ?? ''
+    })
+    if (unknown) return null
+  }
+  return { path, ruled, pattern }
+}
+
+/** True when a path has a `..` segment, which the kernel can read differently from the guard. */
+const climbs = (path: string): boolean => path.split('/').includes('..')
+
+/** The variables that R3 proves, from the statements at the start of the command, and the folder of R4. */
+const prologueOf = (command: string, text: ShellText, home: string | null) => {
+  const vars = new Map<string, string>()
+  const assigned = new Set<string>()
+  let folder: string | null = null
+  for (const { words, redirected, end } of text.commands) {
+    if (redirected || !['&&', ';', '\n', ''].includes(end)) break
+    const [first, second, third] = words
+    const name = first === undefined ? null : /^([A-Za-z_]\w*)=/.exec(first.raw)?.[1]
+    if (first !== undefined && second === undefined && name !== null && name !== undefined) {
+      const value = first.value.slice(name.length + 1)
+      const literal = first.parts.every(part => part.quote !== 'escaped') && /^\/[^\s$`*?[\]{}\\~]*$/.test(value)
+      // A special name can be read-only. The assignment then fails, and a `cd` after `&&` does not run.
+      if (SPECIAL_NAME.test(name)) break
+      // Each later word `NAME` must only read it, also where quotes split the word.
+      const after = first.start + first.raw.length
+      const later = [command.slice(after), ...text.commands.flatMap(item => item.words).filter(word => word.start >= after).map(word => word.value)]
+      const reads = new RegExp(String.raw`\$${name}\b|\$\{${name}\}`, 'g')
+      const alone = new RegExp(String.raw`\b${name}\b`)
+      if (assigned.has(name)) vars.delete(name)
+      else if (literal && !later.some(part => alone.test(part.replace(reads, ' ')))) vars.set(name, value)
+      assigned.add(name)
+      continue
+    }
+    if (folder !== null || first?.raw !== 'cd' || second === undefined || third !== undefined || end !== '&&') break
+    const target = expandWord(second, new Map(), home)
+    if (target === null || target.pattern || !target.path.startsWith('/') || climbs(target.path)) break
+    folder = target.path
+  }
+  return { vars: /\bIFS\b/.test(command) ? new Map<string, string>() : vars, folder }
+}
+
+/** The operands of `cp`, `mv`, `install`, `ln`, `tee`, or an in-place `sed` that it writes; null when an option names the folder. */
+const writtenOperands = (program: string, args: readonly ShellWord[]): ShellWord[] | null => {
+  const options = args.map(word => word.value).filter(value => value.length > 1 && value.startsWith('-'))
+  const operands = args.filter(word => !(word.value.length > 1 && word.value.startsWith('-')))
+  if (program === 'tee') return operands.filter(word => word.value !== '-')
+  if (program === 'sed') {
+    if (!options.some(option => /^(?:--in-place|-[A-Za-z]*i)/.test(option))) return []
+    const files: ShellWord[] = []
+    let scriptSeen = options.some(option => /^--(?:expression|file)=/.test(option))
+    for (let i = 0; i < args.length; i += 1) {
+      const value = args[i]!.value
+      if (/^(?:--expression|--file|-[A-Za-z]*[ef])$/.test(value)) {
+        i += 1
+        scriptSeen = true
+      } else if (!value.startsWith('-')) {
+        if (scriptSeen) files.push(args[i]!)
+        scriptSeen = true
+      }
+    }
+    return files
+  }
+  if (options.some(option => /^(?:-[A-Za-z]*t|--t)/.test(option))) return null
+  // `mv` also removes its sources, and `install -d` makes each operand.
+  const all = program === 'mv' || (program === 'install' && options.some(option => /^(?:-[A-Za-z]*d|--directory)/.test(option)))
+  return all ? operands : operands.slice(-1)
+}
+
+/** One write of a command: `proven` when a rule gave the path, else it is the text that `shellWritePaths` reads. */
+export type ShellWrite = { path: string; proven: boolean }
+
+/** What the rules prove of a command: the folder its `cd` must enter, and each write. */
+export type ShellProof = { folder: string | null; writes: ShellWrite[] }
+
+/** The proof of a refused command; null when the rules prove nothing, so the refusal stays. */
+export const shellProof = (command: string, home: string | null): ShellProof | null => {
+  const text = readShell(command)
+  if (text === null || runsText(text.commands)) return null
+  const words = text.commands.flatMap(item => item.words)
+  const otherHome = [command, ...words.map(word => word.value)].some(part => /\bHOME\b/.test(part.replace(/\$HOME\b|\$\{HOME\}/g, ' ')))
+  const knownHome = !otherHome && home !== null && home.startsWith('/') ? home : null
+  const prologue = prologueOf(command, text, knownHome)
+  // A link that this command makes is not there yet, so no proven path holds.
+  const links = words.some(word => /(?:^|\/)(?:ln|link)$/.test(word.value)) || words.some(word => /^(?:-[A-Za-z]*s|--symbolic-link)/.test(word.value)) && words.some(word => /(?:^|\/)cp$/.test(word.value))
+  const moves = words.filter(word => ['cd', 'pushd', 'popd'].includes(word.value)).length
+  const chdir = words.some(word => /(?:^|\/)env$/.test(word.value)) && words.some(word => /^(?:-[A-Za-z]*C|--chdir)/.test(word.value))
+  const folder = text.subshell || text.background || chdir || moves > 1 ? null : prologue.folder
+
+  const writes: ShellWrite[] = []
+  const seen: ShellWord[] = []
+  /** Adds one write; false when its path cannot be proven. `inFolder` is false when the program may run elsewhere. */
+  const addWrite = (word: ShellWord, inFolder: boolean): boolean => {
+    seen.push(word)
+    if (STREAM_DEVICES.has(word.value)) return true
+    const asNow = { path: clean(word.raw), proven: false }
+    const expanded = expandWord(word, prologue.vars, knownHome)
+    if (expanded === null) {
+      writes.push(asNow)
+      return true
+    }
+    const { path, ruled, pattern } = expanded
+    if (path.startsWith('/')) {
+      if (ruled && (pattern || climbs(path))) return false
+      writes.push(ruled ? { path, proven: true } : asNow)
+    } else if (folder !== null) {
+      if (!inFolder || pattern || climbs(path)) return false
+      writes.push({ path: joinPath(folder, path), proven: true })
+    } else {
+      if (moves > 0 && climbs(path)) return false
+      writes.push(asNow)
+    }
+    return true
+  }
+
+  for (const item of text.commands) {
+    if (!item.writes.every(word => addWrite(word, true))) return null
+    const head = headOf(item.words)
+    for (const [index, word] of item.words.entries()) {
+      const program = index === head ? word.value.slice(word.value.lastIndexOf('/') + 1) : word.value
+      if (!WRITERS.has(program)) continue
+      const operands = writtenOperands(program, item.words.slice(index + 1))
+      if (operands === null || !operands.every(operand => addWrite(operand, index === head))) return null
+    }
+  }
+
+  // R1: the old readers, at each command word that the shell runs. A target that no write above holds stays as now.
+  const live = [...redirectTargets(command)]
+  for (const [rule, read] of [['tee', teeArguments], ['sed', sedArguments], ['(?:cp|mv|install|ln)', copyArguments]] as const) {
+    for (const match of command.matchAll(new RegExp(String.raw`(?<=^|[\s;|&()])${rule}\b`, 'g'))) {
+      if (text.inert[match.index!]) continue
+      const rest = command.slice(match.index! + match[0].length)
+      live.push(...read(/^[^;|&\n]*/.exec(rest)![0]))
+    }
+  }
+  for (const path of live) {
+    if (!seen.some(word => clean(word.raw) === path)) writes.push({ path, proven: false })
+  }
+  return links && writes.some(write => write.proven) ? null : { folder, writes }
+}
+
+/** What an adapter knows about the machine that runs the command. */
+export type ShellHost = {
+  home: string | null
+  /** True when a shell can `cd` into the folder. */
+  enterable: (folder: string) => Promise<boolean>
+  /** The path with each symbolic link resolved, also when its last parts do not exist; null when unknown. */
+  physical: (path: string) => Promise<string | null>
+}
+
+/**
+ * True when the rules prove that each write of a refused command passes.
+ * `allows` is the adapter's own check of one target. A proven path must pass as
+ * written and also with its symbolic links resolved.
+ */
+export const shellProven = async (
+  command: string,
+  root: string,
+  host: ShellHost,
+  allows: (target: string) => Promise<boolean>,
+): Promise<boolean> => {
+  const proof = shellProof(command, host.home)
+  if (proof === null) return false
+  if (proof.folder !== null && !(await host.enterable(proof.folder))) return false
+  for (const { path, proven } of proof.writes) {
+    if (!(await allows(path))) return false
+    if (!proven) continue
+    const real = await host.physical(joinPath(path))
+    const realRoot = await host.physical(root)
+    if (real === null || realRoot === null) return false
+    const mapped = isInside(realRoot, real) ? joinPath(root, `./${real.slice(joinPath(realRoot).length)}`) : real
+    if (!(await allows(mapped))) return false
+  }
+  return true
 }
 
 

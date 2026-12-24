@@ -28,6 +28,7 @@ import {
   trackCloseDecision,
   duelSideBId,
   supersededTarget,
+  shellProven,
   shellWritePaths,} from './core/guards'
 import { gitStatus, loadSnapshot, planPathOf, readOrEmpty } from './snapshot'
 import { endTurn, isFollowUp, startTurn } from './hooks/turn'
@@ -52,6 +53,7 @@ import {
   writtenPaths,
 } from './hooks/tools'
 import type { CompactionEvent, ContextEvent, PromptEvent, ToolAfterEvent, ToolBeforeEvent } from './hooks/types'
+import { accessSync, constants, lstatSync, realpathSync, statSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 
 /** The marker that starts every note the plugin appends to a prompt or a tool output. */
@@ -76,6 +78,36 @@ const within = <T>(promise: Promise<T>, ms: number, fallback: T): Promise<T> =>
 
 /** The form of an OpenCode session id, including the automation child form `ses_aut_<id>_<run>` (OpenCode 2.3.2 and later). The caller of a duel and the session of a trial side b spawn must both match it, whole, and be equal. */
 const SESSION_ID_RE = /^ses_[0-9A-Za-z]+(?:_[0-9A-Za-z]+)*$/
+
+/** True when a shell can `cd` into the folder. */
+const enterable = async (folder: string): Promise<boolean> => {
+  try {
+    accessSync(folder, constants.X_OK)
+    return statSync(folder).isDirectory()
+  } catch {
+    return false
+  }
+}
+
+/**
+ * The path with each symbolic link resolved, also when its last parts do not
+ * exist; null when it cannot be known (a link with no target, or no access).
+ */
+const physical = async (path: string): Promise<string | null> => {
+  try {
+    return realpathSync(path)
+  } catch {
+    try {
+      lstatSync(path)
+      return null
+    } catch (error) {
+      const parent = dirname(path)
+      if ((error as { code?: string }).code !== 'ENOENT' || parent === path) return null
+      const base = await physical(parent)
+      return base === null ? null : joinPath(base, path.slice(path.lastIndexOf('/') + 1))
+    }
+  }
+}
 
 /** The text of a file; null when the file cannot be read. */
 const readOrNone = async (path: string): Promise<string | null> => {
@@ -238,12 +270,7 @@ export class Guard {
     // (the closeout guard still cannot read a shell write's after-text; the end-of-turn check
     // is its backstop). The installer writes its own targets, so its command passes.
     const isInstaller = command !== null && isInstallerCommand(command)
-    for (const target of shellTargets) {
-      if (isInstaller) continue
-      const resolved = target.startsWith('/') ? joinPath(target) : joinPath(this.root, target)
-      this.deny(this.editGuard(context, session, resolved))
-      this.deny(tddDecision(context, session.red, resolved))
-    }
+    if (command !== null && !isInstaller) await this.shellGuard(context, session, command, shellTargets)
     if (commit !== null) {
       const check = commitDecision(context, commit, await commitFiles(this.root, commit.takesChanges))
       this.deny(check.decision)
@@ -290,6 +317,22 @@ export class Guard {
 
   private deny(decision: Decision): void {
     if (decision !== null) throw new Error(decision.deny)
+  }
+
+  /**
+   * The guard of a shell write: the first refused target denies the call, unless
+   * the rules prove that each write of the command passes (`shellProven`).
+   */
+  private async shellGuard(context: GuardContext, session: SessionState, command: string, targets: readonly string[]): Promise<void> {
+    const resolve = (target: string): string => (target.startsWith('/') ? joinPath(target) : joinPath(this.root, target))
+    const passes = (target: string): boolean =>
+      editDecision(context, resolve(target)) === null && tddDecision(context, session.red, resolve(target)) === null
+    const refused = targets.find(target => !passes(target))
+    if (refused === undefined) return
+    const host = { home: process.env.HOME ?? null, enterable, physical }
+    if (await shellProven(command, context.snapshot?.root ?? this.root, host, async target => passes(target))) return
+    this.deny(this.editGuard(context, session, resolve(refused)))
+    this.deny(tddDecision(context, session.red, resolve(refused)))
   }
 
   /** The edit guard; the setup deny of the mod becomes the OpenCode text and fires once per session. */

@@ -87,6 +87,8 @@ export type World = {
   failing: string[]
   /** What `git diff --cached --name-only -z` prints: the staged paths. */
   staged: string[]
+  /** What `realpath` prints for a path that goes through a symbolic link. */
+  links: Record<string, string>
 }
 
 /**
@@ -110,6 +112,7 @@ export const world = (
     toasts: [],
     failing: [],
     staged: [],
+    links: {},
   }
   on('store.get', ($, e) => ({ value: w.store[e.key] }))
   on('store.set', ($, e) => {
@@ -139,22 +142,32 @@ export const world = (
   on('prompt.compose', () => ({ sections: [{ id: 'intro', text: 'base', scope: 'shared' }] }))
   on('classic.UserPromptSubmit', () => ({}))
   on('ui.render', () => ({ type: 'Box', props: {}, children: [] }))
-  on('process.run', ($, e) => ({
-    value: {
-      exitCode: e.argv[0] === 'git' ? 0 : 127,
-      stdout:
-        e.argv[0] !== 'git'
-          ? ''
-          : e.argv[1] === 'status' && e.argv.includes('-z')
-            ? w.git
-            : e.argv[1] === 'diff' && e.argv.includes('--cached') && e.argv.includes('-z')
-              ? w.staged.map(name => `${name}\0`).join('')
-              : '',
-      stderr: '',
-      isStdoutTruncated: false,
-      isStderrTruncated: false,
-    },
-  }))
+  on('env.get', ($, e) => ({ value: e.name === 'HOME' ? '/users/tester' : undefined }))
+  const isFolder = (path: string) => Object.keys(w.files).some(p => p.startsWith(`${path}/`))
+  on('process.run', ($, e) => {
+    const [program] = e.argv
+    const last = e.argv[e.argv.length - 1] ?? ''
+    // The shell-write proof asks two things: can a shell enter a folder, and where does a path lead.
+    const exitCode = program === 'git' || program === 'realpath' ? 0 : program === 'sh' ? (isFolder(last) ? 0 : 1) : 127
+    return {
+      value: {
+        exitCode,
+        stdout:
+          program === 'realpath'
+            ? `${w.links[last] ?? last}\n`
+            : program !== 'git'
+              ? ''
+              : e.argv[1] === 'status' && e.argv.includes('-z')
+                ? w.git
+                : e.argv[1] === 'diff' && e.argv.includes('--cached') && e.argv.includes('-z')
+                  ? w.staged.map(name => `${name}\0`).join('')
+                  : '',
+        stderr: '',
+        isStdoutTruncated: false,
+        isStderrTruncated: false,
+      },
+    }
+  })
   on('ui.toast', ($, e) => {
     w.toasts.push(e.text)
     return { value: undefined }
