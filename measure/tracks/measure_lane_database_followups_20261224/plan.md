@@ -15,7 +15,8 @@ Source: Review B of `84ba6b5`, carried from `measure_lanes_by_risk_20261223` aft
   - Reason (F1, spec review 17168): `measure_lanes.py` reads the whole file body (`requirements()` uses `content(path, body)` at line 382, not changed lines), so detecting this rare SQL form would add a phase-acceptance step to unrelated edits in files that already contain such a statement. That raises lane cost.
   - F2 (fixture used a full-lane path) dropped with it.
   - Probe on main at 2ffc3fd5: `INDEX_RE.search` returns no match; `requirements("standard", ["db/schema.sql"], body/changed with that SQL)` returns `phase_acceptance: False`.
-- [~] Fix stale README drift test `tests/readme/test-readme-heavy-run.sh` (`readme-nothing-else-moves` fails on main since 89b13c9; CI does not run it).
+- [x] Fix the stale README drift test `tests/readme/test-readme-heavy-run.sh` (d43faeb1).
+  - All 12 checks passed after the merge at 41ca9ab0. An extra heading in a temporary copy failed only `readme-nothing-else-moves` (exit 1).
   - Evidence: `bash tests/readme/test-readme-heavy-run.sh` fails on main at 2ffc3fd5 because Edit guard and Role spawn routes bullets changed after baseline `cd3c41b`; the test normalizes only the intro line.
   - Fix scope: test normalization/baseline only; no README content change.
   - Criterion (F3, spec review 17168): an unrelated README edit must still make the comparison fail.
