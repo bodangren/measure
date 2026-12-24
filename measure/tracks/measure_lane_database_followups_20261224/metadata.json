@@ -1,0 +1,9 @@
+{
+  "track_id": "measure_lane_database_followups_20261224",
+  "title": "Follow-ups of the lane database rule",
+  "type": "bug",
+  "status": "new",
+  "created_at": "2026-12-24T00:00:00Z",
+  "updated_at": "2026-12-24T00:00:00Z",
+  "description": "A single-quoted index name gets no phase acceptance. Carried from the lanes card after its round limit."
+}

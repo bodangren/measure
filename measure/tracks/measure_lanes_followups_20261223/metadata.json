@@ -2,9 +2,9 @@
   "track_id": "measure_lanes_followups_20261223",
   "title": "Follow-ups of the lanes",
   "type": "bug",
-  "status": "planned",
+  "status": "in_progress",
   "created_at": "2026-12-23T00:00:00Z",
-  "updated_at": "2026-12-23T00:00:00Z",
+  "updated_at": "2026-12-24T00:00:00Z",
   "description": "Open weak points of the lane rules and the lane gates after the lanes merge: narrow missed matches, one wrong Full, and two gate gaps (PM item, 2026-12-23).",
   "estimated_tasks": 10
 }

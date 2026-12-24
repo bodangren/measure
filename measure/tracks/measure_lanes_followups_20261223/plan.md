@@ -1,6 +1,6 @@
 # Plan: Follow-ups of the lanes
 
-Status: planned, created 2026-12-23.
+Status: in_progress, created 2026-12-23.
 
 - Paths: skills/measure-orchestrator, tests, plugins/opencode-measure-guard/README.md
 
@@ -12,7 +12,7 @@ Source: PM order of 2026-12-23. Findings of review `review-a-e1bc1f1.json` (run 
 - [ ] e1bc1f1 N2: `stripe.taxIds` and other lowercase Stripe services read Standard. Match the service names by prefix (`STRIPE_NAMES`).
 - [ ] e1bc1f1 N3: a program under `measure/` that deletes files with `shutil.rmtree` reads Standard. Add a file deletion shape to `DELETE_RE`.
 - [ ] e1bc1f1 N4: the content rules do not read a line over 5000 characters, so a deletion on such a line in a source file reads Standard.
-- [ ] 98847e8 N2: a `.delete()` with no argument, such as `cache.delete()`, reads Full.
+- [~] 98847e8 N2: a `.delete()` with no argument, such as `cache.delete()`, reads Full.
 - [ ] 98847e8 N3: a phase gate still reads the files of later phases, because its range ends at HEAD.
 - [ ] 98847e8 N4: one phase-acceptance result that names no phase satisfies every phase at final acceptance (`check_acceptance` in `measure_prereq.py`).
 - [ ] Access rule in a plain logic file: no path word or code shape marks it, so a person raises the lane.

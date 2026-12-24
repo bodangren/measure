@@ -2,10 +2,11 @@
   "track_id": "measure_lanes_by_risk_20261223",
   "title": "Lanes by risk",
   "type": "feature",
-  "status": "in_progress",
+  "status": "done",
   "lane": "standard",
   "created_at": "2026-12-23T00:00:00Z",
-  "updated_at": "2026-12-23T00:00:00Z",
+  "updated_at": "2026-12-24T00:00:00Z",
   "description": "A script gives each card a light, standard, or full lane from the files it changes, and the lane sets the reviews and acceptances (PM decision, 2026-12-23).",
-  "estimated_tasks": 5
+  "estimated_tasks": 5,
+  "completed": "2026-12-24"
 }

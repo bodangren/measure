@@ -129,9 +129,9 @@ check_registry() {
     fi
   done
 
-  # 5. At most two active tracks.
+  # 5. At most two active tracks, in each entry format that the status parser reads.
   local active
-  active="$(grep -c -- '^- \[~\] \*\*Track:' "$file")"
+  active="$(grep -cE -- '^([0-9]+\.[[:space:]]+)?- \[~\] (\*\*Track:|\[[^]]+\]\([^)[:space:]]+\))' "$file")"
   if [[ "$active" -gt 2 ]]; then
     printf '%s active tracks (expected at most 2)\n' "$active" >&2
     problems=$((problems + 1))
@@ -226,6 +226,16 @@ if OUT="$(check_registry "$TMP/tracks.md" "$TMP/archive" 2>&1)"; then
 fi
 [[ "$OUT" == *'active tracks'* ]] || fail "three-active message absent: $OUT"
 echo "[PASS] three active tracks are rejected"
+
+# A linked list line is an active track too, as the status parser counts it.
+for third in '- [~] [Third](./tracks/third_track/)' '1. - [~] [Third](./tracks/third_track/)'; do
+  fixture '## Active Tracks' '- [~] **Track: Demo**' '  *Link: [./tracks/demo_track/](./tracks/demo_track/)*' '  *Description.*' '- [~] **Track: Extra**' '  *Link: [./tracks/extra_track/](./tracks/extra_track/)*' '  *Description.*' "$third" '## Archived Tracks' '- [x] **Track: Demo**' '  *Link: [./archive/demo_track/](./archive/demo_track/)*' '  *Real description.*' '- [x] **Track: Extra**' '  *Link: [./archive/extra_track/](./archive/extra_track/)*' '  *Extra description.*'
+  if OUT="$(check_registry "$TMP/tracks.md" "$TMP/archive" 2>&1)"; then
+    fail "linked third-active fixture was accepted: $third"
+  fi
+  [[ "$OUT" == *'3 active tracks'* ]] || fail "linked third-active message absent: $OUT"
+done
+echo "[PASS] a third active track written as a link line is rejected"
 
 # Empty-description fallback: when metadata.description is empty, the expected
 # description is the label-stripped bold title.

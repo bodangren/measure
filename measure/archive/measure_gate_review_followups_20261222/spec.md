@@ -25,4 +25,4 @@ Close the open findings of the gate review (PM order, 2026-12-23). Each item is 
 - A link that a glob reaches only after its first glob character keeps the installed rule: `**` reads one folder deep, and a `..` is removed as text.
 - A test run of the mod in CI. CI has no Claude Code.
 - A verdict line in the role gate for a name that is not UTF-8. It stops with an error today.
-- Final acceptance: not before 4 January. Full suites: CI runs them on each push.
+- Final acceptance: after the merge. Full suites: the green CI result counts for them (PM, 2026-12-24).

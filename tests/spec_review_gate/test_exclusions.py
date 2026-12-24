@@ -215,6 +215,30 @@ class ExclusionsTest(unittest.TestCase):
         self.assertIn("minimax: 1 of 2 lines (50.0%)", out.stdout)
         self.assertIn("UNKNOWN: author of product commit", out.stdout)
 
+    def test_code_under_measure_has_an_author(self) -> None:
+        for rel, mode in (("measure/tools/publish.py", 0o644), ("measure/tools/verify.md", 0o755),
+                          ("measure/tracks/x/run.sh", 0o755)):
+            with self.subTest(rel=rel):
+                self.setUp()
+                self.write(rel, "one\n")
+                (self.repo / rel).chmod(mode)
+                self.commit(f"green run 101 (track_id: {TRACK})")
+                out = self.run_script("phase-acceptance", "--lane", "full", "--strict")
+                self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
+                self.assertEqual(out.stdout.splitlines()[0], "EXCLUDE: --not-family minimax")
+                self.assertIn("1 of 1 lines", out.stdout)
+
+    def test_a_record_under_measure_has_no_author(self) -> None:
+        for rel in ("measure/workflow.md", "measure/tools/notes.txt", "measure/runs/x/out.json",
+                    f"measure/tracks/{TRACK}/metadata.json"):
+            with self.subTest(rel=rel):
+                self.setUp()
+                self.write(rel, "{}\n")
+                self.commit(f"green run 101 (track_id: {TRACK})")
+                out = self.run_script("phase-acceptance", "--lane", "full", "--strict")
+                self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
+                self.assertEqual(out.stdout.splitlines()[0], "EXCLUDE: ")
+
     def test_lane_limit_allows_a_small_share(self) -> None:
         self.write(f"measure/tracks/{TRACK}/metadata.json", json.dumps({"lane": "standard"}))
         self.commit(f"lane standard (track_id: {TRACK})")

@@ -1,11 +1,12 @@
 # Plan: Lanes by risk
 
-Status: in_progress, created 2026-12-23.
+Status: done, created 2026-12-23, closed 2026-12-24.
 
-- Paths: skills/measure-orchestrator, agents, tests, measure/tracks/measure_fast_check_order_20261222/plan.md, measure/tracks.md
+- Paths: skills/measure-orchestrator, agents, tests, measure/archive/measure_fast_check_order_20261222/plan.md, measure/tracks.md
 
 ## Phase 1: Lanes [phase_base_sha: 38cd3ee]
 
+- Carried review-b at 84ba6b5061f050286f7d3bc8361d35c415df1b1a: measure_lane_database_followups_20261224 (no access, data, or user-step fault)
 - [x] Task 1.1: Text parts: one Green family per phase, the final-acceptance `--for` value, the gate export before acceptance, and the cleanup tool. 471b30a
   - Evidence: commit 4be1c95.
 - [x] Task 1.2: The lane function, the `lane` command, and the sample counter, with table-driven tests first. 471b30a
@@ -19,6 +20,7 @@ Status: in_progress, created 2026-12-23.
 
 ## Phase 2: Fix round after the lane trial [phase_base_sha: 98847e8]
 
+- Carried review-b at 84ba6b5061f050286f7d3bc8361d35c415df1b1a: measure_lane_database_followups_20261224 (no access, data, or user-step fault)
 - [x] Task 2.1: Failing tests from the trial cases. ba6c2f6
   - Evidence: red commits ba6c2f6 and 5a5a3da.
 - [x] Task 2.2: Batched git reads, committed files plus the Paths files, and no commit of another card. 041f3ef
@@ -42,7 +44,20 @@ Status: in_progress, created 2026-12-23.
 
 ## Phase 3: Closeout
 
-- [~] Task 3.2: Proof for the PM: runs per accepted phase and card, by lane, for the first ten cards after live, against 45 to 111.
-- [ ] Task 3.3: After 2026-12-24 09:00, remove the lanes, suffix, flake, close-on-green, track base, files narrow, gate follow-ups, gate open items (`measure-wt-gate-open`, branch `measure/gate_review_followups_20261223`), and two duel d-15584 worktrees and their merged branches with `cleanup worktrees` (dry run, then `--go`).
-  - The tool keeps a worktree with a HEAD under 24 h old. Branch heads: lanes_small_parts 3f0303a, gate_test_suffixes 3f0303a, flake_rule 2066774, close_on_green 7514f49, track_base_fallbacks e59b55d, duel/d-15584-a 1f42240, track_card_files_narrow 47abbef. The d-15584-b worktree is detached at 3be6e75. Added 2026-12-23: `measure-wt-followups`, branch measure/gate_followups_20261223 at 920fcb2, merged in d233800. Added 2026-12-23: the worktree `/tmp/opencode/measure-fold-roles`, branch measure/fold_role_edits_20261223 at c3ec19c, merged in c3ec19c.
-- [ ] Not before 4 January: Task 3.1: Final acceptance, then close. Held: full suites; CI runs them on each push.
+- Carried review-b at 84ba6b5061f050286f7d3bc8361d35c415df1b1a: measure_lane_database_followups_20261224 (no access, data, or user-step fault)
+- [x] Task 3.2: Proof for the PM: runs per accepted phase and card, by lane, for the first ten cards after live, against 45 to 111. Measured 2026-12-24 09:09 +07 with main at e036488. — 3e352cbb
+  - Evidence: 4 of 10 cards accepted.
+  - Runs per accepted card: light 3.0 (2 of 3 accepted), standard 16.5 (2 of 4), full none accepted (0 of 1), no lane none accepted (0 of 2).
+  - Runs per accepted phase: light 3.0 (2 phases), standard 16.5 (2 phases), full none, no lane none.
+  - Runs by role over the 4 accepted cards, 39 in total: review-a 11, coder 5, green 5, small 4, red 4, record 3, review-b 2, review-c 1, strategy 1, spec-review 1, acceptance 1, final-acceptance 1.
+  - Average over the 4 accepted phases: 9.8 runs. Baseline 45 to 111, target 14.
+
+Task 3.3 (worktree and branch cleanup) moved to card measure_final_review_followups_20261224 on 2026-12-24.
+
+- [x] Task 3.4: A standard phase with an index statement in application code gets a phase acceptance. — db3c743
+  - Evidence: the new cases in `tests/spec_review_gate/test_lanes.py` failed before the fix and pass after it.
+- [x] Task 3.5: An index statement with a quoted name that holds a space gets the phase acceptance. — 84ba6b5
+  - Evidence: 12 new failures before the fix; `test_lanes.py` passes after it. A single-quoted name is on the card measure_lane_database_followups_20261224.
+- [x] Task 3.1: Final acceptance, then close. — b5cbb8f
+  - Evidence: final acceptance passed at b5cbb8f (run 16405); CI run 51505458046 success on the same commit; closeout run 16522.
+  - The PM lifted the date hold on 2026-12-24. The green CI result counts for the full suites.

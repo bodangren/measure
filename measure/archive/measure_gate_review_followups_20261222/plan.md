@@ -1,6 +1,6 @@
 # Plan: Follow-ups of the gate review
 
-Status: created 2026-12-22. Phase 1 and Phase 2 are merged and live (`a15539c`, 2026-12-23 23:39). Only the held final acceptance is open.
+Status: created 2026-12-22. Phase 1 and Phase 2 are merged and live (`a15539c`, 2026-12-23 23:39). The card closed on 2026-12-24.
 
 - Paths: skills/measure-orchestrator/scripts/measure_interphase_checks.py, skills/measure-orchestrator/scripts/measure_prereq.py, tests/dsh/test-registry.sh, tests/spec_review_gate, mods/measure-guard/tests/heavy-run.test.ts, measure/tracks.md, measure/tracks/measure_gate_review_followups_20261222
 
@@ -51,7 +51,7 @@ Phase 2 holds F13, 15211 (b), and the follow-up items of these reviews.
 - [x] `--exclude` does not detect a folder inside a colon or comma list, such as `--files=tests:other`. — 8a59f256
   - Evidence: closed, no code change. `0692ebc` added a rule, and Review A (run 16025, F1) showed that it refused a Node test name filter. The gate cannot tell which option takes paths, so `49620c6` went back to the installed rule. The follow-up card holds it (`spec.md`). Merged `a15539c`, installed 2026-12-23 23:39.
 - [x] B1 (run 15784): `--exclude` reads a `**` in a glob through a symbolic link only one folder deep. — 49620c6
-  - Evidence: fixed for a link before the first glob character, at any depth. Red `1ef2a0f`: `link/**/*.test.js` passed the gate two folders below the link. A `*` stays in one name (red `99b7c7b`). Merged `a15539c`, installed 2026-12-23 23:39.
+  - Evidence: fixed for `link/**/*.test.js`, at any depth (red `1ef2a0f`: it passed the gate two folders below the link). A glob with mixed parts after the link stays open: `link/**/unit/**/x.test.js` can still select an excluded file, and `link/*/unit/**/x.test.js` can wrongly block one. The card measure_final_review_followups_20261224 holds it. Merged `a15539c`, installed 2026-12-23 23:39.
 - [x] F13 (review run 15171): A relative `RA_TMP_FALLBACK` is made under the folder of the caller, and the gate runs in `--repo`. — 0692ebc
   - Evidence: fixed. The path is absolute from the folder of the caller. Red `1ef2a0f`: the command got `rel-tmp`. Merged `a15539c`, installed 2026-12-23 23:39.
 - [x] Review 15211 (b): A name that is not UTF-8 and is already in scope gives a traceback and no verdict. — 0692ebc
@@ -69,4 +69,10 @@ Phase 2 holds F13, 15211 (b), and the follow-up items of these reviews.
 
 - [x] Merge and install after the reviews of the lane pass. — a15539c
   - Evidence: merge `a15539c` of the reviewed head `8a59f25`. Review A run 16041 passed on `8a59f25`; Review B run 16027 passed on `b27a633`. Installed 2026-12-23 23:39; `--check` printed `No differences`. The results are in `measure/runs/measure_gate_review_followups_20261222/`.
-- [ ] Not before 4 January: final acceptance. Held: full suites; CI runs them on each push.
+- [x] The gate reads a `~/` glob through a link, and a `..` in the temporary fallback folder, as the shell does. — 98fb163
+  - Evidence: the new tests in `test_role_gate_heavy_run.py` failed before the fix and pass after it.
+- [x] The registry test counts a linked list line as an active track, as the status parser does. — afc0094
+  - Evidence: the new fixture in `tests/dsh/test-registry.sh` was accepted before the fix and is refused after it.
+- [x] Final acceptance, then close. — b5cbb8f
+  - Evidence: final acceptance passed at b5cbb8f (run 16405); CI run 51505458046 success on the same commit; closeout run 16522.
+  - The PM lifted the date hold on 2026-12-24. The green CI result counts for the full suites.

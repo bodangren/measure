@@ -121,6 +121,19 @@ MODEL_RE = re.compile(
     r"|\bmongoose\.Schema\b|\bnew\s+Schema\s*\(|\bmodels\.Model\b|\bop\.(add_column|create_table|alter_column|drop_column)\b",
     re.IGNORECASE,
 )
+# An index statement changes a database, so a standard phase with one gets a phase acceptance. A
+# table statement is data model code (MODEL_RE). The statement counts where SQL stands: at the
+# start of a line, in a database call or an sql tag, or in upper case after a quote.
+# A part of a name is bare, or quoted as SQL quotes it: a quoted part can hold a space. A quote
+# can carry the backslash of the program string around it. Dots join a schema and a name.
+SQL_PART = r"""(?:\\?"(?:[^"\n]|"")+?\\?"|\\?`(?:[^`\n]|``)+?\\?`|\[(?:[^\]\n]|\]\])+\]|[\w${}%]+)"""
+SQL_NAME = rf"{SQL_PART}(?:\.\.?{SQL_PART})*"
+INDEX_RE = re.compile(
+    r"""(?:^[ \t]*|(?:\b(?:exec\w*|query\w*|raw\w*|run|prepare|unsafe|sql)\s*(?:\(\s*(?:text\s*\(\s*)?)?[rbfu]{0,2}["'`]+"""
+    r"""|["'`](?=\s*(?-i:CREATE)\s))\s*)create\s+(?:unique\s+)?index\s+(?:concurrently\s+)?(?:if\s+not\s+exists\s+)?"""
+    rf"(?:(?!on\s){SQL_NAME}\s+)?on\s+(?:only\s+)?{SQL_NAME}\s*(?:\(|using\s+\w+)",
+    re.IGNORECASE | re.MULTILINE,
+)
 # An access check. A changed line with one is full; an unchanged one asks for Review B.
 ACCESS_RE = re.compile(
     r"\bauth\.(getUser|getSession|getClaims)\b|\b(get_current_user|current_user)\b|"
@@ -356,6 +369,7 @@ def requirements(lane: str, files, *, special=frozenset(), body=None, changed=No
     contracts = {path for path in product if path in handlers or CONTRACT_RE.search(path)} - screens
     sensitive = any(sensitive_file(path, body, changed) for path in product)
     public = bool(pages or handlers)
+    database = any(INDEX_RE.search(content(path, body)) for path in product)
     wanted: set[str] = set()
     fixed: set[str] = set()
     if lane == "light":
@@ -378,7 +392,7 @@ def requirements(lane: str, files, *, special=frozenset(), body=None, changed=No
     return {
         "reviews": [role for role in REVIEWS if role in wanted],
         "fixed": [role for role in REVIEWS if role in fixed],
-        "phase_acceptance": lane == "full" or (lane == "standard" and goes_live),
+        "phase_acceptance": lane == "full" or (lane == "standard" and (goes_live or database)),
         "final_acceptance": lane != "light",
     }
 

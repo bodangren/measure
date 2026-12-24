@@ -10,6 +10,7 @@ Usage:
 The rule (SKILL.md, Model Selection):
   - Acceptance, review, and adversarial roles never use a family that wrote product code
     in the reviewed diff (Green, Green-owned coder). Red wrote only tests and may accept.
+  - Under measure/, a file is product code when `card-type` calls it code.
   - A family's share is the product lines it added that survive at HEAD plus the base
     product lines it removed that are still gone, over all such lines. A moved or
     reformatted line is neither added nor removed.
@@ -38,6 +39,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # also with `python3 -I`
 import measure_lanes  # noqa: E402 - the one copy of the lane rules
+from measure_interphase_checks import is_measure_record, raw_changes  # noqa: E402 - the one record rule
 from measure_prereq import track_base  # noqa: E402 - the one track base order
 
 FOR_ROLES = ("phase-acceptance", "final-acceptance", "review-a", "review-b",
@@ -49,7 +51,7 @@ FAMILY_TOKENS = ("deepseek", "minimax", "glm", "kimi", "grok", "qwen",
                  "stepfun", "doubao", "claude", "mimo", "muse")
 TESTISH = re.compile(
     r"(^|/)(tests?|__tests__|fixtures?|spec|e2e)(/|$)|\.(test|spec)\.|_test\.|test_[^/]*$")
-NONPRODUCT = re.compile(r"^(measure/|docs?/|\.github/)|\.(md|txt|log)$")
+NONPRODUCT = re.compile(r"^(docs?/|\.github/)|\.(md|txt|log)$")
 SHA = re.compile(r"\b[0-9a-f]{7,40}\b")
 RUN = re.compile(r"\b(?:run(?:_id)?[ :=#]+)(\d{3,})\b", re.I)
 HUNK = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
@@ -237,7 +239,16 @@ def in_track(repo, ids, track):
     return False
 
 
-def product_commits(repo, base, head, track):
+def is_product(path, special):
+    """True when the lines of a file count for their author. `special`: executable or linked paths."""
+    if TESTISH.search(path):
+        return False
+    if path.startswith("measure/"):
+        return path in special or not is_measure_record(path)
+    return not NONPRODUCT.search(path)
+
+
+def product_commits(repo, base, head, track, special):
     log = git(repo, "log", "--reverse", "--format=%H%x1f%B%x1e", f"{base}..{head}")
     rows = []
     for chunk in log.split("\x1e"):
@@ -253,7 +264,7 @@ def product_commits(repo, base, head, track):
         names = git(repo, "show", "--no-renames", "--name-only", "-z",
                     "--format=", sha).split("\0")
         files = [name for name in names if name]
-        product = [f for f in files if not TESTISH.search(f) and not NONPRODUCT.search(f)]
+        product = [f for f in files if is_product(f, special)]
         if product:
             out.append((sha, body, product))
     return out
@@ -537,7 +548,7 @@ def is_binary(data):
     return data is not None and b"\0" in data[:8000]
 
 
-def count_lines(repo, base, head, product_order, files, base_files, head_files, binary):
+def count_lines(repo, base, head, product_order, files, base_files, head_files, binary, special):
     """(added, removed): product lines per commit. A physical line counts at most once."""
     product_set = set(product_order)
     blamer = Blamer(repo)
@@ -577,7 +588,7 @@ def count_lines(repo, base, head, product_order, files, base_files, head_files, 
             continue
         text = git(repo, "diff", "--no-renames", "-U0", "--no-color", parent, sha)
         for path, old_lines, new_lines in parse_diff(text):
-            if TESTISH.search(path) or NONPRODUCT.search(path) or path in binary:
+            if not is_product(path, special) or path in binary:
                 continue
             keys = blamer.keys(parent, path) if old_lines else []
             for old, content in old_lines:
@@ -687,7 +698,12 @@ def share(args):
         print(f"no base commit for track {args.track}", file=sys.stderr)
         return 2
 
-    commits = product_commits(repo, base, head, args.track)
+    # A mode at any commit of the range counts, as for `card-type`.
+    history = raw_changes(repo, "log", "--diff-merges=separate", "--no-show-signature", "--format=", f"{base}..{head}")
+    if history is None:
+        raise ScriptError(f"git cannot list the file modes of {base}..{head}")
+    special = {path for odd, path in history if odd}
+    commits = product_commits(repo, base, head, args.track, special)
     product_order = [sha for sha, _body, _files in commits]
     files = sorted({name for _sha, _body, names in commits for name in names})
     base_files = set(git(repo, "ls-tree", "-r", "--name-only", "-z", base).split("\0"))
@@ -701,7 +717,7 @@ def share(args):
             binary.add(path)
 
     added, removed = count_lines(repo, base, head, product_order, files,
-                                 base_files, head_files, binary)
+                                 base_files, head_files, binary, special)
     total = sum(added.values()) + sum(removed.values())
     reasons = {}
     forced = set()
