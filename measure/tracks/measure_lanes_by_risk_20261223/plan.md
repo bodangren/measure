@@ -42,7 +42,14 @@ Status: in_progress, created 2026-12-23.
 
 ## Phase 3: Closeout
 
-- [b] deferred:date 2026-12-24 Task 3.2: Proof for the PM: runs per accepted phase and card, by lane, for the first ten cards after live, against 45 to 111. Read the data after 09:00.
+- [x] Task 3.2: Proof for the PM: runs per accepted phase and card, by lane, for the first ten cards after live, against 45 to 111. Measured 2026-12-24 09:09 +07 with main at e036488.
+  - Evidence: 4 of 10 cards accepted.
+  - Runs per accepted card: light 3.0 (2 of 3 accepted), standard 16.5 (2 of 4), full none accepted (0 of 1), no lane none accepted (0 of 2).
+  - Runs per accepted phase: light 3.0 (2 phases), standard 16.5 (2 phases), full none, no lane none.
+  - Runs by role over the 4 accepted cards, 39 in total: review-a 11, coder 5, green 5, small 4, red 4, record 3, review-b 2, review-c 1, strategy 1, spec-review 1, acceptance 1, final-acceptance 1.
+  - Average over the 4 accepted phases: 9.8 runs. Baseline 45 to 111, target 14.
+
 Task 3.3 (worktree and branch cleanup) moved to card measure_final_review_followups_20261224 on 2026-12-24.
 
-- [ ] Not before 4 January: Task 3.1: Final acceptance, then close. Held: full suites; CI runs them on each push.
+- [b] deferred:closeout Task 3.1: Final acceptance, then close. Closeout marks it.
+  - The PM lifted the date hold on 2026-12-24. The green CI result counts for the full suites.

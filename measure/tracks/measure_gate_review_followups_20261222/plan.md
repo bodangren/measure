@@ -1,6 +1,6 @@
 # Plan: Follow-ups of the gate review
 
-Status: created 2026-12-22. Phase 1 and Phase 2 are merged and live (`a15539c`, 2026-12-23 23:39). Only the held final acceptance is open.
+Status: created 2026-12-22. Phase 1 and Phase 2 are merged and live (`a15539c`, 2026-12-23 23:39). Only the final acceptance and the closeout are open.
 
 - Paths: skills/measure-orchestrator/scripts/measure_interphase_checks.py, skills/measure-orchestrator/scripts/measure_prereq.py, tests/dsh/test-registry.sh, tests/spec_review_gate, mods/measure-guard/tests/heavy-run.test.ts, measure/tracks.md, measure/tracks/measure_gate_review_followups_20261222
 
@@ -69,4 +69,5 @@ Phase 2 holds F13, 15211 (b), and the follow-up items of these reviews.
 
 - [x] Merge and install after the reviews of the lane pass. — a15539c
   - Evidence: merge `a15539c` of the reviewed head `8a59f25`. Review A run 16041 passed on `8a59f25`; Review B run 16027 passed on `b27a633`. Installed 2026-12-23 23:39; `--check` printed `No differences`. The results are in `measure/runs/measure_gate_review_followups_20261222/`.
-- [ ] Not before 4 January: final acceptance. Held: full suites; CI runs them on each push.
+- [b] deferred:closeout Final acceptance, then close. Closeout marks it.
+  - The PM lifted the date hold on 2026-12-24. The green CI result counts for the full suites.

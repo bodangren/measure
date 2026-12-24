@@ -37,4 +37,5 @@ Task 4.1 (lanes by risk) moved to card measure_lanes_by_risk_20261223.
 - [x] Task 5.2: Fix the three faults of Review A of `2140271`: the parallel Review B pick, an uncommitted change of an executable or linked file under `measure/`, and the authors of code under `measure/`. — 032d227
   - Evidence: d14e170, 9ef38b5, 02349d0, 032d227. Review A run 16308 and Review B run 16309 passed on `032d227`.
   - The untracked executable case is on the card measure_final_review_followups_20261224.
-- [ ] Not before 4 January: Task 5.1: One final acceptance and then closeout, after the lanes branch is installed. No phase or final acceptance has run on this card. Held: full suites; CI runs them on each push.
+- [b] deferred:closeout Task 5.1: Final acceptance, then close. Closeout marks it.
+  - The PM lifted the date hold on 2026-12-24. The green CI result counts for the full suites.

@@ -10,11 +10,11 @@ This file tracks all major tracks for the Measure project.
 
 - [ ] **Track: Follow-ups of the gate review** — *created 2026-12-22*
   *Link: [./tracks/measure_gate_review_followups_20261222/](./tracks/measure_gate_review_followups_20261222/)*
-  *Smaller findings of the gate review and one gap in the prerequisite check (PM item, 2026-12-22). The open items are merged and live (2026-12-23); the final acceptance is held, not before 4 January.*
+  *Smaller findings of the gate review and one gap in the prerequisite check (PM item, 2026-12-22). The open items are merged and live (2026-12-23); the final acceptance is next.*
 
 - [ ] **Track: Fast check order and two-patch round limit** — *created 2026-12-22*
   *Link: [./tracks/measure_fast_check_order_20261222/](./tracks/measure_fast_check_order_20261222/)*
-  *Make the parallel check order and the two-patch round limit the rule in the orchestrator skill, its contracts, and the orchestrator prompt (PM order, 2026-12-22). HELD: branch measure/machine_checks_20261222 (fe0ceb0) is unmerged and held. All open items moved to other cards. Closeout follows the lanes install.*
+  *Make the parallel check order and the two-patch round limit the rule in the orchestrator skill, its contracts, and the orchestrator prompt (PM order, 2026-12-22). The branch measure/machine_checks_20261222 (fe0ceb0) is not merged. All open items moved to other cards. The final acceptance is next.*
 
 - [~] **Track: Follow-ups of the machine checks** — *created 2026-12-23*
   *Link: [./tracks/measure_machine_checks_followups_20261223/](./tracks/measure_machine_checks_followups_20261223/)*
@@ -31,6 +31,10 @@ This file tracks all major tracks for the Measure project.
 - [ ] **Track: Follow-ups of the final reviews** — *created 2026-12-24*
   *Link: [./tracks/measure_final_review_followups_20261224/](./tracks/measure_final_review_followups_20261224/)*
   *Open gaps of the final reviews: the exclude check, two lane misses, one dirty-tree case, and the worktree cleanup (2026-12-24).*
+
+- [ ] **Track: Faults of the gate acceptance sample** — *created 2026-12-24*
+  *Link: [./tracks/measure_gate_sample_faults_20261224/](./tracks/measure_gate_sample_faults_20261224/)*
+  *Six faults of the adversarial sample of the gate review card: unearned passes and broken user steps (2026-12-24).*
 
 ---
 
