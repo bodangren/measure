@@ -852,8 +852,12 @@ def close_refusals(repo: Path, track: str, entry: dict, head: str, base: str | N
     return problems, data, repaired
 
 
-def write_closed(repo: Path, track: str, role: str, head: str, failed: list[dict], repaired: list[str], commands: list[str]) -> tuple[str | None, str]:
-    """Create the passing result of a closed acceptance. It replaces no file and follows no link."""
+def write_closed(repo: Path, track: str, role: str, head: str, failed: list[dict], repaired: list[str],
+                 commands: list[str]) -> tuple[str | None, tuple[str, str] | None]:
+    """Create the passing result of a closed acceptance. It replaces no file and follows no link.
+
+    (its path, None), or (None, (what is wrong, the step that clears it)).
+    """
     first, audited = failed[0]["payload"], audited_head(repo, failed[0])
     notes = [item for e in failed for item in e["payload"].get("nonblocking_findings") or [] if isinstance(item, str) and item.strip()]
     payload = {
@@ -879,17 +883,27 @@ def write_closed(repo: Path, track: str, role: str, head: str, failed: list[dict
     path = repo / "measure" / "runs" / track / f"{role}-close-{head[:8]}.json"
     name = str(path.relative_to(repo))
     if path.parent.resolve() != path.parent:
-        return None, f"the folder of {name} is a link"
+        return None, (f"the folder of {name} is a link", "remove what stands there")
     try:
         handle = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o644)
     except OSError as exc:
-        return None, f"cannot create {name}: {exc.strerror}"
-    with os.fdopen(handle, "w", encoding="utf-8") as out:
-        out.write(json.dumps(payload, indent=2, sort_keys=True) + "\n")
-    if mic.git_head(repo) != head or not mic.clean_outside_measure(repo):
-        path.unlink()
-        return None, f"the tree changed while {name} was written"
-    return name, ""
+        return None, (f"cannot create {name}: {exc.strerror}", "remove what stands there")
+    data = (json.dumps(payload, indent=2, sort_keys=True) + "\n").encode("utf-8")
+    with os.fdopen(handle, "wb") as out:
+        out.write(data)
+    unrecorded = mic.record_close_result(repo, name, data)
+    moved = mic.git_head(repo) != head
+    if not moved and mic.clean_outside_measure(repo):
+        return name, None
+    blockers = mic.untracked_blockers(repo)
+    path.unlink()
+    if unrecorded and not moved and blockers == [name]:
+        # The result is executable here and only its record makes it clean.
+        return None, (f"cannot record {name} in {unrecorded}", "let the gate write that record file")
+    if moved or mic.clean_outside_measure(repo):
+        return None, (f"the tree changed while {name} was written", f"restore a clean tree at HEAD {short(head)}")
+    detail, fix = mic.dirty_tree(repo)
+    return None, (f"the tree changed while {name} was written: {detail}", fix)
 
 
 def machine_checks(repo: Path, args: argparse.Namespace, head: str, machine: dict, problems: list[tuple[str, str]], light: bool = False) -> None:
@@ -909,7 +923,8 @@ def machine_checks(repo: Path, args: argparse.Namespace, head: str, machine: dic
         return
     if not mic.clean_outside_measure(repo):
         machine["status"] = "refused"
-        problems.append(("machine-check: tree is dirty outside the measure/ records", "commit or stash changes outside the measure/ records, then rerun prereq"))
+        detail, fix = mic.dirty_tree(repo)
+        problems.append((f"machine-check: {detail}", f"{fix}, then rerun prereq"))
         return
     count, _reason = mic.asset_card(repo, args.track)
     if count:
@@ -934,10 +949,10 @@ def machine_checks(repo: Path, args: argparse.Namespace, head: str, machine: dic
                 f"restore HEAD {short(head)}, then rerun prereq",
             )
         if not mic.clean_outside_measure(repo):
-            return (
-                f"machine-check: tree is dirty outside the measure/ records {action}",
-                f"restore a clean tree at HEAD {short(head)}, then rerun prereq",
-            )
+            detail, fix = mic.dirty_tree(repo, action)
+            if not mic.untracked_blockers(repo):
+                fix = f"restore a clean tree at HEAD {short(head)}"
+            return f"machine-check: {detail}", f"{fix}, then rerun prereq"
         return None
 
     def stop_changed(key: str, problem: tuple[str, str]) -> None:
@@ -1180,7 +1195,7 @@ def run(args: argparse.Namespace) -> tuple[dict, bool]:
             ran = [f"{key}: {command}" for key, command in commands.items() if command]
             closed, why = write_closed(repo, args.track, args.target, head, failed, repaired, ran)
             if why:
-                problems.append((f"close-on-green: {why}", "remove what stands there, then rerun prereq"))
+                problems.append((f"close-on-green: {why[0]}", f"{why[1]}, then rerun prereq"))
     dirty = git(repo, "status", "--porcelain", "--untracked-files=no").stdout.strip()
     report = {
         "schema_version": 1,

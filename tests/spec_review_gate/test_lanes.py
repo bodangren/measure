@@ -305,6 +305,36 @@ REVIEW_CASES = (
 
 
 class LaneTableTest(unittest.TestCase):
+    def test_bare_login_and_cookie_writes(self) -> None:
+        path = "src/lib/plain.ts"
+        signin = (
+            "login()", "logIn()", 'cookies().set("session", token)',
+            "(await cookies()).set(SESSION_COOKIE, token)", 'cookies.set("access_token", value)',
+            'cookieStore.set({name: "session_id", value})', 'cookieStore.set({name: "token", value})',
+            'cookieStore.set({name: "auth", value})',
+        )
+        ordinary = (
+            "client.login()", "onLogin()", "handleLogin()", "const login = 1", "_login()", "$login()", "v2login()",
+            'cookies().set("theme", "dark")', 'params.set("session", id)', 'cookieStore.set({name: "theme", value: token})',
+        )
+        for text in signin + ordinary:
+            with self.subTest(text=text):
+                got = lanes.classify([path], body={path: text}, changed={path: text})
+                self.assertEqual((got["lane"], lanes.content_reason(text) == "sign-in code"),
+                                 ("full", True) if text in signin else ("standard", False))
+
+    def test_a_cookie_name_with_a_quoted_property(self) -> None:
+        session = (
+            'cookieStore.set({"name": "session", "value": token})', "cookieStore.set({'name': 'auth_token', value})",
+            'cookies().set({["name"]: "session", value})', 'cookies.set({\n  "value": v,\n  "name" : SESSION_COOKIE,\n})',
+        )
+        for text in session:
+            with self.subTest(text=text):
+                self.assertEqual(lanes.content_reason(text), "sign-in code")
+        for text in ('cookieStore.set({"name": "theme", "value": token})', 'cookieStore.set({"surname": "x"})'):
+            with self.subTest(text=text):
+                self.assertIsNone(lanes.content_reason(text))
+
     def test_lane_of_changed_files(self) -> None:
         for case, files, expected in FILE_CASES:
             with self.subTest(case):

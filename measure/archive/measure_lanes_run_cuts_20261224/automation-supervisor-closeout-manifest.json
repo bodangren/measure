@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "role": "closeout",
+  "status": "pass",
+  "run_id": 16932,
+  "lane": "light",
+  "head_sha": "0f7abeac0fa389bd41754dc89544443cf17689ca",
+  "completed": "2026-12-24",
+  "track_id": "measure_lanes_run_cuts_20261224",
+  "track_title": "Fewer model runs from the lane rules",
+  "merge": "0f7abea",
+  "audits": {
+    "final_acceptance": "not run; the orchestrator confirmed the card has no code work and the result lines on the card are the proof",
+    "prerequisite_check": "not run; the branch changed no path outside measure/",
+    "ci": "the merge commit 0f7abea sits on main; CI result reported by closeout run 16932 after push"
+  },
+  "open_findings": {
+    "none": "the three carried items closed with reasons in spec.md"
+  },
+  "closure_checks": {
+    "open_or_active_tasks": "none",
+    "human_gated_tasks": "none",
+    "a5_plan_text": "no PASS-count or all-checks-pass claim",
+    "a6_registry_note": "the archived entry is the metadata description and claims no adversarial result",
+    "a9_archived_path": "no test or script names measure/tracks/measure_lanes_run_cuts_20261224/"
+  },
+  "a9_hits": {
+    "tests_and_scripts": "no reference to measure/tracks/measure_lanes_run_cuts_20261224/",
+    "open_cards": "no open card names the former folder; archived notes name the track id only"
+  },
+  "commands": [
+    "git diff --name-only 415faf0 2d9ce60: only paths under measure/",
+    "git grep 'measure/tracks/measure_lanes_run_cuts_20261224': one hit in measure/tracks.md before the move; none after",
+    "bash tests/dsh/test-registry.sh: exit 0, 16 PASS lines, run after the move, before the commit",
+    "measure_interphase_checks.py closeout --repo . --track measure_lanes_run_cuts_20261224: PASS",
+    "grep -cE '^- \\[~\\] \\*\\*Track:' measure/tracks.md: 2 active tracks after the closeout"
+  ],
+  "full_suites": "not run in closeout; the card changes no product code, and CI covers main",
+  "retained_evidence": "the card records in measure/archive/measure_lanes_run_cuts_20261224/; no run folder exists for this track",
+  "artifact_cleanup": "none; no artifact was named for deletion"
+}
