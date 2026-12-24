@@ -8,6 +8,10 @@ This file tracks all major tracks for the Measure project.
   *Link: [./tracks/measure_final_review_followups2_20261224/](./tracks/measure_final_review_followups2_20261224/)*
   *Open notes of the reviews of the first final review follow-ups card: the exclude check, the dirty-tree close record, two lane misses, and the worktree cleanup (2026-12-24).*
 
+- [ ] **Track: Worktree cleanup** — *created 2026-12-25*
+  *Link: [./tracks/measure_worktree_cleanup_20261225/](./tracks/measure_worktree_cleanup_20261225/)*
+  *Remove old worktrees and merged branches with `cleanup worktrees`. Moved from measure_final_review_followups2_20261224.*
+
 ---
 
 ## Cancelled Tracks

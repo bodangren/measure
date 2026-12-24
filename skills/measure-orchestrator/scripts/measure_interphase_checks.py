@@ -968,7 +968,7 @@ def selected_values(word: str, before: str = "") -> list[tuple[str, bool]]:
     return values
 
 
-# The most brace readings the gate takes for one word through a link. With no link, a brace list reads as `*`.
+# Maximum readings for a folder list or a word through a link.
 BRACE_LIMIT = 256
 QUOTED_RE = re.compile(r"""'([^']*)'|"([^"]*)\"""")
 # The characters that the shell reads as themselves in quotes, but the matcher reads as a pattern.
@@ -983,6 +983,22 @@ def hide_quoted(word: str) -> str:
     return QUOTED_RE.sub(lambda match: match[match.lastindex].translate(HIDDEN), word)
 
 
+def collapse_single_braces(text: str) -> str:
+    """Replace braces without a comma inside them in one pass, including nested pairs."""
+    out = []
+    starts = []
+    for char in text:
+        if char == "{":
+            starts.append(len(out))
+        elif char == ",":
+            starts.clear()  # Each open brace contains this comma.
+        elif char == "}" and starts:
+            del out[starts.pop():]
+            char = "*"
+        out.append(char)
+    return "".join(out)
+
+
 def brace_readings(value: str) -> list[str] | None:
     """Each value that the brace lists of a value stand for, or None above BRACE_LIMIT.
 
@@ -990,10 +1006,7 @@ def brace_readings(value: str) -> list[str] | None:
     """
     readings, todo = [], [value]
     while todo:
-        text = todo.pop()
-        found = 1
-        while found:
-            text, found = re.subn(r"\{[^{},]*\}", "*", text)
+        text = collapse_single_braces(todo.pop())
         brace = re.search(r"\{([^{}]*)\}", text)
         if not brace:
             readings.append(text)
@@ -1013,10 +1026,7 @@ def braces_reach_link(repo: Path, value: str) -> bool | None:
     """
     todo, count = [value], 0
     while todo:
-        text = todo.pop()
-        found = 1
-        while found:
-            text, found = re.subn(r"\{[^{},]*\}", "*", text)
+        text = collapse_single_braces(todo.pop())
         first = re.search(r"[*?\[{]", text)
         fixed = text[:first.start()] if first else text
         if linked_folder(repo, shell_pattern(fixed + "*")):
@@ -1070,6 +1080,12 @@ def brace_values(repo: Path, value: str) -> list[str] | None:
         inner = re.sub(r"\{[^{}]*\}", "*", value)
         if "{" not in inner:
             return [inner]
+        # A nested list of literal file names need not stand for every file.
+        # Keep the original reading too, and use the broad mask above the bound.
+        if re.fullmatch(r"[\w./-]*\{[\w.,{}-]+\}[\w.-]*", value):
+            names = brace_readings(value)
+            if names and all(re.fullmatch(r"[\w./-]+", name) for name in names):
+                return [inner, *names]
         # Adjacent inner wildcards can form `**` before the outer list collapses.
         nested = brace_stars(value)
         return [nested, inner] if nested != inner else [inner]
@@ -1079,6 +1095,11 @@ def brace_values(repo: Path, value: str) -> list[str] | None:
 def shell_pattern(value: str) -> str:
     """A glob for `fnmatch` and `glob`. The shell reads a leading "~" as the home folder, so a link below it counts."""
     return os.path.expanduser(value.replace("[^", "[!")).translate(SHOWN)
+
+
+def relative_pattern(repo: Path, written: str) -> str:
+    pattern = os.path.normpath(written)
+    return os.path.relpath(pattern, repo) if os.path.isabs(pattern) else pattern
 
 
 def linked_folder(repo: Path, pattern: str) -> tuple[PurePosixPath, Path] | None:
@@ -1202,15 +1223,24 @@ def picks_up(repo: Path, word: str, exclude: str, before: str = "", quoted: str 
         for reading in [TEST_ID_RE.sub("", item) for item in readings if item]:
             if any(char in reading.translate(SHOWN) for char in "*?[{"):
                 written = shell_pattern(reading)
-                pattern = os.path.normpath(written)
-                if os.path.isabs(pattern):
-                    pattern = os.path.relpath(pattern, repo)
-                masks = (pattern, pattern.replace("**/", ""))
+                pattern = relative_pattern(repo, written)
+                masks = (pattern, re.sub(r"(^|(?<=/))\*\*/", "", pattern))
                 # fnmatch lets "*" cross "/", so it selects no less than the shell or the runner.
                 # Through a link, `linked_match` reads the glob one folder at a time instead.
-                if linked_match(repo, written, file) or (not linked_folder(repo, written) and any(
-                        fnmatch.fnmatch(name, mask) for name in folders for mask in masks)):
+                if linked_match(repo, written, file):
                     return True
+                if not linked_folder(repo, written):
+                    if any(fnmatch.fnmatch(name, mask) for name in folders for mask in masks):
+                        return True
+                    # Each recursive component can skip a different number of folders.
+                    parts = PurePosixPath(pattern).parts
+                    names = PurePosixPath(exclude).parts
+                    if "**" in parts and parts_match(names, parts):
+                        # A broad brace mask alone does not prove a new recursive match.
+                        exact = brace_readings(value) if "{" in value else None
+                        if not exact or any(parts_match(names, PurePosixPath(relative_pattern(repo, shell_pattern(item))).parts)
+                                            for item in exact):
+                            return True
                 # A match through a symbolic link has another name, so the files on disk count too.
                 # "**" stands for one folder at most here: a full walk follows links through large trees.
                 # The pattern as written keeps each "..", which the disk reads after a link.
@@ -1257,7 +1287,7 @@ def apply_exclusions(command: str, excludes: list[str], repo: Path) -> tuple[str
     left = [value for _, value in kept]  # an option means what it means in the command that runs
     if any("{" in part and brace_values(repo, part) is None
            for before, value in zip(["", *left], left) for part, _ in selected_values(value, before)):
-        return command, wanted, (f"a word takes more than {BRACE_LIMIT} brace readings to check through a link; "
+        return command, wanted, (f"a word takes more than {BRACE_LIMIT} brace readings to check; "
                                  "name each test file, or write fewer brace lists")
     picked = [item for item in wanted
               if any(picks_up(repo, value, item, before, hide_quoted(word)) for before, (word, value) in zip(["", *left], kept))]
@@ -1684,6 +1714,7 @@ def project_tests_records(path: Path | None) -> list[dict[str, str]]:
 
 CLOSE_RESULT_RECORD = "measure-close-results.json"
 CLOSE_RESULT_RECORD_LIMIT = 200
+CLOSE_RESULT_SIZE_LIMIT = 1_048_576
 
 
 def worktree_id(repo: Path) -> str:
@@ -1711,6 +1742,8 @@ def record_close_result(repo: Path, rel: str, data: bytes) -> str | None:
 
     None, or "<record path>: <failure>".
     """
+    if len(data) > CLOSE_RESULT_SIZE_LIMIT:
+        return f"{CLOSE_RESULT_RECORD}: close result exceeds {CLOSE_RESULT_SIZE_LIMIT} bytes"
     path = common_record_path(repo, CLOSE_RESULT_RECORD)
     if path is None:
         return f"{CLOSE_RESULT_RECORD}: git gave no common folder"
@@ -1736,12 +1769,19 @@ def untracked_record(repo: Path, rel: str) -> bool:
     """
     path = repo / rel
     try:
-        mode = os.lstat(path).st_mode
+        info = os.lstat(path)
+        mode = info.st_mode
         if not stat.S_ISREG(mode):
             return False
         if not mode & 0o111:
             return True
-        return close_result_record(repo, rel, path.read_bytes()) in close_result_records(common_record_path(repo, CLOSE_RESULT_RECORD))
+        if info.st_size > CLOSE_RESULT_SIZE_LIMIT:
+            return False
+        with path.open("rb") as stream:
+            data = stream.read(CLOSE_RESULT_SIZE_LIMIT + 1)
+        if len(data) > CLOSE_RESULT_SIZE_LIMIT:
+            return False
+        return close_result_record(repo, rel, data) in close_result_records(common_record_path(repo, CLOSE_RESULT_RECORD))
     except OSError:
         return False
 
@@ -1833,8 +1873,14 @@ def project_tests_feedback(repo: Path, *, runner: str = "", excludes: tuple[str,
     feedback = gate_command(repo, "PROJECT_TESTS", command, runner=runner, excludes=excludes, seen=seen)
     if feedback:
         return feedback
-    if not (path and head and clean and git_head(repo) == head and clean_outside_measure(repo)):
-        print("INFO: PROJECT_TESTS pass not recorded: HEAD moved or a path outside the measure/ records is not committed")
+    if not head or git_head(repo) != head:
+        print("INFO: PROJECT_TESTS pass not recorded: HEAD moved or is unavailable")
+        return []
+    if not clean or not clean_outside_measure(repo):
+        print(f"INFO: PROJECT_TESTS pass not recorded: {dirty_tree(repo)[0]}")
+        return []
+    if not path:
+        print("INFO: PROJECT_TESTS pass not recorded: git gave no common folder")
         return []
     record = {"commit": head, "command": final, "runner": runner, **({"flake_row": flake_row} if flake_row else {})}
     records = [record, *records][:PROJECT_TESTS_RECORD_LIMIT]

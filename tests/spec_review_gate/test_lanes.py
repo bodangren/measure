@@ -335,6 +335,53 @@ class LaneTableTest(unittest.TestCase):
             with self.subTest(text=text):
                 self.assertIsNone(lanes.content_reason(text))
 
+    def test_incomplete_cookie_objects_finish_within_the_time_limit(self) -> None:
+        probe = """
+import measure_lanes as lanes
+text = 'cookieStore.set({ value: 1, ' * 30000
+print(lanes.content_reason(text))
+print(lanes.content_reason(text + 'opts: {}, name: "session" })'))
+"""
+        result = subprocess.run([sys.executable, "-B", "-c", probe], cwd=SCRIPTS,
+                                capture_output=True, text=True, timeout=10, check=True)
+        self.assertEqual(result.stdout.splitlines(), ["None", "sign-in code"])
+
+    def test_session_cookie_top_level_name_after_nested_object(self) -> None:
+        """S1.1 / Review A F5 and Review F7: top-level session name after nested object or spread."""
+        path = "src/lib/plain.ts"
+        full = (
+            'cookies().set({ value: token, options: { httpOnly: true }, name: "session" })',
+            'cookieStore.set({ value: token, opts: { secure: true, nested: { a: 1 } }, name: "session_id" })',
+            'cookieStore.set({ ...defaults, name: "session", value: token })',
+        )
+        for text in full:
+            with self.subTest(text=text[:60]):
+                self.assertEqual(lanes.content_reason(text), "sign-in code")
+                got = lanes.classify([path], body={path: text}, changed={path: text})
+                self.assertEqual(got["lane"], "full")
+        standard = (
+            'cookieStore.set({ opts: { name: "session" }, name: "theme", value: token })',
+            'cookieStore.set({ opts: { name: "session" }, value: token })',
+            'cookieStore.set({ opts: { secure: true }, name: "theme", value: token })',
+        )
+        for text in standard:
+            with self.subTest(text=text[:60]):
+                self.assertIsNone(lanes.content_reason(text))
+                got = lanes.classify([path], body={path: text}, changed={path: text})
+                self.assertEqual(got["lane"], "standard")
+
+    def test_await_cookies_delete_session_is_full(self) -> None:
+        """S1.2: awaited cookie delete of a session name is data deletion."""
+        path = "src/lib/plain.ts"
+        # keep passing: non-session name
+        self.assertIsNone(lanes.content_reason('(await cookies()).delete("theme")'))
+        got = lanes.classify([path], body={path: '(await cookies()).delete("theme")'}, changed={path: '(await cookies()).delete("theme")'})
+        self.assertEqual(got["lane"], "standard")
+        # red: session name
+        self.assertEqual(lanes.content_reason('(await cookies()).delete("session")'), "code that deletes data")
+        got = lanes.classify([path], body={path: '(await cookies()).delete("session")'}, changed={path: '(await cookies()).delete("session")'})
+        self.assertEqual(got["lane"], "full")
+
     def test_lane_of_changed_files(self) -> None:
         for case, files, expected in FILE_CASES:
             with self.subTest(case):

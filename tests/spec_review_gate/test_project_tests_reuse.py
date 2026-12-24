@@ -151,6 +151,83 @@ class ProjectTestsReuseTest(unittest.TestCase):
                 self.assertIn("PROJECT_TESTS pass not recorded", output)
                 self.assertEqual(json.loads(record.read_bytes()), before)
 
+    def test_untracked_executable_pass_not_recorded_names_the_entry(self) -> None:
+        """D1.2 / Review C F3: the not-recorded line names the untracked entry, not HEAD moved."""
+        head = self.first_pass()
+        rel = "measure/runs/x/run.sh"
+        self.write(rel, "#!/bin/sh\n")
+        (self.repo / rel).chmod(0o755)
+        output = self.project_tests()
+        self.assertEqual(self.runs(), 2, output)
+        self.assertIn("PROJECT_TESTS pass not recorded", output)
+        self.assertIn(rel, output)
+        self.assertNotIn("HEAD moved", output)
+
+    def test_close_result_size_limit_constant(self) -> None:
+        """D1.1: one shared size limit constant."""
+        with mock.patch.object(sys, "path", [str(CHECKER.parent), *sys.path]):
+            import measure_interphase_checks as mic
+
+        self.assertEqual(getattr(mic, "CLOSE_RESULT_SIZE_LIMIT", None), 1_048_576)
+
+    def test_untracked_executable_above_limit_returns_false_without_reading_whole_file(self) -> None:
+        """D1.1: an executable above the limit returns false before hashing, no whole-file read."""
+        with mock.patch.object(sys, "path", [str(CHECKER.parent), *sys.path]):
+            import measure_interphase_checks as mic
+
+        limit = 1_048_576
+        rel = "measure/runs/x/big.sh"
+        path = self.repo / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(b"#!/bin/sh\n" + b"x" * (limit + 1))
+        path.chmod(0o755)
+        self.assertEqual(self.git("status", "--porcelain", "-uall"), "?? " + rel)
+
+        real_read = Path.read_bytes
+        read_calls: list[str] = []
+
+        def seen(self_path: Path) -> bytes:
+            read_calls.append(str(self_path))
+            return real_read(self_path)
+
+        with mock.patch.object(Path, "read_bytes", seen):
+            self.assertFalse(mic.untracked_record(self.repo, rel))
+        self.assertNotIn(str(path), read_calls)
+
+    def test_recorded_executable_at_limit_stays_clean(self) -> None:
+        """D1.1 keep-passing: a recorded executable at the limit is recognized."""
+        with mock.patch.object(sys, "path", [str(CHECKER.parent), *sys.path]):
+            import measure_interphase_checks as mic
+
+        limit = 1_048_576
+        small_rel = "measure/runs/x/small.sh"
+        small = self.repo / small_rel
+        small.parent.mkdir(parents=True, exist_ok=True)
+        small.write_bytes(b"y" * limit)
+        small.chmod(0o755)
+        data = b"y" * limit
+        self.assertIsNone(mic.record_close_result(self.repo, small_rel, data))
+        self.assertTrue(mic.untracked_record(self.repo, small_rel))
+
+    def test_record_close_result_refuses_over_limit_and_keeps_record(self) -> None:
+        """D1.1: record_close_result refuses data above the limit and leaves the record unchanged."""
+        with mock.patch.object(sys, "path", [str(CHECKER.parent), *sys.path]):
+            import measure_interphase_checks as mic
+
+        limit = 1_048_576
+        record = self.repo / self.git("rev-parse", "--git-common-dir") / mic.CLOSE_RESULT_RECORD
+        small_rel = "measure/runs/x/ok.sh"
+        small_data = b"small"
+        self.assertIsNone(mic.record_close_result(self.repo, small_rel, small_data))
+        before = json.loads(record.read_bytes())
+
+        big_rel = "measure/runs/x/big.sh"
+        big_data = b"z" * (limit + 1)
+        problem = mic.record_close_result(self.repo, big_rel, big_data)
+        self.assertIsNotNone(problem)
+        self.assertIn(str(limit), str(problem))
+        self.assertEqual(json.loads(record.read_bytes()), before)
+
     def test_reuse_after_a_measure_only_commit(self) -> None:
         recorded = self.first_pass()
         self.write("measure/runs/demo_track/result.json", "{}\n")
