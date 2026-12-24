@@ -1,0 +1,3 @@
+Task 3.4: A standard phase with an index statement in application code gets a phase acceptance.
+
+New cases in tests/spec_review_gate/test_lanes.py failed before the fix and pass after it (fix 84ba6b50, merged by 23dcd54a). Why: lanes by risk card, review of the lane database rule.
