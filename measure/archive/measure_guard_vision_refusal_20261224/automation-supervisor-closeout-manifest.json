@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "role": "closeout",
+  "status": "pass",
+  "run_id": 17055,
+  "lane": "standard",
+  "audited_head_sha": "a69d453086ddf6f5e54274a85afe29e8ba12bd6a",
+  "completed": "2026-12-24",
+  "track_id": "measure_guard_vision_refusal_20261224",
+  "track_title": "Clear refusal for a vision-review route",
+  "merge": "a69d453",
+  "live": "2026-12-24 21:24:02 +07",
+  "live_state": "OpenCode copy installed, guard source identical to the repository; the running server's re-read is not proven until a restart; no other copy is installed on this machine",
+  "audits": {
+    "final_acceptance": "pass, run 17050, at a69d453",
+    "prerequisite_check": "PREREQ PASS at a69d453",
+    "ci": "run 51603987194, success, on a69d453"
+  },
+  "open_findings": {},
+  "closure_checks": {
+    "open_or_active_tasks": "none",
+    "human_gated_tasks": "none",
+    "a5_plan_text": "no PASS-count or all-checks-pass claim",
+    "a6_registry_note": "the archived entry is the metadata description and claims no adversarial result",
+    "a9_archived_path": "no test or script names measure/tracks/measure_guard_vision_refusal_20261224/"
+  },
+  "a9_hits": {
+    "tests_and_scripts": "no reference to measure/tracks/measure_guard_vision_refusal_20261224/",
+    "open_cards": "no open card names the former folder or the track id"
+  },
+  "commands": [
+    "bash tests/dsh/test-registry.sh: run after the move, before the commit",
+    "gh run view 51603987194 --json headSha,status,conclusion: success on a69d453"
+  ],
+  "full_suites": "not run in closeout; the orchestrator counts CI run 51603987194",
+  "retained_evidence": "the run records of this track under measure/runs (ignored by git, kept on disk)",
+  "artifact_cleanup": "none; no artifact was named for deletion"
+}
