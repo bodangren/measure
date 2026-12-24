@@ -60,6 +60,11 @@ SIGNIN_RE = re.compile(
     r"|verifyIdToken|createSessionCookie|setCustomUserClaims)\s*\("
     r"|\.auth\.(signIn|signUp|signOut|resetPassword|admin)\w*"
     r"|\bjwt\.(sign|verify|encode|decode)\s*\("
+    r"|(?<![.\w$])log[iI]n\("  # a bare call, not a method
+    # A session cookie write: the name is a string, a constant, or the `name:` of an object.
+    r"|(\bcookies(\s*\(\s*\)(\s*\))?)?|\bcookieStore)\s*\.\s*set\s*\(\s*"
+    r"""(\{[^{}]*?\bname["'`]?\s*\]?\s*:\s*)?"""  # the property can be quoted
+    r"""(["'`][^"'`\n]*|[\w$.]*)(?i:session|token|auth)"""
     r"|^\s*(from|import)\s+(django\.contrib\.auth|flask_login|passlib)\b",
     re.MULTILINE,
 )
