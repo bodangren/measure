@@ -11,6 +11,7 @@ F5 and N1 closed without a code change on 2026-12-24. `spec.md` holds the reason
 ## Phase 1: Follow-ups [phase_base_sha: 600bd38e8b4bf0c3b08f7ab46855cb475f579789]
 
 - [x] Nested braces: `--exclude` gives a nested brace list the same verdict as a flat list (`spec.md`, item 1). Write the failing test first. (c9ee13f)
+  - Fix (f11bb8ca): Keep recursive globs and earlier refusals. All 59 tests passed. Of 2,880 generated words, 306 lost refusals before the fix and none after.
   - Red: `MEASURE_LANE_STATE=/tmp/opencode/red-exsplit-lanes.json bash tests/spec_review_gate/run.sh test_role_gate_heavy_run.py` exited 1. `test_nested_brace_list_that_selects_the_file_is_refused` failed for `tests/unit/a/{keep,{drop,x}}.test.js`, `tests/unit/{b,{a,c}}/drop.test.js`, and `tests/unit/a/{{drop,x},keep}.test.js`: the gate returned exit 0 and `PASS: jr-green gate passed` where refusal `would still pick up the file` is required. Flat `tests/unit/a/{keep,drop}.test.js` stayed refused; `src/{a,{b,c}}/*.test.js` stayed as written.
   - Green: `brace_stars` reads a nested list as one `*`, in one pass. A nest with no `,`, such as `{{.Name}}`, reads as before.
 - [x] B1: `--exclude` refuses a `**` glob whose head holds the repository when it can select the excluded file (`spec.md`, item 2). Write the failing test first. (c9ee13f)
