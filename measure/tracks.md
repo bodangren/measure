@@ -28,6 +28,14 @@ This file tracks all major tracks for the Measure project.
   *Link: [./tracks/measure_lane_database_followups_20261224/](./tracks/measure_lane_database_followups_20261224/)*
   *A single-quoted index name gets no phase acceptance; carried from the lanes card (2026-12-24).*
 
+- [ ] **Track: Fewer model runs from the lane rules** — *created 2026-12-24*
+  *Link: [./tracks/measure_lanes_run_cuts_20261224/](./tracks/measure_lanes_run_cuts_20261224/)*
+  *Two wrong Full readings and one phase gate that reads later phases, carried from the lanes follow-ups card.*
+
+- [ ] **Track: Missed matches of the lane rules** — *created 2026-12-24*
+  *Link: [./tracks/measure_lanes_missed_matches_20261224/](./tracks/measure_lanes_missed_matches_20261224/)*
+  *Code and files that the lane rules do not read, and one failing README check, carried from the lanes follow-ups card.*
+
 ---
 
 ## Cancelled Tracks
