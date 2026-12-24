@@ -1,26 +1,47 @@
 # Plan: Follow-ups of the machine checks, third card
 
-Status: planned, created 2026-12-24.
+Status: in work, created 2026-12-24.
 
-- Paths: skills/measure-orchestrator, agents, tests
+- Paths: skills/measure-orchestrator, tests
 
-Source: split of `measure_machine_checks_followups2_20261224` (PM item, 2026-12-24). 10 items in 2 tasks.
+Source: split of `measure_machine_checks_followups2_20261224` (PM item, 2026-12-24),
+and Task 1.3 (review A F2 at `797c2ae`). See [spec.md](./spec.md). 11 items were
+checked against main `524565b`: 1 open task, 10 items closed.
 
 ## Phase 1: Follow-ups
 
-- [ ] Task 1.1: Close-on-green limits and the flake rule reach.
-  - Close-on-green limit, closeout: closeout accepts any passing final-acceptance record and does not check the commit that it covers.
-    - A check was tried and removed on 2026-12-24: it read every second path, and with correct parsing it still refused 33 of 107 past closeouts. After the archive, `run the final acceptance again` has no path, because measure_prereq.py reads only measure/tracks/<track>.
-  - Close-on-green limit, exclusions: an exclusion inside a wrapper script, through another variable, or cut by hand from a gate that only the environment gives is not seen.
-  - Close-on-green limit, gate scripts: a script name that a variable or a glob builds is not seen.
-  - Close-on-green limit, findings: a blocking finding that only names a listed gate counts as a machine check.
-  - Flake rule reach: the adversarial role gate and the final-acceptance lint and checks reruns have no flake rule.
+- [~] Task 1.1: A broken result file that names HEAD stops the gate (spec C1 to C5).
+  - Review B round 2 N1. Reproduced at `524565b`: a truncated `review-b` file with `status: fail` that names HEAD, beside a readable pass, gives `PREREQ PASS` with one warning in the JSON.
+  - Review B round 2 N3, the part that names HEAD. Reproduced at `524565b`: the same file beside a `standing` pass gives `PREREQ PASS` with no warning.
 
-- [ ] Task 1.2: The result folder, first five notes: the dead result link, the broken result named for HEAD, and the warnings.
-  - Item 15, Close-on-green N2: a verdict line for a dead result link needs every reader of the result files to agree. The round-2 line covered run() only, so closeout still met a dead link with a traceback. A line in one reader is no fix, so the change was reverted and a dead link behaves as the installed code does.
-  - Review B round 2 N1: a broken result named for HEAD, also one with `status: fail`, does not stop a readable pass. To tighten, refuse when the unreadable name holds the short sha of HEAD.
-  - Review B round 2 N2: the warning is only in the warnings list of the JSON; no plain line shows it, and no role text or SKILL.md names warnings.
-  - Review B round 2 N3: a standing pass returns before the warning, so an unreadable file beside it is not named. The comment at measure_prereq.py:507 says "never a silent drop".
-  - Review B round 2 N4: a dangling link at a result name ended with a traceback on main. A verdict line was tried and reverted; a dead link behaves as the installed code does, so the revert is the present state.
+## Closed at planning (2026-12-24, checked at `524565b`)
 
-- [ ] Task 1.3: After two branches each make a valid close receipt and merge, `--close-on-green` refuses the second and asks to run the acceptance again (review A F2 at `797c2ae`). It needs two close receipts from two branches, the gate fails on the safe side, and running the acceptance completes the step. Carried by the Round limit.
+Functions are in `skills/measure-orchestrator/scripts/`. "Reproduced" means a probe in a temporary repository.
+
+- Close-on-green limit, closeout: not worth a fix, because a fix refuses valid past records.
+  - `final_acceptance_feedback` still accepts each passing `final-acceptance-*.json` without its commit.
+  - The tried check refused 33 of 107 past closeouts. After the archive, no path runs the final acceptance again.
+  - The role text holds the check: `agents/measure-closeout.md` tells closeout to confirm that `audited_head_sha` equals the HEAD before closeout.
+- Close-on-green limit, exclusions: not worth a fix, because only a deliberate edit hits it.
+  - `left_out` still compares each command with `measure/gates.json`, and reads `PYTEST_ADDOPTS` and `NODE_OPTIONS`.
+  - A person must write the exclusion into another variable, or cut a gate that only the environment gives. `gate_run_paths` counts a changed wrapper script as a gate setting.
+- Close-on-green limit, gate scripts: not worth a fix, because only a deliberate edit hits it.
+  - `gate_run_paths` still does not see a name that a variable or a glob builds.
+  - The unearned close needs a repair that weakens such a script, and an acceptor that names it as a repair file.
+- Close-on-green limit, findings: not worth a fix.
+  - Reproduced: a second finding that is no gate failure, but names `PROJECT_TESTS`, closes on green.
+  - The acceptor must also write `criteria_all_pass: true`, which contradicts that finding. `agents/measure-final-acceptance.md` permits the form only when each criterion passes.
+  - The script cannot read the meaning of a finding. A form rule refuses honest findings, and one line with two faults still passes it.
+- Flake rule reach: not worth a fix.
+  - `cmd_role_gate` still has no flake rule. The gate then fails and gives no unearned pass.
+  - The role gate is a script: a second run costs no model run. After the flake rule of the prerequisite check, `project_tests_feedback` reuses the recorded pass while only `measure/` changes.
+- Item 15, Close-on-green N2, and Review B round 2 N4 (one fault): not worth a fix, because only a deliberate edit hits it.
+  - Reproduced: a dead link at a result name ends `load_results` with `FileNotFoundError` and exit 1. No gate passes.
+  - A person must make the link. The reader of closeout (`final_acceptance_feedback`) needs the same change, as round 2 showed.
+- Review B round 2 N2: not worth a fix.
+  - The script prints the whole JSON, which holds `warnings`. After Task 1.1, no warning is about a file that names HEAD.
+- Review B round 2 N3, the part for a different head: not worth a fix.
+  - Such a file decides nothing for the head under check. Spec C5 corrects the comment.
+- Task 1.3 (review A F2 at `797c2ae`): not worth a fix, because the refusal is correct.
+  - Reproduced: two branches close one phase acceptance each, and after the merge `--close-on-green` refuses.
+  - No acceptance read the merged code. One acceptance run completes the step.
