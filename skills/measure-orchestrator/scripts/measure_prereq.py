@@ -227,6 +227,11 @@ def load_results(repo: Path, track: str) -> list[dict]:
     if not folder.is_dir():
         return results
     for path in sorted(folder.glob("*.json")):
+        try:
+            path.name.encode("utf-8")
+        except UnicodeEncodeError:
+            raw = os.fsencode(path.name)
+            raise RepoError(f"not UTF-8: {raw[-80:]!r}. Fix: use a UTF-8 name and UTF-8 file content; a name that an earlier commit holds needs a person")
         if fnmatch.fnmatchcase(path.name, DUEL_SIDE_B_GLOB):
             continue  # a duel side b result ranks a route and never decides (ROLE-duel-SHORTHEAD.json)
         entry: dict = {"file": str(path.relative_to(repo)), "mtime": path.stat().st_mtime, "payload": None, "error": None}
@@ -504,7 +509,9 @@ def check_role(repo: Path, track: str, role: str, token: str | None, head: str, 
     ok, why = audit_pass(chosen["payload"])
     info.update(file=chosen["file"], bound=chosen["bind"])
     if unread:
-        # A readable pass earns the role. An unreadable file beside it is named, never a silent drop.
+        # A readable pass earns the role. This warning names each unreadable file of the role. run()
+        # refuses a file that is not valid JSON and names HEAD. No line names another unreadable file
+        # when the role passes as `standing` or is not required.
         info["warning"] = f"{role}: this run cannot read {', '.join(unread)}; the readable result at HEAD decides"
     if ok or chosen.get("carried"):
         info["ok"] = True
@@ -692,6 +699,17 @@ def unread_results(results: list[dict], role: str) -> list[str]:
     A list or a truncated file of another phase is a side file of the folder, not a result.
     """
     return sorted(e["file"] for e in results if e["role"] == role and e["payload"] is None)
+
+
+def broken_head_results(results: list[dict], roles: tuple[str, ...], head: str) -> list[dict]:
+    """The unreadable JSON result files of these roles whose name holds the short head."""
+    short_head = head[:7]
+    return [
+        entry for entry in results
+        if entry["role"] in roles and entry["payload"] is None
+        and str(entry.get("error") or "").startswith("invalid JSON")
+        and short_head in os.path.basename(entry["file"])
+    ]
 
 
 def closed_result(repo: Path, track: str, role: str, token: str | None, heading: str, head: str, base: str | None,
@@ -1083,6 +1101,13 @@ def run(args: argparse.Namespace) -> tuple[dict, bool]:
                                      lane != "full", len(plan_phases(plan_text)) > 1))
     elif not (args.close_on_green or closed):
         checks.extend(check_final(repo, args, head, plan_text, results, answer))
+
+    if args.target in ("phase-acceptance", "final-acceptance"):
+        roles = (*ROLES, "phase-acceptance") if final else ROLES
+        for entry in broken_head_results(results, roles, head):
+            name = os.path.basename(entry["file"])
+            problems.append((f"{entry['role']}: {name} is not valid JSON and names HEAD {short(head)}",
+                             "ask the role that wrote it to correct it"))
 
     if args.close_on_green:
         mine, unread = acceptances(repo, args.track, args.target, scope, results), unread_results(results, args.target)
