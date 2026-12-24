@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "role": "closeout",
+  "status": "pass",
+  "run_id": 16653,
+  "lane": "standard",
+  "audited_head_sha": "d872b55e29ee59a589909d0adb23f5fd0371445a",
+  "completed": "2026-12-24",
+  "track_id": "measure_lanes_followups_20261223",
+  "track_title": "Follow-ups of the lanes",
+  "audits": {
+    "final_acceptance": "pass, run 16647, at d872b55",
+    "prerequisite_check": "PREREQ PASS at d872b55",
+    "ci": "run 51529874710, success, on d872b55"
+  },
+  "open_findings": {
+    "98847e8 N2": "a .delete() with no argument reads Full: on measure_lanes_run_cuts_20261224",
+    "wrong Full": "a role field of a text record reads as an access check: on measure_lanes_run_cuts_20261224",
+    "98847e8 N3": "a phase gate reads the files of later phases: on measure_lanes_run_cuts_20261224",
+    "e1bc1f1 N3": "shutil.rmtree under measure/ reads standard: on measure_lanes_missed_matches_20261224",
+    "e1bc1f1 N4": "a line over 5000 characters is not read: on measure_lanes_missed_matches_20261224",
+    "F7": "a help file that shows stripe.taxIds.create(input) in a string reads Full: on measure_lanes_missed_matches_20261224",
+    "e1bc1f1 N1 rest": "a .service unit without a sign-in or migration word reads standard: on measure_lanes_missed_matches_20261224",
+    "README check": "tests/readme/test-readme-heavy-run.sh check readme-nothing-else-moves fails on main: on measure_lanes_missed_matches_20261224"
+  },
+  "closure_checks": {
+    "open_or_active_tasks": "none",
+    "human_gated_tasks": "none; the deferred:closeout task is now done",
+    "a5_plan_text": "no PASS-count or all-checks-pass claim",
+    "a6_registry_note": "the archived entry is the metadata description and claims no adversarial result",
+    "a9_archived_path": "no test or script names measure/tracks/measure_lanes_followups_20261223/"
+  },
+  "a9_hits": {
+    "tests_and_scripts": "no reference to measure/tracks/measure_lanes_followups_20261223/",
+    "open_cards": "no open card names the former folder; two follow-up plans name the track id only"
+  },
+  "commands": [
+    "bash tests/dsh/test-registry.sh: exit 0, run after the move, before the commit",
+    "measure_interphase_checks.py closeout --repo . --track measure_lanes_followups_20261223: PASS",
+    "gh run view 51529874710 --json conclusion,status,headSha: success on d872b55"
+  ],
+  "full_suites": "not run in closeout; the orchestrator counts CI run 51529874710",
+  "retained_evidence": "the run records of this track under measure/runs (ignored by git, kept on disk)",
+  "artifact_cleanup": "none; no artifact was named for deletion"
+}

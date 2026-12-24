@@ -1,6 +1,6 @@
 # Plan: Follow-ups of the lanes
 
-Status: in_progress, created 2026-12-23.
+Status: done, created 2026-12-23, closed 2026-12-24.
 
 - Paths: skills/measure-orchestrator/scripts/measure_lanes.py, skills/measure-orchestrator/scripts/measure_prereq.py, tests/spec_review_gate/test_lanes.py, tests/spec_review_gate/test_prereq.py, CHANGELOG.md
 
@@ -22,4 +22,6 @@ After Review A run 16262: red commit 94cabc8, code commit 594b926.
 
 The open items moved to `measure_lanes_run_cuts_20261224` and `measure_lanes_missed_matches_20261224`.
 
-- [b] deferred:closeout Final acceptance, then close.
+- [x] Final acceptance, then close. — d872b55
+  - Evidence: final acceptance passed at d872b55 (run 16647); CI run 51529874710 success on the same commit; closeout run 16653.
+  - The green CI result counts for the full suites; no local full suite ran.

@@ -8,10 +8,6 @@ This file tracks all major tracks for the Measure project.
   *Link: [./tracks/measure_machine_checks_followups_20261223/](./tracks/measure_machine_checks_followups_20261223/)*
   *Follow-up findings of the machine-check work: the grouped review findings of the held branch plus F8, F10, and F11 of the core reviews (PM item, 2026-12-23).*
 
-- [ ] **Track: Follow-ups of the lanes** — *created 2026-12-23*
-  *Link: [./tracks/measure_lanes_followups_20261223/](./tracks/measure_lanes_followups_20261223/)*
-  *Open weak points of the lane rules and the lane gates after the lanes merge: narrow missed matches, one wrong Full, and two gate gaps (PM item, 2026-12-23).*
-
 - [ ] **Track: Follow-ups of the gate exclude check** — *created 2026-12-23*
   *Link: [./tracks/measure_gate_list_followups_20261223/](./tracks/measure_gate_list_followups_20261223/)*
   *Open findings of the reviews of the gate follow-ups: limits of the exclude check, and small test, message, and speed items (runs 16025 and 16027, 2026-12-23).*
@@ -57,6 +53,10 @@ Cancelled on 2026-10-05. Each `metadata.json` has the reason in `cancel_reason`.
 ---
 
 ## Archived Tracks
+
+- [x] **Track: Follow-ups of the lanes** — completed 2026-12-24
+  *Link: [./archive/measure_lanes_followups_20261223/](./archive/measure_lanes_followups_20261223/)*
+  *Open weak points of the lane rules and the lane gates after the lanes merge: narrow missed matches, one wrong Full, and two gate gaps (PM item, 2026-12-23).*
 
 - [x] **Track: Lanes by risk** — completed 2026-12-24
   *Link: [./archive/measure_lanes_by_risk_20261223/](./archive/measure_lanes_by_risk_20261223/)*
