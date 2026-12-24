@@ -626,7 +626,7 @@ class RoleGateHeavyRunTest(unittest.TestCase):
         """X1.2 / Review A F10 and Review F4: two recursive parts can still select the excluded file."""
         drop = "tests/unit/a/drop.test.js"
         self.write(drop, "pass\n")
-        for pattern in ("tests/**/unit/**/drop.test.js", "tests/**/unit/**/?.test.js"):
+        for pattern in ("tests/**/unit/**/drop.test.js", "tests/**/unit/**/????.test.js"):
             with self.subTest(pattern=pattern):
                 (Path(self.tmp) / "exclude_refused.sh.log").unlink(missing_ok=True)
                 self.assert_exclude_refused(
@@ -649,7 +649,7 @@ class RoleGateHeavyRunTest(unittest.TestCase):
         drop = "tests/unit/a/drop.test.js"
         self.write(drop, "pass\n")
         self.write("src/keep.test.js", "pass\n")
-        for i, pattern in enumerate(("src/**/*.test.js", "tests/other/**/*.test.js")):
+        for i, pattern in enumerate(("src/**/*.test.js", "tests/other/**/*.test.js", "tests/**/unit/**/?.test.js")):
             with self.subTest(safe=pattern):
                 safe_script, safe_log = self.make_wrapper(f"exclude_mixed_recursive_safe_{i}.sh")
                 green = f"echo tests/g_a.test.js {drop} {pattern}"
