@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "role": "closeout",
+  "status": "pass",
+  "run_id": 16522,
+  "lane": "standard",
+  "audited_head_sha": "b5cbb8faf52625fab9712f3270135f7365782904",
+  "completed": "2026-12-24",
+  "track_id": "measure_gate_review_followups_20261222",
+  "track_title": "Follow-ups of the gate review",
+  "audits": {
+    "final_acceptance": "pass, run 16405, at b5cbb8f",
+    "prerequisite_check": "PREREQ PASS at b5cbb8f",
+    "ci": "run 51505458046, success, on b5cbb8f"
+  },
+  "open_findings": {
+    "N1": "path wording of the relative fallback: noted on measure_gate_sample_faults_20261224"
+  },
+  "closure_checks": {
+    "open_or_active_tasks": "none",
+    "human_gated_tasks": "none; the deferred:closeout task is now done",
+    "a6_registry_note": "the archived entry is the metadata description and claims no adversarial result"
+  },
+  "a9_hits": {
+    "tests_and_scripts": "no reference to measure/tracks/measure_gate_review_followups_20261222/",
+    "open_cards": "no open card names the former folder; only the two registry links, now removed"
+  },
+  "commands": [
+    "bash tests/dsh/test-registry.sh: run after the move, before the commit",
+    "gh run view 51505458046 --json conclusion,status,headSha: success on b5cbb8f"
+  ],
+  "full_suites": "not run in closeout; the orchestrator counts CI run 51505458046",
+  "retained_evidence": "the run records of this track under measure/runs (ignored by git, kept on disk)",
+  "artifact_cleanup": "none; no artifact was named for deletion"
+}

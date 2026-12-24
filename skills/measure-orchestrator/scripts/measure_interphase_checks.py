@@ -979,7 +979,8 @@ def picks_up(repo: Path, word: str, exclude: str) -> bool:
         if not value:
             continue
         if any(char in value for char in "*?[{"):
-            written = re.sub(r"\{[^{}]*\}", "*", value).replace("[^", "[!")
+            # The shell reads a leading "~" as the home folder, so a link below it counts.
+            written = os.path.expanduser(re.sub(r"\{[^{}]*\}", "*", value).replace("[^", "[!"))
             pattern = os.path.normpath(written)
             if os.path.isabs(pattern):
                 pattern = os.path.relpath(pattern, repo)
@@ -1040,10 +1041,11 @@ def gate_env() -> dict[str, str]:
 
     /tmp is a small tmpfs on the host. The rule is the one of heavy-run.sh; the folder is never removed.
     A relative RA_TMP_FALLBACK is under the folder of the caller, and the command runs in --repo.
+    A ".." after a link goes to the parent of the link target, as the shell reads it.
     """
     env = dict(os.environ)
     if not env.get("TMPDIR"):
-        env["TMPDIR"] = os.path.abspath(env.get("RA_TMP_FALLBACK") or f"/var/tmp/ra-tmp-{os.getuid()}")
+        env["TMPDIR"] = os.path.realpath(env.get("RA_TMP_FALLBACK") or f"/var/tmp/ra-tmp-{os.getuid()}")
         try:
             os.makedirs(env["TMPDIR"], mode=0o700, exist_ok=True)
         except OSError:
@@ -1441,13 +1443,29 @@ def project_tests_records(path: Path | None) -> list[dict[str, str]]:
 
 
 def clean_outside_measure(repo: Path) -> bool:
-    """True when no tracked or untracked change sits outside the measure/ records, and git hides no file there."""
-    listed = git(repo, "ls-files", "-v", "-z", "--full-name", ":/")
-    # A lower-case tag is assume-unchanged, S is skip-worktree: git status shows no change of such a file.
-    if listed.returncode != 0 or any((e[0].islower() or e[0] == "S") and not is_measure_record(e[2:]) for e in listed.stdout.split("\0") if e):
+    """True when no tracked or untracked change sits outside the measure/ records, and git hides no file there.
+
+    A tracked executable or linked file is code, as for `card-type`, so it is no record.
+    """
+    index = git(repo, "ls-files", "-v", "-s", "-z", "--full-name", ":/")
+    if index.returncode != 0:
         return False
+    for entry in index.stdout.split("\0"):
+        # "tag mode object stage<TAB>path". A lower-case tag is assume-unchanged, S is skip-worktree:
+        # git status shows no change of such a file.
+        meta, _, path = entry.partition("\t")
+        if entry and (entry[0].islower() or entry[0] == "S") and (meta.split()[1] in SPECIAL_MODES or not is_measure_record(path)):
+            return False
     result = git(repo, "status", "--porcelain", "-z", "--no-renames", "--untracked-files=all", "--ignore-submodules=none")
-    return result.returncode == 0 and all(is_measure_record(entry[3:]) for entry in result.stdout.split("\0") if entry)
+    if result.returncode != 0:
+        return False
+    entries = [entry for entry in result.stdout.split("\0") if entry]
+    if not all(is_measure_record(entry[3:]) for entry in entries):
+        return False
+    if not entries:
+        return True
+    changes = raw_changes(repo, "diff", "--ignore-submodules=none", "HEAD", "--")
+    return changes is not None and not any(special for special, _path in changes)
 
 
 def only_measure_changed(repo: Path, older: str, newer: str) -> bool:

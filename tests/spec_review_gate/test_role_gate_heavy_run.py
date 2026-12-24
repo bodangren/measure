@@ -255,6 +255,18 @@ class RoleGateHeavyRunTest(unittest.TestCase):
         self.assertEqual(seen.read_text(encoding="utf-8"), os.path.join(os.path.realpath(self.tmp), "rel-tmp"))
         self.assertFalse((self.repo / "rel-tmp").exists())
 
+    def test_a_parent_step_after_a_link_in_the_fallback_is_read_as_the_shell_reads_it(self) -> None:
+        caller = Path(os.path.realpath(self.tmp))
+        (caller / "actual" / "nested").mkdir(parents=True)
+        (caller / "shortcut").symlink_to("actual/nested")
+        (caller / "scratch").write_text("a file, not a folder\n", encoding="utf-8")
+        seen = caller / "seen.txt"
+        green = f'mktemp >/dev/null && printf %s "$TMPDIR" > "{seen}"'
+        for fallback in ("shortcut/../scratch", f"{caller}/shortcut/../scratch"):
+            with self.subTest(fallback=fallback):
+                self.assert_gate_pass(green=green, env={"RA_TMP_FALLBACK": fallback})
+                self.assertEqual(seen.read_text(encoding="utf-8"), str(caller / "actual" / "scratch"))
+
     # ------------------------------------------------------------------ excludes
     def test_one_exclude_leaves_the_file_out(self) -> None:
         """Case 7: one --exclude file is missing from the command the wrapper runs."""
@@ -340,6 +352,22 @@ class RoleGateHeavyRunTest(unittest.TestCase):
                 green = f"{shlex.quote(shutil.which('node'))} --test --test-name-pattern={names} tests/keep.test.js"
                 self.assert_gate_pass(green=f"{green} tests/drop.test.js", runner=str(script), excludes=["tests/drop.test.js"])
                 self.assertIn(f"-c {green}\n", log.read_text(encoding="utf-8"))
+
+    def test_a_home_glob_through_a_link_is_refused(self) -> None:
+        """The shell reads an unquoted `~/` as the home folder, so the link is below it."""
+        home = Path(self.tmp) / "home"
+        home.mkdir()
+        (home / "alias").symlink_to(self.repo / "tests")
+        for word in ("~/alias/*.test.js", "~/alias/g_?.test.js", "~/al*/g_b.test.js"):
+            with self.subTest(word=word):
+                for rel in ("tests/g_a.test.js", "tests/g_b.test.js"):
+                    self.write(rel, "pass\n")
+                script, log = self.make_wrapper("exclude_home.sh")
+                self.assert_gate_fails(
+                    "would still pick up the file", green=f"echo tests/g_a.test.js tests/g_b.test.js {word}",
+                    runner=str(script), excludes=["tests/g_b.test.js"], env={"HOME": str(home)},
+                )
+                self.assertFalse(log.exists(), "no part of a refused command runs")
 
     def test_a_deep_file_through_a_symbolic_link_is_refused(self) -> None:
         (self.repo / "link").symlink_to("tests")

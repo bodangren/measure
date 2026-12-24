@@ -1,6 +1,6 @@
 # Plan: Fast check order and two-patch round limit
 
-Status: planned, created 2026-12-22.
+Status: done, created 2026-12-22, closed 2026-12-24.
 
 Source: PM order of 2026-12-22 05:20, due today 12:00. Measured over 72 h: checks ran one after another and patch rounds had no working limit. Outcome: the orchestrator skill makes the fast check order the rule.
 
@@ -34,4 +34,9 @@ Task 4.1 (lanes by risk) moved to card measure_lanes_by_risk_20261223.
 
 ## Phase 5: Closeout
 
-- [ ] Not before 4 January: Task 5.1: One final acceptance and then closeout, after the lanes branch is installed. No phase or final acceptance has run on this card. Held: full suites; CI runs them on each push.
+- [x] Task 5.2: Fix the three faults of Review A of `2140271`: the parallel Review B pick, an uncommitted change of an executable or linked file under `measure/`, and the authors of code under `measure/`. — 032d227
+  - Evidence: d14e170, 9ef38b5, 02349d0, 032d227. Review A run 16308 and Review B run 16309 passed on `032d227`.
+  - The untracked executable case is on the card measure_final_review_followups_20261224.
+- [x] Task 5.1: Final acceptance, then close. — 3e352cb
+  - Evidence: final acceptance run 16405 passed at 3e352cb. Closeout run 16437. CI run 51488984164 is green on 3e352cb.
+  - The PM lifted the date hold on 2026-12-24. The green CI result counts for the full suites.

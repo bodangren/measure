@@ -4,25 +4,9 @@ This file tracks all major tracks for the Measure project.
 
 ## Active Tracks
 
-- [ ] **Track: Lanes by risk** — *created 2026-12-23*
-  *Link: [./tracks/measure_lanes_by_risk_20261223/](./tracks/measure_lanes_by_risk_20261223/)*
-  *A script gives each card a light, standard, or full lane from the files it changes, and the lane sets the reviews and acceptances (PM decision, 2026-12-23).*
-
-- [ ] **Track: Follow-ups of the gate review** — *created 2026-12-22*
-  *Link: [./tracks/measure_gate_review_followups_20261222/](./tracks/measure_gate_review_followups_20261222/)*
-  *Smaller findings of the gate review and one gap in the prerequisite check (PM item, 2026-12-22). The open items are merged and live (2026-12-23); the final acceptance is held, not before 4 January.*
-
-- [ ] **Track: Fast check order and two-patch round limit** — *created 2026-12-22*
-  *Link: [./tracks/measure_fast_check_order_20261222/](./tracks/measure_fast_check_order_20261222/)*
-  *Make the parallel check order and the two-patch round limit the rule in the orchestrator skill, its contracts, and the orchestrator prompt (PM order, 2026-12-22). HELD: branch measure/machine_checks_20261222 (fe0ceb0) is unmerged and held. All open items moved to other cards. Closeout follows the lanes install.*
-
 - [~] **Track: Follow-ups of the machine checks** — *created 2026-12-23*
   *Link: [./tracks/measure_machine_checks_followups_20261223/](./tracks/measure_machine_checks_followups_20261223/)*
   *Follow-up findings of the machine-check work: the grouped review findings of the held branch plus F8, F10, and F11 of the core reviews (PM item, 2026-12-23).*
-
-- [ ] **Track: The prerequisite files list leaves out product files of a card, so a lane can read too low** — *created 2026-12-23*
-  *Link: [./tracks/measure_card_files_list_20261223/](./tracks/measure_card_files_list_20261223/)*
-  *The prerequisite check can leave product files of a card out of its files list, so the lane command can give the card a lower lane than its change needs (PM fault report, 2026-12-23).*
 
 - [~] **Track: Follow-ups of the lanes** — *created 2026-12-23*
   *Link: [./tracks/measure_lanes_followups_20261223/](./tracks/measure_lanes_followups_20261223/)*
@@ -31,6 +15,18 @@ This file tracks all major tracks for the Measure project.
 - [ ] **Track: Follow-ups of the gate exclude check** — *created 2026-12-23*
   *Link: [./tracks/measure_gate_list_followups_20261223/](./tracks/measure_gate_list_followups_20261223/)*
   *Open findings of the reviews of the gate follow-ups: limits of the exclude check, and small test, message, and speed items (runs 16025 and 16027, 2026-12-23).*
+
+- [ ] **Track: Follow-ups of the final reviews** — *created 2026-12-24*
+  *Link: [./tracks/measure_final_review_followups_20261224/](./tracks/measure_final_review_followups_20261224/)*
+  *Open gaps of the final reviews: the exclude check, two lane misses, one dirty-tree case, and the worktree cleanup (2026-12-24).*
+
+- [ ] **Track: Faults of the gate acceptance sample** — *created 2026-12-24*
+  *Link: [./tracks/measure_gate_sample_faults_20261224/](./tracks/measure_gate_sample_faults_20261224/)*
+  *Six faults of the adversarial sample of the gate review card: unearned passes and broken user steps (2026-12-24).*
+
+- [ ] **Track: Follow-ups of the lane database rule** — *created 2026-12-24*
+  *Link: [./tracks/measure_lane_database_followups_20261224/](./tracks/measure_lane_database_followups_20261224/)*
+  *A single-quoted index name gets no phase acceptance; carried from the lanes card (2026-12-24).*
 
 ---
 
@@ -53,6 +49,18 @@ Cancelled on 2026-10-05. Each `metadata.json` has the reason in `cancel_reason`.
 ---
 
 ## Archived Tracks
+
+- [x] **Track: Lanes by risk** — completed 2026-12-24
+  *Link: [./archive/measure_lanes_by_risk_20261223/](./archive/measure_lanes_by_risk_20261223/)*
+  *A script gives each card a light, standard, or full lane from the files it changes, and the lane sets the reviews and acceptances (PM decision, 2026-12-23).*
+
+- [x] **Track: Follow-ups of the gate review** — completed 2026-12-24
+  *Link: [./archive/measure_gate_review_followups_20261222/](./archive/measure_gate_review_followups_20261222/)*
+  *Smaller findings of the gate review and one gap in the prerequisite check (PM item, 2026-12-22).*
+
+- [x] **Track: The prerequisite files list leaves out product files of a card, so a lane can read too low** — completed 2026-12-24
+  *Link: [./archive/measure_card_files_list_20261223/](./archive/measure_card_files_list_20261223/)*
+  *The prerequisite check can leave product files of a card out of its files list, so the lane command can give the card a lower lane than its change needs (PM fault report, 2026-12-23).*
 
 - [x] **Track: Machine checks core for the prerequisite check** — completed 2026-12-23
   *Link: [./archive/measure_machine_checks_core_20261223/](./archive/measure_machine_checks_core_20261223/)*
@@ -669,3 +677,7 @@ Cancelled on 2026-10-05. Each `metadata.json` has the reason in `cancel_reason`.
 - [x] **Track: Roll out the green-first maker pair: backups, install, first live use, cleanup** — completed 2026-12-22
   *Link: [./archive/measure_maker_pair_green_first_rollout_20261221/](./archive/measure_maker_pair_green_first_rollout_20261221/)*
   *Roll out the green-first maker pair after the closeout of the green-first maker pair track: dated backups, fast-forward main and push, install, first live use, cleanup of the worktree and branch.*
+
+- [x] **Track: Fast check order and two-patch round limit** — completed 2026-12-24
+  *Link: [./archive/measure_fast_check_order_20261222/](./archive/measure_fast_check_order_20261222/)*
+  *Make the parallel check order and the two-patch round limit the rule in the orchestrator skill, its contracts, and the orchestrator prompt (PM order, 2026-12-22).*

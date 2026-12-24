@@ -29,8 +29,8 @@
     "measure_interphase_checks.py role-gate --role review-a --phase 'Phase 1' on this result: FAIL 'current phase still has 2 non-deferred incomplete tasks'; no other fault in the result JSON or log"
   ],
   "commands": [
-    "/home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bash tests/dsh/run.sh\" -> exit 0, summary 20 passed, 0 failed",
-    "/home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bash tests/spec_review_gate/run.sh\" -> exit 0, 29 suites (PASS=29, FAIL=0)",
+    "<heavy-run> -c \"bash tests/dsh/run.sh\" -> exit 0, summary 20 passed, 0 failed",
+    "<heavy-run> -c \"bash tests/spec_review_gate/run.sh\" -> exit 0, 29 suites (PASS=29, FAIL=0)",
     "git archive 9f9d12e plus the d6419f1 tests in /tmp/opencode, then heavy-run test_s5 -> FAIL=10",
     "same tree, heavy-run test_s6 -> FAIL=19",
     "same tree, heavy-run test_prereq.py -> 1 failure (test_adversarial_target_requires_no_results)",

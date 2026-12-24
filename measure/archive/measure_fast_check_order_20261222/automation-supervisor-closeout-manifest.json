@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "role": "closeout",
+  "status": "pass",
+  "run_id": 16437,
+  "track_id": "measure_fast_check_order_20261222",
+  "track_title": "Fast check order and two-patch round limit",
+  "lane": "light",
+  "audited_head_sha": "3e352cbbb759b51ebab25558333f286ba7353aa2",
+  "completed": "2026-12-24",
+  "audits": {
+    "final_acceptance": "pass, run 16405, at 3e352cb",
+    "prerequisite_check": "PREREQ PASS at 3e352cb",
+    "review_a": "pass, run 16308, on 032d227",
+    "review_b": "pass, run 16309, on 032d227",
+    "ci": "run 51488984164, success, on 3e352cb"
+  },
+  "closure_checks": {
+    "open_or_active_tasks": "none",
+    "human_gated_tasks": "none; Task 5.1 was deferred:closeout and is now done",
+    "a6_registry_note": "the archived entry is the metadata description and claims no adversarial result",
+    "spec": "the track has no spec.md"
+  },
+  "a9_hits": {
+    "tests_and_scripts": "no reference to measure/tracks/measure_fast_check_order_20261222/",
+    "records_left_unchanged": [
+      "measure/tracks/measure_lanes_by_risk_20261223/plan.md (Paths line, another card)"
+    ]
+  },
+  "commands": [
+    "bash tests/dsh/test-registry.sh: exit 0, 15 PASS lines, after the move",
+    "bin/install-measure-skill --check: no differences (3e352cb)",
+    "gh run view 51488984164 --json conclusion,status,headSha: success on 3e352cb"
+  ],
+  "full_suites": "not run in closeout; the orchestrator counts CI run 51488984164",
+  "retained_evidence": "the run records of this track under measure/runs (ignored by git, kept on disk)",
+  "artifact_cleanup": "none; no artifact was named for deletion"
+}

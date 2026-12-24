@@ -394,6 +394,66 @@ class LaneTableTest(unittest.TestCase):
         self.assertEqual(lanes.requirements("full", ["src/auth/a.py"])["fixed"], ["review-a", "review-b"])
 
 
+# An index statement in application code changes a database: (case, path, content)
+INDEX_CASES = (
+    ("a database call", "src/catalog.ts", 'await db.execute("CREATE INDEX idx ON words (lemma)")'),
+    ("an sql tag", "src/catalog.ts", "await sql`create unique index concurrently if not exists i on public.words (lemma)`"),
+    ("a Prisma raw call", "src/catalog.ts", 'await prisma.$executeRawUnsafe(`CREATE INDEX "i" ON "Word" ("lemma")`)'),
+    ("a multi-line statement", "shop/catalog.py",
+     'cursor.execute("""\n    CREATE UNIQUE INDEX i\n    ON words (lemma)\n""")'),
+    ("a wrapped SQL text", "shop/catalog.py", 'conn.execute(text("create index on words using gin (tags)"))'),
+    ("a statement held in a constant", "src/catalog.ts", 'const ADD = "CREATE INDEX i ON words (lemma)"'),
+    ("an SQL line of a script", "scripts/index.sh", "psql <<SQL\n  create index i on words (lemma);\nSQL"),
+    # A quoted name can hold a space, in each quote style, also after a schema
+    ("a quoted index name", "src/catalog.ts", """db.exec('CREATE INDEX "by lemma" ON words (lemma)')"""),
+    ("a quoted table name", "src/catalog.ts", """db.exec('CREATE INDEX i ON "user words" (lemma)')"""),
+    ("a doubled quote in a name", "src/catalog.ts", """db.exec('CREATE INDEX "by ""the"" lemma" ON words (lemma)')"""),
+    ("escaped quotes", "src/catalog.ts", r'await db.execute("CREATE INDEX \"by lemma\" ON \"user words\" (lemma)")'),
+    ("backtick names", "shop/catalog.py", 'cursor.execute("CREATE INDEX `by lemma` ON `user words` (lemma)")'),
+    ("escaped backtick names", "src/catalog.ts", r"db.query(`CREATE INDEX \`by lemma\` ON \`user words\` (lemma)`)"),
+    ("bracket names", "src/catalog.ts", 'const ADD = "CREATE UNIQUE INDEX [by lemma] ON [user words] (lemma)"'),
+    ("quoted schema names", "src/catalog.ts",
+     """db.exec('CREATE INDEX "my schema"."by lemma" ON "my schema"."user words" (lemma)')"""),
+    ("bracket schema names", "src/catalog.ts", "db.query('create index [by lemma] on [dbo].[user words] (lemma)')"),
+    ("a bare schema and a quoted table", "src/catalog.ts", """db.exec('CREATE INDEX i ON public."user words" (lemma)')"""),
+)
+# Prose and UI text that names an index: no statement
+INDEX_TEXT_CASES = (
+    ("a button", "src/ui/Menu.tsx", "return <button>Create index</button>"),
+    ("a label", "src/lib/labels.ts", 'const label = "Create index on the next page"'),
+    ("a label with a hint", "src/lib/labels.ts", 'const label = "Create index on title (optional)"'),
+    ("a message", "src/lib/labels.ts", 'toast("Could not create index on your words (try again)")'),
+    ("a comment", "src/lib/labels.ts", "// create index on words (lemma) later"),
+    ("a sentence", "src/lib/story.ts", 'const line = "We create an index of words (one for each book)."'),
+    ("a function name", "src/lib/search.ts", "const index = createIndex(words)\nrun(index)"),
+    ("a label with a quoted name", "src/lib/labels.ts", """const label = 'Create index "my words" on the next page'"""),
+    ("a label with brackets", "src/lib/labels.ts", 'const label = "Create index on [your list] (optional)"'),
+)
+
+
+class DatabaseChangeTest(unittest.TestCase):
+    """A standard phase that changes a database gets a phase acceptance (spec: lanes)."""
+
+    def answer(self, path: str, text: str) -> tuple[str, bool]:
+        lane = lanes.classify([path], body={path: text}, changed={path: text})["lane"]
+        return lane, lanes.requirements(lane, [path], body={path: text}, changed={path: text})["phase_acceptance"]
+
+    def test_an_index_statement_asks_the_phase_acceptance(self) -> None:
+        for case, path, text in INDEX_CASES:
+            with self.subTest(case):
+                self.assertEqual(self.answer(path, text), ("standard", True))
+
+    def test_prose_and_ui_text_ask_no_phase_acceptance(self) -> None:
+        for case, path, text in INDEX_TEXT_CASES:
+            with self.subTest(case):
+                self.assertEqual(self.answer(path, text), ("standard", False))
+
+    def test_a_table_statement_in_a_database_call_is_full_with_a_phase_acceptance(self) -> None:
+        for text in ('db.exec("CREATE TABLE words (id int)")', 'await db.execute("ALTER TABLE words ADD lemma text")'):
+            with self.subTest(text):
+                self.assertEqual(self.answer("src/catalog.ts", text), ("full", True))
+
+
 class SampleCounterTest(unittest.TestCase):
     def setUp(self) -> None:
         self.tmp = Path(tempfile.mkdtemp(prefix="lane_state_"))
@@ -566,6 +626,18 @@ class LaneCommandTest(unittest.TestCase):
         self.plan(heading="[goes_live] ")
         self.commit("marker")
         self.assertTrue(self.lane("--phase", "Phase 1")["phase_acceptance"])
+
+    def test_a_phase_that_creates_an_index_asks_the_phase_acceptance(self) -> None:
+        self.write("src/catalog.ts", 'await db.execute("CREATE INDEX idx ON words (lemma)")\n')
+        self.commit("work")
+        got = self.lane("--phase", "Phase 1")
+        self.assertEqual((got["lane"], got["reviews"], got["phase_acceptance"]), ("standard", ["review-a"], True))
+
+    def test_a_phase_that_creates_a_quoted_index_asks_the_phase_acceptance(self) -> None:
+        self.write("src/catalog.ts", """await db.execute('CREATE INDEX "by lemma" ON words (lemma)')\n""")
+        self.commit("work")
+        got = self.lane("--phase", "Phase 1")
+        self.assertEqual((got["lane"], got["reviews"], got["phase_acceptance"]), ("standard", ["review-a"], True))
 
     def test_the_strategy_and_a_failed_result_change_the_printed_list(self) -> None:
         self.write("src/auth/token.py", "x = 1\n")

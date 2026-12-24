@@ -163,8 +163,9 @@ agent file keeps the role-to-model table, because plans and quotas differ per ho
   is absent or `unknown`, use a family other than the family of the host build agent, and
   record the assumption as a deviation.
 - An auditor uses a family other than the family whose work it audits.
-- Review A and Review B use different families. A family with no surviving or deleted
-  product line is not an author, in every role.
+- Review A and Review B use different families; when both start together, pick B with
+  `--not-family <Review A route>`. A family with no surviving or deleted product line is
+  not an author, in every role.
 - Acceptance (phase and final) never uses a family that wrote product code in the
   change (Green, Green-owned coder). A family that wrote only tests (Red) is not an
   author and may accept. Final acceptance uses a family other
