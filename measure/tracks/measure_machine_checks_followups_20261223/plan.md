@@ -6,6 +6,8 @@ Source: PM item of 2026-12-23. Follow-up findings moved from measure_machine_che
 
 ## Phase 1: Follow-ups [phase_base_sha: 98847e8bb3d7cae8f44e0ddfcd7e77722f0f6c37]
 
+- Carried review-a at 797c2ae: measure_machine_checks_followups3_20261224 (no access, data, or user-step fault)
+
 - Paths: skills/measure-orchestrator, agents, tests, measure/tracks/measure_machine_checks_followups_20261223
 
 - [b] deferred:closeout Final acceptance, then close.

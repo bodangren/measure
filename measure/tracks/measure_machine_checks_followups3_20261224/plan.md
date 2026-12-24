@@ -22,3 +22,5 @@ Source: split of `measure_machine_checks_followups2_20261224` (PM item, 2026-12-
   - Review B round 2 N2: the warning is only in the warnings list of the JSON; no plain line shows it, and no role text or SKILL.md names warnings.
   - Review B round 2 N3: a standing pass returns before the warning, so an unreadable file beside it is not named. The comment at measure_prereq.py:507 says "never a silent drop".
   - Review B round 2 N4: a dangling link at a result name ended with a traceback on main. A verdict line was tried and reverted; a dead link behaves as the installed code does, so the revert is the present state.
+
+- [ ] Task 1.3: After two branches each make a valid close receipt and merge, `--close-on-green` refuses the second and asks to run the acceptance again (review A F2 at `797c2ae`). It needs two close receipts from two branches, the gate fails on the safe side, and running the acceptance completes the step. Carried by the Round limit.
