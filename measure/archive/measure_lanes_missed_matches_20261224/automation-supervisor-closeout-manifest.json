@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "role": "closeout",
+  "status": "pass",
+  "run_id": 17204,
+  "lane": "light",
+  "audited_head_sha": "c0ce1fc06a34a1d95d5e946e91cd3feb51b2feef",
+  "completed": "2026-12-25",
+  "track_id": "measure_lanes_missed_matches_20261224",
+  "track_title": "Missed matches of the lane rules",
+  "merges": [],
+  "audits": {
+    "disposition": "no open item; each item was closed with a reason in its plan or fixed/moved by measure_lane_database_followups_20261224",
+    "ci": "no code change; CI run 51634584340 (success, on c0ce1fc06a34a1d95d5e946e91cd3feb51b2feef) counts for full suites"
+  },
+  "open_findings": {},
+  "closure_checks": {
+    "open_or_active_tasks": "none",
+    "human_gated_tasks": "none",
+    "a5_plan_text": "no false-claim anti-pattern in the plan",
+    "a6_registry_note": "archived entry is the metadata description and states what happened (no code; items closed or moved to the first card)",
+    "a9_archived_path": "no test or script names measure/tracks/measure_lanes_missed_matches_20261224/"
+  },
+  "a9_hits": {
+    "tests_and_scripts": "no reference to measure/tracks/measure_lanes_missed_matches_20261224/ in tests, scripts, or .github",
+    "open_cards": "no open card names the former folder by path or id; references remain only in the two archived cards being closed in this commit"
+  },
+  "commands": [
+    "bash tests/dsh/test-registry.sh: run before closeout commit (see commit record)"
+  ],
+  "full_suites": "not run in closeout; no code change and CI run 51634584340 counts for the full suites",
+  "retained_evidence": "none named; no measure/runs artifact named for retention beyond what exists on disk",
+  "artifact_cleanup": "none; no artifact was named for deletion"
+}

@@ -1,9 +1,0 @@
-{
-  "track_id": "measure_lanes_missed_matches_20261224",
-  "title": "Missed matches of the lane rules",
-  "type": "bug",
-  "status": "new",
-  "created_at": "2026-12-24T00:00:00Z",
-  "updated_at": "2026-12-24T00:00:00Z",
-  "description": "Code and files that the lane rules do not read, and one failing README check, carried from the lanes follow-ups card."
-}

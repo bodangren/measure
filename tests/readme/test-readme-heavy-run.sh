@@ -5,8 +5,7 @@
 # the Checks block uses the heavy-run form for both commands plus the new
 # sentence; the Guards section gains the Heavy-run guard bullet; the Guards
 # intro covers the shell tools; every other line is unchanged against
-# git show cd3c41b:plugins/opencode-measure-guard/README.md.
-# The test FAILS before the README edit (Red state).
+# the fixed baseline that includes the Edit guard and Role spawn routes updates.
 #
 # README_UNDER_TEST (or $1) overrides the file under test. It is used only
 # for /tmp mutation fixtures that prove this test is not vacuous. It
@@ -15,7 +14,7 @@ set -uo pipefail
 
 DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 REPO="$(cd -- "$DIR/../.." && pwd)"
-ORIG_REF="cd3c41b"
+ORIG_REF="7df72e9c6797ffa91414603e830fcc4d179df1c4"
 ORIG_PATH="plugins/opencode-measure-guard/README.md"
 DEFAULT_README="$REPO/$ORIG_PATH"
 README="${1:-${README_UNDER_TEST:-$DEFAULT_README}}"
