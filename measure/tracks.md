@@ -4,14 +4,6 @@ This file tracks all major tracks for the Measure project.
 
 ## Active Tracks
 
-- [~] **Track: Follow-ups of the lane database rule** — *created 2026-12-24*
-  *Link: [./tracks/measure_lane_database_followups_20261224/](./tracks/measure_lane_database_followups_20261224/)*
-  *A single-quoted index name gets no phase acceptance; carried from the lanes card (2026-12-24).*
-
-- [ ] **Track: Missed matches of the lane rules** — *created 2026-12-24*
-  *Link: [./tracks/measure_lanes_missed_matches_20261224/](./tracks/measure_lanes_missed_matches_20261224/)*
-  *Code and files that the lane rules do not read, and one failing README check, carried from the lanes follow-ups card.*
-
 - [~] **Track: Follow-ups of the final reviews, second card** — *created 2026-12-24*
   *Link: [./tracks/measure_final_review_followups2_20261224/](./tracks/measure_final_review_followups2_20261224/)*
   *Open notes of the reviews of the first final review follow-ups card: the exclude check, the dirty-tree close record, two lane misses, and the worktree cleanup (2026-12-24).*
@@ -37,6 +29,14 @@ Cancelled on 2026-10-05. Each `metadata.json` has the reason in `cancel_reason`.
 ---
 
 ## Archived Tracks
+
+- [x] **Track: Follow-ups of the lane database rule** — completed 2026-12-25
+  *Link: [./archive/measure_lane_database_followups_20261224/](./archive/measure_lane_database_followups_20261224/)*
+  *The stale README test was fixed and the single-quoted index item was closed.*
+
+- [x] **Track: Missed matches of the lane rules** — completed 2026-12-25
+  *Link: [./archive/measure_lanes_missed_matches_20261224/](./archive/measure_lanes_missed_matches_20261224/)*
+  *No code; items were closed or moved to the first card.*
 
 - [x] **Track: Split command arguments in the gate exclude check** — completed 2026-12-24
   *Link: [./archive/measure_gate_exclude_split_args_20261224/](./archive/measure_gate_exclude_split_args_20261224/)*

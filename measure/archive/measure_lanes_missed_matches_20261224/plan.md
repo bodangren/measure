@@ -18,3 +18,5 @@ All items were checked against main with probes and moved to `measure_lane_datab
 - [x] `tests/readme/test-readme-heavy-run.sh` `readme-nothing-else-moves` fails on `main` since 89b13c9 — moved to `measure_lane_database_followups_20261224` as a small test-normalization fix (no lane fault, CI does not run it).
 
 No open items remain in this card.
+
+Closed 2026-12-25. No code change; items closed or moved to measure_lane_database_followups_20261224.

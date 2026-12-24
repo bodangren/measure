@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "role": "closeout",
+  "status": "pass",
+  "run_id": 17204,
+  "lane": "light",
+  "audited_head_sha": "c0ce1fc06a34a1d95d5e946e91cd3feb51b2feef",
+  "completed": "2026-12-25",
+  "track_id": "measure_lane_database_followups_20261224",
+  "track_title": "Follow-ups of the lane database rule",
+  "merges": [
+    "c0ce1fc0 merge(measure): lane database follow-ups branch b420d177 into main (track_id: measure_lane_database_followups_20261224)"
+  ],
+  "audits": {
+    "green_gate": "pass (light-lane card, test-only change; no review and no acceptance by lane rules)",
+    "ci": "run 51634584340, success, on c0ce1fc06a34a1d95d5e946e91cd3feb51b2feef"
+  },
+  "open_findings": {},
+  "closure_checks": {
+    "open_or_active_tasks": "none",
+    "human_gated_tasks": "none",
+    "a5_plan_text": "no false-claim anti-pattern in the plan",
+    "a6_registry_note": "archived entry is the metadata description and states what happened (stale README test fixed, single-quoted index item closed)",
+    "a9_archived_path": "no test or script names measure/tracks/measure_lane_database_followups_20261224/"
+  },
+  "a9_hits": {
+    "tests_and_scripts": "no reference to measure/tracks/measure_lane_database_followups_20261224/ in tests, scripts, or .github",
+    "open_cards": "no open card names the former folder by path or id; references remain only in the two archived cards being closed in this commit"
+  },
+  "commands": [
+    "bash tests/dsh/test-registry.sh: run before closeout commit (see commit record)"
+  ],
+  "full_suites": "not run in closeout; CI run 51634584340 counts for the full suites",
+  "retained_evidence": "none named; no measure/runs artifact named for retention beyond what exists on disk",
+  "artifact_cleanup": "none; no artifact was named for deletion"
+}

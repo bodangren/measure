@@ -5,6 +5,8 @@ Status: planned, created 2026-12-24.
 - Paths: tests/readme/test-readme-heavy-run.sh
 - Spec: [./spec.md](./spec.md)
 
+Closeout: merged at c0ce1fc06a34a1d95d5e946e91cd3feb51b2feef; CI run 51634584340 (success, green). Closed 2026-12-25.
+
 Source: Review B of `84ba6b5`, carried from `measure_lanes_by_risk_20261223` after its round limit. No access, data, or user-step fault. Also holds the open items of `measure_lanes_missed_matches_20261224` after a probe on main (HEAD 2ffc3fd5, 2026-12-24). Spec review 17168 (spec-review-425611a.json) rejected the single-quoted index code change.
 
 ## Phase 1: Follow-ups
