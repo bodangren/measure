@@ -437,12 +437,31 @@ class RoleGateHeavyRunTest(unittest.TestCase):
             with self.subTest(words=words):
                 self.assert_exclude_refused("would still pick up the file", f"echo tests/g_a.test.js tests/g_b.test.js {words}")
 
-    def test_a_quoted_command_keeps_its_name_list_and_script_name(self) -> None:
+    def test_text_inside_an_argument_is_not_a_command(self) -> None:
+        for words in ('--files="other --grep near,tests"', "'jest --grep unit,tests'"):
+            with self.subTest(words=words):
+                self.assert_exclude_refused("would still pick up the file", f"echo tests/g_a.test.js tests/g_b.test.js {words}")
+        drop = "test group/drop.test.js"
+        self.write(drop, "pass\n")
+        self.assert_exclude_refused("would still pick up the file", f"echo tests/g_a.test.js '{drop}' -c 'other,test group'", exclude=drop)
+
+    def test_a_list_is_read_in_the_command_that_runs(self) -> None:
+        for words in ("--files tests/g_b.test.js tests:other", "--files tests/g_b.test.js ./tests/g_b.test.js tests:other"):
+            with self.subTest(words=words):
+                self.assert_exclude_refused("would still pick up the file", f"echo tests/g_a.test.js {words}")
+
+    def test_a_name_option_value_is_not_removed(self) -> None:
+        for option in ("--grep", "--test-name-pattern"):
+            with self.subTest(option=option):
+                green = f"echo tests/g_a.test.js {option} tests/g_b.test.js unit,tests"
+                self.assert_exclude_refused("value of a name option", green)
+
+    def test_a_whole_argument_keeps_its_name_list_or_script_name(self) -> None:
         self.write("tests/keep.test.js", "pass\n")
         self.write("tests/drop.test.js", "pass\n")
-        for words in ("'jest --grep unit,tests'", "-c 'npm run test:unit'", "--grep 'a b,tests'"):
+        for words in ('run "suite -slow tests:unit"', "--grep 'a b,tests'", "'--test-name-pattern=a b,tests'"):
             with self.subTest(words=words):
-                script, log = self.make_wrapper("exclude_quoted_command.sh")
+                script, log = self.make_wrapper("exclude_whole_argument.sh")
                 green = f"echo tests/keep.test.js tests/drop.test.js {words}"
                 self.assert_gate_pass(green=green, runner=str(script), excludes=["tests/drop.test.js"])
                 self.assertIn(f"-c echo tests/keep.test.js {words}\n", log.read_text(encoding="utf-8"))
@@ -491,12 +510,8 @@ class RoleGateHeavyRunTest(unittest.TestCase):
         self.assert_exclude_refused("would still pick up the file", "echo tests/g_a.test.js tests/g_b.test.js outer/**/*.test.js")
 
     def test_a_recursive_glob_that_cannot_read_a_folder_is_refused(self) -> None:
-        locked = self.repo / "src"
-        locked.mkdir()
-        (locked / "sub").mkdir()
-        self.addCleanup(locked.chmod, 0o755)
-        locked.chmod(0o000)
-        self.assert_exclude_refused("would still pick up the file", "echo tests/g_a.test.js tests/g_b.test.js src/**/*.test.js")
+        unreadable = "x" * 300  # longer than a file name can be, for each user
+        self.assert_exclude_refused("would still pick up the file", f"echo tests/g_a.test.js tests/g_b.test.js {unreadable}/**/*.test.js")
 
     def test_a_recursive_glob_with_no_link_under_its_literal_head_still_passes(self) -> None:
         self.write("src/a.test.js", "pass\n")

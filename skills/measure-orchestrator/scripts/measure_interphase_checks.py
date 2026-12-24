@@ -945,27 +945,22 @@ def names_file(repo: Path, word: str, exclude: str) -> bool:
 def selected_values(word: str, before: str = "") -> list[tuple[str, bool]]:
     """(value, it can name a folder) for each value that a word can select by.
 
+    `word` is one argument of the command that runs, and `before` is the argument in front of it.
     A quoted word can hold a command or a folder name with a space, and `--name=value` selects by
-    its value. Each item of a `:` or `,` list selects a file or a folder. In the value of a name
-    option and in a script name such as `test:unit`, an item names no folder. `before` is the
-    word in front of this one.
+    its value. Each item of a `:` or `,` list selects a file or a folder. The items of a name
+    option value or of a script name such as `test:unit` name no folder. Only the whole argument
+    says which of these it is: the gate reads no text inside it as a command.
     """
-    def name_option(text: str) -> bool:
-        return text.partition("=")[0] in NAME_OPTIONS
-
+    name_value = ("=" in word and word.partition("=")[0] in NAME_OPTIONS
+                  or before in NAME_OPTIONS and not word.startswith("-"))
+    script = (":" in word and "," not in word and not word.startswith("-")
+              and not (before.startswith("-") and "=" not in before))
     values = []
-    words = word.split()
-    for index, part in enumerate((word, *words)):
-        previous = words[index - 2] if index > 1 else before
-        script = (":" in part and "," not in part and not part.startswith("-")
-                  and not (previous.startswith("-") and "=" not in previous))
-        quoted_command = index == 0 and len(words) > 1 and (before == "-c" or any(map(name_option, words)))
-        files_only = (script or quoted_command or name_option(word) or name_option(part)
-                      or before in NAME_OPTIONS or previous in NAME_OPTIONS)
+    for part in (word, *word.split()):
         for value in (part, part.partition("=")[2]):
             values.append((value, True))
             values += [(item, False) for item in re.split("[:,]", value) if item != value]
-            if not files_only:
+            if not (name_value or script):
                 values += [(item, True) for item in re.split("[:,]", ITEM_ID_RE.sub("", value)) if item != value]
     return values
 
@@ -1083,18 +1078,23 @@ def apply_exclusions(command: str, excludes: list[str], repo: Path) -> tuple[str
         values = shlex.split(command, posix=True)
     except ValueError:
         return command, wanted, "the command has an open quote"
-    kept = [(word, value, before) for word, value, before in zip(WORD_RE.findall(command), values, ["", *values][:len(values)], strict=True)
+    valued = sorted({item for before, value in zip(values, values[1:]) if before in NAME_OPTIONS
+                     for item in wanted if names_file(repo, value, item)})
+    if valued:
+        return command, valued, "the file is the value of a name option, so the gate cannot remove it"
+    kept = [(word, value) for word, value in zip(WORD_RE.findall(command), values, strict=True)
             if not any(names_file(repo, value, item) for item in wanted)]
-    picked = [item for item in wanted if any(picks_up(repo, value, item, before) for _, value, before in kept)]
+    left = [value for _, value in kept]  # an option means what it means in the command that runs
+    picked = [item for item in wanted if any(picks_up(repo, value, item, before) for before, value in zip(["", *left], left))]
     if picked:
         return command, picked, "a word of the command would still pick up the file; name each test file instead"
     missing = [item for item in wanted if not any(names_file(repo, value, item) for value in values)]
     if missing:
         return command, missing, no_file
-    if not any(TEST_WORD_RE.search(value) for _, value, _ in kept[1:] if not value.startswith("-")):
+    if not any(TEST_WORD_RE.search(value) for _, value in kept[1:] if not value.startswith("-")):
         # A runner with no test file left runs everything.
         return command, wanted, "no test file is left, so the runner would run everything"
-    return " ".join(word for word, _, _ in kept), [], ""
+    return " ".join(word for word, _ in kept), [], ""
 
 
 def gate_env() -> dict[str, str]:
