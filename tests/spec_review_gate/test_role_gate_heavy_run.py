@@ -569,6 +569,31 @@ class RoleGateHeavyRunTest(unittest.TestCase):
         self.assert_gate_pass(green=f"echo tests/g_b.test.js {words}", runner=str(script), excludes=["tests/g_b.test.js"])
         self.assertIn(f"-c echo {words}\n", log.read_text(encoding="utf-8"))
 
+    def test_nested_brace_list_that_selects_the_file_is_refused(self) -> None:
+        drop = "tests/unit/a/drop.test.js"
+        self.write(drop, "pass\n")
+        for pattern in (
+            "tests/unit/a/{keep,{drop,x}}.test.js",
+            "tests/unit/{b,{a,c}}/drop.test.js",
+            "tests/unit/a/{{drop,x},keep}.test.js",
+            "tests/unit/a/{keep,drop}.test.js",
+        ):
+            with self.subTest(pattern=pattern):
+                (Path(self.tmp) / "exclude_refused.sh.log").unlink(missing_ok=True)
+                self.assert_exclude_refused(
+                    "would still pick up the file",
+                    f"echo {drop} {pattern}",
+                    exclude=drop,
+                )
+        self.write("src/keep.test.js", "pass\n")
+        script, log = self.make_wrapper("exclude_nested_brace_safe.sh")
+        self.assert_gate_pass(
+            green=f"echo {drop} src/keep.test.js src/{{a,{{b,c}}}}/*.test.js",
+            runner=str(script),
+            excludes=[drop],
+        )
+        self.assertIn("-c echo src/keep.test.js src/{a,{b,c}}/*.test.js\n", log.read_text(encoding="utf-8"))
+
     def picks_up_in_time(self, word: str, exclude: str) -> str:
         code = (
             "import sys; sys.path.insert(0, sys.argv[1]); import measure_interphase_checks as c; "
@@ -655,6 +680,42 @@ class RoleGateHeavyRunTest(unittest.TestCase):
         script, log = self.make_wrapper("exclude_recursive_safe.sh")
         self.assert_gate_pass(green="echo tests/g_a.test.js tests/g_b.test.js src/**/*.test.js", runner=str(script), excludes=["tests/g_b.test.js"])
         self.assertIn("-c echo tests/g_a.test.js src/**/*.test.js\n", log.read_text(encoding="utf-8"))
+
+    def test_recursive_glob_with_literal_head_outside_repo_is_refused(self) -> None:
+        parent = self.repo.resolve().parent
+        repo_abs = self.repo.resolve()
+        (parent / "shared").mkdir(exist_ok=True)
+        (parent / "shared" / "a.test.js").write_text("pass\n", encoding="utf-8")
+        self.write("src/a.test.js", "pass\n")
+        for pattern in (
+            "../**/*.test.js",
+            "../**/g_b.test.js",
+            "tests/../../**/*.test.js",
+            f"{parent}/**/*.test.js",
+        ):
+            with self.subTest(pattern=pattern):
+                (Path(self.tmp) / "exclude_refused.sh.log").unlink(missing_ok=True)
+                self.assert_exclude_refused(
+                    "would still pick up the file",
+                    f"echo tests/g_a.test.js tests/g_b.test.js {pattern}",
+                    exclude="tests/g_b.test.js",
+                )
+        for pattern in (
+            "src/**/*.test.js",
+            f"{repo_abs}/src/**/*.test.js",
+            "../shared/**/*.test.js",
+            "../**/*.spec.js",
+        ):
+            with self.subTest(pattern=pattern):
+                script, log = self.make_wrapper("exclude_recursive_outside_safe.sh")
+                self.assert_gate_pass(
+                    green=f"echo tests/g_a.test.js tests/g_b.test.js {pattern}",
+                    runner=str(script),
+                    excludes=["tests/g_b.test.js"],
+                )
+                logged = log.read_text(encoding="utf-8")
+                self.assertIn(f"-c echo tests/g_a.test.js {pattern}\n", logged)
+                self.assertNotIn("tests/g_b.test.js", logged)
 
     def test_a_glob_through_a_link_and_a_parent_step_is_refused(self) -> None:
         """The shell follows the link before `..`, so `bridge/jump/..` is `tests`."""

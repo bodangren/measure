@@ -1032,14 +1032,39 @@ def braces_reach_link(repo: Path, value: str) -> bool | None:
     return False
 
 
+def brace_stars(value: str) -> str:
+    """A value with `*` for each inner brace pair, and for each pair around it that holds a list.
+
+    It reads the value once, so deep nesting takes no more time. An outer pair with no `,` at
+    any depth, such as `{{.Name}}`, holds no list and stays as text.
+    """
+    out: list[str] = []
+    opened: list[list] = []  # [start in `out`, it has an inner pair, it holds a ","]
+    for char in value:
+        if char == "{":
+            opened.append([len(out), False, False])
+        elif char == "," and opened:
+            opened[-1][2] = True
+        out.append(char)
+        if char != "}" or not opened:
+            continue
+        start, nested, listed = opened.pop()
+        if listed or not nested:
+            out[start:] = "*"
+        if opened:
+            opened[-1][1] = True
+            opened[-1][2] |= listed
+    return "".join(out)
+
+
 def brace_values(repo: Path, value: str) -> list[str] | None:
     """What the gate matches for a value with a brace: each reading when one goes through a link.
 
-    With no link, one value with `*` for each brace. None when the readings are too many to check.
+    With no link, one value with `*` for each brace list. None when the readings are too many to check.
     """
     linked = braces_reach_link(repo, value)
     if linked is False:
-        return [re.sub(r"\{[^{}]*\}", "*", value)]
+        return [brace_stars(value)]
     return brace_readings(value) if linked else None
 
 
@@ -1113,12 +1138,17 @@ def unproven_recursive(repo: Path, pattern: str, file: Path) -> bool:
     """True when the gate cannot prove that a `**` glob leaves the file out.
 
     It reads each folder under the literal head of the glob, and it follows no link in that read.
-    It reads the target of each link once, to find a second link.
+    It reads the target of each link once, to find a second link. A head above the repository
+    takes the name rule of a link, with no read.
     """
     parts = PurePosixPath(pattern).parts
     head = list(itertools.takewhile(lambda part: not set(part) & set("*?["), parts))
     if ".." in parts[len(head):]:
         return True
+    top, root = Path(os.path.realpath(os.path.join(repo, *head))), repo.resolve()
+    if top != root and root.is_relative_to(top) and file.is_relative_to(top):
+        if any(fnmatch.fnmatch(name, parts[-1]) for name in file.relative_to(top).parts):
+            return True
     folders = [(os.path.join(repo, *head), False)]  # (folder, it is behind a link)
     while folders:
         folder, behind = folders.pop()
