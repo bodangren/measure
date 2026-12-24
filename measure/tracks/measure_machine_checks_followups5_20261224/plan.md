@@ -1,30 +1,30 @@
 # Plan: Follow-ups of the machine checks, fifth card
 
-Status: planned, created 2026-12-24.
+Status: in progress, planned 2026-12-24.
 
-- Paths: skills/measure-orchestrator, agents, plugins, mods, tests
+- Paths: plugins, mods/measure-guard, bin/install-measure-skill, tests, README.md
 
-Source: split of `measure_machine_checks_followups2_20261224` (PM item, 2026-12-24), and Task 1.4 (a guard fault seen in work on the fourth card). 10 items in 4 tasks.
+Source: split of `measure_machine_checks_followups2_20261224` (PM item, 2026-12-24), two guard faults, and one run-cost fault. The criteria and the closed items are in [spec.md](./spec.md).
 
-## Phase 1: Follow-ups
+## Phase 1: Follow-ups [phase_base_sha: 9550552]
 
-- [ ] Task 1.1: Lane files: untagged commits, side lines, the span rule, dateless tags, and short names.
-  - Lane files: an untagged commit after the last commit or record of a card counts for no card.
-  - Lane files: there is no walk of the side line without a main or master ref, or after a squash, rebase, or fast-forward.
-  - Lane files: the span rule takes commits that other cards record, so a list can be wide and a passed result can go stale. Fix it with no rule that lets the text of another card remove a file.
-  - Lane files: with an older card of the same short name, the own dateless tag of a card drops when its folder is committed after that work.
-  - Lane files: a card with a short name such as `chore` can still take each `chore:` subject.
-
-- [ ] Task 1.2: The track base: the history_base docstring and the first work commit.
-  - Review B at e59b55d, N4: the `history_base` docstring says an exact base takes a commit with no parent; the track base refuses it. Correct the docstring.
-  - Review B at e59b55d, N5: a first work commit with no card id, before the commit that adds the card folder, stays outside each range.
-
-- [ ] Task 1.3: The machine and the records: the hourly install job and the route name before a force-add.
-  - The hourly install job installs local `main`, so a merge with no test result and no push can go live (2026-12-23 14:17). Test a merge in a worktree before `main` moves, or install pushed commits only.
-  - Before any force-add: the copied review B result of the role-edit fold under `measure/runs/` (git-ignored) holds a route name. Keep it out of a force-add.
-
-- [ ] Task 1.4: The guard reads a shell write path against the wrong folder.
-  - Reported 2026-12-24, not yet reproduced on this card. The installed spawn and write guard reads a relative path and a variable path of a shell command against the main checkout, and it ignores `cd`. It refused writes inside a worktree, and the refusal named the task of another card.
-  - Seen again on 2026-12-24: it refused a shell edit of two records in a worktree. It read the task state from the plan of the main checkout, not from the plan of the worktree.
-  - Start at `shellWritePaths` in `plugins/opencode-measure-guard/src/core/guards.ts`. `mods/measure-guard/hooks/guards.ts` holds a function with the same name.
-
+- [x] Task 1.1: A merge of main asks for the reviews again. Closed with no code: spec review run 17013, finding F1, at bfe39c1
+  - Evidence: of 11 merges of main into a card branch, 5 bring no path outside `measure/` and 6 bring a card file. No measured merge gets a saved run. Result file: `measure/runs/measure_machine_checks_followups5_20261224/spec-review-bfe39c1.json`.
+- [x] Task 1.2: The guard does not refuse a safe shell command after a merge, in the three adapters (spec C2.1 to C2.3). Start at `shellWritePaths` in `plugins/opencode-measure-guard/src/core/guards.ts`. (7df72e9)
+  - Green (2026-12-24, 7df72e9): `shellProven` in the shared `guards.ts` removes a refusal only after it proves each write. `main` merged at c40c995.
+  - After the merge, run one file at a time: 24 OpenCode test files and 30 DSH test files pass, `claude plugin test mods/measure-guard` gives 201 pass and 0 fail, and both parity scripts print `parity: ok`.
+  - 144 built commands ran in real bash in a temporary project: 0 commands pass the guard, change `src/`, and were refused before.
+  - Stricter than the spec, so the refusal stays: a shell, `eval`, `source`, or `.` in the command turns R2 to R4 off too. A command substitution anywhere turns all rules off. A `cp`, `mv`, `install`, `ln`, `tee`, or `sed` under a `cd` passes only as the program of its statement. A link into the project, and `ln` in the same command, keep the refusal.
+  - Added tests: `tests/shell-proof.test.*` in the three adapters. `mods/measure-guard/tests/world.ts` now answers `$.env.get`, `sh -c cd`, and `realpath`.
+  - Red (2026-12-24, 1eafe22): added `plugins/opencode-measure-guard/tests/shell-write.test.ts`, `mods/measure-guard/tests/shell-write.test.ts`, `plugins/dsh-measure-guard/tests/shell-write.test.js`.
+  - `cd plugins/opencode-measure-guard && bun test tests/shell-write.test.ts` -> 5 pass, 5 fail (C2.1 quoted commit/merge, heredoc/comment, cd outside, assignment outside, tilde home cache fail as intended; C2.2/F8/F9/F10 and installer --check pass).
+  - `node --test plugins/dsh-measure-guard/tests/shell-write.test.js` -> 7 pass, 5 fail (same 5 C2.1 cases fail as intended; keep-refused pass).
+  - `claude plugin test mods/measure-guard` -> 197 pass, 1 fail (shell-write C2.1 fails as intended; keep-refused pass; other mod tests pass).
+  - `bash plugins/opencode-measure-guard/scripts/check-parity.sh` -> parity: ok. `bash plugins/dsh-measure-guard/scripts/check-parity.sh` -> parity: ok.
+- [x] Task 1.3: The hourly job installs `origin/main` when that ref exists (spec C3.1 to C3.4). (4c3ce6d)
+  - Green (2026-12-24, 4c3ce6d): `--cron install` writes `--ref origin/main` when `refs/remotes/origin/main` exists. `README.md` states the ref. `main` merged at a834bc7.
+  - After the merge, `bash tests/install/test-cron-ref.sh` gives 6 pass and 0 fail. `tests/dsh/test-skill-install.sh` and `test-skill-adopt.sh` pass. The guard shell-write and shell-proof files pass, and both parity scripts print `parity: ok`.
+  - Test fault: the no-fetch guardrail searches the call log for the word `fetch`, and its folder name is `repo-guard-fetch`. So a `git -C <folder>` call fails it with no fetch. The installer runs this one check from inside the folder. The test is unchanged.
+  - Open step: after the merge into `main`, somebody must run `bin/install-measure-skill --cron install` once. Until then the old line stays.
+  - Red (2026-12-24, role_base_sha 3088e2db): added `tests/install/test-cron-ref.sh` (C3.1-C3.4) with stubbed crontab on PATH; HOME and install targets under a temp dir (safety check before first run); no real crontab, home folder, or installed file touched.
+  - `bash tests/install/test-cron-ref.sh` -> exit 1, 6 checks (PASS=4, FAIL=2). Intended fails: C3.1 no new cron line written because current code kept old line as already-installed (missing --ref origin/main when origin/main ref exists); C3.4 README cron/hourly text does not mention origin/main. Passes: C3.2 line stays as now without origin/main ref, C3.3 manual run with no --ref installs from main (stamp ref main), guardrail --cron install ignores caller --ref, guardrail cron install does not run git fetch.

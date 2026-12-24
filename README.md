@@ -81,7 +81,9 @@ If you already have an older copy of Measure in those folders, run `./bin/instal
 ./bin/install-measure-skill --cron install
 ```
 
-This adds one hourly cron job that installs from `main`. Your other cron jobs stay as they are. A checked-out feature branch never reaches your agents, because the installer always reads `main`, not the working tree.
+This adds one hourly cron job, which installs from `origin/main` when your clone has that ref. If your clone has no `origin/main`, the job installs from the local `main`. The job does not fetch, so a push from another clone installs after you fetch.
+
+Your other cron jobs stay as they are. A checked-out feature branch never reaches your agents, because the installer reads a git ref, not the working tree. If you added the job before, run the command again to update its ref.
 
 ### 3. Set up your project
 

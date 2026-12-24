@@ -38,6 +38,7 @@ import {
   reportText,
   setupBandText,
   statusLinesOf,
+  shellProven,
   shellWritePaths,
   stopAction,
   taskKey,
@@ -47,6 +48,7 @@ import {
   turnProblems,
   unshaTasks,
 } from './guards'
+import type { ShellHost } from './guards'
 
 const SNAPSHOT = { plugin: 'measure-guard', key: 'snapshot' } as const
 const NOTED = { plugin: 'measure-guard', key: 'notedKey' } as const
@@ -58,6 +60,29 @@ const REMINDER = { plugin: 'measure-guard', key: 'reminder' } as const
 const RED = { plugin: 'measure-guard', key: 'red' } as const
 const RULE_ID = 'measure-guard:rule'
 const STATUS_PANE = 'measure-status'
+
+/** What the proof of a shell write asks the machine. A step that fails proves nothing, so the refusal stays. */
+const shellHost = async ($: EngineInterface): Promise<ShellHost> => {
+  const run = async (argv: readonly string[]): Promise<string | null> => {
+    try {
+      const ran = await $.process.run(argv)
+      return ran.exitCode === 0 ? ran.stdout : null
+    } catch {
+      return null
+    }
+  }
+  let home: string | null = null
+  try {
+    home = (await $.env.get('HOME')) ?? null
+  } catch {
+    home = null
+  }
+  return {
+    home,
+    enterable: async folder => (await run(['sh', '-c', 'cd -- "$1"', 'sh', folder])) !== null,
+    physical: async path => (await run(['realpath', '-m', '--', path]))?.replace(/\n$/, '') || null,
+  }
+}
 
 /** The plan file of a track folder: the index's plan link, else plan.md. */
 const planPathOf = async ($: EngineInterface, folder: string): Promise<string | null> => {
@@ -382,12 +407,14 @@ export const register: Register = (on, options) => {
       const shellContext = await guardContext($, mode)
       const shellRoot = shellContext.snapshot?.root ?? (await $.session.root())
       const red = (await $.state.get(RED)).value ?? null
-      for (const target of shellTargets) {
+      const refusalOf = (target: string) => {
         const resolved = target.startsWith('/') ? joinPath(target) : joinPath(shellRoot, target)
-        const decision = editDecision(shellContext, resolved)
-        if (decision !== null) return decision
-        const tdd = tddDecision(shellContext, red, resolved)
-        if (tdd !== null) return tdd
+        return editDecision(shellContext, resolved) ?? tddDecision(shellContext, red, resolved)
+      }
+      const refusal = shellTargets.map(refusalOf).find(decision => decision !== null)
+      // The rules R1 to R4 can prove a refusal wrong; in each case of doubt it stays.
+      if (refusal && !(await shellProven(e.command, shellRoot, await shellHost($), async target => refusalOf(target) === null))) {
+        return refusal
       }
     }
     const commit = e.tool === 'Bash' && mode === 'strict' ? parseCommitCommand(e.command) : null

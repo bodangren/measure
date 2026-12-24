@@ -10,6 +10,7 @@ import {
   editDecision,
   isConfigPath,
   isInstallerCommand,
+  shellProven,
   phaseStartNote,
   isInside,
   relative,
@@ -320,19 +321,33 @@ export async function shellGuardFor(deps, agent, root, mutation) {
   if (paths.length === 0) return none
   const dir = typeof deps.dirOf === 'function' ? deps.dirOf(agent) : root
   const red = strictRed(deps.state, agent.id, context.snapshot)
-  for (const target of paths) {
+  /** The deny text of one target; null when it passes. */
+  const refusalOf = async target => {
     const resolved = await resolveForGuard(deps.io, target, dir)
-    if (resolved === null) continue
-    if (!isInside(context.snapshot.root, resolved) && !isConfigPath(resolved)) continue
-    if (isRegistryPath(context.snapshot, resolved)) return { denial: REGISTRY_SHELL_DENY, note: null }
-    if (isInside(joinPath(context.snapshot.root, 'measure'), resolved)) continue
-    const edit = editDecision(context, resolved)
-    if (edit !== null) return { denial: edit.deny, note: null }
-    const tdd = tddDecision(context, red, resolved)
-    if (tdd !== null) return { denial: tdd.deny, note: null }
+    if (resolved === null) return null
+    if (!isInside(context.snapshot.root, resolved) && !isConfigPath(resolved)) return null
+    if (isRegistryPath(context.snapshot, resolved)) return REGISTRY_SHELL_DENY
+    if (isInside(joinPath(context.snapshot.root, 'measure'), resolved)) return null
+    return editDecision(context, resolved)?.deny ?? tddDecision(context, red, resolved)?.deny ?? null
+  }
+  for (const target of paths) {
+    const denial = await refusalOf(target)
+    if (denial === null) continue
+    // The rules read bash. A PowerShell command keeps the refusal.
+    if (mutation.posix !== false && (await shellProven(mutation.command, context.snapshot.root, hostOf(deps.io), async write => (await refusalOf(write)) === null))) {
+      return none
+    }
+    return { denial, note: null }
   }
   return none
 }
+
+/** What the proof of a shell write asks the machine; an io seam with no `enterable` or `physical` answers from `exists`. */
+const hostOf = io => ({
+  home: process.env.HOME ?? null,
+  enterable: async folder => (typeof io?.enterable === 'function' ? io.enterable(folder) : (await io?.exists?.(folder)) === true),
+  physical: async path => (typeof io?.physical === 'function' ? io.physical(path) : path),
+})
 
 /** The tools whose call the guard layer inspects at all. */
 export const MUTATION_TOOLS = new Set(['edit', 'write', 'apply_patch', 'str_replace_editor', 'bash', 'pwsh'])
@@ -360,7 +375,7 @@ export async function prepareDecision(deps, exec) {
 
   const mutation = await normalizeMutation(exec.name, exec.arguments, dir, deps.io)
   if (mutation.kind === 'shell') {
-    const shell = await shellGuardFor(deps, agent, root, mutation)
+    const shell = await shellGuardFor(deps, agent, root, { ...mutation, posix: exec.name === 'bash' })
     if (shell.denial !== undefined) return shell
     return commitGuardFor(deps, agent, root, mutation)
   }
