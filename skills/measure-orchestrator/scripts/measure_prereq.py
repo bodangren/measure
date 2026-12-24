@@ -1082,8 +1082,9 @@ def run(args: argparse.Namespace) -> tuple[dict, bool]:
 
     if args.close_on_green:
         mine, unread = acceptances(repo, args.track, args.target, scope, results), unread_results(results, args.target)
-        # A close record is a passing acceptance, so it is no failed run to close. When it covers HEAD, the run passes.
-        mine = [entry for entry in mine if not entry["payload"].get("closed_on_green")]
+        # A close record is a passing acceptance, so it is no failed run to close. It counts as closed
+        # only when closed_result proved it covers HEAD; any other marked result stays in the check.
+        mine = [entry for entry in mine if entry["file"] != closed]
         dropped = left_out(repo, args.exclude, commands)
         if base is None:
             problems.append(("close-on-green: no track base", "put [phase_base_sha: <sha>] on the first phase heading, or pass --track-base"))

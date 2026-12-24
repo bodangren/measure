@@ -10,6 +10,8 @@ Source: PM item of 2026-12-23. Follow-up findings moved from measure_machine_che
 
 - [b] deferred:closeout Final acceptance, then close.
 
+- [~] Review A F1 of `64ec7d8`: close-on-green drops a failed result that holds `closed_on_green`, so it writes a passing receipt. Test first, then skip the close attempt only when `closed_result` proves a valid receipt. Correct the stale count line (N2) and the follow-ups 3 note (N3).
+
 - [x] Triage the open items: LIVE with a reproducer, OBSOLETE or fixed with evidence, or not worth a fix with the reason. Items that also sit on another follow-up card are named there once. 5e13647
   - The table below is the result. Items fixed, obsolete, or moved follow.
 
@@ -61,7 +63,7 @@ Each item was read in the code of main 016763f. A LIVE item has a reproducer. A 
 | 40 | Lane files, the dateless tag drops for an older card | LIVE, keep open | Probe P3. Large. |
 | 41 | Lane files, a short name such as `chore` | LIVE, keep open | The name rule of the PM holds this limit. |
 
-Counts: 41 items. 12 LIVE and fixed: 9, 10, 11, 13, 14, 15, 16, 21, 22, 27, 28, 32. 18 LIVE and kept open with a reason: 12, 17, 18, 19, 20, 23, 24, 25, 26, 29, 30, 31, 34, 35, 38, 39, 40, 41. 11 OBSOLETE or already fixed: 1, 2, 3, 4, 5, 6, 7, 8, 33, 36, 37.
+Counts at the triage (historical): 41 items. 12 LIVE and fixed: 9, 10, 11, 13, 14, 15, 16, 21, 22, 27, 28, 32. 18 LIVE and kept open with a reason: 12, 17, 18, 19, 20, 23, 24, 25, 26, 29, 30, 31, 34, 35, 38, 39, 40, 41. 11 OBSOLETE or already fixed: 1, 2, 3, 4, 5, 6, 7, 8, 33, 36, 37. Item 15 was reverted in round 3 and moved to measure_machine_checks_followups3_20261224, so the fixed list is now 11 items.
 
 Items 30, 31, 35, 39, 40, and 41 also sit on measure_card_files_list_20261223, which names them as items of this card. They stay here once.
 

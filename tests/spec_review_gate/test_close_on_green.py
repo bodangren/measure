@@ -322,6 +322,14 @@ class CloseOnGreenTest(unittest.TestCase):
         self.other_card("src/app.py")
         self.assert_refused("no named file changed")
 
+    def test_a_failed_result_with_a_close_marker_is_no_receipt(self) -> None:
+        # Review A F1 of 64ec7d8: a failed result that holds closed_on_green is not a receipt.
+        # It must not be dropped, so the run checks it and refuses.
+        self.failed(self.head1)
+        self.failed(self.head1, name="phase-acceptance-marked", closed_on_green="old.json", criteria_all_pass=False)
+        self.repair()
+        self.assert_refused("criteria_all_pass")
+
     def test_a_second_close_run_at_one_head_passes(self) -> None:
         self.failed(self.head1)
         self.repair()

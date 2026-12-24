@@ -21,4 +21,4 @@ Source: split of `measure_machine_checks_followups2_20261224` (PM item, 2026-12-
   - Review B round 2 N1: a broken result named for HEAD, also one with `status: fail`, does not stop a readable pass. To tighten, refuse when the unreadable name holds the short sha of HEAD.
   - Review B round 2 N2: the warning is only in the warnings list of the JSON; no plain line shows it, and no role text or SKILL.md names warnings.
   - Review B round 2 N3: a standing pass returns before the warning, so an unreadable file beside it is not named. The comment at measure_prereq.py:507 says "never a silent drop".
-  - Review B round 2 N4: a dangling link at a result name ended with a traceback on main. The round-2 fix refuses with a PREREQ line; this line records the choice.
+  - Review B round 2 N4: a dangling link at a result name ended with a traceback on main. A verdict line was tried and reverted; a dead link behaves as the installed code does, so the revert is the present state.
