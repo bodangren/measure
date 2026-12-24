@@ -4,15 +4,11 @@ This file tracks all major tracks for the Measure project.
 
 ## Active Tracks
 
-- [~] **Track: Clear refusal for a vision-review route** — *created 2026-12-24*
-  *Link: [./tracks/measure_guard_vision_refusal_20261224/](./tracks/measure_guard_vision_refusal_20261224/)*
-  *The spawn-route guard tells a user how to use a vision-review route for a review that reads screens (PM item, 2026-12-24).*
-
 - [~] **Track: Follow-ups of the machine checks, fifth card** — *created 2026-12-24*
   *Link: [./tracks/measure_machine_checks_followups5_20261224/](./tracks/measure_machine_checks_followups5_20261224/)*
   *The last nine items split from measure_machine_checks_followups2_20261224: the lane-file rules, the track base notes, the hourly install job, and the force-add route name (PM item, 2026-12-24).*
 
-- [ ] **Track: Faults of the gate acceptance sample** — *created 2026-12-24*
+- [~] **Track: Faults of the gate acceptance sample** — *created 2026-12-24*
   *Link: [./tracks/measure_gate_sample_faults_20261224/](./tracks/measure_gate_sample_faults_20261224/)*
   *Six faults of the adversarial sample of the gate review card: unearned passes and broken user steps (2026-12-24).*
 
@@ -53,6 +49,10 @@ Cancelled on 2026-10-05. Each `metadata.json` has the reason in `cancel_reason`.
 ---
 
 ## Archived Tracks
+
+- [x] **Track: Clear refusal for a vision-review route** — completed 2026-12-24
+  *Link: [./archive/measure_guard_vision_refusal_20261224/](./archive/measure_guard_vision_refusal_20261224/)*
+  *The spawn-route guard tells a user how to use a vision-review route for a review that reads screens (PM item, 2026-12-24).*
 
 - [x] **Track: Follow-ups of the machine checks, fourth card** — completed 2026-12-24
   *Link: [./archive/measure_machine_checks_followups4_20261224/](./archive/measure_machine_checks_followups4_20261224/)*
