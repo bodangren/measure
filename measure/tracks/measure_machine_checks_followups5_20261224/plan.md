@@ -11,4 +11,9 @@ Source: split of `measure_machine_checks_followups2_20261224` (PM item, 2026-12-
 - [x] Task 1.1: A merge of main asks for the reviews again. Closed with no code: spec review run 17013, finding F1, at bfe39c1
   - Evidence: of 11 merges of main into a card branch, 5 bring no path outside `measure/` and 6 bring a card file. No measured merge gets a saved run. Result file: `measure/runs/measure_machine_checks_followups5_20261224/spec-review-bfe39c1.json`.
 - [~] Task 1.2: The guard does not refuse a safe shell command after a merge, in the three adapters (spec C2.1 to C2.3). Start at `shellWritePaths` in `plugins/opencode-measure-guard/src/core/guards.ts`.
+  - Red (2026-12-24, 1eafe22): added `plugins/opencode-measure-guard/tests/shell-write.test.ts`, `mods/measure-guard/tests/shell-write.test.ts`, `plugins/dsh-measure-guard/tests/shell-write.test.js`.
+  - `cd plugins/opencode-measure-guard && bun test tests/shell-write.test.ts` -> 5 pass, 5 fail (C2.1 quoted commit/merge, heredoc/comment, cd outside, assignment outside, tilde home cache fail as intended; C2.2/F8/F9/F10 and installer --check pass).
+  - `node --test plugins/dsh-measure-guard/tests/shell-write.test.js` -> 7 pass, 5 fail (same 5 C2.1 cases fail as intended; keep-refused pass).
+  - `claude plugin test mods/measure-guard` -> 197 pass, 1 fail (shell-write C2.1 fails as intended; keep-refused pass; other mod tests pass).
+  - `bash plugins/opencode-measure-guard/scripts/check-parity.sh` -> parity: ok. `bash plugins/dsh-measure-guard/scripts/check-parity.sh` -> parity: ok.
 - [ ] Task 1.3: The hourly job installs `origin/main` when that ref exists (spec C3.1 to C3.4).
