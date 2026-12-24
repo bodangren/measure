@@ -2,52 +2,91 @@
 
 ## Overview
 
-Carried finding F5 [Blocker] of Review A at `32f81f4`, from `measure_gate_list_followups_20261223` after its round limit. `env -S` splits one quoted argument into a command and its options. The exclude check reads that argument as one argument, so it does not see the name option inside it.
+The card carries four items from `measure_gate_list_followups_20261223`. Each item was run against `main` at `d935a3df` on 2026-12-24, with `sh`, `bash`, and Node 24.
 
-The finding holds no access, data, or user-step fault. The gate refuses on the safe side, and the same command without `env -S` passes.
+Two items stay open. In each one the gate accepts `--exclude`, keeps a pattern that selects the excluded file, and Node runs that file. Two items close without a code change.
 
-## The command
+The script is `skills/measure-orchestrator/scripts/measure_interphase_checks.py`. The tests are in `tests/spec_review_gate/test_role_gate_heavy_run.py`.
 
-```
-env -S 'node --test --test-name-pattern unit,tests' tests/keep.test.js tests/drop.test.js
-```
+## Item 1: nested braces
 
-The gate runs it with `--exclude tests/drop.test.js`.
+With no symbolic link, `brace_values` reads only the inner brace of a nested list as `*`. The matcher reads the outer brace as text.
 
-| Gate | Behavior |
+`--exclude tests/unit/a/drop.test.js` passes today with these patterns, and Node runs the excluded file:
+
+- `tests/unit/a/{keep,{drop,x}}.test.js`
+- `tests/unit/{b,{a,c}}/drop.test.js`
+
+### What must be true
+
+A nested brace list with no link gets the same verdict as a flat list.
+
+| Command also names the excluded file, plus | Verdict |
 |---|---|
-| Installed (also `63228cb`) | It passes, and it runs only `tests/keep.test.js`. |
-| New (`32f81f4`) | It exits 1 before the wrapper starts: `a word of the command would still pick up the file`. |
+| `tests/unit/a/{keep,{drop,x}}.test.js` | refused: `would still pick up the file` |
+| `tests/unit/{b,{a,c}}/drop.test.js` | refused |
+| `tests/unit/a/{{drop,x},keep}.test.js` | refused |
+| `src/{a,{b,c}}/*.test.js` | passes, and the pattern stays as written |
 
-A quoted `make` variable is the same class: `NODE_TEST_ARGS="--test-name-pattern unit,tests"`. The installed gate runs only the retained test, and the new gate refuses it.
+The test `test_brace_lists_with_no_link_have_no_bound` and the test `test_realistic_brace_lists_still_pass` still pass.
 
-## Unmet criterion
+## Item 2: a `**` glob whose head holds the repository (B1)
 
-`measure/archive/measure_gate_list_followups_20261223/spec.md`, "Folder lists": the value of a name option names files only, and both `--name=value` and `--name value` count. The gate does not keep this for a name option inside a `-S` or `--split-string` argument of `env`, or inside a quoted `make` variable.
+The literal head of a glob is the part before the first wildcard. A head can leave the repository through `..` or an absolute path and name a folder that holds the repository.
 
-## What must stay
-
-The gate reads no other argument as a command. It still refuses `--files="other --grep near,tests"` and `-c "other,test group"`.
-
-## B1: a recursive glob whose head leaves the repository
-
-Carried finding B1 of Review B at `8a6d7a6`, from `measure_gate_list_followups_20261223` after its round limit. It is a gap in the `--exclude` check.
-
-The literal head of a `**` glob can leave the repository through `..` or an absolute path. The gate then accepts the glob, and the runner can run the excluded test. Examples, with `--exclude tests/g_b.test.js`:
+`--exclude tests/g_b.test.js` passes today with these patterns, and Node runs the excluded file:
 
 - `../**/*.test.js`
 - `../**/g_b.test.js`
 - `tests/../../**/*.test.js`
-- an absolute path of the parent folder, followed by `/**/*.test.js`
+- `<absolute path of the parent of the repository>/**/*.test.js`
 
-The behavior is the same before `measure_gate_list_followups_20261223`: the gate script of `9e89373` also passes each example.
+### What must be true
 
-Unmet part of `measure/archive/measure_gate_list_followups_20261223/spec.md`, "Recursive globs": the gate refuses a `**` glob that it cannot prove. The listed cases do not cover a literal head that holds the repository, so the gate does not refuse these globs.
+The gate refuses a `**` glob when both of these are true:
 
-What must be true: the gate refuses such a glob, or proves that it leaves the excluded file out. A safe `src/**/*.test.js` still passes.
+- The real folder of the literal head is above the repository.
+- The last part of the glob can match a name on the path from that folder to the excluded file.
 
-## N1: time of a long list
+This is the name rule that the gate applies to a link today.
 
-Nit N1 of the same review. The gate checks each `:` or `,` item of an argument. An argument with 20,000 items took 3.2 s, and one with 5,000 items took 0.38 s. The gate gives no wrong verdict.
+These commands stay accepted:
 
-What must be true: a long list takes less time, or the card records why the time is accepted.
+| Pattern | Reason |
+|---|---|
+| `src/**/*.test.js` | the head is in the repository |
+| `<absolute path of the repository>/src/**/*.test.js` | the head is in the repository |
+| `../shared/**/*.test.js`, a sibling folder with no link | the head does not hold the repository |
+| `../**/*.spec.js`, when the excluded file is `.test.js` | the last part matches no name on the path |
+
+The gate reads no more folders than it reads today.
+
+## Closed without a code change
+
+### F5: a name option inside a split argument
+
+Reproduced. The gate refuses `env -S 'node --test --test-name-pattern unit,tests' ...` with `--exclude tests/drop.test.js`. A quoted `make` variable gives the same verdict.
+
+Not worth a fix:
+
+- The gate refuses, so no gate passes unearned and no record is lost.
+- The fault needs three things together. The name option is inside a quoted argument, its value is a `:` or `,` list, and an item names a folder that holds the excluded file. The same command with `--test-name-pattern unit` passes.
+- The same command without `env -S` passes, so the person has a direct way round.
+- A fix makes the gate read text inside an argument as a command. The rule of the gate is that it does not, and `test_text_inside_an_argument_is_not_a_command` protects that rule. A wrong reading there lets an excluded file run.
+
+### N1: time of a long list
+
+Measured on 2026-12-24 on a loaded computer (load 11, 12 CPUs). A list with `,` or `:` took these times:
+
+| Items | Time |
+|---|---|
+| 1,000 | 0.11 s to 0.12 s |
+| 5,000 | 0.57 s to 0.72 s |
+| 20,000 | 2.47 s to 2.69 s |
+
+The time is accepted. A gate command does not hold thousands of list items, the verdict is correct, and a test suite takes longer than this check.
+
+## Out of scope
+
+- A new reading of quoted command text (see F5).
+- A change to the guard adapters. No item here touches a file of `measure_machine_checks_followups5_20261224`.
