@@ -8,7 +8,7 @@ This file tracks all major tracks for the Measure project.
   *Link: [./tracks/measure_machine_checks_followups_20261223/](./tracks/measure_machine_checks_followups_20261223/)*
   *Follow-up findings of the machine-check work: the grouped review findings of the held branch plus F8, F10, and F11 of the core reviews (PM item, 2026-12-23).*
 
-- [ ] **Track: Follow-ups of the machine checks, third card** — *created 2026-12-24*
+- [~] **Track: Follow-ups of the machine checks, third card** — *created 2026-12-24*
   *Link: [./tracks/measure_machine_checks_followups3_20261224/](./tracks/measure_machine_checks_followups3_20261224/)*
   *The first ten items split from measure_machine_checks_followups2_20261224: the close-on-green limits, flake rule reach, and the first five result-folder notes (PM item, 2026-12-24).*
 
