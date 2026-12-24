@@ -8,7 +8,7 @@ This file tracks all major tracks for the Measure project.
   *Link: [./tracks/measure_machine_checks_followups_20261223/](./tracks/measure_machine_checks_followups_20261223/)*
   *Follow-up findings of the machine-check work: the grouped review findings of the held branch plus F8, F10, and F11 of the core reviews (PM item, 2026-12-23).*
 
-- [~] **Track: Follow-ups of the lanes** — *created 2026-12-23*
+- [ ] **Track: Follow-ups of the lanes** — *created 2026-12-23*
   *Link: [./tracks/measure_lanes_followups_20261223/](./tracks/measure_lanes_followups_20261223/)*
   *Open weak points of the lane rules and the lane gates after the lanes merge: narrow missed matches, one wrong Full, and two gate gaps (PM item, 2026-12-23).*
 
