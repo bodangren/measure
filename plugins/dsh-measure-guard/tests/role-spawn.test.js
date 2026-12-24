@@ -99,15 +99,35 @@ test('a text brief accepts a review-c route with no warning', () => {
   assert.equal(note, null)
 })
 
-test('a text brief refuses a vision-review-only route', () => {
+test('a text brief refuses a vision-review-only route and says how to name a picture review', () => {
   const { decision } = roleSpawnDecision(context, ROUTES, {
     agent: 'measure-ux-browser-review',
     model: VISION,
     prompt: 'Check the API response shape',
   })
+  assert.equal(decision?.deny, "This route is approved for vision-review only. If this review reads screens, write 'vision-review' in the spawn text.")
+})
+
+test('the same text plus vision-review accepts the vision-review route', () => {
+  const { decision, note } = roleSpawnDecision(context, ROUTES, {
+    agent: 'measure-ux-browser-review',
+    model: VISION,
+    prompt: 'Check the API response shape vision-review',
+  })
+  assert.equal(decision, null)
+  assert.equal(note, null)
+})
+
+test('a text brief with a route on neither list gets the review-c refusal', () => {
+  const { decision } = roleSpawnDecision(context, ROUTES, {
+    agent: 'measure-ux-browser-review',
+    model: 'opencode-go/other-route#high',
+    prompt: 'Check the API response shape',
+  })
   assert.ok(decision !== null, 'the spawn must be denied')
-  assert.match(decision.deny, /not an approved route/)
+  assert.match(decision.deny, /not an approved route of role "review-c"/)
   assert.match(decision.deny, /opencode-go\/glm-4\.5#high/)
+  assert.match(decision.deny, /ra-quota pick review-c/)
 })
 
 test('a picture brief accepts a vision-review route', () => {

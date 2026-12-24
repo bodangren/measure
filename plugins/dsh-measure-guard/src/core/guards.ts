@@ -214,6 +214,9 @@ export const KNOWN_ROLES: readonly string[] = ['vision-review']
 /** The brief asks the role to read pictures when it names one of these, case-insensitive. */
 const UX_PICTURE_RE = /screenshot|image|picture|\.png|vision/i
 
+/** The refusal for a text brief that names a route of `vision-review` only. The word `vision-review` in the brief makes it a picture brief. */
+const VISION_ONLY_DENY = "This route is approved for vision-review only. If this review reads screens, write 'vision-review' in the spawn text."
+
 /** True when the spawn brief asks the role to read pictures. */
 export const readsPictures = (prompt: string | null | undefined): boolean =>
   typeof prompt === 'string' && UX_PICTURE_RE.test(prompt)
@@ -408,6 +411,9 @@ export const roleSpawnDecision = (context: GuardContext, routesText: string | nu
       if (textRoutes.includes(spawn.model) && !checkAsTrial) return { decision: null, note: null }
       const asTrial = trialNote('review-c')
       if (asTrial !== null) return asTrial
+      if (!textRoutes.includes(spawn.model) && approvedRoutes(routesText, 'vision-review')?.includes(spawn.model)) {
+        return { decision: { deny: VISION_ONLY_DENY }, note: null }
+      }
       return {
         decision: {
           deny: [
