@@ -4,60 +4,74 @@
 
 Lower the model runs for each accepted card. The PM target for a standard card is 14 runs or less.
 
-## The problem
+## Result
 
-A standard card can run `measure-strategy`, and no gate of lane standard reads its result.
+The card has no code work. A test closed the one proposed change, and planning closed the three carried items.
 
-- `skills/measure-orchestrator/SKILL.md` removes the strategy run in lane light only.
-- The `lane` command does not say if a strategy run applies.
-- `required_roles` in `measure_prereq.py` reads `test-strategy.md` in lane full only.
-- `cmd_role_gate` reads the strategy file for the `strategy` role only.
+## Task 1.1, closed by its test: a strategy run only in lane full
 
-The lane proof of 2026-12-24 and the run ledger show the cost. Each of the three standard follow-up cards of the gate work ran one strategy (runs 16656, 16765, and 16820). One of the two accepted standard cards of the proof also ran one.
+The proposal removed the `measure-strategy` run from lane standard. It removes work, so it needed a test result first.
 
-The plan and the spec already hold the test cases that Red needs. The spec review standard requires named normal and edge test cases for each phase.
+The decision rule was fixed before the test:
 
-## Requirements
+- Keep the task when no Red test and no finding depended on a line that only a strategy holds.
+- Close the task when one did.
 
-### Task 1.1: A strategy run only in lane full
+A test or a finding depends on such a line when it checks or cites a case, a rule, or a proof method that `spec.md` and `plan.md` do not hold.
 
-- R1. `lane` prints exactly one line `STRATEGY: yes` or `STRATEGY: no`. The line follows the `ACCEPTANCE:` line.
-- R2. The line is `STRATEGY: yes` only when the `LANE:` line of the same answer is `full`.
-- R3. With `--phase`, the answer is for that phase. Without `--phase`, the answer is for the card.
-- R4. A raise by `metadata.json` or by `--lane full` gives `STRATEGY: yes`.
-- R5. No review list, acceptance, or exit code changes.
-- R6. `SKILL.md` states that `measure-strategy` runs only after `STRATEGY: yes`.
-- R7. `SKILL.md` states that the orchestrator takes `phase_base_sha` at HEAD before Red when no strategy runs.
-- R8. `agents/measure-orchestrator.md` states the rule of R6 in its role order.
-- R9. `agents/measure-mid-red.md` and `agents/measure-jr-green.md` read `test-strategy.md` only when it exists.
+### Cards with a strategy and results
 
-Test criterion: new tests in `tests/spec_review_gate/test_lanes.py` fail before the change. They cover these cases:
+| Card | What only `test-strategy.md` holds | Red test that depended | Later finding that depended |
+|---|---|---|---|
+| `measure_machine_checks_followups3_20261224` | The case of a final acceptance close record: it must not skip the new refusal. The name of the test file | Yes. `test_final_with_close_record` (`75ddb92`) | None |
+| `measure_gate_list_followups_20261223` | The proof method: a `basename` stub on `PATH` counts the process starts | Yes, the method only. `tests/dsh/test-registry.sh` (`a7d6f94`) | None |
+| `measure_final_review_followups_20261224` | Proof methods, anti-pattern lines, and falsification lines | No. Each Red check states a requirement of the spec | None |
+| `measure_fast_check_order_20261222`, Phase 3 (no `spec.md`) | The path rule and the state table of 22 inputs | Yes. The Red tests of `2a90cc6` follow the table | None found |
+| `measure_gate_review_repairs_20261222` (no `spec.md`) | The design and the test cases for four findings | Yes. The Red tests of `a460acc` use the names of the strategy | None found |
+| A product card of another repository | The names of the panel marks that a test reads. A tap on a real phone as live proof | Yes. The loop test reads the marks | Yes. A final acceptance failed on the real phone tap (blocker FA-1) |
 
-- A light card and a standard card print `STRATEGY: no`.
-- A full card prints `STRATEGY: yes`.
-- A standard card that `metadata.json` raises to full prints `STRATEGY: yes`. So does `--lane full`.
-- A card with one standard phase and one full phase prints `no` for the first and `yes` for the second.
-- The same card without `--phase` prints `STRATEGY: yes`.
+The first card decides alone. Its case is a new scenario, not a proof method. A mutation of `5d11821` shows its effect:
 
-These commands exit 0 after the change:
+- The mutant skips the new refusal when a final close record exists.
+- `test_final_with_close_record` fails on the mutant.
+- Each other test of `test_unread_head_prereq.py` passes on it.
 
-- `bash tests/spec_review_gate/run.sh test_lanes.py`
-- `bash tests/spec_review_gate/test_s2_role_docs.sh`
-- `bash tests/spec_review_gate/test_s4_doc_drift.sh`
+Without the strategy line, that fault gives an unearned pass with green tests.
 
-### Merge into main and go live
+A strategy-only line also has a cost. The real phone tap caused a second final acceptance, and an emulated tap then replaced it.
 
-Test criterion: `main` holds a merge commit of this branch, and `test_lanes.py` exits 0 on that commit. The task records the sha and the time.
+### Standard cards without a strategy
 
-### Final acceptance, then close
+The check read the blocking findings of 13 cards. It selected the findings with test or proof words, and found three.
 
-Test criterion: `measure_prereq.py --for final-acceptance` ends in `PREREQ PASS`. A passing `final-acceptance-*.json` names the same HEAD. CI passes on that commit.
+- Two cite a missing proof that the spec or the plan already asked for.
+- One is an input class that a reviewer found with a probe.
 
-## Not in this card
+No finding shows that a strategy would have prevented it. The data cannot prove that no strategy would have.
 
-- A change of the spec review.
-- A change of the lane sample.
-- A change of the review rounds.
+### No narrower rule
+
+A narrower rule must keep each strategy run that a test or a finding depended on. No card property in the data does that.
+
+| Rule | Why it fails |
+|---|---|
+| No strategy for a phase with one task | The first card has one task |
+| No strategy when `spec.md` exists | The first card has a spec |
+| No strategy after a passed spec review | The first card passed its spec review |
+| No strategy when no gate script changes | The product card changes no gate script |
+
+Only one card had no dependency. One card cannot support a rule.
+
+### Limits of the test
+
+- The cards are the ones with a standard lane record, and one card that reads standard now.
+- Older cards with no lane record were not searched. More cards cannot reverse the result.
+- One standard card ran a strategy and holds no `test-strategy.md`, so the test cannot judge it.
+- One standard card holds a strategy and no result yet.
+
+## Merge and archive
+
+Test criterion: `main` holds these records, and the card folder is in `measure/archive/` with its registry entry.
 
 ## Closed without a code change
 
