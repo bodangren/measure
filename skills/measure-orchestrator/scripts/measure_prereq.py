@@ -702,10 +702,11 @@ def unread_results(results: list[dict], role: str) -> list[str]:
 
 
 def broken_head_results(repo: Path, track: str, results: list[dict], roles: tuple[str, ...], head: str, strict: bool,
-                        phase_base: str | None, new_tests: bool) -> list[tuple[dict, str]]:
+                        ranges: list[tuple[list[dict], str | None, bool]]) -> list[tuple[dict, str]]:
     """Each broken JSON result file of these roles whose name holds a counted head, with that head.
 
     A counted head is HEAD, or a head that a result audited and that still binds to HEAD.
+    Each range holds the results, the phase base, and `new_tests` as check_role gets them.
     """
     broken = [
         entry for entry in results
@@ -716,10 +717,11 @@ def broken_head_results(repo: Path, track: str, results: list[dict], roles: tupl
         return []
     names = [os.path.basename(entry["file"]) for entry in broken]
     counted = [head]
-    for sha in dict.fromkeys(audited_head(repo, entry) for entry in phase_results(results, track, None)):
-        if sha and sha != head and any(sha[:7] in name for name in names) \
-                and bind(repo, track, sha, head, strict, phase_base, new_tests)["kind"] == "ancestor-ok":
-            counted.append(sha)
+    for mine, phase_base, new_tests in ranges:
+        for sha in dict.fromkeys(audited_head(repo, entry) for entry in mine):
+            if sha and sha not in counted and any(sha[:7] in name for name in names) \
+                    and bind(repo, track, sha, head, strict, phase_base, new_tests)["kind"] == "ancestor-ok":
+                counted.append(sha)
     found = [(entry, next((sha for sha in counted if sha[:7] in name), None)) for entry, name in zip(broken, names)]
     return [(entry, sha) for entry, sha in found if sha]
 
@@ -1116,9 +1118,13 @@ def run(args: argparse.Namespace) -> tuple[dict, bool]:
 
     if args.target in ("phase-acceptance", "final-acceptance"):
         roles = (*ROLES, "phase-acceptance") if final else ROLES
-        # The values that check_role gets; final acceptance has no one phase base.
-        for entry, sha in broken_head_results(repo, args.track, results, roles, head, args.strict_binding,
-                                              None if final else phase_base, lane != "full"):
+        # The values that check_role gets: at final acceptance, each phase has its own.
+        if final:
+            ranges = [(phase_results(results, args.track, item["token"]), item["base"] or base, item["lane"] != "full")
+                      for item in answer["phases"]]
+        else:
+            ranges = [(phase_results(results, args.track, None), phase_base, lane != "full")]
+        for entry, sha in broken_head_results(repo, args.track, results, roles, head, args.strict_binding, ranges):
             name = os.path.basename(entry["file"])
             named = "HEAD" if sha == head else "the counted head"
             problems.append((f"{entry['role']}: {name} is not valid JSON and names {named} {short(sha)}",
