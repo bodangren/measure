@@ -524,11 +524,43 @@ class RoleGateHeavyRunTest(unittest.TestCase):
         self.assert_gate_pass(green=f"echo {drop} {words}", runner=str(script), excludes=[drop])
         self.assertIn(f"-c echo {words}\n", log.read_text(encoding="utf-8"))
 
-    def test_brace_lists_above_the_bound_are_refused(self) -> None:
-        for word in ("src/" + "{a,b}" * 14 + ".test.js", "src/{" + ",".join(["a"] * 400) + "}.test.js"):
-            with self.subTest(length=len(word)):
+    def test_brace_lists_above_the_bound_through_a_link_are_refused(self) -> None:
+        (self.repo / "al2").symlink_to("target")
+        (self.repo / "target").mkdir()
+        many = "{a,b}" * 14
+        for word in (
+            f"al2/{many}.test.js", "al2/{" + ",".join(["a"] * 400) + "}.test.js", "{al2,src}/*." + many,
+            "al{2,zz}/**/" + many, "src/{x,../al2}/" + many, f"--files=al2/{many}.test.js", many + "/x.test.js",
+        ):
+            with self.subTest(word=word[:30]):
                 (Path(self.tmp) / "exclude_refused.sh.log").unlink(missing_ok=True)
-                self.assert_exclude_refused("readings; name each test file", f"echo tests/g_a.test.js tests/g_b.test.js {word}")
+                self.assert_exclude_refused("name each test file, or write fewer brace lists",
+                                            f"echo tests/g_a.test.js tests/g_b.test.js {word}")
+
+    def test_brace_lists_with_no_link_have_no_bound(self) -> None:
+        spaces = ",".join(f"ws{index}" for index in range(16))
+        kinds = "{test,spec,unit,e2e}.{js,jsx,ts,tsx,mjs,cjs}"
+        self.write("tests/g_a.test.js", "pass\n")
+        self.write("packages/ws0/src/a.test.js", "pass\n")
+        for i, word in enumerate((
+            f"packages/{{{spaces}}}/**/*.{kinds}", f"packages/{{{spaces}}}/src/a.{kinds}",
+            "src/" + "{a,b}" * 22 + ".test.js", "src/{" + ",".join(["a"] * 400) + "}.test.js",
+        )):
+            with self.subTest(word=word[:40]):
+                script, log = self.make_wrapper(f"exclude_brace_no_link_{i}.sh")
+                green = f"echo tests/g_a.test.js {word}"
+                self.assert_gate_pass(green=f"{green} tests/g_b.test.js", runner=str(script), excludes=["tests/g_b.test.js"])
+                self.assertIn(f"-c {green}\n", log.read_text(encoding="utf-8"))
+
+    def test_a_link_behind_a_brace_list_is_still_found(self) -> None:
+        (self.repo / "al2").symlink_to("target")
+        drop = "target/a/drop.test.js"
+        self.write(drop, "pass\n")
+        for word in ("{al2,src}/*/drop.test.js", "al{2,zz}/?/drop.test.js", "{src,al2/a}/drop.test.js"):
+            with self.subTest(word=word):
+                (Path(self.tmp) / "exclude_refused.sh.log").unlink(missing_ok=True)
+                self.assert_exclude_refused("would still pick up the file", f"echo tests/g_a.test.js {drop} {word}", exclude=drop)
+
 
     def test_realistic_brace_lists_still_pass(self) -> None:
         self.write("tests/g_a.test.js", "pass\n")

@@ -485,6 +485,36 @@ class PrereqTest(unittest.TestCase):
         self.assertTrue(checks.clean_outside_measure(self.tmp))
         self.assertFalse(checks.clean_outside_measure(other))
 
+    def test_a_close_record_moves_with_its_worktree(self) -> None:
+        with mock.patch.object(sys, "path", [str(SCRIPT.parent), *sys.path]):
+            import measure_prereq as prereq
+        old, new = self.tools / "linked", self.tools / "moved"
+        self.git("worktree", "add", "-q", "--detach", str(old))
+        (old / "measure" / "runs" / TRACK).mkdir(parents=True, exist_ok=True)
+        real_open = os.open
+
+        def executable_open(path, *args, **kwargs):
+            fd = real_open(path, *args, **kwargs)
+            if str(path).endswith(".json"):
+                os.fchmod(fd, 0o755)
+            return fd
+
+        failed = [{"file": "failed.json", "payload": {"audited_head_sha": self.base, "phase": "Phase 1: Work"}}]
+        with mock.patch.object(os, "open", executable_open):
+            rel, why = prereq.write_closed(old, TRACK, "phase-acceptance", self.head1, failed, ["src/app.py"], ["PROJECT_TESTS: true"])
+        self.assertEqual((rel is not None, why), (True, None))
+        self.assertTrue(os.access(old / rel, os.X_OK))
+        self.assertTrue(prereq.mic.clean_outside_measure(old))
+        self.git("worktree", "move", str(old), str(new))
+        self.assertTrue(prereq.mic.clean_outside_measure(new), "the record must move with the worktree")
+        self.git("worktree", "add", "-q", "--detach", str(old))
+        for other in (old, self.tmp):
+            with self.subTest(copy=other.name):
+                copy = other / rel
+                copy.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(new / rel, copy)
+                self.assertFalse(prereq.mic.clean_outside_measure(other))
+
     def test_the_dirty_refusal_names_the_untracked_entry_and_a_step_that_works(self) -> None:
         self.all_reviews(self.head1)
         rel = "measure/runs/x/run.sh"
