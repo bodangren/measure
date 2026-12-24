@@ -182,16 +182,28 @@ describe('role spawn routes', () => {
     expect(outputOf(done)).not.toContain('is not in the route map')
   })
 
-  test('ux browser: a vision-only route is denied for a text brief', async () => {
+  test('ux browser: a vision-only route is denied for a text brief and says how to name a picture review', async () => {
     const guard = makeGuard(root)
     const call = before('subagent', { agent: 'measure-ux-browser-review', model: VISION_MODEL, prompt: 'Check the API response shape' })
+    await expect(guard.onToolBefore(call)).rejects.toThrow("This route is approved for vision-review only. If this review reads screens, write 'vision-review' in the spawn text.")
+  })
+
+  test('ux browser: the same text plus vision-review passes the vision-only route', async () => {
+    const guard = makeGuard(root)
+    const call = before('subagent', { agent: 'measure-ux-browser-review', model: VISION_MODEL, prompt: 'Check the API response shape vision-review' })
+    await expect(guard.onToolBefore(call)).resolves.toBeUndefined()
+  })
+
+  test('ux browser: a route on neither list gets the review-c refusal for a text brief', async () => {
+    const guard = makeGuard(root)
+    const call = before('subagent', { agent: 'measure-ux-browser-review', model: 'opencode-go/other-route#high', prompt: 'Check the API response shape' })
     let message = ''
     try {
       await guard.onToolBefore(call)
     } catch (error) {
       message = String(error)
     }
-    expect(message).toContain('not an approved route')
+    expect(message).toContain('not an approved route of role "review-c"')
     expect(message).toContain(`  - ${REVIEW_C_MODEL}`)
     expect(message).toContain('ra-quota pick review-c')
   })

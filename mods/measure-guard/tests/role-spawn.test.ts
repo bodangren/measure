@@ -118,12 +118,25 @@ describe('ux browser review role', () => {
     expect(note).toBeNull()
   })
 
-  test('a text brief refuses a vision-review-only route', () => {
+  test('a text brief refuses a vision-review-only route and says how to name a picture review', () => {
     const spawn = { agent: 'measure-ux-browser-review', model: VISION, prompt: 'Check the API response shape' } as any
     const { decision } = roleSpawnDecision({ ...context, mode: 'guard' }, ROUTES, spawn)
-    expect(decision).not.toBeNull()
-    expect(decision?.deny).toContain('not an approved route')
+    expect(decision?.deny).toBe("This route is approved for vision-review only. If this review reads screens, write 'vision-review' in the spawn text.")
+  })
+
+  test('the same text plus vision-review accepts the vision-review route', () => {
+    const spawn = { agent: 'measure-ux-browser-review', model: VISION, prompt: 'Check the API response shape vision-review' } as any
+    const { decision, note } = roleSpawnDecision({ ...context, mode: 'guard' }, ROUTES, spawn)
+    expect(decision).toBeNull()
+    expect(note).toBeNull()
+  })
+
+  test('a text brief with a route on neither list gets the review-c refusal', () => {
+    const spawn = { agent: 'measure-ux-browser-review', model: 'opencode-go/other-route#high', prompt: 'Check the API response shape' } as any
+    const { decision } = roleSpawnDecision({ ...context, mode: 'guard' }, ROUTES, spawn)
+    expect(decision?.deny).toContain('not an approved route of role "review-c"')
     expect(decision?.deny).toContain(REVIEW_C)
+    expect(decision?.deny).toContain('ra-quota pick review-c')
   })
 
   test('a picture brief accepts a vision-review route', () => {
