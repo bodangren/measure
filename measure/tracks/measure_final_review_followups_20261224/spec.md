@@ -10,7 +10,7 @@ Close three gaps in the check scripts, and remove the old worktrees. All three g
 |---|---|---|
 | G1 | A glob through a leading link matches one folder at a time. The rules are in "Link globs". | With `alias` linked to `tests`, the gate accepts `alias/**/unit/**/drop.test.js`, and `bash` selects `alias/unit/a/drop.test.js`. With `al2` linked to `target`, the gate refuses `al2/*/unit/**/drop.test.js`, and `bash` does not select `target/a/b/unit/c/drop.test.js`. |
 | S1 | A bare sign-in call and a session cookie write give lane full. The rules are in "Sign-in shapes". | `login()` and `cookies().set("session", token)` read as no sign-in code. |
-| D1 | An untracked executable, link, or folder under `measure/` is a dirty tree. The rules are in "Untracked files under measure/". | `clean_outside_measure` is true with an untracked `measure/runs/x/run.sh` that has the execute bit. |
+| D1 | An untracked executable, link, or folder under `measure/` is a dirty tree. The gate's own close result is the one exception. The rules are in "Untracked files under measure/". | `clean_outside_measure` is true with an untracked `measure/runs/x/run.sh` that has the execute bit. |
 | C1 | The worktrees and merged branches that the plan names are gone. `git branch --contains 3be6e75` prints `kept/d-15584-b` before and after the removal. | No branch holds `3be6e75`. See the dry run in the plan. |
 
 Each of G1, S1, and D1 has a test that fails before the fix.
@@ -71,7 +71,18 @@ Accepted as a clean tree:
 - A tracked and unchanged executable or link under `measure/`, such as the scripts in `measure/archive/`.
 - An ignored file.
 
-One case is accepted only inside `write_close_result`: the close result that it just wrote. Some file systems show that file as executable, and close-on-green must still pass there. On such a file system, commit the other records before the gate runs.
+### The gate's own close result
+
+Some file systems show the close result as executable. It stays clean there in each command that reads the tree, and only that file:
+
+- `write_close_result` records the path and a hash of the bytes in the git common folder, as the `PROJECT_TESTS` records do.
+- `clean_outside_measure` accepts an untracked regular file when its path and its bytes match a record.
+- A changed close result, a link at its path, and a file that the gate did not write stay dirty, also with the name of a close result.
+- When the record cannot be written, the file stays dirty, and the gate removes it as for a changed tree.
+
+A test gives the close result the execute bit. The next acceptance command at the same HEAD reads a clean tree. A changed close result and a second executable read as dirty.
+
+On such a file system, commit the other records before the gate runs.
 
 ## Overlap
 
