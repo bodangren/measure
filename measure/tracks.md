@@ -8,7 +8,7 @@ This file tracks all major tracks for the Measure project.
   *Link: [./tracks/measure_machine_checks_followups_20261223/](./tracks/measure_machine_checks_followups_20261223/)*
   *Follow-up findings of the machine-check work: the grouped review findings of the held branch plus F8, F10, and F11 of the core reviews (PM item, 2026-12-23).*
 
-- [ ] **Track: Follow-ups of the gate exclude check** — *created 2026-12-23*
+- [~] **Track: Follow-ups of the gate exclude check** — *created 2026-12-23*
   *Link: [./tracks/measure_gate_list_followups_20261223/](./tracks/measure_gate_list_followups_20261223/)*
   *Open findings of the reviews of the gate follow-ups: limits of the exclude check, and small test, message, and speed items (runs 16025 and 16027, 2026-12-23).*
 
