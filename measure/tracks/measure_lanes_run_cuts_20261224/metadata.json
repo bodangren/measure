@@ -2,8 +2,8 @@
   "track_id": "measure_lanes_run_cuts_20261224",
   "title": "Fewer model runs from the lane rules",
   "type": "bug",
-  "status": "new",
+  "status": "in_progress",
   "created_at": "2026-12-24T00:00:00Z",
-  "updated_at": "2026-12-24T00:00:00Z",
-  "description": "Two wrong Full readings and one phase gate that reads later phases, carried from the lanes follow-ups card."
+  "updated_at": "2026-12-24T13:00:00Z",
+  "description": "No code work. A test closed the strategy rule, and planning closed the two wrong Full readings and the phase gate item."
 }
