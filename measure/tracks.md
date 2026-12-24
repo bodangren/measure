@@ -28,6 +28,10 @@ This file tracks all major tracks for the Measure project.
   *Link: [./tracks/measure_gate_list_followups_20261223/](./tracks/measure_gate_list_followups_20261223/)*
   *Open findings of the reviews of the gate follow-ups: limits of the exclude check, and small test, message, and speed items (runs 16025 and 16027, 2026-12-23).*
 
+- [ ] **Track: Follow-ups of the final reviews** — *created 2026-12-24*
+  *Link: [./tracks/measure_final_review_followups_20261224/](./tracks/measure_final_review_followups_20261224/)*
+  *Open gaps of the final reviews: the exclude check, two lane misses, one dirty-tree case, and the worktree cleanup (2026-12-24).*
+
 ---
 
 ## Cancelled Tracks

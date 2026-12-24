@@ -51,7 +51,7 @@ Phase 2 holds F13, 15211 (b), and the follow-up items of these reviews.
 - [x] `--exclude` does not detect a folder inside a colon or comma list, such as `--files=tests:other`. — 8a59f256
   - Evidence: closed, no code change. `0692ebc` added a rule, and Review A (run 16025, F1) showed that it refused a Node test name filter. The gate cannot tell which option takes paths, so `49620c6` went back to the installed rule. The follow-up card holds it (`spec.md`). Merged `a15539c`, installed 2026-12-23 23:39.
 - [x] B1 (run 15784): `--exclude` reads a `**` in a glob through a symbolic link only one folder deep. — 49620c6
-  - Evidence: fixed for a link before the first glob character, at any depth. Red `1ef2a0f`: `link/**/*.test.js` passed the gate two folders below the link. A `*` stays in one name (red `99b7c7b`). Merged `a15539c`, installed 2026-12-23 23:39.
+  - Evidence: fixed for `link/**/*.test.js`, at any depth (red `1ef2a0f`: it passed the gate two folders below the link). A glob with mixed parts after the link stays open: `link/**/unit/**/x.test.js` can still select an excluded file, and `link/*/unit/**/x.test.js` can wrongly block one. The card measure_final_review_followups_20261224 holds it. Merged `a15539c`, installed 2026-12-23 23:39.
 - [x] F13 (review run 15171): A relative `RA_TMP_FALLBACK` is made under the folder of the caller, and the gate runs in `--repo`. — 0692ebc
   - Evidence: fixed. The path is absolute from the folder of the caller. Red `1ef2a0f`: the command got `rel-tmp`. Merged `a15539c`, installed 2026-12-23 23:39.
 - [x] Review 15211 (b): A name that is not UTF-8 and is already in scope gives a traceback and no verdict. — 0692ebc
