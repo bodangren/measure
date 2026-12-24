@@ -116,16 +116,18 @@ check_registry() {
   # 4. Every archive directory has exactly one archive-referencing entry.
   for dir in "$archive"/*/; do
     [[ -d "$dir" ]] || continue
+    dirname="${dir%/}"
+    dirname="${dirname##*/}"
     count=0
     for ((i = 0; i < total; i++)); do
-      if [[ "${lines[i]}" == *"archive/$(basename "$dir")/"* ]]; then
+      if [[ "${lines[i]}" == *"archive/$dirname/"* ]]; then
         if [[ "${lines[i]}" == *'*Link:'* || "${lines[i]}" == '- [x] ['* ]]; then
           count=$((count + 1))
         fi
       fi
     done
     if [[ "$count" -ne 1 ]]; then
-      printf 'archive directory %s has %s tracked entries (expected 1)\n' "$(basename "$dir")" "$count" >&2
+      printf 'archive directory %s has %s tracked entries (expected 1)\n' "$dirname" "$count" >&2
       problems=$((problems + 1))
     fi
   done

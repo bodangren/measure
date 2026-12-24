@@ -432,6 +432,21 @@ class RoleGateHeavyRunTest(unittest.TestCase):
         self.assert_gate_pass(green="echo tests/keep.test.js tests/drop.test.js --files=:other", runner=str(script), excludes=["tests/drop.test.js"])
         self.assertIn("-c echo tests/keep.test.js --files=:other\n", log.read_text(encoding="utf-8"))
 
+    def test_a_name_option_value_covers_no_word_after_it(self) -> None:
+        for words in ("--grep=unit tests,other", "--files=tests::one,other", "--files=tests/unit/c.test.js:3,tests"):
+            with self.subTest(words=words):
+                self.assert_exclude_refused("would still pick up the file", f"echo tests/g_a.test.js tests/g_b.test.js {words}")
+
+    def test_a_quoted_command_keeps_its_name_list_and_script_name(self) -> None:
+        self.write("tests/keep.test.js", "pass\n")
+        self.write("tests/drop.test.js", "pass\n")
+        for words in ("'jest --grep unit,tests'", "-c 'npm run test:unit'", "--grep 'a b,tests'"):
+            with self.subTest(words=words):
+                script, log = self.make_wrapper("exclude_quoted_command.sh")
+                green = f"echo tests/keep.test.js tests/drop.test.js {words}"
+                self.assert_gate_pass(green=green, runner=str(script), excludes=["tests/drop.test.js"])
+                self.assertIn(f"-c echo tests/keep.test.js {words}\n", log.read_text(encoding="utf-8"))
+
     def test_a_glob_after_a_wildcard_and_a_link_parent_step_is_refused(self) -> None:
         (self.repo / "bridge").mkdir()
         (self.repo / "tests" / "unit").mkdir(parents=True)
