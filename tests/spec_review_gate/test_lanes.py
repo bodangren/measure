@@ -335,6 +335,17 @@ class LaneTableTest(unittest.TestCase):
             with self.subTest(text=text):
                 self.assertIsNone(lanes.content_reason(text))
 
+    def test_incomplete_cookie_objects_finish_within_the_time_limit(self) -> None:
+        probe = """
+import measure_lanes as lanes
+text = 'cookieStore.set({ value: 1, ' * 30000
+print(lanes.content_reason(text))
+print(lanes.content_reason(text + 'opts: {}, name: "session" })'))
+"""
+        result = subprocess.run([sys.executable, "-B", "-c", probe], cwd=SCRIPTS,
+                                capture_output=True, text=True, timeout=10, check=True)
+        self.assertEqual(result.stdout.splitlines(), ["None", "sign-in code"])
+
     def test_session_cookie_top_level_name_after_nested_object(self) -> None:
         """S1.1 / Review A F5 and Review F7: top-level session name after nested object or spread."""
         path = "src/lib/plain.ts"
