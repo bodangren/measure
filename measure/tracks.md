@@ -12,9 +12,17 @@ This file tracks all major tracks for the Measure project.
   *Link: [./tracks/measure_lanes_followups_20261223/](./tracks/measure_lanes_followups_20261223/)*
   *Open weak points of the lane rules and the lane gates after the lanes merge: narrow missed matches, one wrong Full, and two gate gaps (PM item, 2026-12-23).*
 
-- [ ] **Track: Follow-ups of the machine checks, second card** — *created 2026-12-24*
-  *Link: [./tracks/measure_machine_checks_followups2_20261224/](./tracks/measure_machine_checks_followups2_20261224/)*
-  *The items that measure_machine_checks_followups_20261223 kept open: the close-on-green limits, the role-text gaps, the lane-file rules, the hourly install job, and the advisory messages (PM item, 2026-12-24).*
+- [ ] **Track: Follow-ups of the machine checks, third card** — *created 2026-12-24*
+  *Link: [./tracks/measure_machine_checks_followups3_20261224/](./tracks/measure_machine_checks_followups3_20261224/)*
+  *The first ten items split from measure_machine_checks_followups2_20261224: the close-on-green limits, flake rule reach, and the first five result-folder notes (PM item, 2026-12-24).*
+
+- [ ] **Track: Follow-ups of the machine checks, fourth card** — *created 2026-12-24*
+  *Link: [./tracks/measure_machine_checks_followups4_20261224/](./tracks/measure_machine_checks_followups4_20261224/)*
+  *The next ten items split from measure_machine_checks_followups2_20261224: the rest of the result-folder notes and the role text (PM item, 2026-12-24).*
+
+- [ ] **Track: Follow-ups of the machine checks, fifth card** — *created 2026-12-24*
+  *Link: [./tracks/measure_machine_checks_followups5_20261224/](./tracks/measure_machine_checks_followups5_20261224/)*
+  *The last nine items split from measure_machine_checks_followups2_20261224: the lane-file rules, the track base notes, the hourly install job, and the force-add route name (PM item, 2026-12-24).*
 
 - [ ] **Track: Follow-ups of the gate exclude check** — *created 2026-12-23*
   *Link: [./tracks/measure_gate_list_followups_20261223/](./tracks/measure_gate_list_followups_20261223/)*

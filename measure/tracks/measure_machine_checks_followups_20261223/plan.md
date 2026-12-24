@@ -8,6 +8,8 @@ Source: PM item of 2026-12-23. Follow-up findings moved from measure_machine_che
 
 - Paths: skills/measure-orchestrator, agents, tests, measure/tracks/measure_machine_checks_followups_20261223
 
+- [b] deferred:closeout Final acceptance, then close.
+
 - [x] Triage the open items: LIVE with a reproducer, OBSOLETE or fixed with evidence, or not worth a fix with the reason. Items that also sit on another follow-up card are named there once. 5e13647
   - The table below is the result. Items fixed, obsolete, or moved follow.
 
@@ -31,11 +33,11 @@ Each item was read in the code of main 016763f. A LIVE item has a reproducer. A 
 | 12 | Flake rule reach | LIVE, keep open | The adversarial gate and the lint and checks reruns have no flake rule. It is a feature. A flaky gate stays red, so it fails closed. |
 | 13 | Flake reuse read, no `OSError` guard | LIVE | An unreadable `measure/tech-debt.md` raises `PermissionError` out of the reuse path. No PREREQ line follows. |
 | 14 | Close-on-green N1, no `OSError` guard on a script | LIVE | An unreadable `ci/inner.sh` raises `PermissionError` out of `gate_run_paths`. |
-| 15 | Close-on-green N2, `load_results` `path.stat()` | LIVE, moved | A dangling result link ends with `FileNotFoundError`, as installed. A verdict line was tried and reverted; it is item 2 of measure_machine_checks_followups2_20261224. |
+| 15 | Close-on-green N2, `load_results` `path.stat()` | LIVE, moved | A dangling result link ends with `FileNotFoundError`, as installed. A verdict line was tried and reverted; it is item 2 of measure_machine_checks_followups3_20261224. |
 | 16 | Close-on-green N3, a second close run reads its own record | LIVE | A second `--close-on-green` run at one head fails: "has status 'pass', not 'fail'". |
 | 17 | Close-on-green limit, exclusions in a wrapper | LIVE, keep open | The rule cannot read a wrapper, a variable, or a hand cut. A fix needs shell parsing. |
 | 18 | Close-on-green limit, a built gate script name | LIVE, keep open | Same class as 17. A fix needs shell parsing. |
-| 19 | Close-on-green limit, closeout takes any passing record | LIVE, moved | `final_acceptance_feedback` returns no fault after late code. A check was tried and removed on 2026-12-24; it is item 1 of measure_machine_checks_followups2_20261224. |
+| 19 | Close-on-green limit, closeout takes any passing record | LIVE, moved | `final_acceptance_feedback` returns no fault after late code. A check was tried and removed on 2026-12-24; it is item 1 of measure_machine_checks_followups3_20261224. |
 | 20 | Close-on-green limit, a finding that names a gate | LIVE, keep open | The test reads a word of the finding. A fix needs to tell a gate failure from a real fault. |
 | 21 | Role edits A F1, the quota stop values | LIVE | The line lost "Claude and Codex stop at 95 %, Ark by its daily budget". No other file states them. |
 | 22 | Role edits A F6, "Daniel's link" | LIVE | The words stay, and no link follows. |
@@ -87,20 +89,20 @@ Items 30, 31, 35, 39, 40, and 41 also sit on measure_card_files_list_20261223, w
 - [x] F11 (review run 15299, `review-a-e4984b4.json`): `agents/measure-phase-acceptance.md` says reuse comes from an earlier commit. A second run at the same HEAD also reports reuse and names that commit. Use "the commit where the gate ran". 6ba161f
 - [x] Flake rule F4 (review run 15409, `review-a-9ef049e.json`): A test name in any registry cell counts as an existing flake row. Match the Item cell only. 6ba161f
   - Evidence: test_flake_rule.py test_a_name_in_another_cell_is_no_open_row passed at 6ba161f; the same test fails with that fix reverted, with "already has an open row".
-  - [x] Flake rule reach: The adversarial role gate and the final-acceptance lint and checks reruns have no flake rule. → moved to measure_machine_checks_followups2_20261224 2d09055
+  - [x] Flake rule reach: The adversarial role gate and the final-acceptance lint and checks reruns have no flake rule. → moved to measure_machine_checks_followups3_20261224 2d09055
 - [x] Flake rule reuse read: The reuse path reads `measure/tech-debt.md` without an `OSError` guard (`measure_interphase_checks.py:1464` at 2066774). An unreadable registry stops the second run with no `PREREQ` line. It fails closed. 6ba161f
   - Evidence: test_project_tests_reuse.py test_a_reuse_with_an_unreadable_registry_still_prints_its_row passed at 6ba161f; the same test fails with that fix reverted, with a traceback.
 - [x] Close-on-green N1 (review B at 7514f49): `gate_run_paths` reads a shell script with no `OSError` guard. An unreadable script ends with a traceback and no `PREREQ` line. It fails closed. 6ba161f
   - Evidence: test_close_on_green.py test_an_unreadable_gate_script_refuses passed at 6ba161f; the same test fails with that fix reverted, with no message. The run refuses; it never passes.
-- [x] Close-on-green N2 (review B at 7514f49): `load_results` calls `path.stat()` with no `OSError` guard. A dangling link at a result name ends with a traceback. It fails closed. → moved to measure_machine_checks_followups2_20261224 2d09055
+- [x] Close-on-green N2 (review B at 7514f49): `load_results` calls `path.stat()` with no `OSError` guard. A dangling link at a result name ends with a traceback. It fails closed. → moved to measure_machine_checks_followups3_20261224 2d09055
   - Reverted 2026-12-24 (item 15): the round-2 verdict line was removed, so a dead link stops the run as the installed code does. `lost_result_links` is gone with it. A verdict line needs every reader of the result files to agree.
 - [x] Close-on-green N3 (review B at 7514f49): a second `--close-on-green` run at one head reads its own close record as a failed acceptance. Skip a record that holds `closed_on_green`. 6ba161f
   - Evidence: test_close_on_green.py test_a_second_close_run_at_one_head_passes passed at 6ba161f; the same test fails with that fix reverted, with "has status 'pass', not 'fail'".
-  - [x] Close-on-green limit, exclusions: an exclusion inside a wrapper script, through another variable, or cut by hand from a gate that only the environment gives is not seen. → moved to measure_machine_checks_followups2_20261224 2d09055
-  - [x] Close-on-green limit, gate scripts: a script name that a variable or a glob builds is not seen. → moved to measure_machine_checks_followups2_20261224 2d09055
-  - [x] Close-on-green limit, closeout: closeout accepts any passing final-acceptance record and does not check the commit that it covers. → moved to measure_machine_checks_followups2_20261224 2d09055
+  - [x] Close-on-green limit, exclusions: an exclusion inside a wrapper script, through another variable, or cut by hand from a gate that only the environment gives is not seen. → moved to measure_machine_checks_followups3_20261224 2d09055
+  - [x] Close-on-green limit, gate scripts: a script name that a variable or a glob builds is not seen. → moved to measure_machine_checks_followups3_20261224 2d09055
+  - [x] Close-on-green limit, closeout: closeout accepts any passing final-acceptance record and does not check the commit that it covers. → moved to measure_machine_checks_followups3_20261224 2d09055
   - Kept open, 2026-12-24: the one fix read every second path, because `raw_changes` reads pairs and the call added `--name-only`. With correct parsing it still refused many past closeouts: the generated folder, other cards' files on main, and the archive move. After the archive, `run the final acceptance again` has no path, because measure_prereq.py reads only measure/tracks/<track>. The check was removed and the installed behaviour is restored.
-  - [x] Close-on-green limit, findings: a blocking finding that only names a listed gate counts as a machine check. → moved to measure_machine_checks_followups2_20261224 2d09055
+  - [x] Close-on-green limit, findings: a blocking finding that only names a listed gate counts as a machine check. → moved to measure_machine_checks_followups3_20261224 2d09055
 - [x] Installed role edits: fold the live edits of `measure-jr-green.md` and `measure-ux-browser-review.md` into source and keep the skill plus the `measure-*` roles under the word limit. Until then, later source changes to these two files do not reach the installed copies. c3ec19c
   - Evidence: Review A (run 15875) and Review B (run 15876) passed at 9220918; merged in c3ec19c; live 2026-12-23 19:56:41 +07, and `bin/install-measure-skill --check` prints "No differences".
   - 33 test files that read a changed file pass on c3ec19c, with the registry test. The skill plus the `measure-*` roles hold 25108 words.
@@ -108,31 +110,31 @@ Items 30, 31, 35, 39, 40, and 41 also sit on measure_card_files_list_20261223, w
   - Evidence: test_role_facts.py test_the_orchestrator_states_the_quota_stops passed at 6ba161f. The line reads "Claude and Codex stop at 95 %, Daniel 2026-11-29; Ark by its daily budget". Other words of the same file paid 5 words, so the count stays at 25125.
 - [x] Role edits, review A F6 (run 15875): `agents/measure-ux-browser-review.md` says "Daniel's link" and gives no link. Give the link or remove the words. 6ba161f
   - Evidence: test_role_facts.py test_the_ux_role_names_no_link_it_does_not_give passed at 6ba161f.
-  - [x] Role edits, review B F1 (run 15876), also review A F3: no file states the typical size of the exclusion list. → moved to measure_machine_checks_followups2_20261224 2d09055
-  - [x] Role edits, review A F2: `references/dsh.md` no longer says that `subagent_fork` is untested. → moved to measure_machine_checks_followups2_20261224 2d09055
-  - [x] Role edits, review A F4: the orchestrator prompt no longer says that the PM report counts accepted tasks by `--tag`. → moved to measure_machine_checks_followups2_20261224 2d09055
-  - [x] Role edits, review A F5: no text states the naming scheme of the anti-pattern catalog entries. → moved to measure_machine_checks_followups2_20261224 2d09055
+  - [x] Role edits, review B F1 (run 15876), also review A F3: no file states the typical size of the exclusion list. → moved to measure_machine_checks_followups4_20261224 2d09055
+  - [x] Role edits, review A F2: `references/dsh.md` no longer says that `subagent_fork` is untested. → moved to measure_machine_checks_followups4_20261224 2d09055
+  - [x] Role edits, review A F4: the orchestrator prompt no longer says that the PM report counts accepted tasks by `--tag`. → moved to measure_machine_checks_followups4_20261224 2d09055
+  - [x] Role edits, review A F5: no text states the naming scheme of the anti-pattern catalog entries. → moved to measure_machine_checks_followups4_20261224 2d09055
 - [x] Role edits, review A F7: "Each one is nonblocking, unless it stops a user" can disagree with the Blocker rule of the UX role. Say when a listed fault blocks. 6ba161f
   - Evidence: the line now reads "unless the Blocker rule below names it". test_role_facts.py test_a_listed_ux_fault_defers_to_the_blocker_rule passed at 6ba161f.
 - [x] Role edits, review B handoff: "Change the sister pages also" in `agents/measure-jr-green.md` can make the Green scope larger than the changed page. Decide on the sentence. 6ba161f
   - Evidence: the line now reads "Change sister pages only when the task names them". test_role_facts.py test_the_green_scope_does_not_reach_past_the_task passed at 6ba161f.
-  - [x] Before closeout: the copied review B result of the role-edit fold under `measure/runs/` (git-ignored) holds names that must not be published; remove them before any force-add. → moved to measure_machine_checks_followups2_20261224 2d09055
-  - [x] Lane files: an untagged commit after the last commit or record of a card counts for no card. → moved to measure_machine_checks_followups2_20261224 2d09055
-  - [x] Lane files: there is no walk of the side line without a main or master ref, or after a squash, rebase, or fast-forward. → moved to measure_machine_checks_followups2_20261224 2d09055
+  - [x] Before closeout: the copied review B result of the role-edit fold under `measure/runs/` (git-ignored) holds names that must not be published; remove them before any force-add. → moved to measure_machine_checks_followups5_20261224 2d09055
+  - [x] Lane files: an untagged commit after the last commit or record of a card counts for no card. → moved to measure_machine_checks_followups5_20261224 2d09055
+  - [x] Lane files: there is no walk of the side line without a main or master ref, or after a squash, rebase, or fast-forward. → moved to measure_machine_checks_followups5_20261224 2d09055
 - [x] `measure_exclusions.py` does not check the form of `--track`, as the prerequisite script does (review B N1). 6ba161f
   - Evidence: test_exclusions.py test_a_track_that_is_not_an_id_is_a_usage_error passed at 6ba161f; the same test fails with that fix reverted, with "no base commit" for `../etc`.
 - [x] Review B at e59b55d, N2: the exclusions script stops with `ERROR:` when a commit that mentions the card shares no history with the base. Report no base commit. OBSOLETE (no code change)
   - Evidence: the script prints `no base commit for track <id>` and exits 2; no `ERROR:` line.
-  - [x] Review B at e59b55d, N4: the `history_base` docstring says an exact base takes a commit with no parent; the track base refuses it. Correct the docstring. → moved to measure_machine_checks_followups2_20261224 2d09055
-  - [x] Review B at e59b55d, N5: a first work commit with no card id, before the commit that adds the card folder, stays outside each range. → moved to measure_machine_checks_followups2_20261224 2d09055
+  - [x] Review B at e59b55d, N4: the `history_base` docstring says an exact base takes a commit with no parent; the track base refuses it. Correct the docstring. → moved to measure_machine_checks_followups5_20261224 2d09055
+  - [x] Review B at e59b55d, N5: a first work commit with no card id, before the commit that adds the card folder, stays outside each range. → moved to measure_machine_checks_followups5_20261224 2d09055
 - [x] N1 of the earlier fallback review: the plan of measure_fast_check_order_20261222 says oldest track commit, and the code uses its parent. OBSOLETE (no code change) 2d09055
   - Evidence: the fast-check plan no longer holds the words `oldest track commit`.
 - [x] Tests and reviewers must never write the live lane state file (it happened twice). Each run sets `MEASURE_LANE_STATE`. OBSOLETE (no code change) 2d09055
   - Evidence: each test that runs the scripts sets MEASURE_LANE_STATE; the live file kept its mtime of 01:07 through these runs.
-  - [x] The hourly install job installs local `main`, so a merge with no test result and no push can go live (2026-12-23 14:17). Test a merge in a worktree before `main` moves, or install pushed commits only. → moved to measure_machine_checks_followups2_20261224 2d09055
-  - [x] Lane files: the span rule takes commits that other cards record, so a list can be wide and a passed result can go stale. Fix it with no rule that lets the text of another card remove a file (review A at e30309d). → moved to measure_machine_checks_followups2_20261224 2d09055
-  - [x] Lane files: with an older card of the same short name, the own dateless tag of a card drops when its folder is committed after that work (review A at e30309d, probe P3). → moved to measure_machine_checks_followups2_20261224 2d09055
-  - [x] Lane files: a card with a short name such as `chore` can still take each `chore:` subject. → moved to measure_machine_checks_followups2_20261224 2d09055
+  - [x] The hourly install job installs local `main`, so a merge with no test result and no push can go live (2026-12-23 14:17). Test a merge in a worktree before `main` moves, or install pushed commits only. → moved to measure_machine_checks_followups5_20261224 2d09055
+  - [x] Lane files: the span rule takes commits that other cards record, so a list can be wide and a passed result can go stale. Fix it with no rule that lets the text of another card remove a file (review A at e30309d). → moved to measure_machine_checks_followups5_20261224 2d09055
+  - [x] Lane files: with an older card of the same short name, the own dateless tag of a card drops when its folder is committed after that work (review A at e30309d, probe P3). → moved to measure_machine_checks_followups5_20261224 2d09055
+  - [x] Lane files: a card with a short name such as `chore` can still take each `chore:` subject. → moved to measure_machine_checks_followups5_20261224 2d09055
 
 ## Round 1 of the reviews, 2026-12-24
 
@@ -140,7 +142,7 @@ Fix commit 6ba161f; Review A run 16160 and Review B run 16161 both failed. One f
 
 - [x] Round 1 of the reviews, answered. 4646330
 
-  - [x] Review A F1 and F2, Review B F1 and F4: the stale-final-acceptance check read every second path and refused many past closeouts. The check is removed. Item 19 is moved to measure_machine_checks_followups2_20261224 with its reason. 4646330
+  - [x] Review A F1 and F2, Review B F1 and F4: the stale-final-acceptance check read every second path and refused many past closeouts. The check is removed. Item 19 is moved to measure_machine_checks_followups3_20261224 with its reason. 4646330
   - [x] Review A F3 (also Review B N5, review A at 6b239ec): a side file in the runs folder must not refuse the gate. A list of findings and a truncated file of another phase do not refuse; they name nothing. A dangling link at a role result name does refuse, in the round-2 fix. Only a role with no readable result refuses. 4646330
   - Evidence: test_prereq.py test_a_side_file_in_the_runs_folder_does_not_refuse (3 forms) and test_an_unreadable_result_with_no_readable_pass_refuses. Round 2 closed the one gap: a truncated file is not named, as Review A round 2 N1 says.
   - The round-1 sentence said that a truncated file is always named as a warning. It was false in the standing return and for a role that is not required.
@@ -154,9 +156,9 @@ Fix commit 6ba161f; Review A run 16160 and Review B run 16161 both failed. One f
   - [x] Review B N3: `stale_acceptance` returned a pass when the read, `rev-parse HEAD`, or the diff failed. The function is removed. OBSOLETE
   - [x] Review B N4: `stale_acceptance` read only `audited_head_sha`; `measure_prereq.py` also accepts `audited_head`. The function is removed. OBSOLETE
   - [x] Review B N6: `unread_results` held a dead first set, because `canon_role` got a path. The dead set is removed this round. 4646330
-  - [x] Review B N7: `measure_flake.py` no longer prints "needs its own fix card" for a row with a wrong cell count. The line is advisory and no gate state changes. A fix needs a cell-count rule for three row forms. → moved to measure_machine_checks_followups2_20261224 2d09055
-  - [x] Review B N8: `load_results` raises `UnicodeDecodeError` for a result that is not UTF-8. The base code did the same. The catch is `ValueError` wide. → moved to measure_machine_checks_followups2_20261224 2d09055
-  - [x] Review B N9: the stale and gate-script messages printed file names raw, so a name with a line break can add an output line. The stale message is gone. The gate-script message stays and names a repository path. → moved to measure_machine_checks_followups2_20261224 2d09055
+  - [x] Review B N7: `measure_flake.py` no longer prints "needs its own fix card" for a row with a wrong cell count. The line is advisory and no gate state changes. A fix needs a cell-count rule for three row forms. → moved to measure_machine_checks_followups4_20261224 2d09055
+  - [x] Review B N8: `load_results` raises `UnicodeDecodeError` for a result that is not UTF-8. The base code did the same. The catch is `ValueError` wide. → moved to measure_machine_checks_followups4_20261224 2d09055
+  - [x] Review B N9: the stale and gate-script messages printed file names raw, so a name with a line break can add an output line. The stale message is gone. The gate-script message stays and names a repository path. → moved to measure_machine_checks_followups4_20261224 2d09055
 
 ## The test files of this round, 2026-12-24
 
@@ -172,11 +174,11 @@ Review A run 16224 failed 7b74d08 on F4. Review B passed. Same branch; no merge,
 
 - [x] Round 2 of the reviews, answered. 2d09055
 
-  - [x] Review A F4: a link at a role result name that cannot be followed stopped the run with no PREREQ line. Round 2 gave it a line in `run()`. Round 3 showed that closeout reads the same folder and met the link with a traceback, so the line covered one reader only. Round 3 reverted it: a dead link now stops the run as the installed code does, and item 15 is moved to measure_machine_checks_followups2_20261224. 01648c3
+  - [x] Review A F4: a link at a role result name that cannot be followed stopped the run with no PREREQ line. Round 2 gave it a line in `run()`. Round 3 showed that closeout reads the same folder and met the link with a traceback, so the line covered one reader only. Round 3 reverted it: a dead link now stops the run as the installed code does, and item 15 is moved to measure_machine_checks_followups3_20261224. 01648c3
   - Evidence at this HEAD: test_prereq.py test_a_dead_link_stops_the_run_as_the_installed_code_does (5 names) and test_a_dead_link_beside_a_standing_pass_stops_the_run; test_close_on_green.py test_a_dead_link_stops_the_closeout_as_the_installed_code_does (3 names) and test_a_dead_link_stops_the_light_closeout_role_check. Each asserts a non-zero exit, as the installed code gives. The round-2 tests are removed with the reverted line.
-  - [x] Review A round 2 N2 and Review B round 2 N7: each finished or obsolete item now carries `[x]` and each kept-open item moved to measure_machine_checks_followups2_20261224; no open box stays on this card. 2d09055
+  - [x] Review A round 2 N2 and Review B round 2 N7: each finished or obsolete item now carries `[x]` and each kept-open item moved to the three split cards (measure_machine_checks_followups3_20261224, measure_machine_checks_followups4_20261224, measure_machine_checks_followups5_20261224); no open box stays on this card. 2d09055
   - [x] Review A round 2 N1: the sentence that a truncated file is always named as a warning is corrected. 2d09055
-  - [x] Review B round 2 N1 to N7, and Review B round 1 N7 to N9: added as one line each on measure_machine_checks_followups2_20261224. 2d09055
+  - [x] Review B round 2 N1 to N7, and Review B round 1 N7 to N9: added as one line each on the three split cards (measure_machine_checks_followups3_20261224, measure_machine_checks_followups4_20261224, measure_machine_checks_followups5_20261224). 2d09055
 
 ## The test files of round 2, 2026-12-24
 
@@ -190,7 +192,7 @@ Each file ran on 141aa55 alone, to the end, with `MEASURE_LANE_STATE` under `/va
 
 Review A run 16259 failed 01648c3 on F4, the closeout path. Two patch rounds were used, so no third patch follows. Same branch; no merge, push, or install.
 
-- [x] Review A F4: the round-2 line covered `run()` only, so closeout met a dead link with a traceback. Reverted: a dead link now stops the run as the installed code does, `lost_result_links` is gone, and item 15 is moved to measure_machine_checks_followups2_20261224. d890434
+- [x] Review A F4: the round-2 line covered `run()` only, so closeout met a dead link with a traceback. Reverted: a dead link now stops the run as the installed code does, `lost_result_links` is gone, and item 15 is moved to measure_machine_checks_followups3_20261224. d890434
   - Evidence at this HEAD: every dead-link case of the round-2 and round-3 tables exits non-zero, as the installed code does. test_prereq.py test_a_dead_link_stops_the_run_as_the_installed_code_does (review-a-rerun, ux-browser-review-x, phase-acceptance-zz, final-acceptance-zz, adversarial-testing) and test_a_dead_link_beside_a_standing_pass_stops_the_run; test_close_on_green.py test_a_dead_link_stops_the_closeout_as_the_installed_code_does (3 names) and test_a_dead_link_stops_the_light_closeout_role_check.
 - [x] The truncated and list-form side files still do not refuse: test_prereq.py test_a_side_file_in_the_runs_folder_does_not_refuse (3 forms), and test_an_unreadable_result_with_no_readable_pass_refuses. d890434
 - [x] Review A round 3 N1: a dangling link whose name does not start with a role passes, as installed; the naming contract is `<role>-<short-head>.json`. No change. d890434
@@ -203,4 +205,10 @@ Each file ran alone, to the end, with `MEASURE_LANE_STATE` under `/var/tmp`. The
 - 22 Python suites printed `OK`: test_prereq.py `Ran 99 tests`, test_lanes.py `Ran 79 tests`, test_checker.py `Ran 56 tests`, test_close_on_green.py `Ran 34 tests`, test_exclusions.py `Ran 30 tests`, test_role_gate_heavy_run.py `Ran 25 tests`, test_gate_track_scope.py `Ran 19 tests`, test_red_track_scope.py `Ran 19 tests`, test_asset_card.py `Ran 17 tests`, test_project_tests_reuse.py `Ran 15 tests`, test_green_gate_review_task.py `Ran 15 tests`, test_flake_rule.py `Ran 11 tests`, test_closeout_deferred_generated.py `Ran 9 tests`, test_fixture_paths.py `Ran 9 tests`, test_gap_closing_red.py `Ran 7 tests`, test_generated_gates_json.py `Ran 7 tests`, test_legacy_findings.py `Ran 6 tests`, test_result_block_form.py `Ran 6 tests`, test_role_facts.py `Ran 6 tests`, test_subbox_sha.py `Ran 6 tests`, test_disposition_ids.py `Ran 3 tests`, test_git_names.py `Ran 3 tests`.
 - 17 shell suites printed `FAIL=0`: test_s3_adversarial.sh `107 checks`, test_s3_dispositions_docs.sh `98 checks`, test_s2_adversarial.sh `94 checks`, test_s2_role_docs.sh `90 checks`, test_audit_role_gate_allow.sh `88 checks`, test_s4_doc_drift.sh `34 checks`, test_trial-side-b-prompt-fixes.sh `32 checks`, test_trial-side-b-prompts.sh `28 checks`, test_s6_fast_check_order.sh `26 checks`, test_s5_late_finding_stop.sh `24 checks`, test-trial-side-b-install.sh `21 checks`, test-maker-pair-green-first.sh `16 checks`, test-maker-pair-green-first-adversarial.sh `10 checks`, test-install.sh 2 PASS, test-reference.sh 5 PASS, test-closeout-registry.sh 4 PASS, test-uninstall.sh 1 PASS.
 - tests/dsh/test-registry.sh: 15 PASS, 0 FAIL.
+
+## Merge of main and the card split, 2026-12-24
+
+Merged origin/main a9ef103 into the branch with no conflict. Main changed measure_interphase_checks.py, measure_lanes.py, measure_exclusions.py, tests/dsh/test-registry.sh, SKILL.md and tests; both sides keep their behaviour. Trimmed the skill and role text to 25124 words after the merge.
+
+The 29 open lines moved to measure_machine_checks_followups2_20261224 are split into three cards: measure_machine_checks_followups3_20261224 (10 items, 2 tasks), measure_machine_checks_followups4_20261224 (10 items, 2 tasks), and measure_machine_checks_followups5_20261224 (9 items, 3 tasks). Board lists them in that order.
 
