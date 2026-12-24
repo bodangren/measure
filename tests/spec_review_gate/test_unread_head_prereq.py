@@ -198,6 +198,53 @@ class UnreadHeadTest(unittest.TestCase):
             with self.subTest(role=role):
                 self.refuse(role, head=counted, final=True)
 
+    def two_phases(self):
+        """Phase 1 is in lane full by a sign-in path, phase 2 is standard. The card lane is full."""
+        self.repo.write(f'measure/tracks/{base.TRACK}/metadata.json', '{}')
+        self.repo.write('src/auth/token.py', 'x = 1\n')
+        one = self.repo.commit('phase 1 work')
+        plan = self.repo.tmp / 'measure' / 'tracks' / base.TRACK / 'plan.md'
+        plan.write_text(plan.read_text() + f'\n## Phase 2: More [phase_base_sha: {one}]\n- [x] Task 2.1: x\n')
+        self.repo.all_reviews(one)
+        self.repo.result('phase-acceptance', one)
+        self.repo.write('src/words.py', 'x = 1\n')
+        two = self.repo.commit('phase 2 work')
+        self.repo.result('review-a', two, phase='Phase 2: More', name='review-a-p2')
+        return one, two
+
+    def test_final_broken_file_before_another_card_commit_refuses(self):
+        self.repo.write('src/words.py', 'x = 1\n')
+        counted = self.repo.commit('this card adds words')
+        self.repo.all_reviews(counted)
+        self.repo.result('phase-acceptance', counted)
+        self.repo.write('src/theirs.py', 'print(9)\n')
+        self.repo.commit('other work (other) (track_id: other_20261220)')
+        self.assertEqual(self.gate(final=True)[:2], (0, 'PREREQ PASS'))
+        self.refuse('review-b', head=counted, final=True)
+
+    def test_final_counted_head_uses_the_lane_of_its_phase(self):
+        _one, two = self.two_phases()
+        self.repo.write('tests/test_words.py', 'x = 1\n')
+        head = self.repo.commit('phase 2 test')
+        self.repo.result('review-a', head, phase='Phase 2: More', name='review-a-p2')
+        code, line, report = self.gate(final=True)
+        self.assertEqual((code, line), (0, 'PREREQ PASS'))
+        self.assertEqual([item['lane'] for item in report['lane']['phases']], ['full', 'standard'])
+        path = self.broken('review-a', head=two)
+        try:
+            self.assertEqual(self.gate(final=True)[:2], (0, 'PREREQ PASS'))
+        finally:
+            path.unlink()
+
+    def test_final_end_of_an_earlier_phase_stays_accepted(self):
+        one, _two = self.two_phases()
+        self.assertEqual(self.gate(final=True)[:2], (0, 'PREREQ PASS'))
+        path = self.broken('review-b', head=one)
+        try:
+            self.assertEqual(self.gate(final=True)[:2], (0, 'PREREQ PASS'))
+        finally:
+            path.unlink()
+
     def test_non_utf8_side_file_keeps_readable_pass(self):
         path = self.folder / 'review-b-cut.json'
         path.write_bytes(b'\xff')
