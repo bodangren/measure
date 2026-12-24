@@ -8,9 +8,12 @@ Source: split of `measure_machine_checks_followups2_20261224` (PM item, 2026-12-
 and Task 1.3 (review A F2 at `797c2ae`). See [spec.md](./spec.md). 11 items were
 checked against main `524565b`: 1 open task, 10 items closed.
 
-## Phase 1: Follow-ups
+## Phase 1: Follow-ups [phase_base_sha: 6b799b0]
 
 - [~] Task 1.1: A broken result file that names HEAD stops the gate (spec C1 to C5).
+  - Red at `6b799b0`: `bash tests/spec_review_gate/run.sh test_unread_head_prereq.py` exited 1. The runner ran 12 tests.
+  - Eleven cases returned `PREREQ PASS` and exit 0 instead of a refusal. They cover required, optional, standing, final, and close-on-green paths.
+  - All four control tests passed. Green must also check the comment in C5.
   - Review B round 2 N1. Reproduced at `524565b`: a truncated `review-b` file with `status: fail` that names HEAD, beside a readable pass, gives `PREREQ PASS` with one warning in the JSON.
   - Review B round 2 N3, the part that names HEAD. Reproduced at `524565b`: the same file beside a `standing` pass gives `PREREQ PASS` with no warning.
 
