@@ -10,6 +10,8 @@ Source: PM item of 2026-12-23. Follow-up findings moved from measure_machine_che
 
 - [b] deferred:closeout Final acceptance, then close.
 
+- [~] Merge origin/main 8a6d7a6 into the branch, keeping both sides of measure_prereq.py and measure_interphase_checks.py, and put the triage commit sha on the five OBSOLETE task lines.
+
 - [x] Review A F1 of `64ec7d8`: close-on-green drops a failed result that holds `closed_on_green`, so it writes a passing receipt. Test first, then skip the close attempt only when `closed_result` proves a valid receipt. Correct the stale count line (N2) and the follow-ups 3 note (N3). 5764cad
   - The red test is test_close_on_green.py test_a_failed_result_with_a_close_marker_is_no_receipt: a gate-only failure and a marked failure at one audited head. It exited 0 with a written receipt before the fix. The fix drops only the file that `closed_result` proves, so a bare marker stays in the check: test_close_on_green.py `Ran 35 tests`, `OK`.
   - Files that read measure_prereq.py ran alone: test_prereq.py `Ran 105 tests`, test_lanes.py `Ran 88 tests`, test_git_names.py `Ran 3 tests`; test_s2_role_docs.sh 90 checks PASS=90 FAIL=0; test_s6_fast_check_order.sh 26 checks PASS=26 FAIL=0. Records changed: tests/dsh/test-registry.sh 16 PASS, 0 FAIL. All exited 0.
@@ -73,9 +75,9 @@ Items 30, 31, 35, 39, 40, and 41 also sit on measure_card_files_list_20261223, w
 - [x] Flake rule: F4 (data fault in unmerged code) deletes an open tech-debt registry row when a row has escaped pipes or the word `unresolved` (review-a-fe0ceb0). d850718
   - Evidence: Review A passed at 2066774; merged in d850718; installed live 2026-12-23 09:27:57 +07, and `bin/install-measure-skill --check` prints "No differences".
   - 38 test files that read a changed file pass, with test_flake_rule.py (10 tests). The merge trimmed three words of the new skill line to keep the word limit.
-- [x] Machine-check receipt reuse: F5 reuses a cached pass for an old gate command over a new red gate at the same head; F6 `--head` writes a passing receipt for a commit other than the checkout (review-a-fe0ceb0). OBSOLETE (no code change)
+- [x] Machine-check receipt reuse: F5 reuses a cached pass for an old gate command over a new red gate at the same head; F6 `--head` writes a passing receipt for a commit other than the checkout (review-a-fe0ceb0). OBSOLETE (no code change) 5e13647
   - Evidence: a new red gate at the same head reruns and fails; a `--head` that is not the checkout is refused and writes no record (probes of 2026-12-24).
-- [x] Final-acceptance coverage (T6.9): F7 an evidence sentence with `acceptance` and `superseded by` waives the required acceptance result; F9 a tagged merge of main attributes another track's code to the current track; F10 `history_files` reports files that did not change after the role baseline; F12 a later receipt whose baseline is not an ancestor of its audited head covers an unaudited change (review-a-fe0ceb0). OBSOLETE (no code change)
+- [x] Final-acceptance coverage (T6.9): F7 an evidence sentence with `acceptance` and `superseded by` waives the required acceptance result; F9 a tagged merge of main attributes another track's code to the current track; F10 `history_files` reports files that did not change after the role baseline; F12 a later receipt whose baseline is not an ancestor of its audited head covers an unaudited change (review-a-fe0ceb0). OBSOLETE (no code change) 5e13647
   - Evidence: a tagged merge of main fails the final acceptance and names the merged file; `history_files` returns only the changed file; a receipt whose baseline is not an ancestor fails (probes of 2026-12-24). The F7 waiver lives only on the unmerged branch fad3b69.
 - [x] Track base fallbacks: F8 and P1 the fallback matches the track id as a substring, so it misses the prefix-tag form and can pass unearned; P2 a body mention of the track id picks a foreign commit as the oldest track commit; N1 plan wording says oldest track commit where the code uses its parent (review-a-fe0ceb0, review-a-duel-fe0ceb0). 0326f95
   - Evidence: Review A passed at 9ed0ebe (run 15589) and Review B passed at e59b55d (run 15635); merged in 0326f95; live 2026-12-23 14:17:02 +07.
@@ -85,9 +87,9 @@ Items 30, 31, 35, 39, 40, and 41 also sit on measure_card_files_list_20261223, w
   - 47 test files pass on the merge, with the registry test; test_close_on_green.py has 28 tests.
   - `bin/install-measure-skill --check` lists only the two live edits of measure-jr-green.md and measure-ux-browser-review.md; both files are byte-identical before and after the install.
   - Installed script on a fixture: a machine-only failure ends `PREREQ PASS (no phase acceptance: closed on green, ...)`; a test file in the repair ends `PREREQ FAIL: close-on-green: ... the repair changes a test or a gate setting, or the spec: tests/test_app.py. Fix: run the acceptance again`.
-- [x] Plan record: F13 the historical six-failure Red SHA in `measure_fast_check_order_20261222/plan.md` is 2a90cc6, not 6e34a26 (review-a-fe0ceb0). OBSOLETE (no code change)
+- [x] Plan record: F13 the historical six-failure Red SHA in `measure_fast_check_order_20261222/plan.md` is 2a90cc6, not 6e34a26 (review-a-fe0ceb0). OBSOLETE (no code change) 5e13647
   - Evidence: neither 2a90cc6 nor 6e34a26 is in measure_fast_check_order_20261222/plan.md.
-- [x] F8 (review run 15284, `review-a-10a084e.json`): The prerequisite check discards the failure details from the gate helpers. Show the command, exit code, and final output for a failed machine gate. OBSOLETE (no code change)
+- [x] F8 (review run 15284, `review-a-10a084e.json`): The prerequisite check discards the failure details from the gate helpers. Show the command, exit code, and final output for a failed machine gate. OBSOLETE (no code change) 5e13647
   - Evidence: `gate_command` returns the command, the exit code, and the last 30 lines; test_prereq.py test_a_failing_check_prints_its_last_thirty_lines passes.
 - [x] F10 (review run 15291, `review-a-9efba21.json`): The prerequisite check records a gate state before its state check. A gate that changes tracked source reports pass plus a dirty-tree failure. Report the gate as invalid when its state check fails. 6ba161f
   - Evidence: test_prereq.py test_a_gate_that_changes_the_tree_is_no_pass passed at 6ba161f; the same test fails with that fix reverted, with `PROJECT_LINT: pass` while the run failed on the dirty tree.
@@ -128,7 +130,7 @@ Items 30, 31, 35, 39, 40, and 41 also sit on measure_card_files_list_20261223, w
   - [x] Lane files: there is no walk of the side line without a main or master ref, or after a squash, rebase, or fast-forward. → moved to measure_machine_checks_followups5_20261224 2d09055
 - [x] `measure_exclusions.py` does not check the form of `--track`, as the prerequisite script does (review B N1). 6ba161f
   - Evidence: test_exclusions.py test_a_track_that_is_not_an_id_is_a_usage_error passed at 6ba161f; the same test fails with that fix reverted, with "no base commit" for `../etc`.
-- [x] Review B at e59b55d, N2: the exclusions script stops with `ERROR:` when a commit that mentions the card shares no history with the base. Report no base commit. OBSOLETE (no code change)
+- [x] Review B at e59b55d, N2: the exclusions script stops with `ERROR:` when a commit that mentions the card shares no history with the base. Report no base commit. OBSOLETE (no code change) 5e13647
   - Evidence: the script prints `no base commit for track <id>` and exits 2; no `ERROR:` line.
   - [x] Review B at e59b55d, N4: the `history_base` docstring says an exact base takes a commit with no parent; the track base refuses it. Correct the docstring. → moved to measure_machine_checks_followups5_20261224 2d09055
   - [x] Review B at e59b55d, N5: a first work commit with no card id, before the commit that adds the card folder, stays outside each range. → moved to measure_machine_checks_followups5_20261224 2d09055
