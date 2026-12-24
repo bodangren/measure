@@ -124,7 +124,10 @@ MODEL_RE = re.compile(
 # An index statement changes a database, so a standard phase with one gets a phase acceptance. A
 # table statement is data model code (MODEL_RE). The statement counts where SQL stands: at the
 # start of a line, in a database call or an sql tag, or in upper case after a quote.
-SQL_NAME = r"""[\w."`\[\]${}%]+"""
+# A part of a name is bare, or quoted as SQL quotes it: a quoted part can hold a space. A quote
+# can carry the backslash of the program string around it. Dots join a schema and a name.
+SQL_PART = r"""(?:\\?"(?:[^"\n]|"")+?\\?"|\\?`(?:[^`\n]|``)+?\\?`|\[(?:[^\]\n]|\]\])+\]|[\w${}%]+)"""
+SQL_NAME = rf"{SQL_PART}(?:\.\.?{SQL_PART})*"
 INDEX_RE = re.compile(
     r"""(?:^[ \t]*|(?:\b(?:exec\w*|query\w*|raw\w*|run|prepare|unsafe|sql)\s*(?:\(\s*(?:text\s*\(\s*)?)?[rbfu]{0,2}["'`]+"""
     r"""|["'`](?=\s*(?-i:CREATE)\s))\s*)create\s+(?:unique\s+)?index\s+(?:concurrently\s+)?(?:if\s+not\s+exists\s+)?"""

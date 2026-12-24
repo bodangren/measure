@@ -336,6 +336,18 @@ INDEX_CASES = (
     ("a wrapped SQL text", "shop/catalog.py", 'conn.execute(text("create index on words using gin (tags)"))'),
     ("a statement held in a constant", "src/catalog.ts", 'const ADD = "CREATE INDEX i ON words (lemma)"'),
     ("an SQL line of a script", "scripts/index.sh", "psql <<SQL\n  create index i on words (lemma);\nSQL"),
+    # A quoted name can hold a space, in each quote style, also after a schema
+    ("a quoted index name", "src/catalog.ts", """db.exec('CREATE INDEX "by lemma" ON words (lemma)')"""),
+    ("a quoted table name", "src/catalog.ts", """db.exec('CREATE INDEX i ON "user words" (lemma)')"""),
+    ("a doubled quote in a name", "src/catalog.ts", """db.exec('CREATE INDEX "by ""the"" lemma" ON words (lemma)')"""),
+    ("escaped quotes", "src/catalog.ts", r'await db.execute("CREATE INDEX \"by lemma\" ON \"user words\" (lemma)")'),
+    ("backtick names", "shop/catalog.py", 'cursor.execute("CREATE INDEX `by lemma` ON `user words` (lemma)")'),
+    ("escaped backtick names", "src/catalog.ts", r"db.query(`CREATE INDEX \`by lemma\` ON \`user words\` (lemma)`)"),
+    ("bracket names", "src/catalog.ts", 'const ADD = "CREATE UNIQUE INDEX [by lemma] ON [user words] (lemma)"'),
+    ("quoted schema names", "src/catalog.ts",
+     """db.exec('CREATE INDEX "my schema"."by lemma" ON "my schema"."user words" (lemma)')"""),
+    ("bracket schema names", "src/catalog.ts", "db.query('create index [by lemma] on [dbo].[user words] (lemma)')"),
+    ("a bare schema and a quoted table", "src/catalog.ts", """db.exec('CREATE INDEX i ON public."user words" (lemma)')"""),
 )
 # Prose and UI text that names an index: no statement
 INDEX_TEXT_CASES = (
@@ -346,6 +358,8 @@ INDEX_TEXT_CASES = (
     ("a comment", "src/lib/labels.ts", "// create index on words (lemma) later"),
     ("a sentence", "src/lib/story.ts", 'const line = "We create an index of words (one for each book)."'),
     ("a function name", "src/lib/search.ts", "const index = createIndex(words)\nrun(index)"),
+    ("a label with a quoted name", "src/lib/labels.ts", """const label = 'Create index "my words" on the next page'"""),
+    ("a label with brackets", "src/lib/labels.ts", 'const label = "Create index on [your list] (optional)"'),
 )
 
 
@@ -547,6 +561,12 @@ class LaneCommandTest(unittest.TestCase):
 
     def test_a_phase_that_creates_an_index_asks_the_phase_acceptance(self) -> None:
         self.write("src/catalog.ts", 'await db.execute("CREATE INDEX idx ON words (lemma)")\n')
+        self.commit("work")
+        got = self.lane("--phase", "Phase 1")
+        self.assertEqual((got["lane"], got["reviews"], got["phase_acceptance"]), ("standard", ["review-a"], True))
+
+    def test_a_phase_that_creates_a_quoted_index_asks_the_phase_acceptance(self) -> None:
+        self.write("src/catalog.ts", """await db.execute('CREATE INDEX "by lemma" ON words (lemma)')\n""")
         self.commit("work")
         got = self.lane("--phase", "Phase 1")
         self.assertEqual((got["lane"], got["reviews"], got["phase_acceptance"]), ("standard", ["review-a"], True))
