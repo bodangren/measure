@@ -4,15 +4,11 @@ This file tracks all major tracks for the Measure project.
 
 ## Active Tracks
 
-- [~] **Track: Follow-ups of the machine checks, fifth card** — *created 2026-12-24*
-  *Link: [./tracks/measure_machine_checks_followups5_20261224/](./tracks/measure_machine_checks_followups5_20261224/)*
-  *The last nine items split from measure_machine_checks_followups2_20261224: the lane-file rules, the track base notes, the hourly install job, and the force-add route name (PM item, 2026-12-24).*
-
 - [~] **Track: Split command arguments in the gate exclude check** — *created 2026-12-24*
   *Link: [./tracks/measure_gate_exclude_split_args_20261224/](./tracks/measure_gate_exclude_split_args_20261224/)*
   *A name option inside an `env -S` argument is refused, and the `--exclude` check has a gap for a `**` glob that leaves the repository; carried from the gate exclude follow-ups card (2026-12-24).*
 
-- [ ] **Track: Follow-ups of the lane database rule** — *created 2026-12-24*
+- [~] **Track: Follow-ups of the lane database rule** — *created 2026-12-24*
   *Link: [./tracks/measure_lane_database_followups_20261224/](./tracks/measure_lane_database_followups_20261224/)*
   *A single-quoted index name gets no phase acceptance; carried from the lanes card (2026-12-24).*
 
@@ -45,6 +41,10 @@ Cancelled on 2026-10-05. Each `metadata.json` has the reason in `cancel_reason`.
 ---
 
 ## Archived Tracks
+
+- [x] **Track: Follow-ups of the machine checks, fifth card** — completed 2026-12-24
+  *Link: [./archive/measure_machine_checks_followups5_20261224/](./archive/measure_machine_checks_followups5_20261224/)*
+  *Fewer wrong refusals of shell commands in the guard, and an hourly job that installs pushed commits. The other follow-up items are closed in spec.md.*
 
 - [x] **Track: Faults of the gate acceptance sample** — completed 2026-12-24
   *Link: [./archive/measure_gate_sample_faults_20261224/](./archive/measure_gate_sample_faults_20261224/)*

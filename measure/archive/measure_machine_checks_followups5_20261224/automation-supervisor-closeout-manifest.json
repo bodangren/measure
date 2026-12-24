@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "role": "closeout",
+  "status": "pass",
+  "run_id": 17135,
+  "lane": "standard",
+  "audited_head_sha": "59f0f2e13e93dcb71e78f1cbcf36377a576aa270",
+  "completed": "2026-12-24",
+  "track_id": "measure_machine_checks_followups5_20261224",
+  "track_title": "Follow-ups of the machine checks, fifth card",
+  "merge": "59f0f2e",
+  "live": "2026-12-24 +07: guard copy for OpenCode 22:33:57, read by the running server; cron line 22:34:06 now with --ref origin/main",
+  "audits": {
+    "final_acceptance": "pass, run 17132, at 59f0f2e",
+    "prerequisite_check": "PREREQ PASS at 59f0f2e",
+    "ci": "run 51615707927, success, on 59f0f2e"
+  },
+  "open_findings": {
+    "cron_install": "closed: the recorded cron line is 22:34:06 with --ref origin/main"
+  },
+  "closure_checks": {
+    "open_or_active_tasks": "none",
+    "human_gated_tasks": "none",
+    "a5_plan_text": "no false-claim anti-pattern in the plan",
+    "a6_registry_note": "the archived entry is the metadata description and claims no adversarial result",
+    "a9_archived_path": "no test or script names measure/tracks/measure_machine_checks_followups5_20261224/"
+  },
+  "a9_hits": {
+    "tests_and_scripts": "no reference to measure/tracks/measure_machine_checks_followups5_20261224/",
+    "open_cards": "no open card names the former folder by path or id"
+  },
+  "commands": [
+    "bash tests/dsh/test-registry.sh: run after the move, before the commit",
+    "gh run view 51615707927 --json conclusion,status,headSha: success on 59f0f2e"
+  ],
+  "full_suites": "not run in closeout; CI run 51615707927 counts for the full suites",
+  "retained_evidence": "the run records of this track under measure/runs (ignored by git, kept on disk)",
+  "artifact_cleanup": "none; no artifact was named for deletion"
+}
