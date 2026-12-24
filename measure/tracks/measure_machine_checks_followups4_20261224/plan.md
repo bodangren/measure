@@ -9,12 +9,13 @@ Source: split of `measure_machine_checks_followups2_20261224` (PM item,
 [spec.md](./spec.md). 14 items were checked against main `105c163`: 1 open task
 holds 3 items, and 11 items are closed.
 
-## Phase 1: Follow-ups
+## Phase 1: Follow-ups [phase_base_sha: 234189f]
 
 - [~] Task 1.1: A broken result file of a counted head stops the gate, and a file that is not UTF-8 is a broken file (spec C1 to C7).
   - Review B F1 (at `27943b0`). Reproduced: a truncated `review-b` file that names the product head refuses the gate at that head. After a records-only commit, the gate gives `PREREQ PASS` and exit 0 with one warning.
   - Review B round 2 N5 and round 1 N8. Reproduced: a side file that is not UTF-8 gives `PREREQ FAIL: not UTF-8` with no file name. `lane` and `closeout` end with `UnicodeDecodeError`, which names no file. The fix is to catch `ValueError` in `load_results`.
   - Review B round 2 N6, the docstring part only (C7).
+  - Red evidence (2026-12-24, at `234189f`): `MEASURE_LANE_STATE=/tmp/opencode/mcf4-lanes-red.json bash tests/spec_review_gate/run.sh test_unread_head_prereq.py` -> `Ran 21 tests`, `FAILED (failures=7)`. The 7 failing tests are `test_broken_review_at_counted_head_after_records_commit`, `test_broken_review_at_counted_head_with_other_card_commits`, `test_final_broken_files_at_counted_head_beside_close_record`, `test_invalid_encoding_keeps_its_verdict`, `test_non_utf8_side_file_gives_no_traceback_in_lane_and_closeout`, `test_non_utf8_side_file_keeps_readable_pass`, and `test_unread_results_docstring_states_no_json_object`. The must-stay tests `test_broken_file_at_uncounted_head_does_not_refuse`, `test_acceptance_list_still_blocks_close_on_green`, and `test_non_utf8_final_acceptance_file_keeps_closeout_traceback` pass. No production file changed.
 
 ## Closed at planning (2026-12-24, checked at `105c163`)
 
