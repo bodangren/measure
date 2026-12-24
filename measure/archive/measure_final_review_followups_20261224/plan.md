@@ -1,6 +1,6 @@
 # Plan: Follow-ups of the final reviews
 
-Status: in progress, created 2026-12-24. [Spec](./spec.md)
+Status: done, created 2026-12-24, closed 2026-12-24. [Spec](./spec.md)
 
 - Paths: skills/measure-orchestrator/scripts, tests
 
@@ -22,3 +22,8 @@ The commands of `measure/gates.json` do not select one Python test file. For G1,
   - Review fixes of a856be7 (F8, F9): tests 02965a0, code e2b5e08.
   - Finding F5 of the second spec review is folded in. Review A and final acceptance check it. There is no third spec review.
 - C1 (cleanup of old worktrees and merged branches, with the C1 row of the spec) moved to `measure_final_review_followups2_20261224` on 2026-12-24. It is no task of this card.
+- [x] Merge into main and go live. 43a30a4
+  - Evidence: merge commit 43a30a4 merges the branch at 4ec4902 into main. Live: 2026-12-24 19:41:38 +07.
+- [x] Final acceptance, then close. 43a30a4
+  - Evidence: final acceptance passed at 43a30a4 (run 16974), with PREREQ PASS at the same commit. CI run 51587175049 on 43a30a4 passed. Closeout run 16979.
+  - The green CI result counts for the full suites; no local full suite ran.
