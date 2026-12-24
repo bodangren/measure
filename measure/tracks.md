@@ -8,6 +8,10 @@ This file tracks all major tracks for the Measure project.
   *Link: [./tracks/measure_machine_checks_followups4_20261224/](./tracks/measure_machine_checks_followups4_20261224/)*
   *The next ten items split from measure_machine_checks_followups2_20261224: the rest of the result-folder notes and the role text (PM item, 2026-12-24).*
 
+- [ ] **Track: Clear refusal for a vision-review route** — *created 2026-12-24*
+  *Link: [./tracks/measure_guard_vision_refusal_20261224/](./tracks/measure_guard_vision_refusal_20261224/)*
+  *The spawn-route guard tells a user how to use a vision-review route for a review that reads screens (PM item, 2026-12-24).*
+
 - [ ] **Track: Follow-ups of the machine checks, fifth card** — *created 2026-12-24*
   *Link: [./tracks/measure_machine_checks_followups5_20261224/](./tracks/measure_machine_checks_followups5_20261224/)*
   *The last nine items split from measure_machine_checks_followups2_20261224: the lane-file rules, the track base notes, the hourly install job, and the force-add route name (PM item, 2026-12-24).*

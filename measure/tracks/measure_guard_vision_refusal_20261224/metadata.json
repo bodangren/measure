@@ -1,0 +1,12 @@
+{
+  "track_id": "measure_guard_vision_refusal_20261224",
+  "title": "Clear refusal for a vision-review route",
+  "type": "bug",
+  "status": "planned",
+  "lane": "light",
+  "created_at": "2026-12-24T00:00:00Z",
+  "updated_at": "2026-12-24T00:00:00Z",
+  "due": "2026-12-27",
+  "description": "The spawn-route guard tells a user how to use a vision-review route for a review that reads screens (PM item, 2026-12-24).",
+  "estimated_tasks": 1
+}
