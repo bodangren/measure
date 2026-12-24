@@ -1033,24 +1033,26 @@ def braces_reach_link(repo: Path, value: str) -> bool | None:
 
 
 def brace_stars(value: str) -> str:
-    """A value with `*` for each inner brace pair, and for each pair around it that holds a list.
+    """Replace brace lists with a wildcard. Keep `**` when a nested list contains it.
 
-    It reads the value once, so deep nesting takes no more time. An outer pair with no `,` at
-    any depth, such as `{{.Name}}`, holds no list and stays as text.
+    Without a comma, only the inner pair changes: `{{.Name}}` becomes `{*}`.
     """
     out: list[str] = []
-    opened: list[list] = []  # [start in `out`, it has an inner pair, it holds a ","]
-    for char in value:
+    opened: list[list] = []  # [output start, nested, listed, input start]
+    last_recursive = -1
+    for index, char in enumerate(value):
         if char == "{":
-            opened.append([len(out), False, False])
+            opened.append([len(out), False, False, index])
+        elif char == "*" and value.startswith("**", index):
+            last_recursive = index
         elif char == "," and opened:
             opened[-1][2] = True
         out.append(char)
         if char != "}" or not opened:
             continue
-        start, nested, listed = opened.pop()
+        start, nested, listed, first = opened.pop()
         if listed or not nested:
-            out[start:] = "*"
+            out[start:] = "**" if nested and last_recursive > first else "*"
         if opened:
             opened[-1][1] = True
             opened[-1][2] |= listed
@@ -1060,11 +1062,17 @@ def brace_stars(value: str) -> str:
 def brace_values(repo: Path, value: str) -> list[str] | None:
     """What the gate matches for a value with a brace: each reading when one goes through a link.
 
-    With no link, one value with `*` for each brace list. None when the readings are too many to check.
+    With no link, check both nested lists and the original inner-only reading.
+    Return None when there are too many readings to check.
     """
     linked = braces_reach_link(repo, value)
     if linked is False:
-        return [brace_stars(value)]
+        inner = re.sub(r"\{[^{}]*\}", "*", value)
+        if "{" not in inner:
+            return [inner]
+        # Adjacent inner wildcards can form `**` before the outer list collapses.
+        nested = brace_stars(value)
+        return [nested, inner] if nested != inner else [inner]
     return brace_readings(value) if linked else None
 
 
