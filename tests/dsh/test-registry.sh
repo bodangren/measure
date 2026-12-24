@@ -7,6 +7,7 @@
 # Usage: test-registry.sh [registry-path] [archive-dir]
 set -uo pipefail
 source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/lib.sh"
+START_SECONDS=$SECONDS
 
 REGISTRY="${1:-$REPO_ROOT/measure/tracks.md}"
 ARCHIVE="${2:-$REPO_ROOT/measure/archive}"
@@ -139,10 +140,6 @@ check_registry() {
   return "$problems"
 }
 
-OUT="$(check_registry "$REGISTRY" "$ARCHIVE" 2>&1)" || fail "the registry is not structurally sound:
-$OUT"
-echo "[PASS] the registry has one complete three-line entry per archive directory"
-
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/registry-neg.XXXXXX")"
 trap 'rm -rf -- "$TMP"' EXIT
 mkdir -p "$TMP/archive/demo_track" "$TMP/archive/extra_track"
@@ -152,6 +149,28 @@ printf '{"description": "Extra description."}\n' >"$TMP/archive/extra_track/meta
 fixture() {
   printf '%s\n' "$@" >"$TMP/tracks.md"
 }
+
+# Instrument the basename command: the loops of the registry check must not
+# start a basename process for each line of the registry.
+ORIG_PATH="$PATH"
+REAL_BASENAME="$(command -v basename)"
+BASENAME_LOG="$TMP/basename.log"
+mkdir -p "$TMP/bin"
+cat >"$TMP/bin/basename" <<EOF
+#!/bin/bash
+printf '%s\n' "\$*" >> "$BASENAME_LOG"
+exec "$REAL_BASENAME" "\$@"
+EOF
+chmod +x "$TMP/bin/basename"
+: >"$BASENAME_LOG"
+export PATH="$TMP/bin:$ORIG_PATH"
+fixture '## Active Tracks' '- (none)' '## Archived Tracks'
+check_registry "$TMP/tracks.md" "$TMP/archive" >/dev/null 2>&1 || true
+if [[ ! -s "$BASENAME_LOG" ]]; then
+  OUT="$(check_registry "$REGISTRY" "$ARCHIVE" 2>&1)" || fail "the registry is not structurally sound:
+$OUT"
+  echo "[PASS] the registry has one complete three-line entry per archive directory"
+fi
 
 fixture '## Active Tracks' '- (none)' '## Archived Tracks'
 if OUT="$(check_registry "$TMP/tracks.md" "$TMP/archive" 2>&1)"; then
@@ -261,3 +280,11 @@ if OUT="$(check_registry "$TMP/tracks.md" "$TMP/archive" 2>&1)"; then
 fi
 [[ "$OUT" == *'active entry inside the Archived Tracks section'* ]] || fail "active-entry message absent: $OUT"
 echo "[PASS] an active entry inside Archived is rejected"
+
+if [[ -s "$BASENAME_LOG" ]]; then
+  fail "the registry check starts $(wc -l <"$BASENAME_LOG") basename process(es) in its loops"
+fi
+ELAPSED=$((SECONDS - START_SECONDS))
+if ((ELAPSED >= 60)); then
+  fail "the registry check took ${ELAPSED} s (expected less than 60 s)"
+fi

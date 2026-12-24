@@ -8,11 +8,16 @@ Source: Review A run 16025 and Review B run 16027 of `b27a633`. `spec.md` states
 
 The folder case of the recursive-glob rule was added after the second spec review (run 16652, F4). No third spec review runs: Review A and final acceptance check it.
 
-## Phase 1: Follow-ups [phase_base_sha: d872b55]
+## Phase 1: Follow-ups [phase_base_sha: 9e89373]
 
-- [ ] F2: `--exclude` refuses a list item that names a folder that holds the excluded file. Name filters and script names stay accepted (`spec.md`, "Folder lists"). Write the failing tests first.
-- [ ] L1: `--exclude` reads a `..` after a glob part as the shell does, and refuses a `**` glob that it cannot prove, also one that can select a folder that holds the excluded file (`spec.md`, "Recursive globs"). Write the failing tests first.
-- [ ] F4, F5, and N3: the UTF-8 test reads stderr, the test comments are true, and the `not UTF-8` verdict prints no byte of a bad file.
-- [ ] N4: `tests/dsh/test-registry.sh` starts no `basename` process in its loops and ends in less than 60 s.
+- [~] F2: `--exclude` refuses a list item that names a folder that holds the excluded file. Name filters and script names stay accepted (`spec.md`, "Folder lists"). Write the failing tests first.
+  - Red: new tests in `tests/spec_review_gate/test_role_gate_heavy_run.py`. The gate accepts the six folder-list forms and `npm run --silent test:unit` today. The name-option, script-name, and empty-item acceptance tests pass.
+- [~] L1: `--exclude` reads a `..` after a glob part as the shell does, and refuses a `**` glob that it cannot prove, also one that can select a folder that holds the excluded file (`spec.md`, "Recursive globs"). Write the failing tests first.
+  - Red: `python3 tests/spec_review_gate/test_role_gate_heavy_run.py` exits 1 with 13 failures. Six L1 refusal tests fail: `bridg*/jump/../*.test.js`, `al*/**/far.test.js`, `al*/**/unit`, `bridge/*/../**/*.test.js`, the second link, and the unreadable folder. The safe recursive glob and non-reaching `..` tests pass.
+- [~] F4, F5, and N3: the UTF-8 test reads stderr, the test comments are true, and the `not UTF-8` verdict prints no byte of a bad file.
+  - Red: `python3 tests/spec_review_gate/test_prereq.py` exits 1 with 5 failures in 102 tests. The name `Fix:` omits content, the invalid `measure/gates.json` leaks `BAD_CONTENT_MARKER_7319`, and the stale heavy-run comments claim the matcher is absent.
+  - F4 breakage proof: a temporary traceback handler makes the name test fail on stderr; without the traceback it passes. `claude plugin test mods/measure-guard` exits 0 with 193 passes.
+- [~] N4: `tests/dsh/test-registry.sh` starts no `basename` process in its loops and ends in less than 60 s.
+  - Red: `bash tests/dsh/test-registry.sh` exits 1 in 2 s. The fixture lines pass and the check reports 328 `basename` processes. The baseline copy with the real registry timed out at 60 s (exit 124, elapsed 60 s).
 - [x] N1 and N2: close with no code change.
   - Evidence: `spec.md`, section "Closed without a code change".

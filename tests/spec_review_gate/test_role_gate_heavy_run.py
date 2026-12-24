@@ -377,6 +377,121 @@ class RoleGateHeavyRunTest(unittest.TestCase):
             with self.subTest(word=word):
                 self.assert_exclude_refused("would still pick up the file", f"echo tests/g_a.test.js {deep} {word}", exclude=deep)
 
+    def test_a_list_item_that_names_a_folder_holding_the_file_is_refused(self) -> None:
+        """Every item of a delimited value names a folder and can select the file."""
+        for word in (
+            "--files=tests:other",
+            "--files tests:other",
+            "tests,other",
+            "--files=https://example.invalid,tests",
+            "--files=:tests",
+            "-g unit,tests",
+        ):
+            with self.subTest(word=word):
+                self.assert_exclude_refused("would still pick up the file", f"echo tests/g_a.test.js tests/g_b.test.js {word}")
+
+    def test_a_colon_word_after_an_option_without_equals_names_a_folder(self) -> None:
+        self.write("test/a.test.js", "pass\n")
+        self.write("test/b.test.js", "pass\n")
+        script, log = self.make_wrapper("exclude_silent_script.sh")
+        self.assert_gate_fails(
+            "would still pick up the file",
+            green="echo test/a.test.js test/b.test.js npm run --silent test:unit",
+            runner=str(script),
+            excludes=["test/b.test.js"],
+        )
+        self.assertFalse(log.exists(), "no part of a refused command runs")
+
+    def test_name_option_lists_name_no_folder_in_both_forms(self) -> None:
+        self.write("tests/keep.test.js", "pass\n")
+        self.write("tests/drop.test.js", "pass\n")
+        options = (
+            "--test-name-pattern", "--test-skip-pattern", "--testNamePattern",
+            "--grep", "--grep-invert", "--fgrep",
+        )
+        for option in options:
+            for names in ("unit:tests", "unit,tests"):
+                for form in (f"{option}={names}", f"{option} {names}"):
+                    with self.subTest(form=form):
+                        script, log = self.make_wrapper("exclude_name_option.sh")
+                        green = f"echo tests/keep.test.js tests/drop.test.js {form}"
+                        self.assert_gate_pass(green=green, runner=str(script), excludes=["tests/drop.test.js"])
+                        self.assertIn(f"-c echo tests/keep.test.js {form}\n", log.read_text(encoding="utf-8"))
+
+    def test_a_script_name_after_a_command_without_an_option_is_accepted(self) -> None:
+        self.write("test/a.test.js", "pass\n")
+        self.write("test/b.test.js", "pass\n")
+        script, log = self.make_wrapper("exclude_npm_script.sh")
+        self.assert_gate_pass(green="echo test/a.test.js test/b.test.js npm run test:unit", runner=str(script), excludes=["test/b.test.js"])
+        self.assertIn("-c echo test/a.test.js npm run test:unit\n", log.read_text(encoding="utf-8"))
+
+    def test_an_empty_list_item_names_nothing(self) -> None:
+        self.write("tests/keep.test.js", "pass\n")
+        self.write("tests/drop.test.js", "pass\n")
+        script, log = self.make_wrapper("exclude_empty_item.sh")
+        self.assert_gate_pass(green="echo tests/keep.test.js tests/drop.test.js --files=:other", runner=str(script), excludes=["tests/drop.test.js"])
+        self.assertIn("-c echo tests/keep.test.js --files=:other\n", log.read_text(encoding="utf-8"))
+
+    def test_a_glob_after_a_wildcard_and_a_link_parent_step_is_refused(self) -> None:
+        (self.repo / "bridge").mkdir()
+        (self.repo / "tests" / "unit").mkdir(parents=True)
+        (self.repo / "bridge" / "jump").symlink_to("../tests/unit")
+        self.assert_exclude_refused("would still pick up the file", "echo tests/g_a.test.js tests/g_b.test.js bridg*/jump/../*.test.js")
+
+    def test_a_glob_with_a_parent_step_that_does_not_reach_the_file_still_passes(self) -> None:
+        (self.repo / "bridge").mkdir()
+        (self.repo / "tests" / "unit").mkdir(parents=True)
+        (self.repo / "bridge" / "jump").symlink_to("../tests/unit")
+        deep = "tests/unit/deep/drop.test.js"
+        self.write("tests/g_a.test.js", "pass\n")
+        self.write(deep, "pass\n")
+        script, log = self.make_wrapper("exclude_parent_safe.sh")
+        self.assert_gate_pass(green=f"echo tests/g_a.test.js {deep} bridg*/jump/../*.test.js", runner=str(script), excludes=[deep])
+        self.assertIn("-c echo tests/g_a.test.js bridg*/jump/../*.test.js\n", log.read_text(encoding="utf-8"))
+
+    def test_a_recursive_glob_through_a_link_to_the_file_is_refused(self) -> None:
+        (self.repo / "alias").symlink_to("tests")
+        far = "tests/unit/a/b/far.test.js"
+        self.write(far, "pass\n")
+        self.assert_exclude_refused("would still pick up the file", f"echo {far} al*/**/far.test.js", exclude=far)
+
+    def test_a_recursive_glob_that_selects_the_folder_of_the_file_is_refused(self) -> None:
+        (self.repo / "alias").symlink_to("tests")
+        drop = "tests/a/b/unit/drop.test.js"
+        self.write(drop, "pass\n")
+        self.assert_exclude_refused("would still pick up the file", f"echo tests/g_a.test.js {drop} al*/**/unit", exclude=drop)
+
+    def test_a_recursive_glob_with_a_parent_step_after_a_wildcard_is_refused(self) -> None:
+        (self.repo / "bridge").mkdir()
+        (self.repo / "bridge" / "one").mkdir()
+        self.assert_exclude_refused("would still pick up the file", "echo tests/g_a.test.js tests/g_b.test.js bridge/*/../**/*.test.js")
+
+    def test_a_recursive_glob_below_a_link_to_a_folder_with_a_second_link_is_refused(self) -> None:
+        outer = self.repo / "outer"
+        outer.mkdir()
+        hold = self.repo / "hold"
+        hold.mkdir()
+        (outer / "first").symlink_to("../hold")
+        (hold / "second").symlink_to("../tests")
+        self.assert_exclude_refused("would still pick up the file", "echo tests/g_a.test.js tests/g_b.test.js outer/**/*.test.js")
+
+    def test_a_recursive_glob_that_cannot_read_a_folder_is_refused(self) -> None:
+        locked = self.repo / "src"
+        locked.mkdir()
+        (locked / "sub").mkdir()
+        self.addCleanup(locked.chmod, 0o755)
+        locked.chmod(0o000)
+        self.assert_exclude_refused("would still pick up the file", "echo tests/g_a.test.js tests/g_b.test.js src/**/*.test.js")
+
+    def test_a_recursive_glob_with_no_link_under_its_literal_head_still_passes(self) -> None:
+        self.write("src/a.test.js", "pass\n")
+        self.write("src/nested/b.test.js", "pass\n")
+        self.write("tests/g_a.test.js", "pass\n")
+        self.write("tests/g_b.test.js", "pass\n")
+        script, log = self.make_wrapper("exclude_recursive_safe.sh")
+        self.assert_gate_pass(green="echo tests/g_a.test.js tests/g_b.test.js src/**/*.test.js", runner=str(script), excludes=["tests/g_b.test.js"])
+        self.assertIn("-c echo tests/g_a.test.js src/**/*.test.js\n", log.read_text(encoding="utf-8"))
+
     def test_a_glob_through_a_link_and_a_parent_step_is_refused(self) -> None:
         """The shell follows the link before `..`, so `bridge/jump/..` is `tests`."""
         (self.repo / "bridge").mkdir()
