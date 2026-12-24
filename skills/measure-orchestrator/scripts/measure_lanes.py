@@ -73,10 +73,12 @@ STRIPE_NAMES = (
     "|webhookEndpoints|webhooks|oauth|rawRequest|elements|paymentRequest|redirectToCheckout|initEmbeddedCheckout|initCheckout"
     "|confirmPayment|confirmSetup|confirmCardPayment|confirmCardSetup|createPaymentMethod|createToken|createSource"
     "|createConfirmationToken|handleNextAction|handleCardAction|retrievePaymentIntent|retrieveSetupIntent|verifyIdentity"
+    "|apps|applePayDomains|climate|countrySpecs|exchangeRates|fileLinks|files|forwarding|paymentMethodConfigurations"
+    "|paymentMethodDomains|reporting|sigma|testHelpers"
 )
 PAYMENT_RE = re.compile(
     r"""['"](@(stripe|paypal|paddle|lemonsqueezy)/|(stripe|razorpay|braintree|omise|omise-node|xendit-node)['"/])"""
-    rf"|\bnew Stripe\s*\(|\bstripe\.([A-Z]\w*|({STRIPE_NAMES})\b)(\.\w+)*\s*\(|^\s*import stripe\b"
+    rf"|\bnew Stripe\s*\(|\bstripe\.([A-Z]\w*|({STRIPE_NAMES})\w*)(\.\w+)*\s*\(|^\s*import stripe\b"  # a name is a prefix
     r"|\b(checkout\.session|payment_intent|customer\.subscription)\b",
     re.MULTILINE,
 )
@@ -216,6 +218,9 @@ def words(path: str) -> str:
 def full_path(path: str) -> bool:
     if GATEWAY_RE.search(path):
         return True
+    # A unit can start a sign-in program: its name counts for sign-in and migration words.
+    if path.endswith(".service"):
+        return bool(RECORD_WORD_RE.search(words(path)))
     if RECORD_FILE_RE.search(path):
         return False
     if path.startswith("measure/"):

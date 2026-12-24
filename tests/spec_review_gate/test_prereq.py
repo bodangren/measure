@@ -1250,6 +1250,34 @@ class LanePrereqTest(PrereqTest.__base__):
         self.assertEqual([(check["role"], check["phase"][:7]) for check in report["checks"]],
                          [("review-a", "Phase 1"), ("phase-acceptance", "Phase 2")])
 
+    def test_an_acceptance_that_names_no_phase_serves_no_phase_of_two(self) -> None:
+        _head1, head2 = self.two_phases("src/auth/setup.py", "src/auth/token.py")
+        self.result("phase-acceptance", head2, phase="", name="phase-acceptance-all")
+        code, line, report = self.final()
+        self.assertEqual(code, 1)
+        self.assertIn("phase-acceptance: no passing result for Phase 1", line)
+        self.assertEqual([check["ok"] for check in report["checks"]], [False, False])
+
+    def test_an_acceptance_that_names_no_phase_serves_a_card_of_one_phase(self) -> None:
+        head = self.work("src/auth/setup.py")
+        self.result("phase-acceptance", head, phase="", name="phase-acceptance-all")
+        self.assertEqual(self.final()[:2], (0, "PREREQ PASS"))
+
+    def test_an_unnamed_pass_makes_no_named_review_stale(self) -> None:
+        head1, head2 = self.two_phases("src/words.py", "src/more.py")
+        self.result("review-a", head1)
+        self.result("review-a", head2, phase="Phase 2: More", name="review-a-p2")
+        self.assertEqual(self.final()[:2], (0, "PREREQ PASS"))
+        self.result("phase-acceptance", head2, phase="", name="phase-acceptance-old")
+        self.assertEqual(self.final()[:2], (0, "PREREQ PASS"))
+
+    def test_an_unnamed_failed_acceptance_still_moves_the_end_of_a_phase(self) -> None:
+        head1, head2 = self.two_phases("src/words.py", "src/more.py")
+        self.result("review-a", head1)
+        self.result("review-a", head2, phase="Phase 2: More", name="review-a-p2")
+        self.result("phase-acceptance", head2, status="fail", phase="", name="phase-acceptance-old")
+        self.assertEqual(self.final()[0], 1)
+
     def test_a_new_file_after_the_acceptance_blocks_final_acceptance(self) -> None:
         head = self.work("src/auth/setup.py")
         self.result("phase-acceptance", head)

@@ -31,6 +31,57 @@ for block in log.split("\\x01")[1:]:
         print("".join(f"PATH {path}\\n" for path in paths if path), end="")
 """
 
+# Follow-ups of the lanes: (case, path, content, expected lane)
+PAGE_CACHE = "const cache = new PageCache()\n"
+# A name does not show what an object holds, so no delete with no argument is left out.
+# A variable that holds a signed-in person can have any name, so no role compare is left out.
+STILL_FULL_CASES = (
+    ("a cache object", "src/lib/words.ts", PAGE_CACHE + "cache.delete()"),
+    ("a cache from a factory", "src/lib/words.ts", "const userCache = createCache()\nuserCache?.delete()"),
+    ("a cache field", "src/lib/words.ts", "private readonly pageCache = new LRUCache()\nthis.pageCache.delete()"),
+    ("a cache import", "src/lib/words.ts", "import { cache } from './cache'\nawait cache.delete()"),
+    ("a model in a cache file", "src/lib/words.ts", "import { cache } from '../models/cache'\nawait cache.delete()"),
+    ("the Django cache", "shop/words.py", "from django.core.cache import cache\ncache.delete()"),
+    ("a stored row in a parameter named cache", "shop/preview.py",
+     "from django.core.cache import cache\n\ndef discard(cache: Snapshot) -> None:\n    cache.delete()"),
+    ("a stored document in a field named cache", "src/lib/preview.ts",
+     "const cache = new PageCache()\nclass Saved {\n  constructor(private readonly cache: DocumentReference) {}\n"
+     "  async discard() { await this.cache.delete() }\n}"),
+    ("the role of a dialogue line", "src/lib/story.ts", "const n = lines.length\nif (line.role === 'student') play(line)"),
+    ("the role of a turn", "src/lib/story.ts", "turns.filter((turn) => turn.role !== 'teacher')"),
+    ("the role of a script line", "src/lib/story.ts", "for (const scriptLine of scriptLines) if (scriptLine?.role === 'student') say()"),
+    ("the role of an utterance", "shop/story.py", "for utterance in utterances:\n    if utterance.role == \"student\": say()"),
+    ("a membership record in a line", "src/lib/notes.ts",
+     "const lines = await memberships(id)\nconst line = lines.find((entry) => entry.personId === viewer)\n"
+     "if (!line || line.role !== 'teacher') return null"),
+    ("a viewer in a turn beside a transcript", "src/lib/seen.ts",
+     "const turns = await transcript(id)\nconst turn = await parties(id, viewer)\nif (!turn || turn.role !== 'parent') return null"),
+    ("a view filter on a line role", "src/lib/story.ts", "lines.filter((line) => !(isStudent && line.role === 'teacher'))"),
+)
+FOLLOWUP_CASES = (
+    # Stripe services by prefix
+    ("Stripe tax ids", "src/lib/money.ts", "await stripe.taxIds.create(input)", "full"),
+    ("Stripe tax ids in Python", "shop/money.py", "stripe.tax_ids.create(value)", "full"),
+    ("Stripe app secrets", "src/lib/money.ts", "await stripe.apps.secrets.create(input)", "full"),
+    ("Stripe method domains", "src/lib/money.ts", "await stripe.paymentMethodDomains.create(input)", "full"),
+    ("a drawn stripe union", "assets/banner.ts", ".paint(stripe.union(band), gold)", "standard"),
+    # open: a text match cannot tell a call from a comment or a string, so no rmtree shape is read
+    ("a delete script under measure", "measure/scripts/delete_rows.py", "shutil.rmtree(folder)", "standard"),
+    ("a purge script with an aliased import", "measure/scripts/purge_rows.py",
+     "from shutil import rmtree as remove_tree\nremove_tree(folder)", "standard"),
+    ("a read-only purge preview with such a variable", "measure/scripts/purge_preview.py",
+     "rmtree_candidates = expired_paths()\nprint(rmtree_candidates)", "standard"),
+    ("a read-only purge preview with such a comment", "measure/scripts/purge_preview.py",
+     "# Read only. Do not use shutil.rmtree here.\nprint(expired_paths())", "standard"),
+    ("a read-only purge preview with a call in a comment", "measure/scripts/purge_preview.py",
+     "# Read only. Do not call shutil.rmtree(root) here.\nprint(expired_paths())", "standard"),
+    ("a read-only purge preview that prints the command", "measure/scripts/purge_preview.py",
+     "print('to apply: shutil.rmtree(root)')", "standard"),
+    ("temporary files of a probe under measure", "measure/runs/x/probe.py", "shutil.rmtree(tmp)", "light"),
+    ("temporary files of a helper under measure", "measure/scripts/probe.py", "shutil.rmtree(tmp)", "standard"),
+    ("temporary files of a build script", "scripts/build.py", "shutil.rmtree(tmp)", "standard"),
+)
+
 # (case, changed files, expected lane)
 FILE_CASES = (
     ("sign-in folder", ["src/auth/token.ts"], "full"),
@@ -113,6 +164,11 @@ TRIAL_PATHS = (
     ("a sign-in script in the records", "measure/qa/login-check/run.mjs", True),
     ("a migration SQL file in the records", "measure/qa/migrations/0001_add.sql", True),
     ("a JSON record", "measure/owner-deletion-note.json", False),
+    ("a sign-in unit", "ops/units/auth.service", True),
+    ("a login daemon unit", "deploy/login-server.service", True),
+    ("a sign-in unit in the records", "measure/qa/auth.service", True),
+    ("a migration unit under measure", "measure/systemd/classroom-migration.service", True),
+    ("a job unit under measure", "measure/systemd/prune-sessions.service", False),
 )
 
 # (case, path, content, expected lane): layouts and code of real web apps
@@ -270,6 +326,18 @@ class LaneTableTest(unittest.TestCase):
             with self.subTest(case):
                 got = lanes.classify([path], body={path: text}, changed={path: text})
                 self.assertEqual(got["lane"], expected, got["reasons"])
+
+    def test_lane_of_the_follow_up_cases(self) -> None:
+        for case, path, text, expected in FOLLOWUP_CASES:
+            with self.subTest(case):
+                got = lanes.classify([path], body={path: text}, changed={path: text})
+                self.assertEqual(got["lane"], expected, got["reasons"])
+
+    def test_a_name_narrows_no_delete_and_no_role_compare(self) -> None:
+        for case, path, text in STILL_FULL_CASES:
+            with self.subTest(case):
+                got = lanes.classify([path], body={path: text}, changed={path: text})
+                self.assertEqual(got["lane"], "full", got["reasons"])
 
     def test_path_words_of_the_trial_cases(self) -> None:
         for case, path, expected in TRIAL_PATHS:
