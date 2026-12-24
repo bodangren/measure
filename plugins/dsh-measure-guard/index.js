@@ -77,6 +77,8 @@ export function apply(ctx, config) {
     readText: (path, signal) => io.readText(path, signal),
     exists: (path, signal) => io.exists(path, signal),
     gitLines: (args, cwd, signal) => io.gitLines(args, cwd, signal),
+    enterable: folder => io.enterable(folder),
+    physical: path => io.physical(path),
   }
 
   const decisions = createDecisions()

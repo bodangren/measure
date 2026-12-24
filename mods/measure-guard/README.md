@@ -71,6 +71,15 @@ The deny text tells the agent the next action: mark the next task `[~]` (with th
 
 Shell writes are path-checked too: the shared bounded grammar (in `hooks/guards.ts`, so all three adapters use one implementation) extracts the file targets of a `Bash` command — `>`/`>>`/`>|` redirection, `tee` arguments, `sed -i` file arguments, and the destination of `cp`/`mv`/`install`/`ln` — and each target inside the project goes through the edit guard and, in `strict` mode, the TDD guard. A write the grammar cannot name (a wrapper script, `cp -t`) is not path-checked and the end-of-turn check remains the backstop, as does the closeout guard for a shell-written plan or registry (its after-text is unknown).
 
+The guard first reads each target from the raw command. When it would refuse the command, it tries to prove the refusal wrong (`shellProven`):
+
+- Text that the shell does not run starts no `cp`, `mv`, `install`, `ln`, `tee`, or `sed` target: a comment, a quoted text, or a heredoc body.
+- `$HOME` and a leading `~/` mean the home folder.
+- `NAME=/path` at the start of the command gives `$NAME` its value.
+- `cd /folder &&` as the first command gives the folder of a relative target.
+
+The refusal stays in each case of doubt. Examples are a command substitution, a shell such as `bash` or `eval` in the command, and a link into the project.
+
 ## Projects with no measure/ folder
 
 In a git repository with no `measure/` folder, the band asks a question with 2 buttons:

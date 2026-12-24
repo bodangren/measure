@@ -2,8 +2,9 @@
   "track_id": "measure_gate_sample_faults_20261224",
   "title": "Faults of the gate acceptance sample",
   "type": "bug",
-  "status": "in_progress",
+  "status": "done",
   "created_at": "2026-12-24T00:00:00Z",
   "updated_at": "2026-12-24T00:00:00Z",
+  "completed": "2026-12-24",
   "description": "Six faults that the adversarial sample of the gate review card found: unearned passes and broken user steps in the gates and the guard."
 }
