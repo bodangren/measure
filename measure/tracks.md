@@ -12,7 +12,7 @@ This file tracks all major tracks for the Measure project.
   *Link: [./tracks/measure_lanes_followups_20261223/](./tracks/measure_lanes_followups_20261223/)*
   *Open weak points of the lane rules and the lane gates after the lanes merge: narrow missed matches, one wrong Full, and two gate gaps (PM item, 2026-12-23).*
 
-- [ ] **Track: Follow-ups of the gate exclude check** — *created 2026-12-23*
+- [~] **Track: Follow-ups of the gate exclude check** — *created 2026-12-23*
   *Link: [./tracks/measure_gate_list_followups_20261223/](./tracks/measure_gate_list_followups_20261223/)*
   *Open findings of the reviews of the gate follow-ups: limits of the exclude check, and small test, message, and speed items (runs 16025 and 16027, 2026-12-23).*
 
