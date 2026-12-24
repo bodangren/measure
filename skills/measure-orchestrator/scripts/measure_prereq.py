@@ -840,7 +840,7 @@ def close_refusals(repo: Path, track: str, entry: dict, head: str, base: str | N
     proof |= {path for path in changed if path == spec or path == "measure/gates.json"
               or not is_measure_record(path) and (lanes.LINT_RE.search(path) or GATE_SETTING_RE.search(path))}
     named_paths: list[str] = []
-    proof |= {path for path in gate_run_paths(repo, commands, changed, named_paths) if not is_measure_record(path)}
+    proof |= gate_run_paths(repo, commands, changed, named_paths).intersection(code)  # an executable or link record is code
     problems.extend((item, again) for item in named_paths)
     repaired = [path for path in changed if path in files and path in own]
     if proof:

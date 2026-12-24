@@ -290,6 +290,76 @@ class CloseOnGreenTest(unittest.TestCase):
                 self.repair()
                 self.assert_refused("a test or a gate setting", env=gates)
 
+    def record_red_gate(self, command: str, path: str) -> dict:
+        head = self.commit("gate before repair")
+        self.reviews(head)
+        self.assertEqual(subprocess.run(["bash", "-c", command], cwd=self.tmp).returncode, 1)
+        self.failed(head, machine_check_only={"checks": ["PROJECT_TESTS"], "files": [path]})
+        return {**self.passing_gates(), "PROJECT_TESTS": command}
+
+    def gate_script(self, path: str, expected: int) -> None:
+        self.write(path, f"#!/bin/sh\ntest 1 -eq {expected}\n")
+        (self.tmp / path).chmod(0o755)
+
+    def test_a_changed_executable_gate_document_refuses(self) -> None:
+        path = "measure/tools/verify.md"
+        self.gate_script(path, 2)
+        gates = self.record_red_gate("./" + path, path)
+        self.gate_script(path, 1)
+        self.commit("change the gate assertion")
+        self.assert_refused(f"a test or a gate setting, or the spec: {path}", env=gates)
+
+    def test_a_retargeted_gate_link_refuses(self) -> None:
+        path = "measure/tools/verify.md"
+        self.gate_script("measure/tools/red.sh", 2)
+        self.gate_script("measure/tools/green.sh", 1)
+        link = self.tmp / path
+        link.symlink_to("red.sh")
+        gates = self.record_red_gate("./" + path, path)
+        link.unlink()
+        link.symlink_to("green.sh")
+        self.commit("retarget the gate link")
+        self.assert_refused(f"a test or a gate setting, or the spec: {path}", env=gates)
+
+    def assert_gate_closes(self, gates: dict) -> None:
+        self.commit("repair the named file")
+        code, line, report = self.close(env=gates)
+        self.assertEqual(code, 0, line)
+        self.assertTrue((self.tmp / report["closed_on_green"]).is_file())
+
+    def test_a_changed_gate_link_target_still_closes(self) -> None:
+        target = "measure/tools/check.sh"
+        self.gate_script(target, 2)
+        (self.tmp / "measure/tools/verify.md").symlink_to("check.sh")
+        gates = self.record_red_gate("./measure/tools/verify.md", target)
+        self.gate_script(target, 1)
+        self.assert_gate_closes(gates)
+
+    def test_a_plain_document_read_by_a_gate_still_closes(self) -> None:
+        path = "measure/tools/result.md"
+        self.write("ci/run.sh", f"grep -qx pass {path}\n")
+        self.write(path, "fail\n")
+        gates = self.record_red_gate("bash ci/run.sh", path)
+        self.write(path, "pass\n")
+        self.assert_gate_closes(gates)
+
+    def test_a_plain_script_in_a_record_folder_still_closes(self) -> None:
+        path = "measure/runs/verify.sh"
+        self.write(path, "exit 1\n")
+        gates = self.record_red_gate("bash " + path, path)
+        self.write(path, "exit 0\n")
+        self.assert_gate_closes(gates)
+
+    def test_gate_names_built_only_by_a_variable_or_glob_still_close(self) -> None:
+        path = "measure/tools/verify.md"
+        for command in ('name=verify; ./measure/tools/"$name".md', "./measure/tools/ver*.md"):
+            with self.subTest(command=command):
+                self.setUp()
+                self.gate_script(path, 2)
+                gates = self.record_red_gate(command, path)
+                self.gate_script(path, 1)
+                self.assert_gate_closes(gates)
+
     def other_card(self, *paths: str, tag: str = " (other) (track_id: other_20261220)") -> None:
         for path in paths:
             self.write(path, "print(9)\n")
