@@ -9,9 +9,9 @@ Source: Review B of `84ba6b5`, carried from `measure_lanes_by_risk_20261223` aft
 
 ## Phase 1: Follow-ups
 
-- [x] Confirm non-regression: application `UPDATE`, `INSERT`, and `DROP INDEX` stay outside the `CREATE INDEX` detector (final acceptance N2 of `measure_lanes_by_risk_20261223`).
+- [x] Confirm non-regression: application `UPDATE`, `INSERT`, and `DROP INDEX` stay outside the `CREATE INDEX` detector (final acceptance N2 of `measure_lanes_by_risk_20261223`). (425611a8)
   - Evidence: probe on main at 2ffc3fd5 with `measure_lanes.INDEX_RE` returned no match for `UPDATE words SET lemma='x'`, `INSERT INTO words VALUES (1)`, `DROP INDEX by_lemma`, and `DROP INDEX IF EXISTS by_lemma`; `CREATE INDEX by_lemma ON words (lemma)` still matches. No code change.
-- [x] Single-quoted index name (`CREATE INDEX 'by lemma' ON words (lemma)`) — closed, not worth a fix.
+- [x] Single-quoted index name (`CREATE INDEX 'by lemma' ON words (lemma)`) — closed, not worth a fix. (8ec2bef6)
   - Reason (F1, spec review 17168): `measure_lanes.py` reads the whole file body (`requirements()` uses `content(path, body)` at line 382, not changed lines), so detecting this rare SQL form would add a phase-acceptance step to unrelated edits in files that already contain such a statement. That raises lane cost.
   - F2 (fixture used a full-lane path) dropped with it.
   - Probe on main at 2ffc3fd5: `INDEX_RE.search` returns no match; `requirements("standard", ["db/schema.sql"], body/changed with that SQL)` returns `phase_acceptance: False`.
@@ -23,8 +23,8 @@ Source: Review B of `84ba6b5`, carried from `measure_lanes_by_risk_20261223` aft
 
 ## Closed from measure_lanes_missed_matches_20261224 (no code change)
 
-- [x] N3 `shutil.rmtree` under `measure/` reads standard — not worth a fix. Text match cannot distinguish call/comment/string; read-only previews would read full (Review A runs 16253, 16262). Would raise lane.
-- [x] N4 line over 5000 characters not read — not worth a fix. Reading long lines would make built/minified files read full. Deliberate tradeoff.
-- [x] F7 Stripe example in a help string reads Full — not worth a fix. Pattern is a real Stripe API shape; narrowing risks false negative (missed review). Over-detection only in code-shaped strings.
-- [x] Access rule in a plain logic file — not a code fix. Person raises lane; documented limit.
-- [x] `.service` unit with no sign-in/migration word reads standard (rest of e1bc1f1 N1) — not worth a fix. Unit content not read; niche rule would risk higher lane.
+- [x] N3 `shutil.rmtree` under `measure/` reads standard — not worth a fix. Text match cannot distinguish call/comment/string; read-only previews would read full (Review A runs 16253, 16262). Would raise lane. (425611a8)
+- [x] N4 line over 5000 characters not read — not worth a fix. Reading long lines would make built/minified files read full. Deliberate tradeoff. (425611a8)
+- [x] F7 Stripe example in a help string reads Full — not worth a fix. Pattern is a real Stripe API shape; narrowing risks false negative (missed review). Over-detection only in code-shaped strings. (425611a8)
+- [x] Access rule in a plain logic file — not a code fix. Person raises lane; documented limit. (425611a8)
+- [x] `.service` unit with no sign-in/migration word reads standard (rest of e1bc1f1 N1) — not worth a fix. Unit content not read; niche rule would risk higher lane. (425611a8)
