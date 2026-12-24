@@ -1,6 +1,6 @@
 # Plan: Follow-ups of the machine checks, fourth card
 
-Status: in work, created 2026-12-24.
+Status: done, created 2026-12-24, closed 2026-12-24.
 
 - Paths: skills/measure-orchestrator, tests
 
@@ -17,6 +17,12 @@ holds 3 items, and 11 items are closed.
   - Review B round 2 N6, the docstring part only (C7).
   - Red evidence (2026-12-24, at `7040694`: the red test file with the production code of `234189f`): `MEASURE_LANE_STATE=/tmp/opencode/mcf4-lanes-red.json bash tests/spec_review_gate/run.sh test_unread_head_prereq.py` -> `Ran 21 tests`, `FAILED (failures=7)`. The 7 failing tests are `test_broken_review_at_counted_head_after_records_commit`, `test_broken_review_at_counted_head_with_other_card_commits`, `test_final_broken_files_at_counted_head_beside_close_record`, `test_invalid_encoding_keeps_its_verdict`, `test_non_utf8_side_file_gives_no_traceback_in_lane_and_closeout`, `test_non_utf8_side_file_keeps_readable_pass`, and `test_unread_results_docstring_states_no_json_object`. The must-stay tests `test_broken_file_at_uncounted_head_does_not_refuse`, `test_acceptance_list_still_blocks_close_on_green`, and `test_non_utf8_final_acceptance_file_keeps_closeout_traceback` pass. No production file changed.
   - Green evidence (2026-12-24, at `ec37e3c`): `bash tests/spec_review_gate/run.sh test_unread_head_prereq.py` -> `Ran 24 tests`, `OK`. Two faults at final acceptance had a failing test at `d554250` first: another card's commit hid a broken file of a counted head, and a standard phase took the lane of the card. The check now uses the phase base and `new_tests` of each phase, as `check_role` does. This replaces "`phase_base` (None at final)" in `test-strategy.md`.
+
+- [x] Merge into main and go live. 9550552
+  - Evidence: merge commit 9550552 merges the branch at e7e0623 into main. Live: 2026-12-24 20:23:18 +07.
+- [x] Final acceptance, then close. 9550552
+  - Evidence: final acceptance passed at 9550552 (run 17016), with PREREQ PASS at the same commit. CI run 51593951146 on 9550552 passed. Closeout run 17031.
+  - The green CI result counts for the full suites; no local full suite ran.
 
 ## Closed at planning (2026-12-24, checked at `105c163`)
 
