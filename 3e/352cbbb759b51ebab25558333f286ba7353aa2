@@ -1,0 +1,3 @@
+Mark the three final acceptance lines for closeout, record the lane proof numbers, and open the gate sample faults card.
+
+Task 3.2 (lanes by risk) proof numbers, measured 2026-12-24 09:09 +07 with main at e036488: 4 of 10 cards accepted; runs per accepted card light 3.0 (2 of 3 accepted), standard 16.5 (2 of 4), full none accepted (0 of 1), no lane none accepted (0 of 2); runs per accepted phase light 3.0 (2 phases), standard 16.5 (2 phases), full none, no lane none; runs by role over the 4 accepted cards, 39 in total: review-a 11, coder 5, green 5, small 4, red 4, record 3, review-b 2, review-c 1, strategy 1, spec-review 1, acceptance 1, final-acceptance 1. Also opened the gate sample faults card measure_gate_sample_faults_20261224.
