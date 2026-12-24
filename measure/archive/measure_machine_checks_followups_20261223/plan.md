@@ -1,6 +1,6 @@
 # Plan: Follow-ups of the machine checks
 
-Status: in progress, created 2026-12-23. The lane command gives standard for a code change: Review A, Review B, and final acceptance.
+Status: done, created 2026-12-23, closed 2026-12-24. The lane command gives standard for a code change: Review A, Review B, and final acceptance.
 
 Source: PM item of 2026-12-23. Follow-up findings moved from measure_machine_checks_core_20261223 and the review of the held branch measure/machine_checks_20261222.
 
@@ -10,7 +10,9 @@ Source: PM item of 2026-12-23. Follow-up findings moved from measure_machine_che
 
 - Paths: skills/measure-orchestrator, agents, tests, measure/tracks/measure_machine_checks_followups_20261223
 
-- [b] deferred:closeout Final acceptance, then close.
+- [x] Final acceptance, then close. 82d776c
+  - Merge: 524565b merges the branch at 323766c into main. Live: 2026-12-24 17:08:59 +07.
+  - Final acceptance passed at 82d776c (run 16826), with PREREQ PASS at the same commit. CI run 51567982668 on 82d776c passed.
 
 - [x] Merge origin/main 8a6d7a6 into the branch, keeping both sides of measure_prereq.py and measure_interphase_checks.py, and put the triage commit sha on the five OBSOLETE task lines. b38677d
   - Merge commit b38677d, parents 11101d1 and 8a6d7a6. No conflict: the only automatic merges were measure_prereq.py and test_prereq.py, and both sides keep their behaviour. Main adds the UTF-8 name and file-byte verdict plus the --exclude proof; the branch keeps the F1 close filter, the side-file warning, the flake reuse OSError guard, and the stale-final-acceptance removal.

@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "role": "closeout",
+  "status": "pass",
+  "run_id": 16837,
+  "lane": "standard",
+  "audited_head_sha": "82d776c7117de00b82323be4a22dbe057f5d4215",
+  "completed": "2026-12-24",
+  "track_id": "measure_machine_checks_followups_20261223",
+  "track_title": "Follow-ups of the machine checks",
+  "merge": "524565b",
+  "live": "2026-12-24 17:08:59 +07",
+  "audits": {
+    "final_acceptance": "pass, run 16826, at 82d776c",
+    "prerequisite_check": "PREREQ PASS at 82d776c",
+    "ci": "run 51567982668, success, on 82d776c"
+  },
+  "open_findings": {
+    "review-a at 797c2ae": "carried to measure_machine_checks_followups3_20261224 (no access, data, or user-step fault)",
+    "other open items": "split to measure_machine_checks_followups3_20261224, measure_machine_checks_followups4_20261224, and measure_machine_checks_followups5_20261224"
+  },
+  "closure_checks": {
+    "open_or_active_tasks": "none",
+    "human_gated_tasks": "none; the deferred:closeout task is now done",
+    "a5_plan_text": "final acceptance passed the check; the counts in the plan name their commit",
+    "a6_registry_note": "the archived entry is the metadata description and claims no adversarial result",
+    "a9_archived_path": "no test or script names measure/tracks/measure_machine_checks_followups_20261223/"
+  },
+  "a9_hits": {
+    "tests_and_scripts": "no reference to measure/tracks/measure_machine_checks_followups_20261223/",
+    "open_cards": "no open card names the former folder by path",
+    "archived_plan": "the Paths line of the archived plan keeps the former folder as history"
+  },
+  "commands": [
+    "bin/install-measure-skill --check, before the move: No differences: every target matches main (82d776c)",
+    "gh run view 51567982668: success on 82d776c",
+    "bash tests/dsh/test-registry.sh: exit 0, run after the move, before the commit",
+    "measure_interphase_checks.py closeout --repo . --track measure_machine_checks_followups_20261223: PASS"
+  ],
+  "full_suites": "not run in closeout; the orchestrator counts CI run 51567982668",
+  "retained_evidence": "the run records of this track under measure/runs (ignored by git, kept on disk)",
+  "artifact_cleanup": "none; no artifact was named for deletion"
+}
