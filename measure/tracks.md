@@ -36,6 +36,10 @@ This file tracks all major tracks for the Measure project.
   *Link: [./tracks/measure_lanes_missed_matches_20261224/](./tracks/measure_lanes_missed_matches_20261224/)*
   *Code and files that the lane rules do not read, and one failing README check, carried from the lanes follow-ups card.*
 
+- [ ] **Track: Follow-ups of the final reviews, second card** — *created 2026-12-24*
+  *Link: [./tracks/measure_final_review_followups2_20261224/](./tracks/measure_final_review_followups2_20261224/)*
+  *Open notes of the reviews of measure_final_review_followups_20261224: the exclude check, the dirty-tree close record, two lane misses, and the worktree cleanup (2026-12-24).*
+
 ---
 
 ## Cancelled Tracks
