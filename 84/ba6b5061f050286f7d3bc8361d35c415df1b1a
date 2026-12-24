@@ -1,0 +1,3 @@
+Task 3.5: An index statement with a quoted name that holds a space gets the phase acceptance.
+
+12 new failures before the fix; test_lanes.py passes after it. A single-quoted name is carried to the card measure_lane_database_followups_20261224 (opened in b5cbb8fa). Why: lanes by risk card, review of the lane database rule.
