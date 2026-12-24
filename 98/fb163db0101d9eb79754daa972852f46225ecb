@@ -1,0 +1,3 @@
+The gate reads a ~/ glob through a link, and a .. in the temporary fallback folder, as the shell does.
+
+New tests in test_role_gate_heavy_run.py failed before the fix and pass after it. Why: gate review follow-up of measure_gate_review_followups_20261222 (Phase 3 open item, fixed 2026-12-24).
