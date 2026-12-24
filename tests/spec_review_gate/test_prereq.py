@@ -996,6 +996,57 @@ class PrereqTest(unittest.TestCase):
             with self.subTest(phrase=phrase):
                 self.assertNotIn(phrase, text)
 
+    def dangling(self, name: str) -> None:
+        os.symlink("/nonexistent/x.json", self.tmp / "measure" / "runs" / TRACK / name)
+
+    def test_a_dead_link_stops_the_run_as_the_installed_code_does(self) -> None:
+        # The round-2 and round-3 tables of Review A: a link at a result name cannot be followed.
+        cases = {
+            "review-a-rerun.json": {},                                     # round 2 (a)
+            "ux-browser-review-x.json": {},                                # round 2 (b)
+            "phase-acceptance-zz.json": {"target": "final-acceptance"},    # round 3, closeout table
+            "final-acceptance-zz.json": {"target": "final-acceptance"},    # round 3, closeout table
+            "adversarial-testing-r3-results.json": {},
+        }
+        for name, kwargs in cases.items():
+            with self.subTest(name=name):
+                self.all_reviews(self.head1)
+                self.result("phase-acceptance", self.head1)
+                self.dangling(name)
+                code, _line, _report = self.run_prereq(env=self.passing_gates(), phase="" if kwargs else "Phase 1", **kwargs)
+                self.assertNotEqual(code, 0, self.last_stdout)
+
+    def test_a_side_file_in_the_runs_folder_does_not_refuse(self) -> None:
+        # A list of findings and a truncated file of another phase are no result of this phase.
+        for name, body in (
+            ("review-a-notes.json", "[]\n"),
+            ("adversarial-8e80-mutations.json", '["mutation one", "mutation two"]\n'),
+            ("review-a-p2-old.json", '{"schema_version": 1, "role": "review-a", "phase": "Phase 2",'),
+        ):
+            with self.subTest(name=name):
+                self.all_reviews(self.head1)
+                self.write(f"measure/runs/{TRACK}/{name}", body)
+                code, line, _report = self.run_prereq(env=self.passing_gates())
+                self.assertEqual((code, line), (0, "PREREQ PASS"), self.last_stdout)
+
+    def test_an_unreadable_result_with_no_readable_pass_refuses(self) -> None:
+        self.all_reviews(self.head1)
+        (self.tmp / "measure" / "runs" / TRACK / f"review-a-{self.head1[:8]}.json").unlink()
+        self.write(f"measure/runs/{TRACK}/review-a-cut.json", "{")
+        code, line, _report = self.run_prereq(env=self.passing_gates())
+        self.assertEqual(code, 1, line)
+        self.assertTrue(line.startswith("PREREQ FAIL: "), line)
+        self.assertIn("review-a-cut", line)
+
+    def test_a_dead_link_beside_a_standing_pass_stops_the_run(self) -> None:
+        # Round 2 (c): the reviews stand over a record-only commit, and the link at HEAD still stops it.
+        self.all_reviews(self.head1)
+        self.write(f"measure/runs/{TRACK}/note.log", "x\n")
+        head2 = self.commit("records")
+        self.dangling(f"review-a-{head2[:8]}.json")
+        code, _line, _report = self.run_prereq(env=self.passing_gates())
+        self.assertNotEqual(code, 0, self.last_stdout)
+
     def test_machine_check_red_gate_fails_prereq(self) -> None:
         self.all_reviews(self.head1)
         runner, log = self.gate_runner()
@@ -1107,6 +1158,17 @@ class PrereqTest(unittest.TestCase):
         self.assertEqual(report["machine_checks"]["status"], "not run")
         self.assertFalse(log.exists())
 
+    def test_a_gate_that_changes_the_tree_is_no_pass(self) -> None:
+        self.all_reviews(self.head1)
+        runner, _log = self.gate_runner()
+        env = {**self.passing_gates(), "PROJECT_LINT": "echo '# dirty' >> src/app.py"}
+        code, line, report = self.run_prereq(env=env, runner=runner)
+        self.assertEqual(code, 1)
+        self.assertIn("dirty", line)
+        self.assertEqual(report["machine_checks"]["gates"]["PROJECT_LINT"], "invalid")
+        self.assertNotIn("PROJECT_LINT: pass", self.last_stdout)
+        self.git("checkout", "--", "src/app.py")
+
     def test_machine_check_gate_that_changes_tree_or_head_fails(self) -> None:
         self.all_reviews(self.head1)
         runner, _log = self.gate_runner()
@@ -1144,7 +1206,7 @@ class PrereqTest(unittest.TestCase):
     def test_phase_acceptance_doc_waives_only_a_gate_marked_passed(self) -> None:
         doc = (ROOT / "agents" / "measure-phase-acceptance.md").read_text(encoding="utf-8")
         self.assertIn("Do not rerun a gate that the output marks as passed at this HEAD or passed by reuse", doc)
-        self.assertIn("passed by reuse from an earlier commit", doc)
+        self.assertIn("passed by reuse from the commit where the gate ran", doc)
         self.assertIn("A gate marked not run is still your job.", doc)
 
     def test_project_tests_reuse_names_the_older_commit(self) -> None:

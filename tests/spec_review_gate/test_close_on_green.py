@@ -61,9 +61,26 @@ class CloseOnGreenTest(unittest.TestCase):
         self.assertEqual(self.written(), [])
 
     def closeout_output(self) -> str:
-        proc = subprocess.run([sys.executable, str(CHECKER), "closeout", "--repo", str(self.tmp), "--track", TRACK],
+        return self.closeout_run().stdout
+
+    def closeout_run(self) -> subprocess.CompletedProcess[str]:
+        return subprocess.run([sys.executable, str(CHECKER), "closeout", "--repo", str(self.tmp), "--track", TRACK],
                               capture_output=True, text=True, env={**os.environ, "MEASURE_LANE_STATE": str(self.tools / "lanes.json")})
-        return proc.stdout
+
+    def test_a_dead_link_stops_the_closeout_as_the_installed_code_does(self) -> None:
+        # Round 3 of Review A: the closeout reads the same folder, so a dead link must stop it here too.
+        for name in ("review-a-rerun.json", "final-acceptance-zz.json", "phase-acceptance-zz.json"):
+            with self.subTest(name=name):
+                self.setUp()
+                os.symlink("/nonexistent/x.json", self.tmp / "measure" / "runs" / TRACK / name)
+                self.assertNotEqual(self.closeout_run().returncode, 0)
+
+    def test_a_dead_link_stops_the_light_closeout_role_check(self) -> None:
+        # On a light code card, light_closeout_feedback is the check of Review A at closeout.
+        self.write(f"measure/tracks/{TRACK}/metadata.json", '{"lane": "light"}')
+        self.commit("light lane")
+        os.symlink("/nonexistent/x.json", self.tmp / "measure" / "runs" / TRACK / "review-a-rerun.json")
+        self.assertNotEqual(self.closeout_run().returncode, 0)
 
     def test_green_repair_closes_phase_and_no_second_acceptance_is_asked(self) -> None:
         self.failed(self.head1)
@@ -242,6 +259,19 @@ class CloseOnGreenTest(unittest.TestCase):
         self.repair()
         self.assert_refused("phase-acceptance-cut")
 
+    def test_an_unreadable_gate_script_refuses(self) -> None:
+        self.write("ci/run.sh", "bash ci/inner.sh\n")
+        self.write("ci/inner.sh", "exit 0\n")
+        self.head1 = self.commit("gate scripts")
+        self.reviews(self.head1)
+        self.failed(self.head1)
+        self.repair()
+        (self.tmp / "ci" / "inner.sh").chmod(0o000)
+        code, line, _ = self.close(env={**self.passing_gates(), "PROJECT_CHECKS": "true ci/run.sh"})
+        self.assertEqual(code, 1, line)
+        self.assertIn("cannot read the gate script", line)
+        self.assertEqual(self.written(), [])
+
     def test_a_repair_of_a_test_or_a_gate_setting_refuses(self) -> None:
         self.write("ci/run.sh", "bash ci/inner.sh\n")
         self.write("ci/inner.sh", "exit 1\n")
@@ -291,6 +321,25 @@ class CloseOnGreenTest(unittest.TestCase):
         self.failed(self.head1)
         self.other_card("src/app.py")
         self.assert_refused("no named file changed")
+
+    def test_a_failed_result_with_a_close_marker_is_no_receipt(self) -> None:
+        # Review A F1 of 64ec7d8: a failed result that holds closed_on_green is not a receipt.
+        # It must not be dropped, so the run checks it and refuses.
+        self.failed(self.head1)
+        self.failed(self.head1, name="phase-acceptance-marked", closed_on_green="old.json", criteria_all_pass=False)
+        self.repair()
+        self.assert_refused("criteria_all_pass")
+
+    def test_a_second_close_run_at_one_head_passes(self) -> None:
+        self.failed(self.head1)
+        self.repair()
+        code, line, _ = self.close()
+        self.assertEqual(code, 0, line)
+        self.commit("records")
+        code, line, report = self.close()
+        self.assertEqual(code, 0, line)
+        self.assertIn("closed on green", line)
+        self.assertEqual(len(self.written()), 1)
 
     def test_a_later_spec_change_asks_again(self) -> None:
         self.failed(self.head1, role="final-acceptance")

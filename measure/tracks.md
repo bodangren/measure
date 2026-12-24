@@ -4,13 +4,17 @@ This file tracks all major tracks for the Measure project.
 
 ## Active Tracks
 
-- [~] **Track: Follow-ups of the machine checks** — *created 2026-12-23*
-  *Link: [./tracks/measure_machine_checks_followups_20261223/](./tracks/measure_machine_checks_followups_20261223/)*
-  *Follow-up findings of the machine-check work: the grouped review findings of the held branch plus F8, F10, and F11 of the core reviews (PM item, 2026-12-23).*
+- [~] **Track: Follow-ups of the machine checks, fourth card** — *created 2026-12-24*
+  *Link: [./tracks/measure_machine_checks_followups4_20261224/](./tracks/measure_machine_checks_followups4_20261224/)*
+  *The next ten items split from measure_machine_checks_followups2_20261224: the rest of the result-folder notes and the role text (PM item, 2026-12-24).*
 
-- [~] **Track: Follow-ups of the gate exclude check** — *created 2026-12-23*
-  *Link: [./tracks/measure_gate_list_followups_20261223/](./tracks/measure_gate_list_followups_20261223/)*
-  *Open findings of the reviews of the gate follow-ups: limits of the exclude check, and small test, message, and speed items (runs 16025 and 16027, 2026-12-23).*
+- [ ] **Track: Clear refusal for a vision-review route** — *created 2026-12-24*
+  *Link: [./tracks/measure_guard_vision_refusal_20261224/](./tracks/measure_guard_vision_refusal_20261224/)*
+  *The spawn-route guard tells a user how to use a vision-review route for a review that reads screens (PM item, 2026-12-24).*
+
+- [ ] **Track: Follow-ups of the machine checks, fifth card** — *created 2026-12-24*
+  *Link: [./tracks/measure_machine_checks_followups5_20261224/](./tracks/measure_machine_checks_followups5_20261224/)*
+  *The last nine items split from measure_machine_checks_followups2_20261224: the lane-file rules, the track base notes, the hourly install job, and the force-add route name (PM item, 2026-12-24).*
 
 - [~] **Track: Follow-ups of the final reviews** — *created 2026-12-24*
   *Link: [./tracks/measure_final_review_followups_20261224/](./tracks/measure_final_review_followups_20261224/)*
@@ -27,10 +31,6 @@ This file tracks all major tracks for the Measure project.
 - [ ] **Track: Follow-ups of the lane database rule** — *created 2026-12-24*
   *Link: [./tracks/measure_lane_database_followups_20261224/](./tracks/measure_lane_database_followups_20261224/)*
   *A single-quoted index name gets no phase acceptance; carried from the lanes card (2026-12-24).*
-
-- [ ] **Track: Fewer model runs from the lane rules** — *created 2026-12-24*
-  *Link: [./tracks/measure_lanes_run_cuts_20261224/](./tracks/measure_lanes_run_cuts_20261224/)*
-  *Two wrong Full readings and one phase gate that reads later phases, carried from the lanes follow-ups card.*
 
 - [ ] **Track: Missed matches of the lane rules** — *created 2026-12-24*
   *Link: [./tracks/measure_lanes_missed_matches_20261224/](./tracks/measure_lanes_missed_matches_20261224/)*
@@ -61,6 +61,22 @@ Cancelled on 2026-10-05. Each `metadata.json` has the reason in `cancel_reason`.
 ---
 
 ## Archived Tracks
+
+- [x] **Track: Fewer model runs from the lane rules** — completed 2026-12-24
+  *Link: [./archive/measure_lanes_run_cuts_20261224/](./archive/measure_lanes_run_cuts_20261224/)*
+  *The card closed with no code change: a test closed the strategy rule, and planning closed the two wrong Full readings and the phase gate item.*
+
+- [x] **Track: Follow-ups of the machine checks, third card** — completed 2026-12-24
+  *Link: [./archive/measure_machine_checks_followups3_20261224/](./archive/measure_machine_checks_followups3_20261224/)*
+  *The first ten items split from measure_machine_checks_followups2_20261224: the close-on-green limits, flake rule reach, and the first five result-folder notes (PM item, 2026-12-24).*
+
+- [x] **Track: Follow-ups of the machine checks** — completed 2026-12-24
+  *Link: [./archive/measure_machine_checks_followups_20261223/](./archive/measure_machine_checks_followups_20261223/)*
+  *Follow-up findings of the machine-check work: the grouped review findings of the held branch plus F8, F10, and F11 of the core reviews (PM item, 2026-12-23).*
+
+- [x] **Track: Follow-ups of the gate exclude check** — completed 2026-12-24
+  *Link: [./archive/measure_gate_list_followups_20261223/](./archive/measure_gate_list_followups_20261223/)*
+  *Open findings of the reviews of the gate follow-ups: limits of the exclude check, and small test, message, and speed items (runs 16025 and 16027, 2026-12-23).*
 
 - [x] **Track: Follow-ups of the lanes** — completed 2026-12-24
   *Link: [./archive/measure_lanes_followups_20261223/](./archive/measure_lanes_followups_20261223/)*

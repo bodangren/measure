@@ -1781,9 +1781,16 @@ def project_tests_feedback(repo: Path, *, runner: str = "", excludes: tuple[str,
                 print(f"PROJECT_TESTS: PASS reused from {item['commit']}")
                 row = item.get("flake_row")
                 registry = measure_dir(repo) / "tech-debt.md"
-                if row and (not registry.is_file() or row not in registry.read_text(encoding="utf-8", errors="ignore").splitlines()):
-                    print("PROJECT_TESTS: the reused pass counted a flake, and measure/tech-debt.md lacks its row; add this row by hand:")
-                    print(f"  {row}")
+                if row:
+                    try:
+                        lacks = not registry.is_file() or row not in registry.read_text(encoding="utf-8", errors="ignore").splitlines()
+                    except OSError as exc:
+                        print(f"PROJECT_TESTS: cannot read measure/tech-debt.md ({exc.strerror}); add this row by hand:")
+                        print(f"  {row}")
+                        return []
+                    if lacks:
+                        print("PROJECT_TESTS: the reused pass counted a flake, and measure/tech-debt.md lacks its row; add this row by hand:")
+                        print(f"  {row}")
                 return []
     feedback = gate_command(repo, "PROJECT_TESTS", command, runner=runner, excludes=excludes, seen=seen)
     if feedback:

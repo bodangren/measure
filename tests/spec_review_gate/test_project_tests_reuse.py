@@ -206,6 +206,27 @@ class ProjectTestsReuseTest(unittest.TestCase):
         self.assertNotIn(REUSED, self.project_tests())
         self.assertEqual(self.runs(), 3)
 
+    def test_a_reuse_with_an_unreadable_registry_still_prints_its_row(self) -> None:
+        recorded = self.first_pass()
+        record_path = Path(self.git("rev-parse", "--git-common-dir")) / "measure-project-tests.json"
+        record_path = (self.repo / record_path).resolve()
+        records = json.loads(record_path.read_text(encoding="utf-8"))
+        records[0]["flake_row"] = "| 2026-12-24 | t | i | Low | Open | n |"
+        record_path.write_text(json.dumps(records), encoding="utf-8")
+        self.write(f"measure/runs/{TRACK}/result.json", "{}\n")
+        self.commit("record")
+        registry = self.repo / "measure" / "tech-debt.md"
+        registry.write_text("| Date | Track |\n", encoding="utf-8")
+        registry.chmod(0o000)
+        try:
+            output = self.project_tests()
+        finally:
+            registry.chmod(0o644)
+        self.assertIn(REUSED + recorded, output)
+        self.assertIn("cannot read", output)
+        self.assertIn("| 2026-12-24 | t | i | Low | Open | n |", output)
+        self.assertEqual(self.runs(), 1)
+
     def test_a_file_that_git_hides_stops_the_reuse_and_the_record(self) -> None:
         for flag in ("--assume-unchanged", "--skip-worktree"):
             with self.subTest(flag=flag):

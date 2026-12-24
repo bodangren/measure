@@ -1,6 +1,6 @@
 # Plan: Follow-ups of the gate exclude check
 
-Status: in_progress, created 2026-12-23.
+Status: done, created 2026-12-23, closed 2026-12-24.
 
 - Paths: skills/measure-orchestrator/scripts/measure_interphase_checks.py, skills/measure-orchestrator/scripts/measure_prereq.py, tests/spec_review_gate/test_role_gate_heavy_run.py, tests/spec_review_gate/test_prereq.py, tests/dsh/test-registry.sh, mods/measure-guard/tests/heavy-run.test.ts, measure/tracks.md, measure/tracks/measure_gate_list_followups_20261223
 
@@ -29,3 +29,8 @@ The folder case of the recursive-glob rule was added after the second spec revie
   - Green: 8a4e89b. `bash tests/dsh/test-registry.sh` exits 0 in 18 s. Before the fix (`9e89373` copy, same registry) it exits 0 in 621 s. The output of the two runs is the same.
 - [x] N1 and N2: close with no code change. (25a04b9)
   - Evidence: `spec.md`, section "Closed without a code change".
+- [x] Merge into main and go live. — 8a6d7a6
+  - Evidence: merge commit 8a6d7a6; live on 2026-12-24 16:00:58 +07.
+- [x] Final acceptance, then close. — 9cf2e28
+  - Evidence: final acceptance passed at 9cf2e28 (run 16755); CI run 51555422152 success on the same commit; closeout run 16761.
+  - The green CI result counts for the full suites; no local full suite ran.

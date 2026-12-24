@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "role": "closeout",
+  "status": "pass",
+  "run_id": 16923,
+  "lane": "standard",
+  "audited_head_sha": "415faf0ffa905e3b25e6dbd6ef2482c092361179",
+  "completed": "2026-12-24",
+  "track_id": "measure_machine_checks_followups3_20261224",
+  "track_title": "Follow-ups of the machine checks, third card",
+  "merge": "415faf0",
+  "live": "2026-12-24 18:33:34 +07",
+  "audits": {
+    "final_acceptance": "pass, run 16916, at 415faf0",
+    "prerequisite_check": "PREREQ PASS at 415faf0",
+    "ci": "run 51576259275, success, on 415faf0"
+  },
+  "open_findings": {
+    "review A N3 and N4": "carried to Task 1.3 on measure_machine_checks_followups4_20261224"
+  },
+  "closure_checks": {
+    "open_or_active_tasks": "none",
+    "human_gated_tasks": "none",
+    "a5_plan_text": "no PASS-count or all-checks-pass claim",
+    "a6_registry_note": "the archived entry is the metadata description and claims no adversarial result",
+    "a9_archived_path": "no test or script names measure/tracks/measure_machine_checks_followups3_20261224/"
+  },
+  "a9_hits": {
+    "tests_and_scripts": "no reference to measure/tracks/measure_machine_checks_followups3_20261224/",
+    "open_cards": "no open card names the former folder by path; one follow-up plan names the track id only"
+  },
+  "commands": [
+    "bash tests/dsh/test-registry.sh: exit 0, run after the move, before the commit",
+    "gh run view 51576259275 --json conclusion,status,headSha: success on 415faf0"
+  ],
+  "full_suites": "not run in closeout; the orchestrator counts CI run 51576259275",
+  "retained_evidence": "the run records of this track under measure/runs (ignored by git, kept on disk)",
+  "artifact_cleanup": "none; no artifact was named for deletion"
+}

@@ -1,4 +1,4 @@
-# Track: Fewer model runs from the lane rules
+# Track: Clear refusal for a vision-review route
 
 - [Plan](./plan.md)
 - [Metadata](./metadata.json)

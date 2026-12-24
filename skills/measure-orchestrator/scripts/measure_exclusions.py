@@ -665,6 +665,9 @@ def main(argv=None):
 
 def share(args):
     repo = Path(args.repo).resolve()
+    if not re.fullmatch(TRACK_ID, args.track):
+        print(f"--track {args.track!r} is not a track id", file=sys.stderr)
+        return 2
     if not (repo / ".git").exists() and git(repo, "rev-parse", "--git-dir", check=False) == "":
         print(f"not a git repository: {repo}", file=sys.stderr)
         return 2

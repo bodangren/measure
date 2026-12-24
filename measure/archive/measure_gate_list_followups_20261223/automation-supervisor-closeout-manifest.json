@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "role": "closeout",
+  "status": "pass",
+  "run_id": 16761,
+  "lane": "standard",
+  "audited_head_sha": "9cf2e283bfb5d452d00a82613032fbb85704f839",
+  "completed": "2026-12-24",
+  "track_id": "measure_gate_list_followups_20261223",
+  "track_title": "Follow-ups of the gate exclude check",
+  "merge": "8a6d7a6",
+  "live": "2026-12-24 16:00:58 +07",
+  "audits": {
+    "final_acceptance": "pass, run 16755, at 9cf2e28",
+    "prerequisite_check": "PREREQ PASS at 9cf2e28",
+    "ci": "run 51555422152, success, on 9cf2e28"
+  },
+  "open_findings": {
+    "32f81f4 F5": "a name option inside a split argument is refused: on measure_gate_exclude_split_args_20261224",
+    "8a6d7a6 B1": "a ** glob whose head leaves the repository is accepted: on measure_gate_exclude_split_args_20261224",
+    "8a6d7a6 N1": "time of a long list: on measure_gate_exclude_split_args_20261224",
+    "nested braces": "a nested brace pattern that selects the excluded file is accepted: on measure_gate_exclude_split_args_20261224"
+  },
+  "closure_checks": {
+    "open_or_active_tasks": "none",
+    "human_gated_tasks": "none",
+    "a5_plan_text": "no all-checks-pass claim; the PASS verdicts name their commit",
+    "a6_registry_note": "the archived entry is the metadata description and claims no adversarial result",
+    "a9_archived_path": "no test or script names measure/tracks/measure_gate_list_followups_20261223/"
+  },
+  "a9_hits": {
+    "tests_and_scripts": "no reference to measure/tracks/measure_gate_list_followups_20261223/",
+    "open_cards": "measure_gate_exclude_split_args_20261224/spec.md named the former folder twice; both now name measure/archive"
+  },
+  "commands": [
+    "bash tests/dsh/test-registry.sh: exit 0, run after the move, before the commit",
+    "gh run view 51555422152 --json conclusion,status,headSha: success on 9cf2e28"
+  ],
+  "full_suites": "not run in closeout; the orchestrator counts CI run 51555422152",
+  "retained_evidence": "the run records of this track under measure/runs (ignored by git, kept on disk)",
+  "artifact_cleanup": "none; no artifact was named for deletion"
+}

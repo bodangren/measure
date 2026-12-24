@@ -23,7 +23,7 @@ A quoted `make` variable is the same class: `NODE_TEST_ARGS="--test-name-pattern
 
 ## Unmet criterion
 
-`measure/tracks/measure_gate_list_followups_20261223/spec.md`, "Folder lists": the value of a name option names files only, and both `--name=value` and `--name value` count. The gate does not keep this for a name option inside a `-S` or `--split-string` argument of `env`, or inside a quoted `make` variable.
+`measure/archive/measure_gate_list_followups_20261223/spec.md`, "Folder lists": the value of a name option names files only, and both `--name=value` and `--name value` count. The gate does not keep this for a name option inside a `-S` or `--split-string` argument of `env`, or inside a quoted `make` variable.
 
 ## What must stay
 
@@ -42,7 +42,7 @@ The literal head of a `**` glob can leave the repository through `..` or an abso
 
 The behavior is the same before `measure_gate_list_followups_20261223`: the gate script of `9e89373` also passes each example.
 
-Unmet part of `measure/tracks/measure_gate_list_followups_20261223/spec.md`, "Recursive globs": the gate refuses a `**` glob that it cannot prove. The listed cases do not cover a literal head that holds the repository, so the gate does not refuse these globs.
+Unmet part of `measure/archive/measure_gate_list_followups_20261223/spec.md`, "Recursive globs": the gate refuses a `**` glob that it cannot prove. The listed cases do not cover a literal head that holds the repository, so the gate does not refuse these globs.
 
 What must be true: the gate refuses such a glob, or proves that it leaves the excluded file out. A safe `src/**/*.test.js` still passes.
 

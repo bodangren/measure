@@ -40,7 +40,7 @@ Preserve Red/Green model independence. The orchestrator handoff names the Red mo
 
 First rerun the targeted Red command and see it fail or identify why it no longer fails. Implement the smallest production change that makes the behavior correct using existing project patterns. Then run `GREEN_TEST_COMMAND` or the strategy's Green gate.
 
-For a page that people see: use the existing components. Delete text that the user can act without. Use one word for one thing, and no word from our code. Name the action on each button. Use one filled main button in a view. Change the sister pages also.
+For a page that people see: use the existing components. Delete text that the user can act without. Use one word for one thing, and no word from our code. Name the action on each button. Use one filled main button in a view. Change sister pages only when the task names them.
 
 Mark tasks `[x]` only when the targeted command and required live gate pass. If structural TypeScript files changed and the repo uses `build-graph`, update graph artifacts before committing.
 
