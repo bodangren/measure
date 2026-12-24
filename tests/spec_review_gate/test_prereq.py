@@ -461,6 +461,83 @@ class PrereqTest(unittest.TestCase):
         self.assertIn("dirty", line)
         self.assertFalse(log.exists())
 
+    def close_on_green_result(self) -> str:
+        self.all_reviews(self.head1)
+        self.result("phase-acceptance", self.head1, status="fail", criteria_all_pass=True,
+                    machine_check_only={"checks": ["PROJECT_TESTS"], "files": ["src/app.py"]},
+                    blocking_findings=["F1 [Blocker] phase-acceptance: PROJECT_TESTS fails. Rationale: red gate"])
+        self.write("src/app.py", "print(2)\n")
+        self.commit("repair")
+        code, line, report = self.run_prereq("--close-on-green", env=self.passing_gates())
+        self.assertEqual(code, 0, line)
+        return report["closed_on_green"]
+
+    def test_a_close_result_in_another_worktree_is_no_record(self) -> None:
+        rel = self.close_on_green_result()
+        (self.tmp / rel).chmod(0o755)
+        other = self.tools / "other"
+        self.git("worktree", "add", "-q", "--detach", str(other))
+        copy = other / rel
+        copy.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(self.tmp / rel, copy)
+        with mock.patch.object(sys, "path", [str(SCRIPT.parent), *sys.path]):
+            import measure_interphase_checks as checks
+        self.assertTrue(checks.clean_outside_measure(self.tmp))
+        self.assertFalse(checks.clean_outside_measure(other))
+
+    def test_the_dirty_refusal_names_the_untracked_entry_and_a_step_that_works(self) -> None:
+        self.all_reviews(self.head1)
+        rel = "measure/runs/x/run.sh"
+        path = self.tmp / rel
+        for kind in ("executable", "link", "nested repo"):
+            for target in ("phase-acceptance", "final-acceptance"):
+                with self.subTest(kind=kind, target=target):
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    if kind == "link":
+                        path.symlink_to("../../index.md")
+                    elif kind == "nested repo":
+                        self.git("init", "-q", rel)
+                    else:
+                        self.write(rel, "#!/bin/sh\n")
+                        path.chmod(0o755)
+                    if target == "final-acceptance":
+                        self.result("phase-acceptance", self.head1)
+                    runner, _log = self.gate_runner()
+                    code, line, _ = self.run_prereq(env=self.passing_gates(), runner=runner, target=target)
+                    self.assertEqual(code, 1, line)
+                    self.assertIn(rel, line)
+                    self.assertIn("move each named entry out of the worktree", line)
+                    self.assertNotIn("outside the measure/ records", line)
+                    path.rename(self.tools / f"moved-{kind}-{target}")
+                    code, line, _ = self.run_prereq(env=self.passing_gates(), runner=runner, target=target)
+                    self.assertEqual(code, 0, line)
+
+    def test_a_failed_close_record_names_the_record_path(self) -> None:
+        with mock.patch.object(sys, "path", [str(SCRIPT.parent), *sys.path]):
+            import measure_prereq as prereq
+        (self.tmp / "measure" / "runs" / TRACK).mkdir(parents=True)
+        record = self.tmp / ".git" / "measure-close-results.json"
+        record.mkdir()
+        result = self.tmp / "measure" / "runs" / TRACK / f"phase-acceptance-close-{self.head1[:8]}.json"
+        real_open = os.open
+
+        def executable_open(path, *args, **kwargs):
+            fd = real_open(path, *args, **kwargs)
+            if Path(path) == result:
+                os.fchmod(fd, 0o755)
+            return fd
+
+        failed = [{"file": "failed.json", "payload": {"audited_head_sha": self.base, "phase": "Phase 1: Work"}}]
+        with mock.patch.object(os, "open", executable_open):
+            name, why = prereq.write_closed(self.tmp, TRACK, "phase-acceptance", self.head1, failed, ["src/app.py"], ["PROJECT_TESTS: true"])
+        self.assertIsNone(name)
+        said = " ".join(why)
+        self.assertIn(str(record), said)
+        self.assertIn("cannot record", said)
+        self.assertIn("directory", said)
+        self.assertNotIn("remove what stands there", said)
+        self.assertEqual(sorted(p.name for p in record.parent.glob("measure-close-results*")), [record.name])
+
     def test_an_uncommitted_record_change_is_no_dirty_tree(self) -> None:
         self.executable_doc()
         self.write("measure/workflow.md", "# one\n")

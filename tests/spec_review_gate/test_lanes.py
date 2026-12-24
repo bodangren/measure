@@ -323,6 +323,18 @@ class LaneTableTest(unittest.TestCase):
                 self.assertEqual((got["lane"], lanes.content_reason(text) == "sign-in code"),
                                  ("full", True) if text in signin else ("standard", False))
 
+    def test_a_cookie_name_with_a_quoted_property(self) -> None:
+        session = (
+            'cookieStore.set({"name": "session", "value": token})', "cookieStore.set({'name': 'auth_token', value})",
+            'cookies().set({["name"]: "session", value})', 'cookies.set({\n  "value": v,\n  "name" : SESSION_COOKIE,\n})',
+        )
+        for text in session:
+            with self.subTest(text=text):
+                self.assertEqual(lanes.content_reason(text), "sign-in code")
+        for text in ('cookieStore.set({"name": "theme", "value": token})', 'cookieStore.set({"surname": "x"})'):
+            with self.subTest(text=text):
+                self.assertIsNone(lanes.content_reason(text))
+
     def test_lane_of_changed_files(self) -> None:
         for case, files, expected in FILE_CASES:
             with self.subTest(case):

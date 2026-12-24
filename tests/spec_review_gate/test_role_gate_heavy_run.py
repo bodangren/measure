@@ -497,6 +497,70 @@ class RoleGateHeavyRunTest(unittest.TestCase):
                 (Path(self.tmp) / "exclude_refused.sh.log").unlink(missing_ok=True)
                 self.assert_exclude_refused("would still pick up the file", f"echo tests/g_a.test.js {drop} {pattern}", exclude=drop)
 
+    def test_a_quoted_glob_character_is_a_name_to_the_shell(self) -> None:
+        (self.repo / "alias").symlink_to("tests")
+        for folder, word in (
+            ("{auth,ui}", "alias/'{auth,ui}'/*/drop.test.js"),
+            ("{auth,ui}", 'alias/"{auth,ui}"/*/drop.test.js'),
+            ("{auth,ui}", "alias/{'{auth,ui}',zz}/*/drop.test.js"),
+            ("[id]", "alias/'[id]'/*/drop.test.js"),
+            ("[id]", "tests/'[id]'/*/drop.test.js"),
+            ("a*b", "--files=alias/'a*b'/*/drop.test.js"),
+        ):
+            with self.subTest(word=word):
+                drop = f"tests/{folder}/unit/drop.test.js"
+                self.write(drop, "pass\n")
+                (Path(self.tmp) / "exclude_refused.sh.log").unlink(missing_ok=True)
+                green = f"echo tests/g_a.test.js {shlex.quote(drop)} {word}"
+                self.assert_exclude_refused("would still pick up the file", green, exclude=drop)
+
+    def test_a_quoted_glob_that_cannot_reach_the_file_still_passes(self) -> None:
+        (self.repo / "alias").symlink_to("tests")
+        drop = "tests/unit/a/drop.test.js"
+        self.write("tests/keep.test.js", "pass\n")
+        self.write(drop, "pass\n")
+        script, log = self.make_wrapper("exclude_quoted_safe.sh")
+        words = "tests/keep.test.js \"alias/{x,y}/*.test.js\" '--pattern=src/[ab]*.js'"
+        self.assert_gate_pass(green=f"echo {drop} {words}", runner=str(script), excludes=[drop])
+        self.assertIn(f"-c echo {words}\n", log.read_text(encoding="utf-8"))
+
+    def test_brace_lists_above_the_bound_are_refused(self) -> None:
+        for word in ("src/" + "{a,b}" * 14 + ".test.js", "src/{" + ",".join(["a"] * 400) + "}.test.js"):
+            with self.subTest(length=len(word)):
+                (Path(self.tmp) / "exclude_refused.sh.log").unlink(missing_ok=True)
+                self.assert_exclude_refused("readings; name each test file", f"echo tests/g_a.test.js tests/g_b.test.js {word}")
+
+    def test_realistic_brace_lists_still_pass(self) -> None:
+        self.write("tests/g_a.test.js", "pass\n")
+        script, log = self.make_wrapper("exclude_brace_real.sh")
+        words = "tests/g_a.test.js src/{a,b,c}/**/*.{test,spec}.{js,jsx,ts,tsx} " + "src/" + "{x}" * 2000 + ".js"
+        self.assert_gate_pass(green=f"echo tests/g_b.test.js {words}", runner=str(script), excludes=["tests/g_b.test.js"])
+        self.assertIn(f"-c echo {words}\n", log.read_text(encoding="utf-8"))
+
+    def picks_up_in_time(self, word: str, exclude: str) -> str:
+        code = (
+            "import sys; sys.path.insert(0, sys.argv[1]); import measure_interphase_checks as c; "
+            "from pathlib import Path; print(c.picks_up(Path(sys.argv[2]), sys.argv[3], sys.argv[4]))"
+        )
+        args = [sys.executable, "-I", "-c", code, str(CHECKER.parent), str(self.repo), word, exclude]
+        return subprocess.run(args, env=clean_env(), capture_output=True, text=True, timeout=30, check=True).stdout.strip()
+
+    def test_many_recursive_parts_through_a_link_end(self) -> None:
+        deep = "target/" + "d/" * 18 + "drop.test.js"
+        self.write(deep, "pass\n")
+        (self.repo / "al2").symlink_to("target")
+        self.assertEqual(self.picks_up_in_time("al2/" + "**/" * 14 + "none.js", deep), "False")
+
+    def test_loops_of_links_do_not_multiply_the_work(self) -> None:
+        self.write("target/drop.test.js", "pass\n")
+        for name in "abcd":
+            (self.repo / "target" / name).symlink_to(".")
+        (self.repo / "al2").symlink_to("target")
+        for head in ("al2", "target"):
+            with self.subTest(head=head):
+                self.assertEqual(self.picks_up_in_time(head + "/*" * 12 + "/none.js", "target/drop.test.js"), "False")
+                self.assertEqual(self.picks_up_in_time(head + "/*" * 12 + "/drop.test.js", "target/drop.test.js"), "True")
+
     def test_link_globs_keep_each_single_star_in_one_folder(self) -> None:
         (self.repo / "al2").symlink_to("target")
         for rel in ("tests/keep.test.js", "target/x/plugin.test.js", "target/y/goal.test.js", "target/a/unit/c/drop.test.js"):
