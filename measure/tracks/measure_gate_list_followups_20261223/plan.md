@@ -23,5 +23,5 @@ The folder case of the recursive-glob rule was added after the second spec revie
 - [x] N4: `tests/dsh/test-registry.sh` starts no `basename` process in its loops and ends in less than 60 s.
   - Red: `bash tests/dsh/test-registry.sh` exits 1 in 2 s. The fixture lines pass and the check reports 328 `basename` processes. The baseline copy with the real registry timed out at 60 s (exit 124, elapsed 60 s).
   - Green: 8a4e89b. `bash tests/dsh/test-registry.sh` exits 0 in 18 s. Before the fix (`9e89373` copy, same registry) it exits 0 in 621 s. The output of the two runs is the same.
-- [x] N1 and N2: close with no code change.
+- [x] N1 and N2: close with no code change. (25a04b9)
   - Evidence: `spec.md`, section "Closed without a code change".
