@@ -191,7 +191,9 @@ class UnreadHeadTest(unittest.TestCase):
         self.assertTrue((self.repo.tmp / report['closed_on_green']).is_file())
         counted = self.repo.git('rev-parse', 'HEAD')
         self.repo.commit('records')
-        self.assertEqual(self.gate(final=True)[:2], (0, 'PREREQ PASS'))
+        code, line, _ = self.gate(final=True)
+        self.assertEqual(code, 0, line)
+        self.assertTrue(line.startswith('PREREQ PASS'), line)
         for role in ('review-b', 'phase-acceptance'):
             with self.subTest(role=role):
                 self.refuse(role, head=counted, final=True)
