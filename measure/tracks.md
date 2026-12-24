@@ -4,21 +4,13 @@ This file tracks all major tracks for the Measure project.
 
 ## Active Tracks
 
-- [~] **Track: Follow-ups of the machine checks, fourth card** — *created 2026-12-24*
-  *Link: [./tracks/measure_machine_checks_followups4_20261224/](./tracks/measure_machine_checks_followups4_20261224/)*
-  *The next ten items split from measure_machine_checks_followups2_20261224: the rest of the result-folder notes and the role text (PM item, 2026-12-24).*
-
-- [ ] **Track: Clear refusal for a vision-review route** — *created 2026-12-24*
+- [~] **Track: Clear refusal for a vision-review route** — *created 2026-12-24*
   *Link: [./tracks/measure_guard_vision_refusal_20261224/](./tracks/measure_guard_vision_refusal_20261224/)*
   *The spawn-route guard tells a user how to use a vision-review route for a review that reads screens (PM item, 2026-12-24).*
 
-- [ ] **Track: Follow-ups of the machine checks, fifth card** — *created 2026-12-24*
+- [~] **Track: Follow-ups of the machine checks, fifth card** — *created 2026-12-24*
   *Link: [./tracks/measure_machine_checks_followups5_20261224/](./tracks/measure_machine_checks_followups5_20261224/)*
   *The last nine items split from measure_machine_checks_followups2_20261224: the lane-file rules, the track base notes, the hourly install job, and the force-add route name (PM item, 2026-12-24).*
-
-- [~] **Track: Follow-ups of the final reviews** — *created 2026-12-24*
-  *Link: [./tracks/measure_final_review_followups_20261224/](./tracks/measure_final_review_followups_20261224/)*
-  *Open gaps of the final reviews: the exclude check, two lane misses, one dirty-tree case, and the worktree cleanup (2026-12-24).*
 
 - [ ] **Track: Faults of the gate acceptance sample** — *created 2026-12-24*
   *Link: [./tracks/measure_gate_sample_faults_20261224/](./tracks/measure_gate_sample_faults_20261224/)*
@@ -38,7 +30,7 @@ This file tracks all major tracks for the Measure project.
 
 - [ ] **Track: Follow-ups of the final reviews, second card** — *created 2026-12-24*
   *Link: [./tracks/measure_final_review_followups2_20261224/](./tracks/measure_final_review_followups2_20261224/)*
-  *Open notes of the reviews of measure_final_review_followups_20261224: the exclude check, the dirty-tree close record, two lane misses, and the worktree cleanup (2026-12-24).*
+  *Open notes of the reviews of the first final review follow-ups card: the exclude check, the dirty-tree close record, two lane misses, and the worktree cleanup (2026-12-24).*
 
 ---
 
@@ -61,6 +53,14 @@ Cancelled on 2026-10-05. Each `metadata.json` has the reason in `cancel_reason`.
 ---
 
 ## Archived Tracks
+
+- [x] **Track: Follow-ups of the machine checks, fourth card** — completed 2026-12-24
+  *Link: [./archive/measure_machine_checks_followups4_20261224/](./archive/measure_machine_checks_followups4_20261224/)*
+  *A broken result file of a counted head stops the gate, and a file that is not UTF-8 is a broken file. The other carried notes are closed with evidence in plan.md.*
+
+- [x] **Track: Follow-ups of the final reviews** — completed 2026-12-24
+  *Link: [./archive/measure_final_review_followups_20261224/](./archive/measure_final_review_followups_20261224/)*
+  *Open gaps that the final reviews of the check order, gate review, and lanes cards left: the exclude check, two lane misses, and one dirty-tree case. The worktree cleanup moved to the second card.*
 
 - [x] **Track: Fewer model runs from the lane rules** — completed 2026-12-24
   *Link: [./archive/measure_lanes_run_cuts_20261224/](./archive/measure_lanes_run_cuts_20261224/)*

@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "role": "closeout",
+  "status": "pass",
+  "run_id": 16979,
+  "lane": "standard",
+  "audited_head_sha": "43a30a4c7a3650262f399630e8b705e16252374f",
+  "completed": "2026-12-24",
+  "track_id": "measure_final_review_followups_20261224",
+  "track_title": "Follow-ups of the final reviews",
+  "merge": "43a30a4",
+  "live": "2026-12-24 19:41:38 +07",
+  "audits": {
+    "final_acceptance": "pass, run 16974, at 43a30a4",
+    "prerequisite_check": "PREREQ PASS at 43a30a4",
+    "ci": "run 51587175049, success, on 43a30a4"
+  },
+  "open_findings": {
+    "review leftovers": "carried to measure_final_review_followups2_20261224",
+    "cleanup task C1": "moved to measure_final_review_followups2_20261224"
+  },
+  "closure_checks": {
+    "open_or_active_tasks": "none",
+    "human_gated_tasks": "none",
+    "a5_plan_text": "no PASS-count or all-checks-pass claim",
+    "a6_registry_note": "the archived entry claims no adversarial result and names the moved cleanup",
+    "a9_archived_path": "no test or script names measure/tracks/measure_final_review_followups_20261224/"
+  },
+  "a9_hits": {
+    "tests_and_scripts": "no reference to measure/tracks/measure_final_review_followups_20261224/",
+    "open_cards": "no open card names the former folder by path; the registry and metadata text of the second follow-up card no longer names the old track id, because the closeout check reads that id as an active entry",
+    "registry": "one link in measure/tracks.md, moved to the archive path"
+  },
+  "commands": [
+    "bash tests/dsh/test-registry.sh: first run exit 1, the archived description differed from the metadata; second run after the fix exit 0, 16 PASS lines; both before the commit",
+    "measure_interphase_checks.py closeout --repo . --track measure_final_review_followups_20261224: PASS after the two registry text fixes",
+    "gh run view 51587175049 --json databaseId,headSha,status,conclusion: success on 43a30a4",
+    "grep -cE '^- \\[~\\] \\*\\*Track:' measure/tracks.md: 2 active tracks after the closeout"
+  ],
+  "full_suites": "not run in closeout; the orchestrator counts CI run 51587175049",
+  "retained_evidence": "the run records of this track under measure/runs (ignored by git, kept on disk)",
+  "artifact_cleanup": "none; no artifact was named for deletion"
+}
