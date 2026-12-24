@@ -21,4 +21,6 @@ Source: split of `measure_machine_checks_followups2_20261224` (PM item, 2026-12-
   - `node --test plugins/dsh-measure-guard/tests/shell-write.test.js` -> 7 pass, 5 fail (same 5 C2.1 cases fail as intended; keep-refused pass).
   - `claude plugin test mods/measure-guard` -> 197 pass, 1 fail (shell-write C2.1 fails as intended; keep-refused pass; other mod tests pass).
   - `bash plugins/opencode-measure-guard/scripts/check-parity.sh` -> parity: ok. `bash plugins/dsh-measure-guard/scripts/check-parity.sh` -> parity: ok.
-- [ ] Task 1.3: The hourly job installs `origin/main` when that ref exists (spec C3.1 to C3.4).
+- [~] Task 1.3: The hourly job installs `origin/main` when that ref exists (spec C3.1 to C3.4).
+  - Red (2026-12-24, role_base_sha 3088e2db): added `tests/install/test-cron-ref.sh` (C3.1-C3.4) with stubbed crontab on PATH; HOME and install targets under a temp dir (safety check before first run); no real crontab, home folder, or installed file touched.
+  - `bash tests/install/test-cron-ref.sh` -> exit 1, 6 checks (PASS=4, FAIL=2). Intended fails: C3.1 no new cron line written because current code kept old line as already-installed (missing --ref origin/main when origin/main ref exists); C3.4 README cron/hourly text does not mention origin/main. Passes: C3.2 line stays as now without origin/main ref, C3.3 manual run with no --ref installs from main (stamp ref main), guardrail --cron install ignores caller --ref, guardrail cron install does not run git fetch.
