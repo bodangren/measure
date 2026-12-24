@@ -1,6 +1,6 @@
 # Plan: Clear refusal for a vision-review route
 
-Status: planned, created 2026-12-24. Due 2026-12-27.
+Status: done, created 2026-12-24, completed 2026-12-24. Due 2026-12-27.
 
 - Paths: mods/measure-guard, plugins/dsh-measure-guard, plugins/opencode-measure-guard
 
@@ -19,3 +19,12 @@ Source: PM item, 2026-12-24.
   - Test: a route on neither list gets the refusal of today.
   - Check that the word `vision-review` in the text counts as a picture word, and make it count if it does not. At planning it counts: `UX_PICTURE_RE` holds `vision`.
   - The change installs with the next normal install.
+
+## Closeout
+
+- Merge: `a69d453` on main.
+- Live: the OpenCode copy was installed 2026-12-24 21:24:02 +07. Its guard source is identical to the repository.
+- Not proven: the running server reads the new copy again only after a restart.
+- No other copy is installed on this machine.
+- Final acceptance: pass, run 17050, at `a69d453`.
+- CI: run 51603987194, success, on `a69d453`.
