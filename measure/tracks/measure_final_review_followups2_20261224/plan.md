@@ -9,6 +9,7 @@ Source: the review and Green notes of `measure_final_review_followups_20261224`,
 ## Phase 1: Follow-ups
 
 - [x] X1: The exclude check (`measure_interphase_checks.py`) reads some globs wrong. 30e4db39
+  - Review B follow-up: The brace reader now collapses nested single braces in one pass. All 349,525 comparison inputs matched the previous results. The 64 exclude tests passed. b0e8f7d9
   - Files: skills/measure-orchestrator/scripts/measure_interphase_checks.py, tests/spec_review_gate/test_role_gate_heavy_run.py.
   - Open Review F1: merged main `9af8d566` refuses the safe nested list `tests/unit/a/{keep,{other,third}}.test.js` with `--exclude tests/unit/a/drop.test.js`. `bash` selects no excluded file. Restore the pass and keep the dangerous nested lists refused. Probe at `9af8d566`: refused with `would still pick up the file`; `bash` expands to keep, other, and third. Criterion X1.1.
   - Open Review A F10 and Review F4: with no link, a glob with two recursive parts is accepted. `tests/**/unit/**/drop.test.js` passes at `9af8d566` and `bash` selects the excluded file. `target/**/**/?/**` passes with `--exclude target/long/x/drop.test.js` and `bash` selects it. The gate refuses `target/x/control.test.js`. One fix covers both forms. Criterion X1.2.
@@ -25,6 +26,7 @@ Source: the review and Green notes of `measure_final_review_followups_20261224`,
   - Closed D1.3 worktree name reuse: a worktree that is removed and added again under the same name gets the same git folder name, and a copied old executable close result reads clean there. Reason: close as scoped. The case needs a recreated worktree and an explicit copy with the same path, the same bytes, and the execute bit. The record survives `git worktree move`, and a copy into another worktree reads dirty. No separate code changes.
   - Closed Review A F11: the dirty-refusal test in `test_prereq.py` leaves its fixture after a failed subtest. Reason: not worth a fix. The test cleanup removes the temp folder, the first failure is clear, and no gate verdict or record changes.
 - [x] S1: Lane rules and records. 30e4db39
+  - [x] Review B F1: Scan incomplete cookie objects once. Test fc434231 exceeded 10 seconds before the fix. The 840 KB probe took 0.22 seconds after the fix. All 93 lane tests passed. d562a9de
   - Files: skills/measure-orchestrator/scripts/measure_lanes.py, tests/spec_review_gate/test_lanes.py.
   - Open Review A F5 and Review F7: `measure_lanes.py` misses a cookie top-level `name:` that comes after a nested object. Probe at `9af8d566`: `content_reason` returned None and the lane was standard. The rule reads only the top-level `name`; a nested `name: "session"` with top-level `name: "theme"` stays standard. Include a session cookie with a preceding object spread. Criterion S1.1.
   - Open `(await cookies()).delete("session")` does not match the deletion rule. Probe at `9af8d566`: `content_reason` returned None and the lane was standard. Criterion S1.2.
