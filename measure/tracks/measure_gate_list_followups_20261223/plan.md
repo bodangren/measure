@@ -13,9 +13,11 @@ The folder case of the recursive-glob rule was added after the second spec revie
 - [x] F2: `--exclude` refuses a list item that names a folder that holds the excluded file. Name filters and script names stay accepted (`spec.md`, "Folder lists"). Write the failing tests first. (8a4e89b)
   - Red: new tests in `tests/spec_review_gate/test_role_gate_heavy_run.py`. The gate accepts the six folder-list forms and `npm run --silent test:unit` today. The name-option, script-name, and empty-item acceptance tests pass.
   - Green: 8a4e89b. `python3 tests/spec_review_gate/test_role_gate_heavy_run.py` exits 0 with 42 tests.
+  - Review A 63228cb, F1 to F3: febbf1e. An option and a list mean what they mean in the arguments of the command that runs. `test_role_gate_heavy_run.py` exits 0 with 45 tests.
 - [x] L1: `--exclude` reads a `..` after a glob part as the shell does, and refuses a `**` glob that it cannot prove, also one that can select a folder that holds the excluded file (`spec.md`, "Recursive globs"). Write the failing tests first. (8a4e89b)
   - Red: `python3 tests/spec_review_gate/test_role_gate_heavy_run.py` exits 1 with 13 failures. Six L1 refusal tests fail: `bridg*/jump/../*.test.js`, `al*/**/far.test.js`, `al*/**/unit`, `bridge/*/../**/*.test.js`, the second link, and the unreadable folder. The safe recursive glob and non-reaching `..` tests pass.
   - Green: 8a4e89b. The same command exits 0 with 42 tests.
+  - Review A 63228cb, F4: febbf1e. The unreadable-folder test uses a name that is too long, so it does not depend on permission bits.
 - [x] F4, F5, and N3: the UTF-8 test reads stderr, the test comments are true, and the `not UTF-8` verdict prints no byte of a bad file. (8a4e89b)
   - Red: `python3 tests/spec_review_gate/test_prereq.py` exits 1 with 5 failures in 102 tests. The name `Fix:` omits content, the invalid `measure/gates.json` leaks `BAD_CONTENT_MARKER_7319`, and the stale heavy-run comments claim the matcher is absent.
   - F4 breakage proof: a temporary traceback handler makes the name test fail on stderr; without the traceback it passes. `claude plugin test mods/measure-guard` exits 0 with 193 passes.
