@@ -6,6 +6,6 @@
   "lane": "standard",
   "created_at": "2026-12-24T00:00:00Z",
   "updated_at": "2026-12-24T00:00:00Z",
-  "description": "No new review runs after a merge of main that changes no card file, correct shell write paths in the guard, and an hourly job that installs pushed commits. The other follow-up items are closed in spec.md.",
+  "description": "Fewer wrong refusals of shell commands in the guard, and an hourly job that installs pushed commits. The other follow-up items are closed in spec.md.",
   "estimated_tasks": 3
 }
