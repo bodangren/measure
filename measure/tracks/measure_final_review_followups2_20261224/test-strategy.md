@@ -1,6 +1,6 @@
 # Test Strategy: Follow-ups of the final reviews, second card
 
-## Phase 1: Follow-ups (X1, D1, S1; C1 is cleanup with no code)
+## Phase 1: Follow-ups (X1, D1, S1; C1 moved to measure_worktree_cleanup_20261225)
 
 **Risk: high.** X1 changes exclusion refusals, D1 changes dirty-tree reads and close records, and S1 changes lane classification. A wrong refusal blocks a safe command. A wrong acceptance gives an unearned pass.
 **Applicability:** Security review: yes — the gate guards records, bounded reads, and cookie auth writes. UX/API review: no — no option, result field, or role rule changes. Adversarial testing: yes — glob expansion, symlinks, size boundary, nested objects. Browser review: no.

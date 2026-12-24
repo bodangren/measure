@@ -10,9 +10,9 @@ This revision addresses F1 to F8.
 Each open item below has one testable criterion.
 The closed items have a reason and the probe result.
 
-C1 is the cleanup task with its named list.
+C1 moved to the light card `measure_worktree_cleanup_20261225`.
 C1 is not code.
-This card keeps C1 as its own task and does not run it.
+This card does not run C1.
 
 ## Overlap with `measure/gate_exclude_split_args_20261224`
 
