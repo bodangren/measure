@@ -2,7 +2,7 @@
   "track_id": "measure_final_review_followups_20261224",
   "title": "Follow-ups of the final reviews",
   "type": "bug",
-  "status": "new",
+  "status": "in_progress",
   "created_at": "2026-12-24T00:00:00Z",
   "updated_at": "2026-12-24T00:00:00Z",
   "description": "Open gaps that the final reviews of the check order, gate review, and lanes cards left: the exclude check, two lane misses, one dirty-tree case, and the worktree cleanup."

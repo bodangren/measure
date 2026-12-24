@@ -8,7 +8,7 @@ This file tracks all major tracks for the Measure project.
   *Link: [./tracks/measure_machine_checks_followups_20261223/](./tracks/measure_machine_checks_followups_20261223/)*
   *Follow-up findings of the machine-check work: the grouped review findings of the held branch plus F8, F10, and F11 of the core reviews (PM item, 2026-12-23).*
 
-- [ ] **Track: Follow-ups of the final reviews** — *created 2026-12-24*
+- [~] **Track: Follow-ups of the final reviews** — *created 2026-12-24*
   *Link: [./tracks/measure_final_review_followups_20261224/](./tracks/measure_final_review_followups_20261224/)*
   *Open gaps of the final reviews: the exclude check, two lane misses, one dirty-tree case, and the worktree cleanup (2026-12-24).*
 
