@@ -227,6 +227,11 @@ def load_results(repo: Path, track: str) -> list[dict]:
     if not folder.is_dir():
         return results
     for path in sorted(folder.glob("*.json")):
+        try:
+            path.name.encode("utf-8")
+        except UnicodeEncodeError:
+            raw = os.fsencode(path.name)
+            raise RepoError(f"not UTF-8: {raw[-80:]!r}. Fix: use a UTF-8 name and UTF-8 file content; a name that an earlier commit holds needs a person")
         if fnmatch.fnmatchcase(path.name, DUEL_SIDE_B_GLOB):
             continue  # a duel side b result ranks a route and never decides (ROLE-duel-SHORTHEAD.json)
         entry: dict = {"file": str(path.relative_to(repo)), "mtime": path.stat().st_mtime, "payload": None, "error": None}
@@ -504,8 +509,9 @@ def check_role(repo: Path, track: str, role: str, token: str | None, head: str, 
     ok, why = audit_pass(chosen["payload"])
     info.update(file=chosen["file"], bound=chosen["bind"])
     if unread:
-        # A readable pass earns the role. An unreadable file that names no head appears only in this
-        # warning; a file that names HEAD is refused by the run.
+        # A readable pass earns the role. This warning names each unreadable file of the role. run()
+        # refuses a file that is not valid JSON and names HEAD. No line names another unreadable file
+        # when the role passes as `standing` or is not required.
         info["warning"] = f"{role}: this run cannot read {', '.join(unread)}; the readable result at HEAD decides"
     if ok or chosen.get("carried"):
         info["ok"] = True
