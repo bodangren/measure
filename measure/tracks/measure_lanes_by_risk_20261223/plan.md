@@ -2,10 +2,11 @@
 
 Status: in_progress, created 2026-12-23.
 
-- Paths: skills/measure-orchestrator, agents, tests, measure/tracks/measure_fast_check_order_20261222/plan.md, measure/tracks.md
+- Paths: skills/measure-orchestrator, agents, tests, measure/archive/measure_fast_check_order_20261222/plan.md, measure/tracks.md
 
 ## Phase 1: Lanes [phase_base_sha: 38cd3ee]
 
+- Carried review-b at 84ba6b5061f050286f7d3bc8361d35c415df1b1a: measure_lane_database_followups_20261224 (no access, data, or user-step fault)
 - [x] Task 1.1: Text parts: one Green family per phase, the final-acceptance `--for` value, the gate export before acceptance, and the cleanup tool. 471b30a
   - Evidence: commit 4be1c95.
 - [x] Task 1.2: The lane function, the `lane` command, and the sample counter, with table-driven tests first. 471b30a
@@ -19,6 +20,7 @@ Status: in_progress, created 2026-12-23.
 
 ## Phase 2: Fix round after the lane trial [phase_base_sha: 98847e8]
 
+- Carried review-b at 84ba6b5061f050286f7d3bc8361d35c415df1b1a: measure_lane_database_followups_20261224 (no access, data, or user-step fault)
 - [x] Task 2.1: Failing tests from the trial cases. ba6c2f6
   - Evidence: red commits ba6c2f6 and 5a5a3da.
 - [x] Task 2.2: Batched git reads, committed files plus the Paths files, and no commit of another card. 041f3ef
@@ -42,6 +44,7 @@ Status: in_progress, created 2026-12-23.
 
 ## Phase 3: Closeout
 
+- Carried review-b at 84ba6b5061f050286f7d3bc8361d35c415df1b1a: measure_lane_database_followups_20261224 (no access, data, or user-step fault)
 - [x] Task 3.2: Proof for the PM: runs per accepted phase and card, by lane, for the first ten cards after live, against 45 to 111. Measured 2026-12-24 09:09 +07 with main at e036488. — 3e352cbb
   - Evidence: 4 of 10 cards accepted.
   - Runs per accepted card: light 3.0 (2 of 3 accepted), standard 16.5 (2 of 4), full none accepted (0 of 1), no lane none accepted (0 of 2).
@@ -51,5 +54,9 @@ Status: in_progress, created 2026-12-23.
 
 Task 3.3 (worktree and branch cleanup) moved to card measure_final_review_followups_20261224 on 2026-12-24.
 
+- [x] Task 3.4: A standard phase with an index statement in application code gets a phase acceptance. — db3c743
+  - Evidence: the new cases in `tests/spec_review_gate/test_lanes.py` failed before the fix and pass after it.
+- [x] Task 3.5: An index statement with a quoted name that holds a space gets the phase acceptance. — 84ba6b5
+  - Evidence: 12 new failures before the fix; `test_lanes.py` passes after it. A single-quoted name is on the card measure_lane_database_followups_20261224.
 - [b] deferred:closeout Task 3.1: Final acceptance, then close. Closeout marks it.
   - The PM lifted the date hold on 2026-12-24. The green CI result counts for the full suites.

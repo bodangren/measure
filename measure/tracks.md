@@ -32,6 +32,10 @@ This file tracks all major tracks for the Measure project.
   *Link: [./tracks/measure_gate_sample_faults_20261224/](./tracks/measure_gate_sample_faults_20261224/)*
   *Six faults of the adversarial sample of the gate review card: unearned passes and broken user steps (2026-12-24).*
 
+- [ ] **Track: Follow-ups of the lane database rule** — *created 2026-12-24*
+  *Link: [./tracks/measure_lane_database_followups_20261224/](./tracks/measure_lane_database_followups_20261224/)*
+  *A single-quoted index name gets no phase acceptance; carried from the lanes card (2026-12-24).*
+
 ---
 
 ## Cancelled Tracks

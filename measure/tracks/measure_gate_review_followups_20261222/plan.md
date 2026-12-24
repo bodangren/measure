@@ -69,5 +69,9 @@ Phase 2 holds F13, 15211 (b), and the follow-up items of these reviews.
 
 - [x] Merge and install after the reviews of the lane pass. — a15539c
   - Evidence: merge `a15539c` of the reviewed head `8a59f25`. Review A run 16041 passed on `8a59f25`; Review B run 16027 passed on `b27a633`. Installed 2026-12-23 23:39; `--check` printed `No differences`. The results are in `measure/runs/measure_gate_review_followups_20261222/`.
+- [x] The gate reads a `~/` glob through a link, and a `..` in the temporary fallback folder, as the shell does. — 98fb163
+  - Evidence: the new tests in `test_role_gate_heavy_run.py` failed before the fix and pass after it.
+- [x] The registry test counts a linked list line as an active track, as the status parser does. — afc0094
+  - Evidence: the new fixture in `tests/dsh/test-registry.sh` was accepted before the fix and is refused after it.
 - [b] deferred:closeout Final acceptance, then close. Closeout marks it.
   - The PM lifted the date hold on 2026-12-24. The green CI result counts for the full suites.
