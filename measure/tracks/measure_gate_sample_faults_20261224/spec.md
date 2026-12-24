@@ -38,6 +38,10 @@ C1.3 The other tests of `test_close_on_green.py` pass with no change.
   as `sh measure/tools/verify.md`. The close passes. The script cannot tell a
   run from a read, so a rule here would also refuse records that a gate reads.
 - A name that only a variable or a glob builds. The script does not see it.
+- A plain `verify.sh` in `measure/runs/`, `measure/tracks/`, or
+  `measure/archive/` remains a record and may close when run with `bash`.
+- A change to a gate link's target remains accepted; the close does not follow
+  the link and the target is not the changed gate path.
 
 ## Closed items
 
