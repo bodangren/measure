@@ -983,6 +983,22 @@ def hide_quoted(word: str) -> str:
     return QUOTED_RE.sub(lambda match: match[match.lastindex].translate(HIDDEN), word)
 
 
+def collapse_single_braces(text: str) -> str:
+    """Replace braces without a comma inside them in one pass, including nested pairs."""
+    out = []
+    starts = []
+    for char in text:
+        if char == "{":
+            starts.append(len(out))
+        elif char == ",":
+            starts.clear()  # Each open brace contains this comma.
+        elif char == "}" and starts:
+            del out[starts.pop():]
+            char = "*"
+        out.append(char)
+    return "".join(out)
+
+
 def brace_readings(value: str) -> list[str] | None:
     """Each value that the brace lists of a value stand for, or None above BRACE_LIMIT.
 
@@ -990,10 +1006,7 @@ def brace_readings(value: str) -> list[str] | None:
     """
     readings, todo = [], [value]
     while todo:
-        text = todo.pop()
-        found = 1
-        while found:
-            text, found = re.subn(r"\{[^{},]*\}", "*", text)
+        text = collapse_single_braces(todo.pop())
         brace = re.search(r"\{([^{}]*)\}", text)
         if not brace:
             readings.append(text)
@@ -1013,10 +1026,7 @@ def braces_reach_link(repo: Path, value: str) -> bool | None:
     """
     todo, count = [value], 0
     while todo:
-        text = todo.pop()
-        found = 1
-        while found:
-            text, found = re.subn(r"\{[^{},]*\}", "*", text)
+        text = collapse_single_braces(todo.pop())
         first = re.search(r"[*?\[{]", text)
         fixed = text[:first.start()] if first else text
         if linked_folder(repo, shell_pattern(fixed + "*")):
