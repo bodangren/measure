@@ -10,7 +10,10 @@ Source: PM item of 2026-12-23. Follow-up findings moved from measure_machine_che
 
 - [b] deferred:closeout Final acceptance, then close.
 
-- [~] Review A F1 of `64ec7d8`: close-on-green drops a failed result that holds `closed_on_green`, so it writes a passing receipt. Test first, then skip the close attempt only when `closed_result` proves a valid receipt. Correct the stale count line (N2) and the follow-ups 3 note (N3).
+- [x] Review A F1 of `64ec7d8`: close-on-green drops a failed result that holds `closed_on_green`, so it writes a passing receipt. Test first, then skip the close attempt only when `closed_result` proves a valid receipt. Correct the stale count line (N2) and the follow-ups 3 note (N3). 5764cad
+  - The red test is test_close_on_green.py test_a_failed_result_with_a_close_marker_is_no_receipt: a gate-only failure and a marked failure at one audited head. It exited 0 with a written receipt before the fix. The fix drops only the file that `closed_result` proves, so a bare marker stays in the check: test_close_on_green.py `Ran 35 tests`, `OK`.
+  - Files that read measure_prereq.py ran alone: test_prereq.py `Ran 105 tests`, test_lanes.py `Ran 88 tests`, test_git_names.py `Ran 3 tests`; test_s2_role_docs.sh 90 checks PASS=90 FAIL=0; test_s6_fast_check_order.sh 26 checks PASS=26 FAIL=0. Records changed: tests/dsh/test-registry.sh 16 PASS, 0 FAIL. All exited 0.
+  - N2: the count line is now labeled historical and names item 15 as reverted and moved. N3: the follow-ups 3 note N4 records the revert as the present state.
 
 - [x] Triage the open items: LIVE with a reproducer, OBSOLETE or fixed with evidence, or not worth a fix with the reason. Items that also sit on another follow-up card are named there once. 5e13647
   - The table below is the result. Items fixed, obsolete, or moved follow.
