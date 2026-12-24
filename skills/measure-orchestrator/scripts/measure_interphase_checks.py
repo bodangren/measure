@@ -968,7 +968,7 @@ def selected_values(word: str, before: str = "") -> list[tuple[str, bool]]:
     return values
 
 
-# The readings that the brace lists of one word can stand for. Above this count the gate refuses.
+# The most brace readings the gate takes for one word through a link. With no link, a brace list reads as `*`.
 BRACE_LIMIT = 256
 QUOTED_RE = re.compile(r"""'([^']*)'|"([^"]*)\"""")
 # The characters that the shell reads as themselves in quotes, but the matcher reads as a pattern.
@@ -1003,6 +1003,44 @@ def brace_readings(value: str) -> list[str] | None:
             return None
         todo += [text[:brace.start()] + item + text[brace.end():] for item in items]
     return readings
+
+
+def braces_reach_link(repo: Path, value: str) -> bool | None:
+    """True when a reading of a brace value has first folders that go through a symbolic link.
+
+    It opens a brace list only while folders can still follow it, before the first wildcard.
+    None when that takes more than BRACE_LIMIT readings.
+    """
+    todo, count = [value], 0
+    while todo:
+        text = todo.pop()
+        found = 1
+        while found:
+            text, found = re.subn(r"\{[^{},]*\}", "*", text)
+        first = re.search(r"[*?\[{]", text)
+        fixed = text[:first.start()] if first else text
+        if linked_folder(repo, shell_pattern(fixed + "*")):
+            return True
+        brace = re.search(r"\{([^{}]*)\}", text)
+        if not brace or first[0] != "{" or "/" not in text[first.start():]:
+            continue
+        items = brace[1].split(",")
+        count += len(items)
+        if count > BRACE_LIMIT:
+            return None
+        todo += [text[:brace.start()] + item + text[brace.end():] for item in items]
+    return False
+
+
+def brace_values(repo: Path, value: str) -> list[str] | None:
+    """What the gate matches for a value with a brace: each reading when one goes through a link.
+
+    With no link, one value with `*` for each brace. None when the readings are too many to check.
+    """
+    linked = braces_reach_link(repo, value)
+    if linked is False:
+        return [re.sub(r"\{[^{}]*\}", "*", value)]
+    return brace_readings(value) if linked else None
 
 
 def shell_pattern(value: str) -> str:
@@ -1120,17 +1158,10 @@ def picks_up(repo: Path, word: str, exclude: str, before: str = "", quoted: str 
         value = re.sub(r"(^|/)\.\.\.$", r"\1.", TEST_ID_RE.sub("", value))  # "./..." of Go is a folder
         if not value:
             continue
-        readings = [value]
-        if "{" in value:
-            spread = brace_readings(value)
-            if spread is None:
-                return True  # not proven; `apply_exclusions` says why before it comes here
-            # A glob through a link is read one brace item at a time; in any other glob a brace reads as "*".
-            if any(linked_folder(repo, shell_pattern(item)) for item in spread):
-                readings = [TEST_ID_RE.sub("", item) for item in spread if item]
-            else:
-                readings = [re.sub(r"\{[^{}]*\}", "*", value)]
-        for reading in readings:
+        readings = brace_values(repo, value) if "{" in value else [value]
+        if readings is None:
+            return True  # not proven; `apply_exclusions` says why before it comes here
+        for reading in [TEST_ID_RE.sub("", item) for item in readings if item]:
             if any(char in reading.translate(SHOWN) for char in "*?[{"):
                 written = shell_pattern(reading)
                 pattern = os.path.normpath(written)
@@ -1186,8 +1217,9 @@ def apply_exclusions(command: str, excludes: list[str], repo: Path) -> tuple[str
     kept = [(word, value) for word, value in zip(WORD_RE.findall(command), values, strict=True)
             if not any(names_file(repo, value, item) for item in wanted)]
     left = [value for _, value in kept]  # an option means what it means in the command that runs
-    if any("{" in value and brace_readings(value) is None for value in left):
-        return command, wanted, (f"a word has brace lists with more than {BRACE_LIMIT} readings; "
+    if any("{" in part and brace_values(repo, part) is None
+           for before, value in zip(["", *left], left) for part, _ in selected_values(value, before)):
+        return command, wanted, (f"a word takes more than {BRACE_LIMIT} brace readings to check through a link; "
                                  "name each test file, or write fewer brace lists")
     picked = [item for item in wanted
               if any(picks_up(repo, value, item, before, hide_quoted(word)) for before, (word, value) in zip(["", *left], kept))]
@@ -1616,8 +1648,14 @@ CLOSE_RESULT_RECORD = "measure-close-results.json"
 CLOSE_RESULT_RECORD_LIMIT = 200
 
 
+def worktree_id(repo: Path) -> str:
+    """The git folder of this worktree, seen from the common folder. `git worktree move` keeps it."""
+    own, common = (git(repo, "rev-parse", flag).stdout.strip() for flag in ("--git-dir", "--git-common-dir"))
+    return os.path.relpath(os.path.realpath(repo / own), os.path.realpath(repo / common))
+
+
 def close_result_record(repo: Path, rel: str, data: bytes) -> dict[str, str]:
-    return {"worktree": str(repo.resolve()), "path": rel, "sha256": hashlib.sha256(data).hexdigest()}
+    return {"worktree": worktree_id(repo), "path": rel, "sha256": hashlib.sha256(data).hexdigest()}
 
 
 def close_result_records(path: Path | None) -> list:
