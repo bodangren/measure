@@ -15,6 +15,7 @@ checked against main `524565b`: 1 open task, 10 items closed.
   - Eleven cases returned `PREREQ PASS` and exit 0 instead of a refusal. They cover required, optional, standing, final, and close-on-green paths.
   - All four control tests passed. Green must also check the comment in C5.
   - Green at `5d11821`: `bash tests/spec_review_gate/run.sh test_unread_head_prereq.py` exited 0 (12 tests). `test_prereq.py` exited 0 (107 tests). `test_close_on_green.py` exited 0 (35 tests). `test_git_names.py` exited 0 (3 tests). `test_lanes.py` exited 0 (88 tests). The comment in `check_role` (C5) names the unreadable files that stay in the warning.
+  - Review fixes at `b9e9fb7`: Review A F1 uses the C5 comment text. Review B F4 gives a `PREREQ FAIL` line with exit 2 for a non-UTF-8 result file name. `test_unread_head_name.py` exited 0 (1 test). `test_unread_head_prereq.py` exited 0 (12 tests). `test_prereq.py` exited 0 (107 tests). `test_close_on_green.py` exited 0 (35 tests).
   - Review B round 2 N1. Reproduced at `524565b`: a truncated `review-b` file with `status: fail` that names HEAD, beside a readable pass, gives `PREREQ PASS` with one warning in the JSON.
   - Review B round 2 N3, the part that names HEAD. Reproduced at `524565b`: the same file beside a `standing` pass gives `PREREQ PASS` with no warning.
 
