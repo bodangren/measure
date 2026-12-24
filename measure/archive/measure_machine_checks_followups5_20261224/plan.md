@@ -1,6 +1,6 @@
 # Plan: Follow-ups of the machine checks, fifth card
 
-Status: in progress, planned 2026-12-24.
+Status: done, planned 2026-12-24, closed 2026-12-24.
 
 - Paths: plugins, mods/measure-guard, bin/install-measure-skill, tests, README.md
 
@@ -25,6 +25,6 @@ Source: split of `measure_machine_checks_followups2_20261224` (PM item, 2026-12-
   - Green (2026-12-24, 4c3ce6d): `--cron install` writes `--ref origin/main` when `refs/remotes/origin/main` exists. `README.md` states the ref. `main` merged at a834bc7.
   - After the merge, `bash tests/install/test-cron-ref.sh` gives 6 pass and 0 fail. `tests/dsh/test-skill-install.sh` and `test-skill-adopt.sh` pass. The guard shell-write and shell-proof files pass, and both parity scripts print `parity: ok`.
   - Test fault: the no-fetch guardrail searches the call log for the word `fetch`, and its folder name is `repo-guard-fetch`. So a `git -C <folder>` call fails it with no fetch. The installer runs this one check from inside the folder. The test is unchanged.
-  - Open step: after the merge into `main`, somebody must run `bin/install-measure-skill --cron install` once. Until then the old line stays.
+  - Closeout (2026-12-24, main 59f0f2e): the live state is recorded as 2026-12-24 +07: guard copy for OpenCode 22:33:57, read by the running server; cron line 22:34:06 now with --ref origin/main. Final acceptance passed at 59f0f2e (run 17132; measure/runs/measure_machine_checks_followups5_20261224/final-acceptance-59f0f2e.json). CI run 51615707927 is green and counts for the full suites. The open cron step is closed.
   - Red (2026-12-24, role_base_sha 3088e2db): added `tests/install/test-cron-ref.sh` (C3.1-C3.4) with stubbed crontab on PATH; HOME and install targets under a temp dir (safety check before first run); no real crontab, home folder, or installed file touched.
   - `bash tests/install/test-cron-ref.sh` -> exit 1, 6 checks (PASS=4, FAIL=2). Intended fails: C3.1 no new cron line written because current code kept old line as already-installed (missing --ref origin/main when origin/main ref exists); C3.4 README cron/hourly text does not mention origin/main. Passes: C3.2 line stays as now without origin/main ref, C3.3 manual run with no --ref installs from main (stamp ref main), guardrail --cron install ignores caller --ref, guardrail cron install does not run git fetch.
