@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "role": "closeout",
+  "status": "pass",
+  "run_id": 17263,
+  "lane": "light",
+  "audited_head_sha": "2a61a1060034543f56b61abef450dfc0932bd4e1",
+  "completed": "2026-12-25",
+  "track_id": "measure_worktree_cleanup_20261225",
+  "track_title": "Worktree cleanup",
+  "audits": {
+    "green_gate": "pass (light-lane card, cleanup task; no review and no acceptance by lane rules)",
+    "ci": "run 51653625840, success, on 2a61a1060034543f56b61abef450dfc0932bd4e1"
+  },
+  "open_findings": {},
+  "closure_checks": {
+    "tasks": "C1: c1b27927. No open, in-progress, or deferred tasks.",
+    "human_gated_tasks": "none",
+    "a5_plan_text": "no false-claim anti-pattern in the plan",
+    "a6_registry_note": "archived entry is the metadata description and states what happened (old worktrees and merged branches removed)",
+    "a9_archived_path": "no test, script, or support file names measure/tracks/measure_worktree_cleanup_20261225/"
+  },
+  "a9_hits": {
+    "tests_and_scripts": "no reference to measure/tracks/measure_worktree_cleanup_20261225/ in tests, scripts, or .github",
+    "evidence_records": "the only fixed-path string sits in the archived card measure_final_review_followups2_20261224/plan.md, a retained record"
+  },
+  "commands": [
+    "bash tests/dsh/test-registry.sh: run before closeout commit (see commit record)",
+    "measure_interphase_checks.py closeout --repo . --track measure_worktree_cleanup_20261225: FAIL, missing final acceptance JSON; the closeout check requires final acceptance, which a light card does not have"
+  ],
+  "full_suites": "not run in closeout; CI run 51653625840 counts for the full suites",
+  "retained_evidence": "none named; no measure/runs artifact named for retention",
+  "artifact_cleanup": "none; no artifact was named for deletion"
+}

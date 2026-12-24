@@ -4,10 +4,6 @@ This file tracks all major tracks for the Measure project.
 
 ## Active Tracks
 
-- [~] **Track: Worktree cleanup** — *created 2026-12-25*
-  *Link: [./tracks/measure_worktree_cleanup_20261225/](./tracks/measure_worktree_cleanup_20261225/)*
-  *Remove old worktrees and merged branches with `cleanup worktrees`. The second card for final review follow-ups transferred C1 here.*
-
 ---
 
 ## Cancelled Tracks
@@ -29,6 +25,10 @@ Cancelled on 2026-10-05. Each `metadata.json` has the reason in `cancel_reason`.
 ---
 
 ## Archived Tracks
+
+- [x] **Track: Worktree cleanup** — completed 2026-12-25
+  *Link: [./archive/measure_worktree_cleanup_20261225/](./archive/measure_worktree_cleanup_20261225/)*
+  *Remove old worktrees and merged branches with `cleanup worktrees`. The second card for final review follow-ups transferred C1 here.*
 
 - [x] **Track: Follow-ups of the final reviews, second card** — completed 2026-12-25
   *Link: [./archive/measure_final_review_followups2_20261224/](./archive/measure_final_review_followups2_20261224/)*

@@ -2,10 +2,11 @@
   "track_id": "measure_worktree_cleanup_20261225",
   "title": "Worktree cleanup",
   "type": "chore",
-  "status": "new",
+  "status": "done",
   "lane": "light",
   "created_at": "2026-12-25T00:00:00Z",
   "updated_at": "2026-12-25T00:00:00Z",
+  "completed": "2026-12-25",
   "description": "Remove old worktrees and merged branches with `cleanup worktrees`. The second card for final review follow-ups transferred C1 here.",
   "estimated_tasks": 1
 }
