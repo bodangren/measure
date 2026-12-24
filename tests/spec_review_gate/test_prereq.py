@@ -66,6 +66,11 @@ class PrereqTest(unittest.TestCase):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding="utf-8")
 
+    def write_bytes(self, rel: str, data: bytes) -> None:
+        path = self.tmp / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+
     def commit(self, message: str) -> str:
         self.git("add", "-A")
         self.git("commit", "-q", "-m", message)
@@ -92,6 +97,7 @@ class PrereqTest(unittest.TestCase):
             args += ["--runner", runner]
         proc = subprocess.run(args, capture_output=True, text=True, env=run_env)
         self.last_stdout = proc.stdout
+        self.last_stderr = proc.stderr
         lines = proc.stdout.strip().splitlines()
         start = next((i for i, line in enumerate(lines) if line.startswith("{")), None)
         report = json.loads("\n".join(lines[start:-1])) if start is not None and len(lines) > 1 else {}
@@ -744,6 +750,13 @@ class PrereqTest(unittest.TestCase):
         self.assertEqual(proc.returncode, 2)
         self.assertTrue(proc.stdout.startswith("PREREQ FAIL:"))
 
+    def assert_utf8_fix_names_both_causes(self, line: str) -> None:
+        parts = line.split("Fix:", 1)
+        self.assertEqual(len(parts), 2, line)
+        fix = parts[1].lower()
+        self.assertIn("name", fix, line)
+        self.assertIn("content", fix, line)
+
     def test_a_name_that_is_not_utf8_gives_a_verdict_line(self) -> None:
         self.all_reviews(self.head1)
         (self.tmp / os.fsdecode(b"src/bad\xff.py")).write_text("x\n", encoding="utf-8")
@@ -751,6 +764,40 @@ class PrereqTest(unittest.TestCase):
         code, line, _report = self.run_prereq()
         self.assertEqual(code, 2, line)
         self.assertTrue(line.startswith("PREREQ FAIL: ") and "not UTF-8" in line and "src/bad" in line, line)
+        self.assertNotIn("Traceback", self.last_stdout)
+        self.assertNotIn("Traceback", self.last_stderr)
+        self.assert_utf8_fix_names_both_causes(line)
+
+    def test_invalid_file_content_prints_no_byte_of_the_file(self) -> None:
+        marker = "BAD_CONTENT_MARKER_7319"
+        self.write_bytes("measure/gates.json", b'{"PROJECT_LINT": "\xff ' + marker.encode() + b'"}\n')
+        head = self.commit("invalid gates.json")
+        self.all_reviews(head)
+        code, line, _report = self.run_prereq()
+        self.assertEqual(code, 2, line)
+        self.assertTrue(line.startswith("PREREQ FAIL: "), line)
+        self.assertIn("not UTF-8", line)
+        self.assertNotIn(marker, self.last_stdout)
+        self.assertNotIn(marker, self.last_stderr)
+        self.assertNotIn("\xff", self.last_stdout)
+        self.assertNotIn("\xff", self.last_stderr)
+        self.assertNotIn("Traceback", self.last_stdout)
+        self.assertNotIn("Traceback", self.last_stderr)
+        self.assert_utf8_fix_names_both_causes(line)
+
+    def test_heavy_run_comments_do_not_claim_the_matcher_is_absent(self) -> None:
+        test_file = ROOT / "mods" / "measure-guard" / "tests" / "heavy-run.test.ts"
+        comments = []
+        for line in test_file.read_text(encoding="utf-8").splitlines():
+            stripped = line.strip()
+            if stripped.startswith("//"):
+                comments.append(stripped[2:])
+            elif stripped.startswith(("/*", "*")):
+                comments.append(stripped)
+        text = "\n".join(comments).lower()
+        for phrase in ("does not exist", "missing matcher", "not exported", "passes once green adds"):
+            with self.subTest(phrase=phrase):
+                self.assertNotIn(phrase, text)
 
     def test_machine_check_red_gate_fails_prereq(self) -> None:
         self.all_reviews(self.head1)

@@ -153,7 +153,11 @@ def measure_dir(repo: Path) -> Path:
 def git(repo: Path, *args: str) -> subprocess.CompletedProcess[str]:
     """Run git. A `-z` listing keeps each name as git has it; a warning is never part of one."""
     done = subprocess.run(["git", *args], cwd=str(repo), capture_output=True, check=False)
-    text = done.stdout.decode("utf-8")  # strict: a name that is not UTF-8 stops the gate
+    try:
+        text = done.stdout.decode("utf-8")  # strict: a name that is not UTF-8 stops the gate
+    except UnicodeDecodeError as exc:
+        exc.listed_names = args[0] == "status" or "-z" in args and not any("%B" in arg for arg in args)  # no message text
+        raise
     if done.returncode != 0:
         text += done.stderr.decode("utf-8", "replace")
     if "-z" not in args:
@@ -910,6 +914,10 @@ SHELL_SYNTAX_RE = re.compile(r"[;&|<>()$`#\\\n\r]|(^|\s)!(\s|$)")
 WORD_RE = re.compile(r"""(?:[^ \t'"]|'[^']*'|"[^"]*")+""")
 # A test id or a line number after a file name.
 TEST_ID_RE = re.compile(r"(::.*|(:\d+)+)$")
+# The same after one item of a list.
+ITEM_ID_RE = re.compile(r"(?<=[^:,=])(::[^:,]*|(:\d+)+(?=[:,]|$))")
+# The options whose value holds test names, not files.
+NAME_OPTIONS = frozenset("--test-name-pattern --test-skip-pattern --testNamePattern --grep --grep-invert --fgrep".split())
 # A word that names a test file, or a path under a test folder.
 TEST_WORD_RE = re.compile(r"(^|/)(tests?|__tests__|spec)/|(^|/)test[_-][^/]*\.\w+$|([._-](test|spec)|Tests?)\.\w+$|\.bats$")
 
@@ -934,17 +942,26 @@ def names_file(repo: Path, word: str, exclude: str) -> bool:
     return (repo / os.path.expanduser(TEST_ID_RE.sub("", word))).resolve() == (repo / exclude).resolve()
 
 
-def selected_values(word: str) -> list[tuple[str, bool]]:
+def selected_values(word: str, before: str = "") -> list[tuple[str, bool]]:
     """(value, it can name a folder) for each value that a word can select by.
 
+    `word` is one argument of the command that runs, and `before` is the argument in front of it.
     A quoted word can hold a command or a folder name with a space, and `--name=value` selects by
-    its value. A `:` or `,` list selects each file, but `test:unit` names no folder.
+    its value. Each item of a `:` or `,` list selects a file or a folder. The items of a name
+    option value or of a script name such as `test:unit` name no folder. Only the whole argument
+    says which of these it is: the gate reads no text inside it as a command.
     """
+    name_value = ("=" in word and word.partition("=")[0] in NAME_OPTIONS
+                  or before in NAME_OPTIONS and not word.startswith("-"))
+    script = (":" in word and "," not in word and not word.startswith("-")
+              and not (before.startswith("-") and "=" not in before))
     values = []
     for part in (word, *word.split()):
         for value in (part, part.partition("=")[2]):
             values.append((value, True))
             values += [(item, False) for item in re.split("[:,]", value) if item != value]
+            if not (name_value or script):
+                values += [(item, True) for item in re.split("[:,]", ITEM_ID_RE.sub("", value)) if item != value]
     return values
 
 
@@ -967,14 +984,50 @@ def linked_match(repo: Path, pattern: str, file: Path) -> bool:
     )
 
 
-def picks_up(repo: Path, word: str, exclude: str) -> bool:
+def unproven_recursive(repo: Path, pattern: str, file: Path) -> bool:
+    """True when the gate cannot prove that a `**` glob leaves the file out.
+
+    It reads each folder under the literal head of the glob, and it follows no link in that read.
+    It reads the target of each link once, to find a second link.
+    """
+    parts = PurePosixPath(pattern).parts
+    head = list(itertools.takewhile(lambda part: not set(part) & set("*?["), parts))
+    if ".." in parts[len(head):]:
+        return True
+    folders = [(os.path.join(repo, *head), False)]  # (folder, it is behind a link)
+    while folders:
+        folder, behind = folders.pop()
+        try:
+            with os.scandir(folder) as entries:
+                for entry in entries:
+                    if not entry.is_symlink():
+                        if entry.is_dir(follow_symlinks=False):
+                            folders.append((entry.path, behind))
+                        continue
+                    if behind:
+                        return True
+                    target = Path(os.path.realpath(entry.path))
+                    if file.is_relative_to(target):
+                        names = (entry.name, *file.relative_to(target).parts, file.name)
+                        if any(fnmatch.fnmatch(name, parts[-1]) for name in names):
+                            return True
+                    if entry.is_dir():
+                        folders.append((entry.path, True))
+        except (FileNotFoundError, NotADirectoryError):
+            continue
+        except OSError:
+            return True
+    return False
+
+
+def picks_up(repo: Path, word: str, exclude: str, before: str = "") -> bool:
     """True when a word would select the excluded file: the file, a folder that holds it, or a glob.
 
     A quoted word can hold a command, and `--name=value` selects by its value, so each part counts.
     """
     file = (repo / exclude).resolve()
     folders = [exclude, *(str(parent) for parent in PurePosixPath(exclude).parents if str(parent) != ".")]
-    for value, folder in selected_values(word):
+    for value, folder in selected_values(word, before):
         value = re.sub(r"(^|/)\.\.\.$", r"\1.", TEST_ID_RE.sub("", value))  # "./..." of Go is a folder
         if not value:
             continue
@@ -990,7 +1043,10 @@ def picks_up(repo: Path, word: str, exclude: str) -> bool:
                 return True
             # A match through a symbolic link has another name, so the files on disk count too.
             # "**" stands for one folder at most here: a full walk follows links through large trees.
-            if any(file.is_relative_to((repo / found).resolve()) for mask in masks for found in glob.glob(mask, root_dir=repo)):
+            # The pattern as written keeps each "..", which the disk reads after a link.
+            if any(file.is_relative_to((repo / found).resolve()) for mask in (*masks, written) for found in glob.glob(mask, root_dir=repo)):
+                return True
+            if "**" in value and unproven_recursive(repo, written, file):
                 return True
         else:
             named = (repo / os.path.expanduser(value)).resolve()
@@ -1022,9 +1078,14 @@ def apply_exclusions(command: str, excludes: list[str], repo: Path) -> tuple[str
         values = shlex.split(command, posix=True)
     except ValueError:
         return command, wanted, "the command has an open quote"
+    valued = sorted({item for before, value in zip(values, values[1:]) if before in NAME_OPTIONS
+                     for item in wanted if names_file(repo, value, item)})
+    if valued:
+        return command, valued, "the file is the value of a name option, so the gate cannot remove it"
     kept = [(word, value) for word, value in zip(WORD_RE.findall(command), values, strict=True)
             if not any(names_file(repo, value, item) for item in wanted)]
-    picked = [item for item in wanted if any(picks_up(repo, value, item) for _, value in kept)]
+    left = [value for _, value in kept]  # an option means what it means in the command that runs
+    picked = [item for item in wanted if any(picks_up(repo, value, item, before) for before, value in zip(["", *left], left))]
     if picked:
         return command, picked, "a word of the command would still pick up the file; name each test file instead"
     missing = [item for item in wanted if not any(names_file(repo, value, item) for value in values)]
