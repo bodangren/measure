@@ -8,7 +8,8 @@ Source: PM item, 2026-12-24.
 
 ## Phase 1: Refusal message
 
-- [ ] Task 1.1: Give a clear refusal for a `vision-review` route with a brief that names no picture.
+- [x] Task 1.1: Give a clear refusal for a `vision-review` route with a brief that names no picture. `46fbf5a`
+  - Evidence: mod tests 195/195, DSH role-spawn 15/15, OpenCode role-spawn and trial side b 176/176, both parity scripts ok. Built, not installed.
   - Change the spawn-route guard in `mods/measure-guard/hooks/guards.ts` and the same core in `plugins/dsh-measure-guard` and `plugins/opencode-measure-guard`.
   - The case: a `measure-ux-browser-review` spawn, a model that the `vision-review` list holds and the `review-c` list does not hold, and no picture word in the text.
   - The refusal says exactly: "This route is approved for vision-review only. If this review reads screens, write 'vision-review' in the spawn text."
