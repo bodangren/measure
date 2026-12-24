@@ -1,6 +1,6 @@
 # Plan: Lanes by risk
 
-Status: in_progress, created 2026-12-23.
+Status: done, created 2026-12-23, closed 2026-12-24.
 
 - Paths: skills/measure-orchestrator, agents, tests, measure/archive/measure_fast_check_order_20261222/plan.md, measure/tracks.md
 
@@ -58,5 +58,6 @@ Task 3.3 (worktree and branch cleanup) moved to card measure_final_review_follow
   - Evidence: the new cases in `tests/spec_review_gate/test_lanes.py` failed before the fix and pass after it.
 - [x] Task 3.5: An index statement with a quoted name that holds a space gets the phase acceptance. — 84ba6b5
   - Evidence: 12 new failures before the fix; `test_lanes.py` passes after it. A single-quoted name is on the card measure_lane_database_followups_20261224.
-- [b] deferred:closeout Task 3.1: Final acceptance, then close. Closeout marks it.
+- [x] Task 3.1: Final acceptance, then close. — b5cbb8f
+  - Evidence: final acceptance passed at b5cbb8f (run 16405); CI run 51505458046 success on the same commit; closeout run 16522.
   - The PM lifted the date hold on 2026-12-24. The green CI result counts for the full suites.

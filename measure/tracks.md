@@ -4,14 +4,6 @@ This file tracks all major tracks for the Measure project.
 
 ## Active Tracks
 
-- [ ] **Track: Lanes by risk** — *created 2026-12-23*
-  *Link: [./tracks/measure_lanes_by_risk_20261223/](./tracks/measure_lanes_by_risk_20261223/)*
-  *A script gives each card a light, standard, or full lane from the files it changes, and the lane sets the reviews and acceptances (PM decision, 2026-12-23).*
-
-- [ ] **Track: Follow-ups of the gate review** — *created 2026-12-22*
-  *Link: [./tracks/measure_gate_review_followups_20261222/](./tracks/measure_gate_review_followups_20261222/)*
-  *Smaller findings of the gate review and one gap in the prerequisite check (PM item, 2026-12-22). The open items are merged and live (2026-12-23); the final acceptance is next.*
-
 - [~] **Track: Follow-ups of the machine checks** — *created 2026-12-23*
   *Link: [./tracks/measure_machine_checks_followups_20261223/](./tracks/measure_machine_checks_followups_20261223/)*
   *Follow-up findings of the machine-check work: the grouped review findings of the held branch plus F8, F10, and F11 of the core reviews (PM item, 2026-12-23).*
@@ -57,6 +49,14 @@ Cancelled on 2026-10-05. Each `metadata.json` has the reason in `cancel_reason`.
 ---
 
 ## Archived Tracks
+
+- [x] **Track: Lanes by risk** — completed 2026-12-24
+  *Link: [./archive/measure_lanes_by_risk_20261223/](./archive/measure_lanes_by_risk_20261223/)*
+  *A script gives each card a light, standard, or full lane from the files it changes, and the lane sets the reviews and acceptances (PM decision, 2026-12-23).*
+
+- [x] **Track: Follow-ups of the gate review** — completed 2026-12-24
+  *Link: [./archive/measure_gate_review_followups_20261222/](./archive/measure_gate_review_followups_20261222/)*
+  *Smaller findings of the gate review and one gap in the prerequisite check (PM item, 2026-12-22).*
 
 - [x] **Track: The prerequisite files list leaves out product files of a card, so a lane can read too low** — completed 2026-12-24
   *Link: [./archive/measure_card_files_list_20261223/](./archive/measure_card_files_list_20261223/)*

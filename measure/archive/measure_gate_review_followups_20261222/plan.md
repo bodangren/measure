@@ -1,6 +1,6 @@
 # Plan: Follow-ups of the gate review
 
-Status: created 2026-12-22. Phase 1 and Phase 2 are merged and live (`a15539c`, 2026-12-23 23:39). Only the final acceptance and the closeout are open.
+Status: created 2026-12-22. Phase 1 and Phase 2 are merged and live (`a15539c`, 2026-12-23 23:39). The card closed on 2026-12-24.
 
 - Paths: skills/measure-orchestrator/scripts/measure_interphase_checks.py, skills/measure-orchestrator/scripts/measure_prereq.py, tests/dsh/test-registry.sh, tests/spec_review_gate, mods/measure-guard/tests/heavy-run.test.ts, measure/tracks.md, measure/tracks/measure_gate_review_followups_20261222
 
@@ -73,5 +73,6 @@ Phase 2 holds F13, 15211 (b), and the follow-up items of these reviews.
   - Evidence: the new tests in `test_role_gate_heavy_run.py` failed before the fix and pass after it.
 - [x] The registry test counts a linked list line as an active track, as the status parser does. — afc0094
   - Evidence: the new fixture in `tests/dsh/test-registry.sh` was accepted before the fix and is refused after it.
-- [b] deferred:closeout Final acceptance, then close. Closeout marks it.
+- [x] Final acceptance, then close. — b5cbb8f
+  - Evidence: final acceptance passed at b5cbb8f (run 16405); CI run 51505458046 success on the same commit; closeout run 16522.
   - The PM lifted the date hold on 2026-12-24. The green CI result counts for the full suites.
