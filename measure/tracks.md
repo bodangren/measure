@@ -4,10 +4,6 @@ This file tracks all major tracks for the Measure project.
 
 ## Active Tracks
 
-- [~] **Track: Follow-ups of the machine checks** — *created 2026-12-23*
-  *Link: [./tracks/measure_machine_checks_followups_20261223/](./tracks/measure_machine_checks_followups_20261223/)*
-  *Follow-up findings of the machine-check work: the grouped review findings of the held branch plus F8, F10, and F11 of the core reviews (PM item, 2026-12-23).*
-
 - [~] **Track: Follow-ups of the machine checks, third card** — *created 2026-12-24*
   *Link: [./tracks/measure_machine_checks_followups3_20261224/](./tracks/measure_machine_checks_followups3_20261224/)*
   *The first ten items split from measure_machine_checks_followups2_20261224: the close-on-green limits, flake rule reach, and the first five result-folder notes (PM item, 2026-12-24).*
@@ -65,6 +61,10 @@ Cancelled on 2026-10-05. Each `metadata.json` has the reason in `cancel_reason`.
 ---
 
 ## Archived Tracks
+
+- [x] **Track: Follow-ups of the machine checks** — completed 2026-12-24
+  *Link: [./archive/measure_machine_checks_followups_20261223/](./archive/measure_machine_checks_followups_20261223/)*
+  *Follow-up findings of the machine-check work: the grouped review findings of the held branch plus F8, F10, and F11 of the core reviews (PM item, 2026-12-23).*
 
 - [x] **Track: Follow-ups of the gate exclude check** — completed 2026-12-24
   *Link: [./archive/measure_gate_list_followups_20261223/](./archive/measure_gate_list_followups_20261223/)*
