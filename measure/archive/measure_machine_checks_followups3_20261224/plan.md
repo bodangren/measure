@@ -1,6 +1,6 @@
 # Plan: Follow-ups of the machine checks, third card
 
-Status: in work, created 2026-12-24.
+Status: done, created 2026-12-24, closed 2026-12-24.
 
 - Paths: skills/measure-orchestrator, tests
 
@@ -18,6 +18,12 @@ checked against main `524565b`: 1 open task, 10 items closed.
   - Review fixes at `b9e9fb7`: Review A F1 uses the C5 comment text. Review B F4 gives a `PREREQ FAIL` line with exit 2 for a non-UTF-8 result file name. `test_unread_head_name.py` exited 0 (1 test). `test_unread_head_prereq.py` exited 0 (12 tests). `test_prereq.py` exited 0 (107 tests). `test_close_on_green.py` exited 0 (35 tests).
   - Review B round 2 N1. Reproduced at `524565b`: a truncated `review-b` file with `status: fail` that names HEAD, beside a readable pass, gives `PREREQ PASS` with one warning in the JSON.
   - Review B round 2 N3, the part that names HEAD. Reproduced at `524565b`: the same file beside a `standing` pass gives `PREREQ PASS` with no warning.
+
+- [x] Merge into main and go live. 415faf0
+  - Evidence: merge commit 415faf0 merges the branch at 9ec5265 into main. Live: 2026-12-24 18:33:34 +07.
+- [x] Final acceptance, then close. 415faf0
+  - Evidence: final acceptance passed at 415faf0 (run 16916), with PREREQ PASS at the same commit. CI run 51576259275 on 415faf0 passed. Closeout run 16923.
+  - The green CI result counts for the full suites; no local full suite ran.
 
 ## Closed at planning (2026-12-24, checked at `524565b`)
 
