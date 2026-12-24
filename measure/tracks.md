@@ -22,7 +22,7 @@ This file tracks all major tracks for the Measure project.
 
 - [ ] **Track: Split command arguments in the gate exclude check** — *created 2026-12-24*
   *Link: [./tracks/measure_gate_exclude_split_args_20261224/](./tracks/measure_gate_exclude_split_args_20261224/)*
-  *A name option inside an `env -S` argument is refused; carried from the gate exclude follow-ups card (2026-12-24).*
+  *A name option inside an `env -S` argument is refused, and the `--exclude` check has a gap for a `**` glob that leaves the repository; carried from the gate exclude follow-ups card (2026-12-24).*
 
 - [ ] **Track: Follow-ups of the lane database rule** — *created 2026-12-24*
   *Link: [./tracks/measure_lane_database_followups_20261224/](./tracks/measure_lane_database_followups_20261224/)*

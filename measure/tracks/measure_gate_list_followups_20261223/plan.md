@@ -11,6 +11,7 @@ The folder case of the recursive-glob rule was added after the second spec revie
 ## Phase 1: Follow-ups [phase_base_sha: 9e89373]
 
 - Carried review-a at 32f81f4: measure_gate_exclude_split_args_20261224 (no access, data, or user-step fault)
+- Carried review-b at 8a6d7a6: measure_gate_exclude_split_args_20261224 (no access, data, or user-step fault)
 - [x] F2: `--exclude` refuses a list item that names a folder that holds the excluded file. Name filters and script names stay accepted (`spec.md`, "Folder lists"). Write the failing tests first. (8a4e89b)
   - Red: new tests in `tests/spec_review_gate/test_role_gate_heavy_run.py`. The gate accepts the six folder-list forms and `npm run --silent test:unit` today. The name-option, script-name, and empty-item acceptance tests pass.
   - Green: 8a4e89b. `python3 tests/spec_review_gate/test_role_gate_heavy_run.py` exits 0 with 42 tests.
