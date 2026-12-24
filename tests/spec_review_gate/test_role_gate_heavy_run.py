@@ -297,7 +297,7 @@ class RoleGateHeavyRunTest(unittest.TestCase):
         self.assertNotIn("b.test.js", logged)
         self.assertNotIn("c.test.js", logged)
 
-    def assert_exclude_refused(self, why: str, green: str, exclude: str = "tests/g_b.test.js") -> None:
+    def assert_exclude_refused(self, why: str, green: str, exclude: str = "tests/g_b.test.js") -> str:
         for rel in ("tests/g_a.test.js", "tests/g_b.test.js", "tests/unit/c.test.js"):
             self.write(rel, "pass\n")
         script, log = self.make_wrapper("exclude_refused.sh")
@@ -307,6 +307,7 @@ class RoleGateHeavyRunTest(unittest.TestCase):
         )
         self.assertIn(why, out)
         self.assertFalse(log.exists(), "no part of a refused command runs")
+        return out
 
     def test_a_glob_or_folder_that_still_picks_up_the_file_is_refused(self) -> None:
         """Case 9: the gate never expands a glob or a folder; it refuses the exclusion."""
@@ -524,7 +525,7 @@ class RoleGateHeavyRunTest(unittest.TestCase):
         self.assert_gate_pass(green=f"echo {drop} {words}", runner=str(script), excludes=[drop])
         self.assertIn(f"-c echo {words}\n", log.read_text(encoding="utf-8"))
 
-    def test_brace_lists_above_the_bound_through_a_link_are_refused(self) -> None:
+    def test_brace_lists_above_the_bound_are_refused(self) -> None:
         (self.repo / "al2").symlink_to("target")
         (self.repo / "target").mkdir()
         many = "{a,b}" * 14
@@ -537,11 +538,12 @@ class RoleGateHeavyRunTest(unittest.TestCase):
                 self.assert_exclude_refused("name each test file, or write fewer brace lists",
                                             f"echo tests/g_a.test.js tests/g_b.test.js {word}")
 
-    def test_brace_lists_with_no_link_have_no_bound(self) -> None:
+    def test_brace_lists_with_no_link_have_no_bound_outside_folders(self) -> None:
         spaces = ",".join(f"ws{index}" for index in range(16))
         kinds = "{test,spec,unit,e2e}.{js,jsx,ts,tsx,mjs,cjs}"
         self.write("tests/g_a.test.js", "pass\n")
         self.write("packages/ws0/src/a.test.js", "pass\n")
+        # Outside folders / non-folder forms: no bound, still accepted.
         for i, word in enumerate((
             f"packages/{{{spaces}}}/**/*.{kinds}", f"packages/{{{spaces}}}/src/a.{kinds}",
             "src/" + "{a,b}" * 22 + ".test.js", "src/{" + ",".join(["a"] * 400) + "}.test.js",
@@ -551,6 +553,16 @@ class RoleGateHeavyRunTest(unittest.TestCase):
                 green = f"echo tests/g_a.test.js {word}"
                 self.assert_gate_pass(green=f"{green} tests/g_b.test.js", runner=str(script), excludes=["tests/g_b.test.js"])
                 self.assertIn(f"-c {green}\n", log.read_text(encoding="utf-8"))
+        # No-link folder form: bound stays fail-closed, message names the bound only.
+        many = ",".join(["a"] * 400)
+        word = f"packages/{{{many}}}/src/*.test.js"
+        (Path(self.tmp) / "exclude_refused.sh.log").unlink(missing_ok=True)
+        out = self.assert_exclude_refused(
+            "name each test file, or write fewer brace lists",
+            f"echo tests/g_a.test.js tests/g_b.test.js {word}",
+        )
+        self.assertIn("256", out)
+        self.assertNotIn("through a link", out)
 
     def test_a_link_behind_a_brace_list_is_still_found(self) -> None:
         (self.repo / "al2").symlink_to("target")
@@ -593,6 +605,80 @@ class RoleGateHeavyRunTest(unittest.TestCase):
             excludes=[drop],
         )
         self.assertIn("-c echo src/keep.test.js src/{a,{b,c}}/*.test.js\n", log.read_text(encoding="utf-8"))
+
+    def test_safe_nested_brace_list_without_the_excluded_file_passes(self) -> None:
+        """X1.1 / Review F1: a safe nested list selects no excluded file and must pass."""
+        drop = "tests/unit/a/drop.test.js"
+        self.write("tests/unit/a/keep.test.js", "pass\n")
+        self.write("tests/unit/a/other.test.js", "pass\n")
+        self.write("tests/unit/a/third.test.js", "pass\n")
+        self.write(drop, "pass\n")
+        script, log = self.make_wrapper("exclude_nested_brace_safe_outer.sh")
+        pattern = "tests/unit/a/{keep,{other,third}}.test.js"
+        green = f"echo {drop} {pattern}"
+        out = self.assert_gate_pass(green=green, runner=str(script), excludes=[drop])
+        self.assertIn("INFO: excluded tests/unit/a/drop.test.js", out)
+        logged = log.read_text(encoding="utf-8")
+        self.assertIn(f"-c echo {pattern}\n", logged)
+        self.assertNotIn("drop.test.js", logged.split("-c ", 1)[1])
+
+    def test_mixed_recursive_glob_that_selects_the_excluded_file_is_refused(self) -> None:
+        """X1.2 / Review A F10 and Review F4: two recursive parts can still select the excluded file."""
+        drop = "tests/unit/a/drop.test.js"
+        self.write(drop, "pass\n")
+        for pattern in ("tests/**/unit/**/drop.test.js", "tests/**/unit/**/?.test.js"):
+            with self.subTest(pattern=pattern):
+                (Path(self.tmp) / "exclude_refused.sh.log").unlink(missing_ok=True)
+                self.assert_exclude_refused(
+                    "would still pick up the file",
+                    f"echo tests/g_a.test.js {drop} {pattern}",
+                    exclude=drop,
+                )
+        # target form: one fix covers both forms
+        target_drop = "target/long/x/drop.test.js"
+        self.write(target_drop, "pass\n")
+        self.write("target/x/control.test.js", "pass\n")
+        self.assert_exclude_refused(
+            "would still pick up the file",
+            f"echo tests/g_a.test.js {target_drop} target/**/**/?/**",
+            exclude=target_drop,
+        )
+
+    def test_mixed_recursive_glob_that_cannot_select_the_excluded_file_still_passes(self) -> None:
+        """X1.2 keep-passing: a recursive glob that cannot select the excluded file stays accepted."""
+        drop = "tests/unit/a/drop.test.js"
+        self.write(drop, "pass\n")
+        self.write("src/keep.test.js", "pass\n")
+        for i, pattern in enumerate(("src/**/*.test.js", "tests/other/**/*.test.js")):
+            with self.subTest(safe=pattern):
+                safe_script, safe_log = self.make_wrapper(f"exclude_mixed_recursive_safe_{i}.sh")
+                green = f"echo tests/g_a.test.js {drop} {pattern}"
+                self.assert_gate_pass(green=green, runner=str(safe_script), excludes=[drop])
+                self.assertIn(f"-c echo tests/g_a.test.js {pattern}\n", safe_log.read_text(encoding="utf-8"))
+
+    def test_a_star_star_inside_a_name_does_not_match_a_folder(self) -> None:
+        """X1.4 / Review A F6: only a whole **/ path component is removed from the fallback mask."""
+        (self.repo / "alias").symlink_to("tests")
+        self.write("tests/keep.test.js", "pass\n")
+        self.write("tests/adrop.test.js", "pass\n")
+        # a** is inside a name: bash does not select tests/adrop.test.js
+        script, log = self.make_wrapper("exclude_name_starstar.sh")
+        green = "echo tests/adrop.test.js alias/a**/drop.test.js"
+        out = self.assert_gate_pass(green=green, runner=str(script), excludes=["tests/adrop.test.js"])
+        self.assertIn("INFO: excluded tests/adrop.test.js", out)
+        logged = log.read_text(encoding="utf-8")
+        self.assertIn("-c echo alias/a**/drop.test.js\n", logged)
+        self.assertNotIn("tests/adrop.test.js", logged.split("-c ", 1)[1])
+
+    def test_a_whole_star_star_component_through_a_link_still_refused_with_name_star(self) -> None:
+        """X1.4 keep-passing: a whole **/ component stays refused."""
+        (self.repo / "alias").symlink_to("tests")
+        self.write("tests/a/drop.test.js", "pass\n")
+        self.assert_exclude_refused(
+            "would still pick up the file",
+            "echo tests/g_a.test.js tests/a/drop.test.js alias/**/drop.test.js",
+            exclude="tests/a/drop.test.js",
+        )
 
     def picks_up_in_time(self, word: str, exclude: str) -> str:
         code = (

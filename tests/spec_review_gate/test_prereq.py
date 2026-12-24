@@ -419,6 +419,36 @@ class PrereqTest(unittest.TestCase):
             self.assertEqual(self.git("status", "--porcelain", "-uall"), "?? " + rel)
             self.assertFalse(checks.clean_outside_measure(self.tmp))
 
+    def test_write_closed_removes_an_over_limit_result_that_needs_the_record(self) -> None:
+        """D1.1: write_closed refuses an above-limit result that needs the record."""
+        with mock.patch.object(sys, "path", [str(SCRIPT.parent), *sys.path]):
+            import measure_prereq as prereq
+        limit = 1_048_576
+        folder = self.tmp / "measure" / "runs" / TRACK
+        folder.mkdir(parents=True)
+        result = folder / f"phase-acceptance-close-{self.head1[:8]}.json"
+        real_open = os.open
+        created = []
+
+        def executable_open(path, *args, **kwargs):
+            fd = real_open(path, *args, **kwargs)
+            if Path(path) == result:
+                os.fchmod(fd, 0o755)
+                created.append(path)
+            return fd
+
+        failed = [{"file": "failed.json", "payload": {
+            "audited_head_sha": self.base, "phase": "Phase 1: Work",
+            "nonblocking_findings": ["x" * (limit + 256)],
+        }}]
+        with mock.patch.object(os, "open", executable_open):
+            name, why = prereq.write_closed(self.tmp, TRACK, "phase-acceptance", self.head1, failed, ["src/app.py"], ["PROJECT_TESTS: true"])
+        self.assertTrue(created)
+        self.assertIsNone(name)
+        self.assertTrue(why)
+        self.assertIn(str(limit), " ".join(why))
+        self.assertFalse(result.exists())
+
     def test_close_removes_an_executable_when_the_record_write_fails(self) -> None:
         with mock.patch.object(sys, "path", [str(SCRIPT.parent), *sys.path]):
             import measure_prereq as prereq
