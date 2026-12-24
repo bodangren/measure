@@ -681,6 +681,18 @@ class RoleGateHeavyRunTest(unittest.TestCase):
         self.assert_gate_pass(green="echo tests/g_a.test.js tests/g_b.test.js src/**/*.test.js", runner=str(script), excludes=["tests/g_b.test.js"])
         self.assertIn("-c echo tests/g_a.test.js src/**/*.test.js\n", log.read_text(encoding="utf-8"))
 
+    def test_recursive_glob_in_nested_list_with_parent_steps_is_refused(self) -> None:
+        for pattern in ("../{**,{q,x}}/../../tests/g_b.test.js",
+                        "../{{q,x},**}/../../tests/g_b.test.js",
+                        "../{q,{**,x}}/../../tests/g_b.test.js"):
+            with self.subTest(pattern=pattern):
+                (Path(self.tmp) / "exclude_refused.sh.log").unlink(missing_ok=True)
+                self.assert_exclude_refused(
+                    "would still pick up the file",
+                    f"node --test tests/g_a.test.js tests/g_b.test.js '{pattern}'",
+                    exclude="tests/g_b.test.js",
+                )
+
     def test_recursive_glob_with_literal_head_outside_repo_is_refused(self) -> None:
         parent = self.repo.resolve().parent
         repo_abs = self.repo.resolve()
