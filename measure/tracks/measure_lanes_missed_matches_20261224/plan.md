@@ -6,13 +6,15 @@ Status: planned, created 2026-12-24.
 
 Source: the open items of `measure_lanes_followups_20261223`.
 
-## Phase 1: Follow-ups
+## Disposition (2026-12-24, main 2ffc3fd5)
 
-- [ ] Code that the content rules do not read, or read wrong.
-  - e1bc1f1 N3: a program under `measure/` that deletes files with `shutil.rmtree` reads standard. A text match cannot tell a call from a comment or a string. Review A (runs 16253 and 16262) showed read-only previews that read full.
-  - e1bc1f1 N4: a line over 5000 characters is not read. A read of long lines makes each committed built file read full. A rule that tells source from built output is not small.
-  - F7 (Review A, run 16616): a help file that only shows `stripe.taxIds.create(input)` in a string reads Full. The prefix rule also matches an example that calls nothing, so it adds reviews.
-- [ ] Files that no path word or code shape marks.
-  - An access rule in a plain logic file: a person raises the lane.
-  - The rest of e1bc1f1 N1: a `.service` unit whose path holds no sign-in or migration word reads standard. The rules do not read unit content.
-- [ ] `tests/readme/test-readme-heavy-run.sh` check `readme-nothing-else-moves` fails on `main` since 89b13c9. CI does not run this test. It is no lane fault: it was found in the lanes merge.
+All items were checked against main with probes and moved to `measure_lane_database_followups_20261224` or closed with reason:
+
+- [x] `e1bc1f1 N3` (program under `measure/` that deletes files with `shutil.rmtree` reads standard) — closed, not worth a fix. Text match cannot distinguish call/comment/string; read-only previews would read full (Review A runs 16253, 16262). Detecting it would raise lanes.
+- [x] `e1bc1f1 N4` (line over 5000 characters not read) — closed, not worth a fix. Reading long lines would make built/minified files read full; deliberate tradeoff.
+- [x] `F7` (Stripe example `stripe.taxIds.create(input)` in a help string reads Full) — closed, not worth a fix. Real Stripe API shape; narrowing risks missed review (false negative). Over-detection only in code-shaped strings.
+- [x] Access rule in a plain logic file — closed, not a code fix. Person raises lane; documented limit.
+- [x] `.service` unit with no sign-in/migration word reads standard (rest of `e1bc1f1 N1`) — closed, not worth a fix. Unit content not read; niche rule risks higher lane.
+- [x] `tests/readme/test-readme-heavy-run.sh` `readme-nothing-else-moves` fails on `main` since 89b13c9 — moved to `measure_lane_database_followups_20261224` as a small test-normalization fix (no lane fault, CI does not run it).
+
+No open items remain in this card.
