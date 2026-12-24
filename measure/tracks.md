@@ -8,10 +8,6 @@ This file tracks all major tracks for the Measure project.
   *Link: [./tracks/measure_machine_checks_followups_20261223/](./tracks/measure_machine_checks_followups_20261223/)*
   *Follow-up findings of the machine-check work: the grouped review findings of the held branch plus F8, F10, and F11 of the core reviews (PM item, 2026-12-23).*
 
-- [~] **Track: Follow-ups of the gate exclude check** — *created 2026-12-23*
-  *Link: [./tracks/measure_gate_list_followups_20261223/](./tracks/measure_gate_list_followups_20261223/)*
-  *Open findings of the reviews of the gate follow-ups: limits of the exclude check, and small test, message, and speed items (runs 16025 and 16027, 2026-12-23).*
-
 - [ ] **Track: Follow-ups of the final reviews** — *created 2026-12-24*
   *Link: [./tracks/measure_final_review_followups_20261224/](./tracks/measure_final_review_followups_20261224/)*
   *Open gaps of the final reviews: the exclude check, two lane misses, one dirty-tree case, and the worktree cleanup (2026-12-24).*
@@ -57,6 +53,10 @@ Cancelled on 2026-10-05. Each `metadata.json` has the reason in `cancel_reason`.
 ---
 
 ## Archived Tracks
+
+- [x] **Track: Follow-ups of the gate exclude check** — completed 2026-12-24
+  *Link: [./archive/measure_gate_list_followups_20261223/](./archive/measure_gate_list_followups_20261223/)*
+  *Open findings of the reviews of the gate follow-ups: limits of the exclude check, and small test, message, and speed items (runs 16025 and 16027, 2026-12-23).*
 
 - [x] **Track: Follow-ups of the lanes** — completed 2026-12-24
   *Link: [./archive/measure_lanes_followups_20261223/](./archive/measure_lanes_followups_20261223/)*
