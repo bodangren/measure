@@ -42,7 +42,7 @@ Status: in_progress, created 2026-12-23.
 
 ## Phase 3: Closeout
 
-- [x] Task 3.2: Proof for the PM: runs per accepted phase and card, by lane, for the first ten cards after live, against 45 to 111. Measured 2026-12-24 09:09 +07 with main at e036488.
+- [x] Task 3.2: Proof for the PM: runs per accepted phase and card, by lane, for the first ten cards after live, against 45 to 111. Measured 2026-12-24 09:09 +07 with main at e036488. — 3e352cbb
   - Evidence: 4 of 10 cards accepted.
   - Runs per accepted card: light 3.0 (2 of 3 accepted), standard 16.5 (2 of 4), full none accepted (0 of 1), no lane none accepted (0 of 2).
   - Runs per accepted phase: light 3.0 (2 phases), standard 16.5 (2 phases), full none, no lane none.

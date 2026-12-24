@@ -12,10 +12,6 @@ This file tracks all major tracks for the Measure project.
   *Link: [./tracks/measure_gate_review_followups_20261222/](./tracks/measure_gate_review_followups_20261222/)*
   *Smaller findings of the gate review and one gap in the prerequisite check (PM item, 2026-12-22). The open items are merged and live (2026-12-23); the final acceptance is next.*
 
-- [ ] **Track: Fast check order and two-patch round limit** — *created 2026-12-22*
-  *Link: [./tracks/measure_fast_check_order_20261222/](./tracks/measure_fast_check_order_20261222/)*
-  *Make the parallel check order and the two-patch round limit the rule in the orchestrator skill, its contracts, and the orchestrator prompt (PM order, 2026-12-22). The branch measure/machine_checks_20261222 (fe0ceb0) is not merged. All open items moved to other cards. The final acceptance is next.*
-
 - [~] **Track: Follow-ups of the machine checks** — *created 2026-12-23*
   *Link: [./tracks/measure_machine_checks_followups_20261223/](./tracks/measure_machine_checks_followups_20261223/)*
   *Follow-up findings of the machine-check work: the grouped review findings of the held branch plus F8, F10, and F11 of the core reviews (PM item, 2026-12-23).*
@@ -677,3 +673,7 @@ Cancelled on 2026-10-05. Each `metadata.json` has the reason in `cancel_reason`.
 - [x] **Track: Roll out the green-first maker pair: backups, install, first live use, cleanup** — completed 2026-12-22
   *Link: [./archive/measure_maker_pair_green_first_rollout_20261221/](./archive/measure_maker_pair_green_first_rollout_20261221/)*
   *Roll out the green-first maker pair after the closeout of the green-first maker pair track: dated backups, fast-forward main and push, install, first live use, cleanup of the worktree and branch.*
+
+- [x] **Track: Fast check order and two-patch round limit** — completed 2026-12-24
+  *Link: [./archive/measure_fast_check_order_20261222/](./archive/measure_fast_check_order_20261222/)*
+  *Make the parallel check order and the two-patch round limit the rule in the orchestrator skill, its contracts, and the orchestrator prompt (PM order, 2026-12-22).*
