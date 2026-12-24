@@ -57,7 +57,7 @@ COOKIE_SET = r"(\bcookies(\s*\(\s*\)(\s*\))?)?|\bcookieStore)\s*\.\s*set\s*\(\s*
 SESSION_NAME = r"""(["'`][^"'`\n]*|[\w$.]*)(?i:session|token|auth)"""
 COOKIE_OBJECT_RE = re.compile(COOKIE_SET + r"\{")
 COOKIE_PROPERTY_RE = re.compile(r"""\s*(?:name|["'`]name["'`]|\[\s*["'`]name["'`]\s*\])\s*:\s*""" + SESSION_NAME)
-OBJECT_TOKEN_RE = re.compile(r"""//[^\n]*|/\*[\s\S]*?\*/|(["'`])(?:\\.|(?!\1)[^\\])*\1|[{},]""")
+OBJECT_TOKEN_RE = re.compile(r"""//[^\n]*|/\*[\s\S]*?(?:\*/|\Z)|(["'`])(?:\\.|(?!\1)[^\\])*(?:\1|\Z)|[{},]""")
 SIGNIN_RE = re.compile(
     r"""['"](@auth/|@clerk/|@supabase/auth-|(next-auth|better-auth|lucia|passport(-[\w-]+)?|bcrypt(js)?|argon2"""
     r"""|jsonwebtoken|jose|iron-session|firebase/auth|@convex-dev/auth|@supabase/ssr)['"/])"""
@@ -66,7 +66,7 @@ SIGNIN_RE = re.compile(
     r"|\.auth\.(signIn|signUp|signOut|resetPassword|admin)\w*"
     r"|\bjwt\.(sign|verify|encode|decode)\s*\("
     r"|(?<![.\w$])log[iI]n\("  # a bare call, not a method
-    r"|" + COOKIE_SET + SESSION_NAME +
+    r"|" + COOKIE_SET + r"""(\{[^{}]*?\bname["'`]?\s*\]?\s*:\s*)?""" + SESSION_NAME +
     r"|^\s*(from|import)\s+(django\.contrib\.auth|flask_login|passlib)\b",
     re.MULTILINE,
 )
@@ -274,20 +274,22 @@ def deletes_data(text: str) -> bool:
 
 
 def session_cookie(text: str) -> bool:
-    """Read the name of the cookie, not a name in its options."""
-    for obj in COOKIE_OBJECT_RE.finditer(text):
-        if COOKIE_PROPERTY_RE.match(text, obj.end()):
+    """Scan the braces once, even when the file ends inside many cookie objects."""
+    starts = {obj.end() - 1 for obj in COOKIE_OBJECT_RE.finditer(text)}
+    if not starts:
+        return False
+    cookies = []
+    for token in OBJECT_TOKEN_RE.finditer(text, min(starts)):
+        if token[0] == "{":
+            cookies.append(token.start() in starts)
+        elif token[0] == "}":
+            if cookies:
+                cookies.pop()
+            continue
+        elif not token[0].startswith((",", "/")):
+            continue
+        if cookies and cookies[-1] and COOKIE_PROPERTY_RE.match(text, token.end()):
             return True
-        depth = 1
-        for token in OBJECT_TOKEN_RE.finditer(text, obj.end()):
-            if token[0] == "{":
-                depth += 1
-            elif token[0] == "}":
-                depth -= 1
-                if not depth:
-                    break
-            elif depth == 1 and token[0].startswith((",", "/")) and COOKIE_PROPERTY_RE.match(text, token.end()):
-                return True
     return False
 
 
