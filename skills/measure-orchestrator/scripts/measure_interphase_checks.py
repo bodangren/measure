@@ -979,7 +979,8 @@ def picks_up(repo: Path, word: str, exclude: str) -> bool:
         if not value:
             continue
         if any(char in value for char in "*?[{"):
-            written = re.sub(r"\{[^{}]*\}", "*", value).replace("[^", "[!")
+            # The shell reads a leading "~" as the home folder, so a link below it counts.
+            written = os.path.expanduser(re.sub(r"\{[^{}]*\}", "*", value).replace("[^", "[!"))
             pattern = os.path.normpath(written)
             if os.path.isabs(pattern):
                 pattern = os.path.relpath(pattern, repo)
@@ -1040,10 +1041,11 @@ def gate_env() -> dict[str, str]:
 
     /tmp is a small tmpfs on the host. The rule is the one of heavy-run.sh; the folder is never removed.
     A relative RA_TMP_FALLBACK is under the folder of the caller, and the command runs in --repo.
+    A ".." after a link goes to the parent of the link target, as the shell reads it.
     """
     env = dict(os.environ)
     if not env.get("TMPDIR"):
-        env["TMPDIR"] = os.path.abspath(env.get("RA_TMP_FALLBACK") or f"/var/tmp/ra-tmp-{os.getuid()}")
+        env["TMPDIR"] = os.path.realpath(env.get("RA_TMP_FALLBACK") or f"/var/tmp/ra-tmp-{os.getuid()}")
         try:
             os.makedirs(env["TMPDIR"], mode=0o700, exist_ok=True)
         except OSError:
