@@ -1,0 +1,3 @@
+The registry test counts a linked list line as an active track, as the status parser does.
+
+New fixture in tests/dsh/test-registry.sh was accepted before the fix and is refused after it. Why: gate review follow-up of measure_gate_review_followups_20261222 (Phase 3 open item, fixed 2026-12-24).
