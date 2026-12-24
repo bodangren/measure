@@ -4,10 +4,6 @@ This file tracks all major tracks for the Measure project.
 
 ## Active Tracks
 
-- [~] **Track: Split command arguments in the gate exclude check** — *created 2026-12-24*
-  *Link: [./tracks/measure_gate_exclude_split_args_20261224/](./tracks/measure_gate_exclude_split_args_20261224/)*
-  *A name option inside an `env -S` argument is refused, and the `--exclude` check has a gap for a `**` glob that leaves the repository; carried from the gate exclude follow-ups card (2026-12-24).*
-
 - [~] **Track: Follow-ups of the lane database rule** — *created 2026-12-24*
   *Link: [./tracks/measure_lane_database_followups_20261224/](./tracks/measure_lane_database_followups_20261224/)*
   *A single-quoted index name gets no phase acceptance; carried from the lanes card (2026-12-24).*
@@ -16,7 +12,7 @@ This file tracks all major tracks for the Measure project.
   *Link: [./tracks/measure_lanes_missed_matches_20261224/](./tracks/measure_lanes_missed_matches_20261224/)*
   *Code and files that the lane rules do not read, and one failing README check, carried from the lanes follow-ups card.*
 
-- [ ] **Track: Follow-ups of the final reviews, second card** — *created 2026-12-24*
+- [~] **Track: Follow-ups of the final reviews, second card** — *created 2026-12-24*
   *Link: [./tracks/measure_final_review_followups2_20261224/](./tracks/measure_final_review_followups2_20261224/)*
   *Open notes of the reviews of the first final review follow-ups card: the exclude check, the dirty-tree close record, two lane misses, and the worktree cleanup (2026-12-24).*
 
@@ -41,6 +37,10 @@ Cancelled on 2026-10-05. Each `metadata.json` has the reason in `cancel_reason`.
 ---
 
 ## Archived Tracks
+
+- [x] **Track: Split command arguments in the gate exclude check** — completed 2026-12-24
+  *Link: [./archive/measure_gate_exclude_split_args_20261224/](./archive/measure_gate_exclude_split_args_20261224/)*
+  *The gate exclude check now refuses a nested brace list and a recursive glob above the repository when either can select the excluded file. The split-argument item and the long-list item closed without a code change.*
 
 - [x] **Track: Follow-ups of the machine checks, fifth card** — completed 2026-12-24
   *Link: [./archive/measure_machine_checks_followups5_20261224/](./archive/measure_machine_checks_followups5_20261224/)*
