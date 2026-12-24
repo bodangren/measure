@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "role": "closeout",
+  "status": "pass",
+  "run_id": 17093,
+  "lane": "standard",
+  "audited_head_sha": "d935a3dfeae8cc6310e43a04904fb1ef91183404",
+  "completed": "2026-12-24",
+  "track_id": "measure_gate_sample_faults_20261224",
+  "track_title": "Faults of the gate acceptance sample",
+  "merge": "d935a3d",
+  "live": "2026-12-24 22:06:28 +07",
+  "live_state": "the installed copy of measure_prereq.py is identical to the repository",
+  "audits": {
+    "final_acceptance": "pass, run 17088, at d935a3d",
+    "prerequisite_check": "PREREQ PASS at d935a3d",
+    "ci": "run 51611095588, success, on d935a3d"
+  },
+  "open_findings": {},
+  "closed_findings": {
+    "F1 (final acceptance)": "plan.md now names the test commit and the role base of the Red run",
+    "F2 (final acceptance)": "not changed: a note on the phase-base timing in test-strategy.md; no effect on the delivered work"
+  },
+  "closure_checks": {
+    "open_or_active_tasks": "none",
+    "human_gated_tasks": "none",
+    "a5_plan_text": "no PASS-count or all-checks-pass claim",
+    "a6_registry_note": "the archived entry is the metadata description and claims no adversarial result",
+    "a9_archived_path": "no test or script names measure/tracks/measure_gate_sample_faults_20261224/"
+  },
+  "a9_hits": {
+    "tests_and_scripts": "no reference to measure/tracks/measure_gate_sample_faults_20261224/",
+    "open_cards": "no open card names the former folder or the track id"
+  },
+  "registry": "the card 'Split command arguments in the gate exclude check' is marked in progress in tracks.md; its plan is unchanged",
+  "guard": "the write guard refused the shell command; one task of the fifth machine checks card was marked in progress for the writes and then restored",
+  "commands": [
+    "bash tests/dsh/test-registry.sh: run after the move, before the commit",
+    "gh run view 51611095588 --json headSha,status,conclusion: success on d935a3d"
+  ],
+  "full_suites": "not run in closeout; the orchestrator counts CI run 51611095588",
+  "retained_evidence": "the run records of this track under measure/runs (ignored by git, kept on disk)",
+  "artifact_cleanup": "none; no artifact was named for deletion"
+}

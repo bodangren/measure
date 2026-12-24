@@ -8,11 +8,7 @@ This file tracks all major tracks for the Measure project.
   *Link: [./tracks/measure_machine_checks_followups5_20261224/](./tracks/measure_machine_checks_followups5_20261224/)*
   *The last nine items split from measure_machine_checks_followups2_20261224: the lane-file rules, the track base notes, the hourly install job, and the force-add route name (PM item, 2026-12-24).*
 
-- [~] **Track: Faults of the gate acceptance sample** — *created 2026-12-24*
-  *Link: [./tracks/measure_gate_sample_faults_20261224/](./tracks/measure_gate_sample_faults_20261224/)*
-  *Six faults of the adversarial sample of the gate review card: unearned passes and broken user steps (2026-12-24).*
-
-- [ ] **Track: Split command arguments in the gate exclude check** — *created 2026-12-24*
+- [~] **Track: Split command arguments in the gate exclude check** — *created 2026-12-24*
   *Link: [./tracks/measure_gate_exclude_split_args_20261224/](./tracks/measure_gate_exclude_split_args_20261224/)*
   *A name option inside an `env -S` argument is refused, and the `--exclude` check has a gap for a `**` glob that leaves the repository; carried from the gate exclude follow-ups card (2026-12-24).*
 
@@ -49,6 +45,10 @@ Cancelled on 2026-10-05. Each `metadata.json` has the reason in `cancel_reason`.
 ---
 
 ## Archived Tracks
+
+- [x] **Track: Faults of the gate acceptance sample** — completed 2026-12-24
+  *Link: [./archive/measure_gate_sample_faults_20261224/](./archive/measure_gate_sample_faults_20261224/)*
+  *Six faults that the adversarial sample of the gate review card found: unearned passes and broken user steps in the gates and the guard.*
 
 - [x] **Track: Clear refusal for a vision-review route** — completed 2026-12-24
   *Link: [./archive/measure_guard_vision_refusal_20261224/](./archive/measure_guard_vision_refusal_20261224/)*
