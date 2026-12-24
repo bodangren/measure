@@ -1,0 +1,3 @@
+Task 5.2: Fix the three faults of Review A of 2140271.
+
+Fixed the parallel Review B pick, an uncommitted change of an executable or linked file under measure/ (d14e170), and the authors of code under measure/ (9ef38b5, 02349d0, 032d227). Review A run 16308 and Review B run 16309 passed on 032d227; the untracked executable case is on the card measure_final_review_followups_20261224 (opened in 05229eb9). Tracked review files now use placeholders for local paths and project names (e0364884).
