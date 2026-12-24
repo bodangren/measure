@@ -197,6 +197,14 @@ class FlakeRuleTest(unittest.TestCase):
         self.assertIn("needs its own fix card", self.last_stdout)
         self.assertTrue(self.registry().startswith(text.encode()))
 
+    def test_a_name_in_another_cell_is_no_open_row(self) -> None:
+        text = HEADER + f"| 2026-01-01 | other | unrelated item | Low | Open | quotes `{NAME}` |\n"
+        self.write(REGISTRY, text)
+        code, line, _ = self.flake(self.counted("full", "1"), "true")
+        self.assertEqual((code, line), (0, "PREREQ PASS"), self.last_stdout)
+        self.assertNotIn("needs its own fix card", self.last_stdout)
+        self.assertIn(f"| `{NAME}` flaky in PROJECT_TESTS |".encode(), self.registry())
+
     def test_one_flake_flag_alone_is_a_usage_error(self) -> None:
         code, line, _ = self.run_prereq("--flake-test", NAME)
         self.assertEqual(code, 2, line)

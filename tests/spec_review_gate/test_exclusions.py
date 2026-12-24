@@ -88,6 +88,17 @@ class ExclusionsTest(unittest.TestCase):
             capture_output=True, text=True,
             env={**os.environ, "MEASURE_LANE_STATE": str(self.tmp / "lanes.json"), "MEASURE_TRACK_SCOPE": "/nonexistent"})
 
+    def test_a_track_that_is_not_an_id_is_a_usage_error(self) -> None:
+        for track in ("../etc", "a b", "a/b", ".", ".."):
+            with self.subTest(track=track):
+                proc = subprocess.run(
+                    [sys.executable, str(SCRIPT), "--repo", str(self.repo), "--track", track,
+                     "--for", "review-a", "--routes-config", str(self.config)],
+                    capture_output=True, text=True,
+                    env={**os.environ, "MEASURE_LANE_STATE": str(self.tmp / "lanes.json")})
+                self.assertEqual(proc.returncode, 2, proc.stdout + proc.stderr)
+                self.assertIn("is not a track id", proc.stderr)
+
     def test_red_is_not_excluded_green_is(self) -> None:
         self.write("tests/a.test.py", "x\n")
         red = self.commit(f"red (track_id: {TRACK})")

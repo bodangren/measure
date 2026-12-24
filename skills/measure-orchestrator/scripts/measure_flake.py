@@ -94,10 +94,14 @@ def record_flake(repo: Path, label: str, name: str, row: str) -> list[str]:
     said: list[str] = []
     if columns:
         status = [column.lower() for column in columns].index("status")
+        item = [column.lower() for column in columns].index("item")
         for line in lines:
-            if line.startswith("|") and re.search(whole(name), line):
-                found = cells(line)
-                if len(found) != len(columns) or found[status].lower() != "resolved":
+            if not line.startswith("|"):
+                continue
+            found = cells(line)
+            # Only the Item cell names the test: another cell can quote a name without a row for it.
+            if len(found) == len(columns) and re.search(whole(name), found[item]):
+                if found[status].lower() != "resolved":
                     said.append(f"{label}: measure/tech-debt.md already has an open row for {name}: it needs its own fix card")
                     break
     if columns is None:

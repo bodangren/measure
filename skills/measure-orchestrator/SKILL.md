@@ -165,7 +165,7 @@ agent file keeps the role-to-model table, because plans and quotas differ per ho
 - An auditor uses a family other than the family whose work it audits.
 - Review A and Review B use different families; when both start together, pick B with
   `--not-family <Review A route>`. A family with no surviving or deleted product line is
-  not an author, in every role.
+  not an author.
 - Acceptance (phase and final) never uses a family that wrote product code in the
   change (Green, Green-owned coder). A family that wrote only tests (Red) is not an
   author and may accept. Final acceptance uses a family other
@@ -179,13 +179,13 @@ agent file keeps the role-to-model table, because plans and quotas differ per ho
   Add nothing else. A failed route is not a reason to exclude its family: with
   `ra-quota`, use `--exclude-route <route>` to skip that one route only. An `UNKNOWN`
   line names a commit with no known author run; resolve it from the ledger, do not guess.
-  For a Red and Green pair, run one Green dry run first with `ra-quota pick green --json --dry-run`. A dry run is a plan, not a pick. Then pick Red with `--not-family <the dry-run route>` as well as the EXCLUDE line.
+  For a Red and Green pair, run one Green dry run first with `ra-quota pick green --json --dry-run`. A dry run is a plan, not a pick. Then pick Red with `--not-family <the dry-run route>` and the EXCLUDE line.
 - Put planning, review, and acceptance roles on the strongest models. Put Green and
   mechanical roles on high-quota models.
 - When the host reports plan quota, check it before a role on a capped plan.
-- Before the first real use of a new model, spawn it once with a one-line task.
+- Before a new model's first real use, spawn it once on a one-line task.
 - Use metered models only with explicit user approval.
-- Record each substitution as a deviation in the handoff and the final report.
+- Record each substitution as a deviation in the handoff and report.
 
 ## Inter-Phase Checks
 
