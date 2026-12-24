@@ -3,7 +3,10 @@
 ## Overview
 
 This card checks the notes of `measure_final_review_followups_20261224`.
-The checks ran at `main` `2ffc3fd5` on 2026-12-24 with small Python probes.
+The checks ran at `main` `9af8d566` on 2026-12-24 with small Python probes.
+The review of the first setup at `f234aca7` added findings F1 to F8.
+This revision addresses F1 to F8.
+
 Each open item below has one testable criterion.
 The closed items have a reason and the probe result.
 
@@ -13,110 +16,139 @@ This card keeps C1 as its own task and does not run it.
 
 ## Overlap with `measure/gate_exclude_split_args_20261224`
 
-The branch `measure/gate_exclude_split_args_20261224` is not merged into `main`.
-Its code commit `c9ee13f1` changes `measure_interphase_checks.py` in `brace_stars`,
+Main `9af8d566` now holds the exclude card and its fixes.
+It holds `c9ee13f1` and `f11bb8ca`.
+Those commits change `measure_interphase_checks.py` in `brace_stars`,
 `brace_values`, and `unproven_recursive`.
-It adds tests to `tests/spec_review_gate/test_role_gate_heavy_run.py`.
+They add tests to `tests/spec_review_gate/test_role_gate_heavy_run.py`.
 
-X1 overlaps that branch in the same brace and recursive glob functions.
-X1 also changes tests in the same file.
-`c9ee13f1` fixes the nested brace item and B1 of that branch.
-X1 note 1 (`**` inside a brace list) is still open at `c9ee13f1`.
-X1 note 2 is refused at `c9ee13f1` for a matching last part, but the gate still reads the parent folder.
-
-Review A F1 of that branch reports a new refusal of `tests/unit/a/{keep,{other}}.test.js`.
-X1 must not add a refusal of that safe nested list.
-D1, S1, and C1 do not touch files of that branch.
+X1 works on the same brace and recursive glob functions and the same test file.
+The merged code refuses a dangerous nested list with the excluded file.
+It also refuses a safe nested list that cannot select the excluded file.
+Review F1 opens a task in X1 for the safe nested list.
+The merged code also refuses the nested form `../{zz,{**,q}}/g_b.test.js`.
+It accepts the flat form `../{**,zz}/g_b.test.js`; X1 closes that flat form as scoped.
+X1 closes the repeated-star parent read as scoped.
+D1 and S1 do not touch files of the merged exclude card.
+D1 uses `measure_prereq.py`, `test_prereq.py`, and `test_project_tests_reuse.py`.
 
 ## X1: The exclude check
 
-### X1.1 Review A F10: mixed recursive parts with no link
+Files:
+- `skills/measure-orchestrator/scripts/measure_interphase_checks.py`
+- `tests/spec_review_gate/test_role_gate_heavy_run.py`
 
-`tests/**/unit/**/drop.test.js` can select `tests/unit/a/drop.test.js` with `bash` globstar.
-The gate accepts it today at `2ffc3fd5`.
-The probe also tested `target/**/**/?/**`.
-`bash` selects the excluded file for it, and the gate refuses it at `2ffc3fd5`.
-That form is not an open gate pass.
+### X1.1 Review F1: a safe nested list after the merge
+
+Merged main `9af8d566` refuses `tests/unit/a/{keep,{other,third}}.test.js`
+with `--exclude tests/unit/a/drop.test.js`.
+`bash` expands that pattern to `keep.test.js`, `other.test.js`, and `third.test.js`.
+`bash` does not select `drop.test.js`.
+The gate must restore that user step.
 
 Criterion:
-With `--exclude tests/unit/a/drop.test.js`, the gate exits 1 for a command that holds
-`tests/**/unit/**/drop.test.js`.
+With `--exclude tests/unit/a/drop.test.js`, a command with
+`tests/unit/a/{keep,{other,third}}.test.js` exits 0.
+The wrapper command keeps the pattern as written.
+The log holds no `drop.test.js` after the direct excluded word is removed.
+These nested lists stay refused with `would still pick up the file`:
+`tests/unit/a/{keep,{drop,x}}.test.js`, `tests/unit/{b,{a,c}}/drop.test.js`,
+`tests/unit/a/{{drop,x},keep}.test.js`, and `tests/unit/a/{keep,drop}.test.js`.
+`src/{a,{b,c}}/*.test.js` stays accepted and unchanged.
+
+### X1.2 Review A F10 and Review F4: mixed recursive globs
+
+At `9af8d566`, `tests/**/unit/**/drop.test.js` passes the gate.
+`bash` with globstar selects `tests/unit/a/drop.test.js`.
+At `9af8d566`, `target/**/**/?/**` also passes the gate with the exclusion
+`target/long/x/drop.test.js`.
+`bash` selects the excluded file for both forms.
+The gate refuses `target/x/control.test.js`; the same fix must cover the accepted form.
+
+Criterion:
+With `--exclude tests/unit/a/drop.test.js`, a command with
+`tests/**/unit/**/drop.test.js` exits 1.
 The output holds `would still pick up the file`.
 The wrapper does not run.
-A `**` pattern that cannot select the excluded file stays accepted and unchanged.
+With `--exclude target/long/x/drop.test.js`, a command with
+`target/**/**/?/**` exits 1 with the same message and no wrapper run.
+One fix covers both forms; the target form gets no separate special case.
+A recursive glob that cannot select the excluded file, such as
+`src/**/*.test.js` or `tests/other/**/*.test.js`, stays accepted and unchanged.
 
-### X1.2 Review A F12: bound and message of a folder brace list
+### X1.3 Review A F12 and Review F8: brace bound, message, and test names
 
-With no link, `packages/{400 names}/src/*.test.js` is refused today at `2ffc3fd5`.
-The message says `through a link`, although no link exists.
-The test `test_brace_lists_with_no_link_have_no_bound` claims no bound.
+The brace bound stays 256.
+At `9af8d566`, `packages/{400 names}/src/*.test.js` with no link is refused with
+`a word takes more than 256 brace readings to check through a link`.
+No link exists there.
 
 Criterion:
-The gate refuses `packages/{400 names}/src/*.test.js` with the 256-reading bound in the message.
+The message for `packages/{400 names}/src/*.test.js` names the 256-reading bound.
 The message does not say `through a link`.
-The test name no longer claims an unconditional no bound in a folder position.
+The test `test_brace_lists_above_the_bound_through_a_link_are_refused` is renamed to
+`test_brace_lists_above_the_bound_are_refused`.
+The test `test_brace_lists_with_no_link_have_no_bound` is renamed to
+`test_brace_lists_with_no_link_have_no_bound_outside_folders`.
+The renamed tests cover the link form and the no-link folder form.
 A brace list within the bound, with no link, stays accepted and unchanged.
+The 400-name non-folder list `src/{400 names}.test.js` stays accepted.
+The refusal above 256 readings stays fail-closed.
 
-Stays accepted:
-The fail-closed refusal above 256 readings stays.
+### X1.4 Review A F6: a `**` inside a name in the fallback mask
 
-### X1.3 Review A F6: a `**` inside a name in the fallback mask
-
-The fallback mask removes `**/` inside the name `a**`.
-The gate refuses `alias/a**/drop.test.js` with `--exclude alias/adrop.test.js`.
-`bash` does not select `alias/adrop.test.js` for that pattern.
+At `9af8d566`, with `alias` linked to `tests`, the gate refuses
+`alias/a**/drop.test.js` with `--exclude tests/adrop.test.js`.
+`bash` does not select `tests/adrop.test.js` for that pattern.
+The fallback mask turns `alias/a**/drop.test.js` into `alias/adrop.test.js`.
 
 Criterion:
-The gate accepts `alias/a**/drop.test.js` with `--exclude alias/adrop.test.js`.
+The gate accepts `alias/a**/drop.test.js` with `--exclude tests/adrop.test.js`.
 The command keeps `alias/a**/drop.test.js` as written.
+The wrapper log holds `tests/keep.test.js` and no `tests/adrop.test.js`.
 Only a whole `**/` path component is removed from the fallback mask.
-A glob with a whole `**/` component still refuses the excluded file.
-
-### X1.4 Note: `**` inside a brace list
-
-At `2ffc3fd5`, with the repository under a parent folder and `--exclude tests/g_b.test.js`,
-the gate accepts `../{**,zz}/g_b.test.js`.
-`bash` with globstar selects `../<repo>/tests/g_b.test.js`.
-The same result holds at `c9ee13f1`.
-
-Criterion:
-The gate exits 1 for a command with `../{**,zz}/g_b.test.js` and that exclude.
-The output holds `would still pick up the file`.
-The wrapper does not run.
-A brace list that cannot select the excluded file stays accepted and unchanged.
-
-### X1.5 Note: a glob with `..` and three or more `**` parts
-
-The literal head `..` makes the gate read the whole parent folder.
-At `2ffc3fd5`, `../**/**/**/g_b.test.js` passes the gate, and `bash` selects the excluded file.
-The probe saw 168 `os.scandir` calls under the parent folder for that word.
-`../**/**/**/*.spec.js` passes with 173 calls under the parent folder.
-At `c9ee13f1`, the matching word is refused, but the gate still reads the parent folder.
-
-Criterion:
-For a word with a literal head above the repository, the gate reads no folder above the repository.
-With `--exclude tests/g_b.test.js`, `../**/**/**/g_b.test.js` is refused with
-`would still pick up the file`.
-With that same exclude, `../**/**/**/*.spec.js` stays accepted and unchanged.
-Both words return a verdict without a read of the parent tree.
+A whole-component glob, such as `alias/**/drop.test.js` with
+`--exclude tests/a/drop.test.js`, stays refused with `would still pick up the file`.
+The existing link and brace cases stay as today.
 
 ## D1: The dirty-tree check and the close record
 
-### D1.1 Review B F3: read bound of an untracked executable
+Files:
+- `skills/measure-orchestrator/scripts/measure_interphase_checks.py`
+- `skills/measure-orchestrator/scripts/measure_prereq.py`
+- `tests/spec_review_gate/test_prereq.py`
+- `tests/spec_review_gate/test_project_tests_reuse.py`
+
+### D1.1 Review B F3 and Review F3: bounded read of an untracked executable
 
 `untracked_record` calls `path.read_bytes()` on an untracked executable.
-A 200 MB sparse executable took 210 MB of traced memory in the probe.
+A 32 MiB sparse executable used about 32 MiB of traced memory.
+A test cannot find the boundary of an undefined "small" limit.
+`write_closed` can write a close result of variable length.
 
 Criterion:
-`untracked_record` and `clean_outside_measure` read at most a fixed small bound of an untracked executable.
-An executable over the bound reads as dirty.
-The read does not load the whole file.
-A recorded close result with its small bytes stays clean.
+The code defines `CLOSE_RESULT_SIZE_LIMIT = 1_048_576` bytes.
+The reader and the writer use that one constant.
+
+`untracked_record` reads no file above the limit.
+It returns false when the file size is above the limit, before a hash calculation.
+It hashes a file at or below the limit as today.
+A recorded executable close result at or below the limit stays clean.
+A test with an executable of limit + 1 bytes proves the whole file is not read.
+
+`record_close_result` refuses data above the limit.
+It returns a failure message that names the limit.
+The record file stays unchanged.
+
+`write_closed` passes its result bytes through that same limit.
+When a result needs the record and its bytes are above the limit,
+`write_closed` removes the result and returns the record failure as its problem.
+A close result at or below the limit records as today.
 
 ### D1.2 Review C F3: cause of a pass that is not recorded
 
 An untracked executable under `measure/runs/` blocks reuse and recording.
-The line says `HEAD moved or a path outside the measure/ records is not committed`.
+At `9af8d566`, the line says `HEAD moved or a path outside the measure/ records is not committed`.
 
 Criterion:
 With an untracked executable under `measure/runs/`, the line names that untracked entry.
@@ -124,35 +156,35 @@ The line does not say `HEAD moved` for that cause.
 With a moved HEAD, the line still names HEAD.
 The tests run and pass as before.
 
-### D1.3 A worktree with a reused name
-
-Remove a worktree and add it again at the same path.
-Git gives it the same folder name under the common git folder.
-A copied old executable close result then reads clean in the new worktree.
-
-Criterion:
-After remove and re-add under the same name, a copied old executable close result reads dirty.
-`clean_outside_measure` returns false for the new worktree.
-A worktree moved with `git worktree move` keeps its record and reads clean.
-The record stays in the git common folder.
-
 ## S1: Lane rules
 
-### S1.1 Review A F5: a cookie name after a nested object
+Files:
+- `skills/measure-orchestrator/scripts/measure_lanes.py`
+- `tests/spec_review_gate/test_lanes.py`
 
-At `2ffc3fd5`, `content_reason` returns None for a session cookie whose `name:` follows a nested object.
+### S1.1 Review A F5 and Review F7: a cookie name after a nested object
+
+At `9af8d566`, `content_reason` returns None for a session cookie whose top-level `name:`
+follows a nested object.
+The rule must read only the top-level `name`.
+A nested `name` of another object must not give the file a review.
 
 Criterion:
-`content_reason` returns `sign-in code` for
-`cookies().set({ value: token, options: { httpOnly: true }, name: "session" })` and
-`cookieStore.set({ value: token, opts: { secure: true, nested: { a: 1 } }, name: "session_id" })`.
+`content_reason` returns `sign-in code` for these top-level session names:
+`cookies().set({ value: token, options: { httpOnly: true }, name: "session" })`,
+`cookieStore.set({ value: token, opts: { secure: true, nested: { a: 1 } }, name: "session_id" })`,
+and `cookieStore.set({ ...defaults, name: "session", value: token })`.
 The lane for these files is full.
-A non-session `name:` after a nested object stays without sign-in code.
+
+`content_reason` returns None and the lane stays standard for:
+`cookieStore.set({ opts: { name: "session" }, name: "theme", value: token })`,
+`cookieStore.set({ opts: { name: "session" }, value: token })`, and
+a non-session top-level name after a nested object.
 The existing cookie shapes stay as today.
 
 ### S1.2 A cookie delete with `await`
 
-At `2ffc3fd5`, `(await cookies()).delete("session")` gives no deletion reason and lane standard.
+At `9af8d566`, `(await cookies()).delete("session")` gives no deletion reason and lane standard.
 
 Criterion:
 `content_reason` returns `code that deletes data` for `(await cookies()).delete("session")`.
@@ -162,30 +194,47 @@ The existing sign-out shapes stay as today.
 
 ## Closed items
 
-### X1 nested brace list: fixed on the pending branch
+### X1 nested brace list with the excluded file: fixed in merged main
 
-Main `2ffc3fd5` accepts `tests/unit/a/{keep,{drop,x}}.test.js` with `--exclude tests/unit/a/drop.test.js`.
-Branch `measure/gate_exclude_split_args_20261224` at `c9ee13f1` refuses it with
-`would still pick up the file`.
-
-Reason: the open branch fixes this item.
-The code overlaps the same functions as X1.
-This card does not duplicate that fix.
-Main stays open until that branch merges.
+Main `9af8d566` refuses `tests/unit/a/{keep,{drop,x}}.test.js` with
+`--exclude tests/unit/a/drop.test.js`.
+The probe shows `would still pick up the file`.
+Reason: fixed by merged main `9af8d566` with `f11bb8ca`.
+Review F1 opens the safe nested list case at X1.1.
 
 ### X1 Review B F4: self-loop link reason
 
-Probe at `2ffc3fd5`: `loop/self/**/drop.test.js` with `loop/self` linked to `.`
+Probe at `2ffc3fd5` and `9af8d566`: `loop/self/**/drop.test.js` with `loop/self` linked to `.`
 gives `would still pick up the file`, and `bash` selects nothing.
-
 Reason: not worth a fix.
-The verdict is fail-closed.
-The glob selects nothing.
-Only the reason text is wrong on a pathological link loop.
+The verdict is fail-closed, the glob selects nothing, and only the reason text is wrong on a pathological loop.
 No gate passes unearned and no record is lost.
+Stays accepted: the glob stays refused with the generic reason.
 
-Stays accepted:
-The glob stays refused with the generic reason.
+### X1 note 1: a flat recursive brace above the repository
+
+At `9af8d566`, `../{**,zz}/g_b.test.js` with `--exclude tests/g_b.test.js`
+passes the gate, and `bash` selects the excluded file.
+The nested form `../{zz,{**,q}}/g_b.test.js` is refused at `9af8d566`.
+
+Reason: close as scoped.
+The flat form needs a parent folder, a flat brace list, and a recursive part together.
+The merged nested fix covers the nested form.
+A rule for the flat form adds a rare-form rule and new refusals.
+This card accepts the flat form as scoped.
+Stays accepted: the flat brace form may pass; the nested form stays refused.
+
+### X1 note 2: repeated `**` parts under `..`
+
+At `9af8d566`, `../**/**/**/g_b.test.js` is refused with `would still pick up the file`.
+`../**/**/**/*.spec.js` passes.
+The gate reads the parent folder to find a link that selects the excluded file.
+
+Reason: close as scoped.
+The repeated `**` parts are redundant.
+A no-read rule for every head above the repository conflicts with the link check.
+The gate needs the read to refuse a parent link that selects the excluded file.
+No separate code changes.
 
 ### D1 Review A F11: fixture of the dirty-refusal test
 
@@ -197,6 +246,19 @@ A failed subtest keeps its fixture until the test cleanup removes the temp folde
 The test fails clear in the first subtest.
 No gate verdict, product code, or record changes.
 
+### D1.3 A worktree with a reused name and a copied close result
+
+Probe: a linked worktree stays clean after `git worktree move`.
+Git gives a removed and re-added worktree the same administrative name.
+An explicitly copied executable with the old bytes then reads clean.
+
+Reason: close as scoped.
+The case needs a recreated worktree and an explicit copy with the same path,
+the same bytes, and the execute bit.
+The record binds to the worktree git folder and survives a move.
+A copy into another worktree reads dirty.
+This card accepts the copied record case as scoped.
+
 ### S1 Review A F7: test counts of the source plan
 
 `measure/archive/measure_final_review_followups_20261224/plan.md` line 20 holds counts 48, 89, 17, and 105.
@@ -207,6 +269,4 @@ Reason: not worth a fix.
 The plan is an archived record.
 No gate reads these counts.
 The Green log is the source for the test run numbers.
-
-Stays accepted:
-The archived plan stays unchanged.
+Stays accepted: the archived plan stays unchanged.
