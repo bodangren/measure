@@ -832,8 +832,10 @@ def write_closed(repo: Path, track: str, role: str, head: str, failed: list[dict
         handle = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o644)
     except OSError as exc:
         return None, f"cannot create {name}: {exc.strerror}"
-    with os.fdopen(handle, "w", encoding="utf-8") as out:
-        out.write(json.dumps(payload, indent=2, sort_keys=True) + "\n")
+    data = (json.dumps(payload, indent=2, sort_keys=True) + "\n").encode("utf-8")
+    with os.fdopen(handle, "wb") as out:
+        out.write(data)
+    mic.record_close_result(repo, name, data)
     if mic.git_head(repo) != head or not mic.clean_outside_measure(repo):
         path.unlink()
         return None, f"the tree changed while {name} was written"

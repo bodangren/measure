@@ -6,12 +6,14 @@ from __future__ import annotations
 import argparse
 import fnmatch
 import glob
+import hashlib
 import itertools
 import json
 import os
 import re
 import shlex
 import shutil
+import stat
 import subprocess
 import sys
 from dataclasses import dataclass
@@ -965,23 +967,51 @@ def selected_values(word: str, before: str = "") -> list[tuple[str, bool]]:
     return values
 
 
+def brace_readings(value: str) -> list[str]:
+    """Each value that the brace lists of a value stand for. A brace with no `,` reads as `*`."""
+    brace = re.search(r"\{([^{}]*)\}", value)  # an inner brace first, so a nested list opens too
+    if not brace:
+        return [value]
+    items = brace[1].split(",") if "," in brace[1] else ["*"]
+    return [reading for item in items for reading in brace_readings(value[:brace.start()] + item + value[brace.end():])]
+
+
+def shell_pattern(value: str) -> str:
+    """A glob for `fnmatch` and `glob`. The shell reads a leading "~" as the home folder, so a link below it counts."""
+    return os.path.expanduser(value.replace("[^", "[!"))
+
+
+def linked_folder(repo: Path, pattern: str) -> tuple[PurePosixPath, Path] | None:
+    """(literal first folders, their real folder) of a pattern, when they go through a symbolic link."""
+    parts = PurePosixPath(pattern).parts[:-1]
+    head = PurePosixPath(*itertools.takewhile(lambda part: not set(part) & set("*?["), parts))
+    linked = Path(os.path.realpath(repo / head))  # no error on a loop of links
+    return None if linked == Path(os.path.normpath(repo.resolve() / head)) else (head, linked)
+
+
+def parts_match(names: tuple[str, ...], masks: tuple[str, ...]) -> bool:
+    """True when the parts of a glob select the names: `**` is zero or more folders, each other part one name."""
+    if not masks:
+        return not names
+    if masks[0] != "**":
+        return bool(names) and fnmatch.fnmatch(names[0], masks[0]) and parts_match(names[1:], masks[1:])
+    if len(masks) == 1:
+        return bool(names)  # the last `**` takes a name: nothing is below a file
+    return parts_match(names, masks[1:]) or bool(names) and parts_match(names[1:], masks)
+
+
 def linked_match(repo: Path, pattern: str, file: Path) -> bool:
     """True when the first folders of a glob go through a symbolic link and its rest selects the file.
 
-    `pattern` keeps each `..`, because the shell follows a link before it. A `*` stays in one
-    name, and a `**` goes to any depth.
+    `pattern` keeps each `..`, because the shell follows a link before it. A match of a folder
+    that holds the file counts too.
     """
-    head = PurePosixPath(*itertools.takewhile(lambda part: not set(part) & set("*?["), PurePosixPath(pattern).parts))
-    linked = Path(os.path.realpath(repo / head))  # no error on a loop of links
-    if linked == Path(os.path.normpath(repo.resolve() / head)) or not file.is_relative_to(linked):
+    link = linked_folder(repo, pattern)
+    if not link or not file.is_relative_to(link[1]):
         return False
-    tail = PurePosixPath(pattern).relative_to(head).as_posix()
-    inside = PurePosixPath(file.relative_to(linked))
-    return any(
-        fnmatch.fnmatch(str(name), mask) if "**" in mask else
-        len(name.parts) == len(PurePosixPath(mask).parts) and all(map(fnmatch.fnmatch, name.parts, PurePosixPath(mask).parts))
-        for name in [inside, *inside.parents][:-1] for mask in (tail, tail.replace("**/", ""))
-    )
+    masks = PurePosixPath(pattern).relative_to(link[0]).parts
+    names = file.relative_to(link[1]).parts
+    return any(parts_match(names[:end], masks) for end in range(1, len(names) + 1))
 
 
 def unproven_recursive(repo: Path, pattern: str, file: Path) -> bool:
@@ -1031,27 +1061,37 @@ def picks_up(repo: Path, word: str, exclude: str, before: str = "") -> bool:
         value = re.sub(r"(^|/)\.\.\.$", r"\1.", TEST_ID_RE.sub("", value))  # "./..." of Go is a folder
         if not value:
             continue
-        if any(char in value for char in "*?[{"):
-            # The shell reads a leading "~" as the home folder, so a link below it counts.
-            written = os.path.expanduser(re.sub(r"\{[^{}]*\}", "*", value).replace("[^", "[!"))
-            pattern = os.path.normpath(written)
-            if os.path.isabs(pattern):
-                pattern = os.path.relpath(pattern, repo)
-            masks = (pattern, pattern.replace("**/", ""))
-            # fnmatch lets "*" cross "/", so it selects no less than the shell or the runner.
-            if linked_match(repo, written, file) or any(fnmatch.fnmatch(name, mask) for name in folders for mask in masks):
-                return True
-            # A match through a symbolic link has another name, so the files on disk count too.
-            # "**" stands for one folder at most here: a full walk follows links through large trees.
-            # The pattern as written keeps each "..", which the disk reads after a link.
-            if any(file.is_relative_to((repo / found).resolve()) for mask in (*masks, written) for found in glob.glob(mask, root_dir=repo)):
-                return True
-            if "**" in value and unproven_recursive(repo, written, file):
-                return True
-        else:
-            named = (repo / os.path.expanduser(value)).resolve()
-            if file == named or (folder and file.is_relative_to(named)):
-                return True
+        readings = [value]
+        if "{" in value:
+            spread = brace_readings(value)
+            # A glob through a link is read one brace item at a time; in any other glob a brace reads as "*".
+            if any(linked_folder(repo, shell_pattern(item)) for item in spread):
+                readings = [TEST_ID_RE.sub("", item) for item in spread if item]
+            else:
+                readings = [re.sub(r"\{[^{}]*\}", "*", value)]
+        for reading in readings:
+            if any(char in reading for char in "*?[{"):
+                written = shell_pattern(reading)
+                pattern = os.path.normpath(written)
+                if os.path.isabs(pattern):
+                    pattern = os.path.relpath(pattern, repo)
+                masks = (pattern, pattern.replace("**/", ""))
+                # fnmatch lets "*" cross "/", so it selects no less than the shell or the runner.
+                # Through a link, `linked_match` reads the glob one folder at a time instead.
+                if linked_match(repo, written, file) or (not linked_folder(repo, written) and any(
+                        fnmatch.fnmatch(name, mask) for name in folders for mask in masks)):
+                    return True
+                # A match through a symbolic link has another name, so the files on disk count too.
+                # "**" stands for one folder at most here: a full walk follows links through large trees.
+                # The pattern as written keeps each "..", which the disk reads after a link.
+                if any(file.is_relative_to((repo / found).resolve()) for mask in (*masks, written) for found in glob.glob(mask, root_dir=repo)):
+                    return True
+                if "**" in reading and unproven_recursive(repo, written, file):
+                    return True
+            elif reading:
+                named = (repo / os.path.expanduser(reading)).resolve()
+                if file == named or (folder and file.is_relative_to(named)):
+                    return True
     return False
 
 
@@ -1478,10 +1518,14 @@ PROJECT_TESTS_RECORD = "measure-project-tests.json"
 PROJECT_TESTS_RECORD_LIMIT = 20
 
 
-def project_tests_record_path(repo: Path) -> Path | None:
-    """The pass records sit in the git common folder, which all worktrees share."""
+def common_record_path(repo: Path, name: str) -> Path | None:
+    """The gate records sit in the git common folder, which all worktrees share."""
     result = git(repo, "rev-parse", "--git-common-dir")
-    return repo / result.stdout.strip() / PROJECT_TESTS_RECORD if result.returncode == 0 else None
+    return repo / result.stdout.strip() / name if result.returncode == 0 else None
+
+
+def project_tests_record_path(repo: Path) -> Path | None:
+    return common_record_path(repo, PROJECT_TESTS_RECORD)
 
 
 def project_tests_records(path: Path | None) -> list[dict[str, str]]:
@@ -1503,10 +1547,61 @@ def project_tests_records(path: Path | None) -> list[dict[str, str]]:
     ]
 
 
+CLOSE_RESULT_RECORD = "measure-close-results.json"
+CLOSE_RESULT_RECORD_LIMIT = 200
+
+
+def close_result_record(rel: str, data: bytes) -> dict[str, str]:
+    return {"path": rel, "sha256": hashlib.sha256(data).hexdigest()}
+
+
+def close_result_records(path: Path | None) -> list:
+    if path is None:
+        return []
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    return payload if isinstance(payload, list) else []
+
+
+def record_close_result(repo: Path, rel: str, data: bytes) -> None:
+    """Record a close result that the gate wrote. With no record, an executable one reads as a dirty tree."""
+    path = common_record_path(repo, CLOSE_RESULT_RECORD)
+    if path is None:
+        return
+    records = [close_result_record(rel, data), *close_result_records(path)][:CLOSE_RESULT_RECORD_LIMIT]
+    temporary = path.with_name(f"{path.name}.{os.getpid()}")
+    try:
+        temporary.write_text(json.dumps(records, indent=2) + "\n", encoding="utf-8")
+        os.replace(temporary, path)
+    except OSError as exc:
+        print(f"INFO: close result not recorded: {exc}", file=sys.stderr)
+
+
+def untracked_record(repo: Path, rel: str) -> bool:
+    """True when an untracked entry is a plain record: no link, no folder, and no executable.
+
+    The bit on disk counts, also with core.fileMode false: a gate command selects a file by it.
+    A close result with its recorded bytes is the one executable that is a record.
+    """
+    path = repo / rel
+    try:
+        mode = os.lstat(path).st_mode
+        if not stat.S_ISREG(mode):
+            return False
+        if not mode & 0o111:
+            return True
+        return close_result_record(rel, path.read_bytes()) in close_result_records(common_record_path(repo, CLOSE_RESULT_RECORD))
+    except OSError:
+        return False
+
+
 def clean_outside_measure(repo: Path) -> bool:
     """True when no tracked or untracked change sits outside the measure/ records, and git hides no file there.
 
     A tracked executable or linked file is code, as for `card-type`, so it is no record.
+    An untracked executable, link, or folder is none either, apart from the close result of the gate.
     """
     index = git(repo, "ls-files", "-v", "-s", "-z", "--full-name", ":/")
     if index.returncode != 0:
@@ -1522,6 +1617,8 @@ def clean_outside_measure(repo: Path) -> bool:
         return False
     entries = [entry for entry in result.stdout.split("\0") if entry]
     if not all(is_measure_record(entry[3:]) for entry in entries):
+        return False
+    if not all(untracked_record(repo, entry[3:]) for entry in entries if entry.startswith("??")):
         return False
     if not entries:
         return True
