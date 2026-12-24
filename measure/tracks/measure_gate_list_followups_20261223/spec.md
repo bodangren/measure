@@ -14,7 +14,7 @@ The reproducers below ran on `d872b55` on 2026-12-24.
 |---|---|---|
 | F2 | `--exclude` refuses a list item that names a folder that holds the excluded file. The rules are in "Folder lists". | New tests in `test_role_gate_heavy_run.py` that fail before the fix. Today the gate passes `--files=tests:other`, `--files tests:other`, `tests,other`, and `--files=https://example.invalid,tests`. |
 | L1, the `..` part | With `bridge/jump` linked to `../tests/unit`, `--exclude tests/drop.test.js` refuses `bridg*/jump/../*.test.js`. A glob without `**` that has a `..` and does not reach the excluded file still passes. | A new test that fails before the fix. Today the gate passes the command, and `sh` and `bash` expand it to `bridge/jump/../drop.test.js`. |
-| L1, the `**` part | The gate does not follow links to read a `**`. It refuses a `**` glob that it cannot prove. The rules are in "Recursive globs". | New tests that fail before the fix. Today the gate passes `al*/**/far.test.js` with `alias` linked to `tests`, and `bash` with `globstar` selects the excluded file. |
+| L1, the `**` part | The gate does not follow links to read a `**`. It refuses a `**` glob that it cannot prove. The rules are in "Recursive globs". | New tests that fail before the fix. Today the gate passes `al*/**/far.test.js` with `alias` linked to `tests`, and `bash` with `globstar` selects the excluded file. With `--exclude tests/a/b/unit/drop.test.js`, it also passes `al*/**/unit`, which selects the folder of that file. |
 | F4 | The test of a name that is not UTF-8 fails when stderr holds a traceback. | `test_prereq.py` reads stderr. The test fails with a temporary handler that prints a traceback. |
 | F5 | The comments in `mods/measure-guard/tests/heavy-run.test.ts` do not say that `heavyRunDecision` is absent. | A search of the comments, and `claude plugin test mods/measure-guard` for that file. |
 | N3 | The `not UTF-8` verdict prints no byte of a bad file. It still shows a bad name that git lists. Its `Fix:` text names both causes: a name and file content. The last line starts with `PREREQ FAIL:`, and the exit code is 2. | A new test in `test_prereq.py` with a bad byte and a marker word in `measure/gates.json`. The marker is not in stdout or stderr. The name test still passes. |
@@ -39,7 +39,7 @@ These rules apply to a glob with `**` that the current match does not refuse. Th
 
 The gate refuses the glob in each of these cases:
 
-- A link leads to the excluded file, or to a folder that holds it, and the last part of the glob can match the file name through that link.
+- A link leads to the excluded file, or to a folder that holds it, and the last part of the glob can match a name on the path from that link to the file. The link name, each folder name below it, and the file name are such names. So a glob that selects a folder that holds the file is refused, such as `al*/**/unit`.
 - A link leads to a folder that holds a second link. The gate does not follow it.
 - A `..` follows the first wildcard.
 - The gate cannot read a folder that it must read.
