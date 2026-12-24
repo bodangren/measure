@@ -10,7 +10,10 @@ Source: PM item of 2026-12-23. Follow-up findings moved from measure_machine_che
 
 - [b] deferred:closeout Final acceptance, then close.
 
-- [~] Merge origin/main 8a6d7a6 into the branch, keeping both sides of measure_prereq.py and measure_interphase_checks.py, and put the triage commit sha on the five OBSOLETE task lines.
+- [x] Merge origin/main 8a6d7a6 into the branch, keeping both sides of measure_prereq.py and measure_interphase_checks.py, and put the triage commit sha on the five OBSOLETE task lines. b38677d
+  - Merge commit b38677d, parents 11101d1 and 8a6d7a6. No conflict: the only automatic merges were measure_prereq.py and test_prereq.py, and both sides keep their behaviour. Main adds the UTF-8 name and file-byte verdict plus the --exclude proof; the branch keeps the F1 close filter, the side-file warning, the flake reuse OSError guard, and the stale-final-acceptance removal.
+  - test_prereq.py `Ran 107 tests`, test_role_gate_heavy_run.py `Ran 45 tests`: both new main files. Every changed-file suite exited 0: 19 Python files (17, 56, 35, 9, 3, 9, 7, 19, 7, 3, 15, 88, 6, 107, 15, 19, 6, 45, 6 tests); test_audit_role_gate_allow.sh 88, test_s2_adversarial.sh 94, test_s2_role_docs.sh 90, test_s3_adversarial.sh 107, test_s6_fast_check_order.sh 26 checks, all FAIL=0; test-closeout-registry.sh 4 PASS 0 FAIL; tests/dsh/test-registry.sh 16 PASS, 0 FAIL.
+  - mods/measure-guard/tests/heavy-run.test.ts was not run: its runner module `claude-code/testing` is not installed in this worktree. The main branch states the command as `claude plugin test mods/measure-guard`.
 
 - [x] Review A F1 of `64ec7d8`: close-on-green drops a failed result that holds `closed_on_green`, so it writes a passing receipt. Test first, then skip the close attempt only when `closed_result` proves a valid receipt. Correct the stale count line (N2) and the follow-ups 3 note (N3). 5764cad
   - The red test is test_close_on_green.py test_a_failed_result_with_a_close_marker_is_no_receipt: a gate-only failure and a marked failure at one audited head. It exited 0 with a written receipt before the fix. The fix drops only the file that `closed_result` proves, so a bare marker stays in the check: test_close_on_green.py `Ran 35 tests`, `OK`.
