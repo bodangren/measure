@@ -1,14 +1,13 @@
-// Red (Task 1.1, v1 scope): the heavy-run pure matcher of FR-1 to FR-7.
+// The heavy-run pure matcher of FR-1 to FR-7 (v1 scope).
 // v1 guards direct commands only: wrapper words, shell -c recursion, and
 // non-path heavy-run -c recursion are out of scope (spec.md, tech-debt).
-// heavyRunDecision(agent, command) does not exist yet, so every deny test
-// fails here and passes once Green adds the matcher. It runs with the other
-// files of the mod under `claude plugin test`. The matcher itself is
-// engine-free, so no world fixture is needed.
+// It runs with the other files of the mod under `claude plugin test`. The
+// matcher heavyRunDecision(agent, command) is engine-free, so no world fixture
+// is needed.
 import { describe, expect, test } from 'claude-code/testing'
 import * as guards from '../hooks/guards'
 
-/** The missing matcher, called inside each test so the failure is a named test failure. */
+/** The matcher, looked up inside each test so a failed lookup is a named test failure. */
 const decide = (agent: string | null, command: string): { deny: string } | null => {
   const fn = (guards as unknown as { heavyRunDecision?: unknown }).heavyRunDecision
   if (typeof fn !== 'function') throw new Error('Red: heavyRunDecision is not exported from ../hooks/guards yet')
