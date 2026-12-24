@@ -237,7 +237,7 @@ def load_results(repo: Path, track: str) -> list[dict]:
         entry: dict = {"file": str(path.relative_to(repo)), "mtime": path.stat().st_mtime, "payload": None, "error": None}
         try:
             payload = json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError) as exc:
+        except (OSError, ValueError) as exc:  # ValueError also covers content that is not UTF-8
             entry["error"] = f"invalid JSON: {exc}"
             payload = None
         if isinstance(payload, dict):
@@ -510,7 +510,7 @@ def check_role(repo: Path, track: str, role: str, token: str | None, head: str, 
     info.update(file=chosen["file"], bound=chosen["bind"])
     if unread:
         # A readable pass earns the role. This warning names each unreadable file of the role. run()
-        # refuses a file that is not valid JSON and names HEAD. No line names another unreadable file
+        # refuses a file that is not valid JSON and names a counted head. No line names another unreadable file
         # when the role passes as `standing` or is not required.
         info["warning"] = f"{role}: this run cannot read {', '.join(unread)}; the readable result at HEAD decides"
     if ok or chosen.get("carried"):
@@ -693,7 +693,7 @@ def acceptances(repo: Path, track: str, role: str, token: str | None, results: l
 
 
 def unread_results(results: list[dict], role: str) -> list[str]:
-    """The result files of one role that no JSON object could be read from, in name order.
+    """Each result file of one role that holds no JSON object, in name order.
 
     A file is of a role when its name starts with that role, as the result names do.
     A list or a truncated file of another phase is a side file of the folder, not a result.
@@ -701,15 +701,27 @@ def unread_results(results: list[dict], role: str) -> list[str]:
     return sorted(e["file"] for e in results if e["role"] == role and e["payload"] is None)
 
 
-def broken_head_results(results: list[dict], roles: tuple[str, ...], head: str) -> list[dict]:
-    """The unreadable JSON result files of these roles whose name holds the short head."""
-    short_head = head[:7]
-    return [
+def broken_head_results(repo: Path, track: str, results: list[dict], roles: tuple[str, ...], head: str, strict: bool,
+                        phase_base: str | None, new_tests: bool) -> list[tuple[dict, str]]:
+    """Each broken JSON result file of these roles whose name holds a counted head, with that head.
+
+    A counted head is HEAD, or a head that a result audited and that still binds to HEAD.
+    """
+    broken = [
         entry for entry in results
         if entry["role"] in roles and entry["payload"] is None
         and str(entry.get("error") or "").startswith("invalid JSON")
-        and short_head in os.path.basename(entry["file"])
     ]
+    if not broken:
+        return []
+    names = [os.path.basename(entry["file"]) for entry in broken]
+    counted = [head]
+    for sha in dict.fromkeys(audited_head(repo, entry) for entry in phase_results(results, track, None)):
+        if sha and sha != head and any(sha[:7] in name for name in names) \
+                and bind(repo, track, sha, head, strict, phase_base, new_tests)["kind"] == "ancestor-ok":
+            counted.append(sha)
+    found = [(entry, next((sha for sha in counted if sha[:7] in name), None)) for entry, name in zip(broken, names)]
+    return [(entry, sha) for entry, sha in found if sha]
 
 
 def closed_result(repo: Path, track: str, role: str, token: str | None, heading: str, head: str, base: str | None,
@@ -1104,9 +1116,12 @@ def run(args: argparse.Namespace) -> tuple[dict, bool]:
 
     if args.target in ("phase-acceptance", "final-acceptance"):
         roles = (*ROLES, "phase-acceptance") if final else ROLES
-        for entry in broken_head_results(results, roles, head):
+        # The values that check_role gets; final acceptance has no one phase base.
+        for entry, sha in broken_head_results(repo, args.track, results, roles, head, args.strict_binding,
+                                              None if final else phase_base, lane != "full"):
             name = os.path.basename(entry["file"])
-            problems.append((f"{entry['role']}: {name} is not valid JSON and names HEAD {short(head)}",
+            named = "HEAD" if sha == head else "the counted head"
+            problems.append((f"{entry['role']}: {name} is not valid JSON and names {named} {short(sha)}",
                              "ask the role that wrote it to correct it"))
 
     if args.close_on_green:
