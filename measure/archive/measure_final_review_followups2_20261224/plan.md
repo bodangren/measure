@@ -1,6 +1,6 @@
 # Plan: Follow-ups of the final reviews, second card
 
-Status: in progress, created 2026-12-24, started 2026-12-24. [Spec](./spec.md)
+Status: done 2026-12-25, created 2026-12-24, started 2026-12-24. [Spec](./spec.md)
 
 - Paths: skills/measure-orchestrator/scripts/measure_interphase_checks.py, skills/measure-orchestrator/scripts/measure_lanes.py, skills/measure-orchestrator/scripts/measure_prereq.py, tests/spec_review_gate/test_role_gate_heavy_run.py, tests/spec_review_gate/test_prereq.py, tests/spec_review_gate/test_project_tests_reuse.py, tests/spec_review_gate/test_lanes.py
 
@@ -40,3 +40,8 @@ Source: the review and Green notes of `measure_final_review_followups_20261224`,
     The four targeted files passed 64 exclude tests, 23 reuse tests, 115 prerequisite tests, and 92 lane tests.
     The comparison with `a039b8fe` covered 3,024 generated cases. All 108 changed verdicts agreed with the recursive file matches.
 C1 moved to the light card `measure_worktree_cleanup_20261225` (`measure/tracks/measure_worktree_cleanup_20261225/plan.md`). This card does not run C1.
+
+## Closeout
+
+Merge `0c7886b2` went live at 2026-12-25 01:52:07 +07.
+Final acceptance run 17234 and CI run 51647382927 passed at that merge.

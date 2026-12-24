@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "role": "closeout",
+  "status": "pass",
+  "run_id": 17244,
+  "lane": "standard",
+  "audited_head_sha": "0c7886b219616759c46fe1c5156899d24f8aeb14",
+  "completed": "2026-12-25",
+  "track_id": "measure_final_review_followups2_20261224",
+  "track_title": "Follow-ups of the final reviews, second card",
+  "merge": "0c7886b2",
+  "live": "2026-12-25 01:52:07 +07",
+  "audits": {
+    "reviews": "A and B passed at 2c646a60",
+    "final_acceptance": "Run 17234 passed at the merge.",
+    "prerequisite_check": "PREREQ PASS",
+    "ci": "Run 51647382927 passed both full suites at the merge."
+  },
+  "closure_checks": {
+    "tasks": "X1, D1 and S1: 30e4db39. Follow-ups: b0e8f7d9 and d562a9de. No open or deferred tasks.",
+    "a5": "The A5 pattern matches no line of the plan text.",
+    "a6": "The entry makes no adversarial test claim."
+  },
+  "a9_hits": {
+    "fixed_path": [],
+    "fixed_path_in_evidence_records": "The only fixed-path strings sit in this track's own retained records under measure/runs/measure_final_review_followups2_20261224/ (acceptance and review JSON). No test, script, or support file names the path.",
+    "relative_path": [
+      "measure/tracks.md:8"
+    ],
+    "fix": "Moved the registry link. Updated the cleanup card description and source link. No test or script used the old path."
+  },
+  "commands": [
+    "git merge-base --is-ancestor: pass for all cited task commits",
+    "git grep -nF measure/tracks/measure_final_review_followups2_20261224/: no matches",
+    "heavy-run.sh -c 'bash tests/dsh/test-registry.sh': PASS",
+    "measure_interphase_checks.py closeout --repo . --track measure_final_review_followups2_20261224: PASS"
+  ],
+  "retained_evidence": "measure/runs/measure_final_review_followups2_20261224/ contains prereq-final.json, final-acceptance-0c7886b.json and the role records.",
+  "artifact_cleanup": "No deletions. The cleanup card owns C1."
+}
