@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
 import fnmatch
 import glob
 import hashlib
@@ -967,18 +968,46 @@ def selected_values(word: str, before: str = "") -> list[tuple[str, bool]]:
     return values
 
 
-def brace_readings(value: str) -> list[str]:
-    """Each value that the brace lists of a value stand for. A brace with no `,` reads as `*`."""
-    brace = re.search(r"\{([^{}]*)\}", value)  # an inner brace first, so a nested list opens too
-    if not brace:
-        return [value]
-    items = brace[1].split(",") if "," in brace[1] else ["*"]
-    return [reading for item in items for reading in brace_readings(value[:brace.start()] + item + value[brace.end():])]
+# The readings that the brace lists of one word can stand for. Above this count the gate refuses.
+BRACE_LIMIT = 256
+QUOTED_RE = re.compile(r"""'([^']*)'|"([^"]*)\"""")
+# The characters that the shell reads as themselves in quotes, but the matcher reads as a pattern.
+QUOTABLE = "*?[{},~"
+HIDDEN = {ord(char): 0xE000 + index for index, char in enumerate(QUOTABLE)}
+# A hidden character as `fnmatch` and `glob` read it literally.
+SHOWN = {0xE000 + index: f"[{char}]" if char in "*?[" else char for index, char in enumerate(QUOTABLE)}
+
+
+def hide_quoted(word: str) -> str:
+    """A word of the command as the shell reads it, with each quoted pattern character hidden."""
+    return QUOTED_RE.sub(lambda match: match[match.lastindex].translate(HIDDEN), word)
+
+
+def brace_readings(value: str) -> list[str] | None:
+    """Each value that the brace lists of a value stand for, or None above BRACE_LIMIT.
+
+    A brace with no `,` reads as `*`. An inner brace opens first, so a nested list opens too.
+    """
+    readings, todo = [], [value]
+    while todo:
+        text = todo.pop()
+        found = 1
+        while found:
+            text, found = re.subn(r"\{[^{},]*\}", "*", text)
+        brace = re.search(r"\{([^{}]*)\}", text)
+        if not brace:
+            readings.append(text)
+            continue
+        items = brace[1].split(",")
+        if len(readings) + len(todo) + len(items) > BRACE_LIMIT:
+            return None
+        todo += [text[:brace.start()] + item + text[brace.end():] for item in items]
+    return readings
 
 
 def shell_pattern(value: str) -> str:
     """A glob for `fnmatch` and `glob`. The shell reads a leading "~" as the home folder, so a link below it counts."""
-    return os.path.expanduser(value.replace("[^", "[!"))
+    return os.path.expanduser(value.replace("[^", "[!")).translate(SHOWN)
 
 
 def linked_folder(repo: Path, pattern: str) -> tuple[PurePosixPath, Path] | None:
@@ -990,14 +1019,33 @@ def linked_folder(repo: Path, pattern: str) -> tuple[PurePosixPath, Path] | None
 
 
 def parts_match(names: tuple[str, ...], masks: tuple[str, ...]) -> bool:
-    """True when the parts of a glob select the names: `**` is zero or more folders, each other part one name."""
-    if not masks:
-        return not names
-    if masks[0] != "**":
-        return bool(names) and fnmatch.fnmatch(names[0], masks[0]) and parts_match(names[1:], masks[1:])
-    if len(masks) == 1:
-        return bool(names)  # the last `**` takes a name: nothing is below a file
-    return parts_match(names, masks[1:]) or bool(names) and parts_match(names[1:], masks)
+    """True when the parts of a glob select the names, or the first folders of them.
+
+    `**` is zero or more folders, and each other part is one name. It keeps each mask position
+    that the names so far can reach, so many `**` parts do not multiply the work.
+    """
+    def skipped(positions: set[int]) -> set[int]:
+        for index in range(len(masks) - 1):  # the last `**` takes a name: nothing is below a file
+            if index in positions and masks[index] == "**":
+                positions.add(index + 1)
+        return positions
+
+    positions = skipped({0})
+    for name in names:
+        reached = set()
+        for index in positions:
+            if index == len(masks):
+                continue
+            if masks[index] == "**":
+                reached.add(index)
+                if index == len(masks) - 1:
+                    reached.add(index + 1)
+            elif fnmatch.fnmatch(name, masks[index]):
+                reached.add(index + 1)
+        positions = skipped(reached)
+        if len(masks) in positions:
+            return True
+    return False
 
 
 def linked_match(repo: Path, pattern: str, file: Path) -> bool:
@@ -1009,9 +1057,18 @@ def linked_match(repo: Path, pattern: str, file: Path) -> bool:
     link = linked_folder(repo, pattern)
     if not link or not file.is_relative_to(link[1]):
         return False
-    masks = PurePosixPath(pattern).relative_to(link[0]).parts
-    names = file.relative_to(link[1]).parts
-    return any(parts_match(names[:end], masks) for end in range(1, len(names) + 1))
+    return parts_match(file.relative_to(link[1]).parts, PurePosixPath(pattern).relative_to(link[0]).parts)
+
+
+def disk_matches(repo: Path, pattern: str) -> set[str]:
+    """The real paths that a pattern selects on disk. `**` stands for one folder at most here.
+
+    It reads one part at a time and keeps each real path once, so a loop of links cannot multiply the work.
+    """
+    found = {str(repo)}
+    for part in PurePosixPath(pattern).parts:
+        found = {os.path.realpath(os.path.join(folder, name)) for folder in found for name in glob.glob(part, root_dir=folder)}
+    return found
 
 
 def unproven_recursive(repo: Path, pattern: str, file: Path) -> bool:
@@ -1050,27 +1107,31 @@ def unproven_recursive(repo: Path, pattern: str, file: Path) -> bool:
     return False
 
 
-def picks_up(repo: Path, word: str, exclude: str, before: str = "") -> bool:
+def picks_up(repo: Path, word: str, exclude: str, before: str = "", quoted: str = "") -> bool:
     """True when a word would select the excluded file: the file, a folder that holds it, or a glob.
 
     A quoted word can hold a command, and `--name=value` selects by its value, so each part counts.
+    `quoted` is the word as `hide_quoted` gives it. Both readings count: the shell keeps a quoted
+    character as itself, and a runner can read the same argument as a pattern.
     """
     file = (repo / exclude).resolve()
     folders = [exclude, *(str(parent) for parent in PurePosixPath(exclude).parents if str(parent) != ".")]
-    for value, folder in selected_values(word, before):
+    for value, folder in dict.fromkeys([*selected_values(word, before), *selected_values(quoted or word, before)]):
         value = re.sub(r"(^|/)\.\.\.$", r"\1.", TEST_ID_RE.sub("", value))  # "./..." of Go is a folder
         if not value:
             continue
         readings = [value]
         if "{" in value:
             spread = brace_readings(value)
+            if spread is None:
+                return True  # not proven; `apply_exclusions` says why before it comes here
             # A glob through a link is read one brace item at a time; in any other glob a brace reads as "*".
             if any(linked_folder(repo, shell_pattern(item)) for item in spread):
                 readings = [TEST_ID_RE.sub("", item) for item in spread if item]
             else:
                 readings = [re.sub(r"\{[^{}]*\}", "*", value)]
         for reading in readings:
-            if any(char in reading for char in "*?[{"):
+            if any(char in reading.translate(SHOWN) for char in "*?[{"):
                 written = shell_pattern(reading)
                 pattern = os.path.normpath(written)
                 if os.path.isabs(pattern):
@@ -1084,12 +1145,12 @@ def picks_up(repo: Path, word: str, exclude: str, before: str = "") -> bool:
                 # A match through a symbolic link has another name, so the files on disk count too.
                 # "**" stands for one folder at most here: a full walk follows links through large trees.
                 # The pattern as written keeps each "..", which the disk reads after a link.
-                if any(file.is_relative_to((repo / found).resolve()) for mask in (*masks, written) for found in glob.glob(mask, root_dir=repo)):
+                if any(file.is_relative_to(found) for mask in (*masks, written) for found in disk_matches(repo, mask)):
                     return True
                 if "**" in reading and unproven_recursive(repo, written, file):
                     return True
             elif reading:
-                named = (repo / os.path.expanduser(reading)).resolve()
+                named = (repo / os.path.expanduser(reading).translate(SHOWN)).resolve()
                 if file == named or (folder and file.is_relative_to(named)):
                     return True
     return False
@@ -1125,7 +1186,11 @@ def apply_exclusions(command: str, excludes: list[str], repo: Path) -> tuple[str
     kept = [(word, value) for word, value in zip(WORD_RE.findall(command), values, strict=True)
             if not any(names_file(repo, value, item) for item in wanted)]
     left = [value for _, value in kept]  # an option means what it means in the command that runs
-    picked = [item for item in wanted if any(picks_up(repo, value, item, before) for before, value in zip(["", *left], left))]
+    if any("{" in value and brace_readings(value) is None for value in left):
+        return command, wanted, (f"a word has brace lists with more than {BRACE_LIMIT} readings; "
+                                 "name each test file, or write fewer brace lists")
+    picked = [item for item in wanted
+              if any(picks_up(repo, value, item, before, hide_quoted(word)) for before, (word, value) in zip(["", *left], kept))]
     if picked:
         return command, picked, "a word of the command would still pick up the file; name each test file instead"
     missing = [item for item in wanted if not any(names_file(repo, value, item) for value in values)]
@@ -1474,7 +1539,7 @@ def card_base(repo: Path, track: str) -> str | None:
 def asset_card(repo: Path, track: str) -> tuple[int, str]:
     """(file count, "") for an art, text, or document card, else (0, why the code suite runs)."""
     if not clean_outside_measure(repo):
-        return 0, "uncommitted change outside the measure/ records"
+        return 0, dirty_tree(repo)[0] if untracked_blockers(repo) else "uncommitted change outside the measure/ records"
     base = card_base(repo, track)
     if base is None:
         return 0, "no track base"
@@ -1551,8 +1616,8 @@ CLOSE_RESULT_RECORD = "measure-close-results.json"
 CLOSE_RESULT_RECORD_LIMIT = 200
 
 
-def close_result_record(rel: str, data: bytes) -> dict[str, str]:
-    return {"path": rel, "sha256": hashlib.sha256(data).hexdigest()}
+def close_result_record(repo: Path, rel: str, data: bytes) -> dict[str, str]:
+    return {"worktree": str(repo.resolve()), "path": rel, "sha256": hashlib.sha256(data).hexdigest()}
 
 
 def close_result_records(path: Path | None) -> list:
@@ -1565,25 +1630,33 @@ def close_result_records(path: Path | None) -> list:
     return payload if isinstance(payload, list) else []
 
 
-def record_close_result(repo: Path, rel: str, data: bytes) -> None:
-    """Record a close result that the gate wrote. With no record, an executable one reads as a dirty tree."""
+def record_close_result(repo: Path, rel: str, data: bytes) -> str | None:
+    """Record a close result that the gate wrote. With no record, an executable one reads as a dirty tree.
+
+    None, or "<record path>: <failure>".
+    """
     path = common_record_path(repo, CLOSE_RESULT_RECORD)
     if path is None:
-        return
-    records = [close_result_record(rel, data), *close_result_records(path)][:CLOSE_RESULT_RECORD_LIMIT]
+        return f"{CLOSE_RESULT_RECORD}: git gave no common folder"
+    records = [close_result_record(repo, rel, data), *close_result_records(path)][:CLOSE_RESULT_RECORD_LIMIT]
     temporary = path.with_name(f"{path.name}.{os.getpid()}")
     try:
         temporary.write_text(json.dumps(records, indent=2) + "\n", encoding="utf-8")
         os.replace(temporary, path)
     except OSError as exc:
-        print(f"INFO: close result not recorded: {exc}", file=sys.stderr)
+        with contextlib.suppress(OSError):
+            temporary.unlink()
+        print(f"INFO: close result not recorded: {path}: {exc.strerror}", file=sys.stderr)
+        return f"{path}: {exc.strerror}"
+    return None
 
 
 def untracked_record(repo: Path, rel: str) -> bool:
     """True when an untracked entry is a plain record: no link, no folder, and no executable.
 
     The bit on disk counts, also with core.fileMode false: a gate command selects a file by it.
-    A close result with its recorded bytes is the one executable that is a record.
+    A close result that the gate wrote in this worktree, with its recorded bytes, is the one
+    executable that is a record.
     """
     path = repo / rel
     try:
@@ -1592,9 +1665,22 @@ def untracked_record(repo: Path, rel: str) -> bool:
             return False
         if not mode & 0o111:
             return True
-        return close_result_record(rel, path.read_bytes()) in close_result_records(common_record_path(repo, CLOSE_RESULT_RECORD))
+        return close_result_record(repo, rel, path.read_bytes()) in close_result_records(common_record_path(repo, CLOSE_RESULT_RECORD))
     except OSError:
         return False
+
+
+def status_entries(repo: Path) -> list[str] | None:
+    """The `git status --porcelain` entries, one for each untracked file; None when git fails."""
+    result = git(repo, "status", "--porcelain", "-z", "--no-renames", "--untracked-files=all", "--ignore-submodules=none")
+    return [entry for entry in result.stdout.split("\0") if entry] if result.returncode == 0 else None
+
+
+def untracked_blockers(repo: Path, entries: list[str] | None = None) -> list[str]:
+    """The untracked entries under measure/ that are no record, so they make the tree dirty."""
+    entries = status_entries(repo) or [] if entries is None else entries
+    return [entry[3:] for entry in entries
+            if entry.startswith("?? measure/") and not (is_measure_record(entry[3:]) and untracked_record(repo, entry[3:]))]
 
 
 def clean_outside_measure(repo: Path) -> bool:
@@ -1612,18 +1698,25 @@ def clean_outside_measure(repo: Path) -> bool:
         meta, _, path = entry.partition("\t")
         if entry and (entry[0].islower() or entry[0] == "S") and (meta.split()[1] in SPECIAL_MODES or not is_measure_record(path)):
             return False
-    result = git(repo, "status", "--porcelain", "-z", "--no-renames", "--untracked-files=all", "--ignore-submodules=none")
-    if result.returncode != 0:
-        return False
-    entries = [entry for entry in result.stdout.split("\0") if entry]
-    if not all(is_measure_record(entry[3:]) for entry in entries):
-        return False
-    if not all(untracked_record(repo, entry[3:]) for entry in entries if entry.startswith("??")):
+    entries = status_entries(repo)
+    if entries is None or untracked_blockers(repo, entries) or not all(is_measure_record(entry[3:]) for entry in entries):
         return False
     if not entries:
         return True
     changes = raw_changes(repo, "diff", "--ignore-submodules=none", "HEAD", "--")
     return changes is not None and not any(special for special, _path in changes)
+
+
+def dirty_tree(repo: Path, action: str = "") -> tuple[str, str]:
+    """(what is wrong, the step that clears it) for a tree that `clean_outside_measure` refuses."""
+    names = untracked_blockers(repo)
+    if not names:
+        return (f"tree is dirty outside the measure/ records{action and ' ' + action}",
+                "commit or stash changes outside the measure/ records")
+    shown = ", ".join(name.replace("\r", "\\r").replace("\n", "\\n") for name in names[:5])
+    more = f" and {len(names) - 5} more" if len(names) > 5 else ""
+    return (f"tree is dirty{action and ' ' + action}: untracked under measure/ and no record: {shown}{more}",
+            "move each named entry out of the worktree")
 
 
 def only_measure_changed(repo: Path, older: str, newer: str) -> bool:
