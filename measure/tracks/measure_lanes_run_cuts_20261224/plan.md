@@ -1,20 +1,30 @@
 # Plan: Fewer model runs from the lane rules
 
-Status: planned, created 2026-12-24.
+Status: in progress, created 2026-12-24.
 
-- Paths: skills/measure-orchestrator/scripts/measure_lanes.py, skills/measure-orchestrator/scripts/measure_prereq.py, tests/spec_review_gate/test_lanes.py, tests/spec_review_gate/test_prereq.py, CHANGELOG.md
+- Paths: skills/measure-orchestrator/scripts/measure_lanes.py, skills/measure-orchestrator/SKILL.md, agents/measure-orchestrator.md, agents/measure-mid-red.md, agents/measure-jr-green.md, tests/spec_review_gate/test_lanes.py, CHANGELOG.md
 
-Source: the open items of `measure_lanes_followups_20261223`. Each one can give a card more model runs than its change asks.
+Source: the open items of `measure_lanes_followups_20261223`. Planning closed all three; see [spec.md](./spec.md). Task 1.1 is the lane rule that the run records support.
 
-## Phase 1: Follow-ups
+## Phase 1: Follow-ups [phase_base_sha: 415faf0]
 
-- [ ] 98847e8 N2: a `.delete()` with no argument, such as `cache.delete()`, reads Full.
-  - Reason it is open: a name does not show what an object holds. A stored row or document named `cache` read standard with the narrow rule.
-  - The narrow rule is not in the code. The tests keep those cases as full.
-- [ ] Wrong Full: a `role` field of a text record reads as an access check.
-  - Reason it is open: a variable that holds a signed-in person can have any name. A membership record in `line` read standard with the narrow rule.
-  - The narrow rule is not in the code. The tests keep those cases as full.
-- [ ] 98847e8 N3: a phase gate reads the files of later phases.
-  - Reason it is open: no data says which phase a commit after the next phase base belongs to, and phases can run at the same time.
-  - A range that ends at the next base drops a late fix of this phase. The plan records are written by hand and are not complete.
-  - A fix needs a commit convention that names the phase. That is a larger change.
+- [~] Task 1.1: A strategy run only in lane full (spec R1 to R9).
+  - Red: add the cases of the spec test criterion to `tests/spec_review_gate/test_lanes.py`.
+  - Green: `report_lines` in `measure_lanes.py` prints the `STRATEGY:` line from the `lane` of the answer.
+  - Green: change the role texts of spec R6 to R9, and add the `CHANGELOG.md` entry.
+- [ ] Merge into main and go live.
+- [ ] Final acceptance, then close.
+
+## Overlap
+
+- Branch `measure/final_review_followups_20261224` also changes `measure_lanes.py` and `test_lanes.py`. In `measure_lanes.py` it changes only `SIGNIN_RE`, not `report_lines`.
+- Both branches add tests to `test_lanes.py`. The later merge keeps both sets.
+- `measure_lanes_missed_matches_20261224` names the same two files.
+
+## Closed at planning (2026-12-24, checked at `415faf0`)
+
+The reasons and the numbers are in [spec.md](./spec.md), section "Closed without a code change".
+
+- 98847e8 N2, a `.delete()` with no argument: saves no run.
+- A `role` field of a text record: a narrow rule lets a permission check pass without its gates.
+- 98847e8 N3, a phase gate reads later phases: saves almost no run, and an earlier range end can drop a fix from its gate.
