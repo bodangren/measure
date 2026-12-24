@@ -1032,14 +1032,47 @@ def braces_reach_link(repo: Path, value: str) -> bool | None:
     return False
 
 
+def brace_stars(value: str) -> str:
+    """Replace brace lists with a wildcard. Keep `**` when a nested list contains it.
+
+    Without a comma, only the inner pair changes: `{{.Name}}` becomes `{*}`.
+    """
+    out: list[str] = []
+    opened: list[list] = []  # [output start, nested, listed, input start]
+    last_recursive = -1
+    for index, char in enumerate(value):
+        if char == "{":
+            opened.append([len(out), False, False, index])
+        elif char == "*" and value.startswith("**", index):
+            last_recursive = index
+        elif char == "," and opened:
+            opened[-1][2] = True
+        out.append(char)
+        if char != "}" or not opened:
+            continue
+        start, nested, listed, first = opened.pop()
+        if listed or not nested:
+            out[start:] = "**" if nested and last_recursive > first else "*"
+        if opened:
+            opened[-1][1] = True
+            opened[-1][2] |= listed
+    return "".join(out)
+
+
 def brace_values(repo: Path, value: str) -> list[str] | None:
     """What the gate matches for a value with a brace: each reading when one goes through a link.
 
-    With no link, one value with `*` for each brace. None when the readings are too many to check.
+    With no link, check both nested lists and the original inner-only reading.
+    Return None when there are too many readings to check.
     """
     linked = braces_reach_link(repo, value)
     if linked is False:
-        return [re.sub(r"\{[^{}]*\}", "*", value)]
+        inner = re.sub(r"\{[^{}]*\}", "*", value)
+        if "{" not in inner:
+            return [inner]
+        # Adjacent inner wildcards can form `**` before the outer list collapses.
+        nested = brace_stars(value)
+        return [nested, inner] if nested != inner else [inner]
     return brace_readings(value) if linked else None
 
 
@@ -1113,12 +1146,17 @@ def unproven_recursive(repo: Path, pattern: str, file: Path) -> bool:
     """True when the gate cannot prove that a `**` glob leaves the file out.
 
     It reads each folder under the literal head of the glob, and it follows no link in that read.
-    It reads the target of each link once, to find a second link.
+    It reads the target of each link once, to find a second link. A head above the repository
+    takes the name rule of a link, with no read.
     """
     parts = PurePosixPath(pattern).parts
     head = list(itertools.takewhile(lambda part: not set(part) & set("*?["), parts))
     if ".." in parts[len(head):]:
         return True
+    top, root = Path(os.path.realpath(os.path.join(repo, *head))), repo.resolve()
+    if top != root and root.is_relative_to(top) and file.is_relative_to(top):
+        if any(fnmatch.fnmatch(name, parts[-1]) for name in file.relative_to(top).parts):
+            return True
     folders = [(os.path.join(repo, *head), False)]  # (folder, it is behind a link)
     while folders:
         folder, behind = folders.pop()
