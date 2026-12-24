@@ -23,8 +23,31 @@ A quoted `make` variable is the same class: `NODE_TEST_ARGS="--test-name-pattern
 
 ## Unmet criterion
 
-`measure/tracks/measure_gate_list_followups_20261223/spec.md`, "Folder lists": the value of a name option names files only, and both `--name=value` and `--name value` count. The gate does not keep this for a name option inside a `-S` or `--split-string` argument of `env`, or inside a quoted `make` variable.
+`measure/archive/measure_gate_list_followups_20261223/spec.md`, "Folder lists": the value of a name option names files only, and both `--name=value` and `--name value` count. The gate does not keep this for a name option inside a `-S` or `--split-string` argument of `env`, or inside a quoted `make` variable.
 
 ## What must stay
 
 The gate reads no other argument as a command. It still refuses `--files="other --grep near,tests"` and `-c "other,test group"`.
+
+## B1: a recursive glob whose head leaves the repository
+
+Carried finding B1 of Review B at `8a6d7a6`, from `measure_gate_list_followups_20261223` after its round limit. It is a gap in the `--exclude` check.
+
+The literal head of a `**` glob can leave the repository through `..` or an absolute path. The gate then accepts the glob, and the runner can run the excluded test. Examples, with `--exclude tests/g_b.test.js`:
+
+- `../**/*.test.js`
+- `../**/g_b.test.js`
+- `tests/../../**/*.test.js`
+- an absolute path of the parent folder, followed by `/**/*.test.js`
+
+The behavior is the same before `measure_gate_list_followups_20261223`: the gate script of `9e89373` also passes each example.
+
+Unmet part of `measure/archive/measure_gate_list_followups_20261223/spec.md`, "Recursive globs": the gate refuses a `**` glob that it cannot prove. The listed cases do not cover a literal head that holds the repository, so the gate does not refuse these globs.
+
+What must be true: the gate refuses such a glob, or proves that it leaves the excluded file out. A safe `src/**/*.test.js` still passes.
+
+## N1: time of a long list
+
+Nit N1 of the same review. The gate checks each `:` or `,` item of an argument. An argument with 20,000 items took 3.2 s, and one with 5,000 items took 0.38 s. The gate gives no wrong verdict.
+
+What must be true: a long list takes less time, or the card records why the time is accepted.

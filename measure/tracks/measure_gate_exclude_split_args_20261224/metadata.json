@@ -5,5 +5,5 @@
   "status": "new",
   "created_at": "2026-12-24T00:00:00Z",
   "updated_at": "2026-12-24T00:00:00Z",
-  "description": "The gate exclude check refuses a name option inside a split argument, such as env -S. Carried from the gate exclude follow-ups card after its round limit."
+  "description": "The gate exclude check refuses a name option inside a split argument, such as env -S, and has a gap for a recursive glob that leaves the repository. Carried from the gate exclude follow-ups card after its round limit."
 }

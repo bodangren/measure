@@ -1,6 +1,6 @@
 # Plan: Follow-ups of the gate exclude check
 
-Status: in_progress, created 2026-12-23.
+Status: done, created 2026-12-23, closed 2026-12-24.
 
 - Paths: skills/measure-orchestrator/scripts/measure_interphase_checks.py, skills/measure-orchestrator/scripts/measure_prereq.py, tests/spec_review_gate/test_role_gate_heavy_run.py, tests/spec_review_gate/test_prereq.py, tests/dsh/test-registry.sh, mods/measure-guard/tests/heavy-run.test.ts, measure/tracks.md, measure/tracks/measure_gate_list_followups_20261223
 
@@ -11,6 +11,7 @@ The folder case of the recursive-glob rule was added after the second spec revie
 ## Phase 1: Follow-ups [phase_base_sha: 9e89373]
 
 - Carried review-a at 32f81f4: measure_gate_exclude_split_args_20261224 (no access, data, or user-step fault)
+- Carried review-b at 8a6d7a6: measure_gate_exclude_split_args_20261224 (no access, data, or user-step fault)
 - [x] F2: `--exclude` refuses a list item that names a folder that holds the excluded file. Name filters and script names stay accepted (`spec.md`, "Folder lists"). Write the failing tests first. (8a4e89b)
   - Red: new tests in `tests/spec_review_gate/test_role_gate_heavy_run.py`. The gate accepts the six folder-list forms and `npm run --silent test:unit` today. The name-option, script-name, and empty-item acceptance tests pass.
   - Green: 8a4e89b. `python3 tests/spec_review_gate/test_role_gate_heavy_run.py` exits 0 with 42 tests.
@@ -28,3 +29,8 @@ The folder case of the recursive-glob rule was added after the second spec revie
   - Green: 8a4e89b. `bash tests/dsh/test-registry.sh` exits 0 in 18 s. Before the fix (`9e89373` copy, same registry) it exits 0 in 621 s. The output of the two runs is the same.
 - [x] N1 and N2: close with no code change. (25a04b9)
   - Evidence: `spec.md`, section "Closed without a code change".
+- [x] Merge into main and go live. — 8a6d7a6
+  - Evidence: merge commit 8a6d7a6; live on 2026-12-24 16:00:58 +07.
+- [x] Final acceptance, then close. — 9cf2e28
+  - Evidence: final acceptance passed at 9cf2e28 (run 16755); CI run 51555422152 success on the same commit; closeout run 16761.
+  - The green CI result counts for the full suites; no local full suite ran.

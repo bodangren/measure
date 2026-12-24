@@ -20,11 +20,7 @@ This file tracks all major tracks for the Measure project.
   *Link: [./tracks/measure_machine_checks_followups5_20261224/](./tracks/measure_machine_checks_followups5_20261224/)*
   *The last nine items split from measure_machine_checks_followups2_20261224: the lane-file rules, the track base notes, the hourly install job, and the force-add route name (PM item, 2026-12-24).*
 
-- [~] **Track: Follow-ups of the gate exclude check** — *created 2026-12-23*
-  *Link: [./tracks/measure_gate_list_followups_20261223/](./tracks/measure_gate_list_followups_20261223/)*
-  *Open findings of the reviews of the gate follow-ups: limits of the exclude check, and small test, message, and speed items (runs 16025 and 16027, 2026-12-23).*
-
-- [ ] **Track: Follow-ups of the final reviews** — *created 2026-12-24*
+- [~] **Track: Follow-ups of the final reviews** — *created 2026-12-24*
   *Link: [./tracks/measure_final_review_followups_20261224/](./tracks/measure_final_review_followups_20261224/)*
   *Open gaps of the final reviews: the exclude check, two lane misses, one dirty-tree case, and the worktree cleanup (2026-12-24).*
 
@@ -34,7 +30,7 @@ This file tracks all major tracks for the Measure project.
 
 - [ ] **Track: Split command arguments in the gate exclude check** — *created 2026-12-24*
   *Link: [./tracks/measure_gate_exclude_split_args_20261224/](./tracks/measure_gate_exclude_split_args_20261224/)*
-  *A name option inside an `env -S` argument is refused; carried from the gate exclude follow-ups card (2026-12-24).*
+  *A name option inside an `env -S` argument is refused, and the `--exclude` check has a gap for a `**` glob that leaves the repository; carried from the gate exclude follow-ups card (2026-12-24).*
 
 - [ ] **Track: Follow-ups of the lane database rule** — *created 2026-12-24*
   *Link: [./tracks/measure_lane_database_followups_20261224/](./tracks/measure_lane_database_followups_20261224/)*
@@ -69,6 +65,10 @@ Cancelled on 2026-10-05. Each `metadata.json` has the reason in `cancel_reason`.
 ---
 
 ## Archived Tracks
+
+- [x] **Track: Follow-ups of the gate exclude check** — completed 2026-12-24
+  *Link: [./archive/measure_gate_list_followups_20261223/](./archive/measure_gate_list_followups_20261223/)*
+  *Open findings of the reviews of the gate follow-ups: limits of the exclude check, and small test, message, and speed items (runs 16025 and 16027, 2026-12-23).*
 
 - [x] **Track: Follow-ups of the lanes** — completed 2026-12-24
   *Link: [./archive/measure_lanes_followups_20261223/](./archive/measure_lanes_followups_20261223/)*
