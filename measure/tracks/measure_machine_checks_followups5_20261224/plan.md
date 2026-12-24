@@ -2,9 +2,9 @@
 
 Status: planned, created 2026-12-24.
 
-- Paths: skills/measure-orchestrator, agents, tests
+- Paths: skills/measure-orchestrator, agents, plugins, mods, tests
 
-Source: split of `measure_machine_checks_followups2_20261224` (PM item, 2026-12-24). 9 items in 3 tasks.
+Source: split of `measure_machine_checks_followups2_20261224` (PM item, 2026-12-24), and Task 1.4 (a guard fault seen in work on the fourth card). 10 items in 4 tasks.
 
 ## Phase 1: Follow-ups
 
@@ -22,3 +22,9 @@ Source: split of `measure_machine_checks_followups2_20261224` (PM item, 2026-12-
 - [ ] Task 1.3: The machine and the records: the hourly install job and the route name before a force-add.
   - The hourly install job installs local `main`, so a merge with no test result and no push can go live (2026-12-23 14:17). Test a merge in a worktree before `main` moves, or install pushed commits only.
   - Before any force-add: the copied review B result of the role-edit fold under `measure/runs/` (git-ignored) holds a route name. Keep it out of a force-add.
+
+- [ ] Task 1.4: The guard reads a shell write path against the wrong folder.
+  - Reported 2026-12-24, not yet reproduced on this card. The installed spawn and write guard reads a relative path and a variable path of a shell command against the main checkout, and it ignores `cd`. It refused writes inside a worktree, and the refusal named the task of another card.
+  - Seen again on 2026-12-24: it refused a shell edit of two records in a worktree. It read the task state from the plan of the main checkout, not from the plan of the worktree.
+  - Start at `shellWritePaths` in `plugins/opencode-measure-guard/src/core/guards.ts`. `mods/measure-guard/hooks/guards.ts` holds a function with the same name.
+
