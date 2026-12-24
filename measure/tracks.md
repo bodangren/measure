@@ -4,7 +4,7 @@ This file tracks all major tracks for the Measure project.
 
 ## Active Tracks
 
-- [ ] **Track: Follow-ups of the machine checks, fourth card** — *created 2026-12-24*
+- [~] **Track: Follow-ups of the machine checks, fourth card** — *created 2026-12-24*
   *Link: [./tracks/measure_machine_checks_followups4_20261224/](./tracks/measure_machine_checks_followups4_20261224/)*
   *The next ten items split from measure_machine_checks_followups2_20261224: the rest of the result-folder notes and the role text (PM item, 2026-12-24).*
 
@@ -27,10 +27,6 @@ This file tracks all major tracks for the Measure project.
 - [ ] **Track: Follow-ups of the lane database rule** — *created 2026-12-24*
   *Link: [./tracks/measure_lane_database_followups_20261224/](./tracks/measure_lane_database_followups_20261224/)*
   *A single-quoted index name gets no phase acceptance; carried from the lanes card (2026-12-24).*
-
-- [~] **Track: Fewer model runs from the lane rules** — *created 2026-12-24*
-  *Link: [./tracks/measure_lanes_run_cuts_20261224/](./tracks/measure_lanes_run_cuts_20261224/)*
-  *Two wrong Full readings and one phase gate that reads later phases, carried from the lanes follow-ups card.*
 
 - [ ] **Track: Missed matches of the lane rules** — *created 2026-12-24*
   *Link: [./tracks/measure_lanes_missed_matches_20261224/](./tracks/measure_lanes_missed_matches_20261224/)*
@@ -57,6 +53,10 @@ Cancelled on 2026-10-05. Each `metadata.json` has the reason in `cancel_reason`.
 ---
 
 ## Archived Tracks
+
+- [x] **Track: Fewer model runs from the lane rules** — completed 2026-12-24
+  *Link: [./archive/measure_lanes_run_cuts_20261224/](./archive/measure_lanes_run_cuts_20261224/)*
+  *The card closed with no code change: a test closed the strategy rule, and planning closed the two wrong Full readings and the phase gate item.*
 
 - [x] **Track: Follow-ups of the machine checks, third card** — completed 2026-12-24
   *Link: [./archive/measure_machine_checks_followups3_20261224/](./archive/measure_machine_checks_followups3_20261224/)*

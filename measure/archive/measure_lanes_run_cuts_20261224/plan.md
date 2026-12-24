@@ -1,14 +1,15 @@
 # Plan: Fewer model runs from the lane rules
 
-Status: closed with no code work, 2026-12-24. The records are not in `main` yet.
+Status: done, created 2026-12-24, closed 2026-12-24.
 
-- Paths: measure/tracks/measure_lanes_run_cuts_20261224
+- Paths: measure/archive/measure_lanes_run_cuts_20261224
 
 Source: the open items of `measure_lanes_followups_20261223`. No code, so no review: [spec.md](./spec.md) holds the result and its proof.
 
 ## Phase 1: Follow-ups [phase_base_sha: 415faf0]
 
-- [ ] Merge these records into main, then archive the card.
+- [x] Merge these records into main, then archive the card. 0f7abea
+  - Evidence: merge commit 0f7abea merges branch 2d9ce60 into main. The card has no code work, so no acceptance run was made; the result lines in [spec.md](./spec.md) are the proof. Closeout run 16932.
 
 ## Closed without a code change (2026-12-24, checked at `415faf0`)
 
